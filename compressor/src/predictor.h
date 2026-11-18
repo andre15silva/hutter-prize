@@ -149,6 +149,9 @@ class Predictor {
   std::optional<Tf1Slot> fw_slot_;
   unsigned int fw_index_ = 0;   // its layer-0 input
   void FwSetInput(unsigned int i);
+#if L1_FXCM_NEUTRAL == 1
+  float L1AuxPr();   // L1 ablation (project addition, default off)
+#endif
   void FwSetStage1();
   void FwPerceive(int bit);
   void FwSetNeutral();

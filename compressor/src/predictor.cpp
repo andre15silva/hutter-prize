@@ -268,6 +268,15 @@ float fw_slot_output=0.0f;
 // GPL-3.0-only): every step of the fast-weight slot in Predict() and
 // Perceive() is one of these calls.  noinline, so the two hot functions get
 // no block of their own from it and keep their PGO profile entries.
+#if L1_FXCM_NEUTRAL == 1
+// L1 ablation: the final probability of the fxcm text model as a layer-0 input
+__attribute__((noinline)) float Predictor::L1AuxPr() {
+  int aux_pr = fxcm_model_.FinalPrediction();
+  if (aux_pr < 0) aux_pr = 0;
+  else if (aux_pr > 4095) aux_pr = 4095;
+  return aux_pr_stretched_[aux_pr];
+}
+#endif
 __attribute__((noinline)) void Predictor::FwSetInput(unsigned int i) {
   fw_index_ = i;
   layers_[0].SetInput(i, fw_slot_output);
@@ -477,8 +486,17 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
   // The lookup table is already clamped to MixerInput's stretched range, so
   // these 560-ish assignments can skip duplicate bounds checks.
   for (unsigned int j = 0; j < fxcm_active_outputs; ++j) {
+#if L1_FXCM_NEUTRAL
+    // L1 ablation (project addition, default off): the mixers do not see the
+    // outputs of the fxcm text model; the model itself still runs (its state
+    // feeds mixer selectors and the stream rules), so this run measures the
+    // bytes only, not the time.  1: its final probability stays as one input,
+    // 2: that one is neutral as well.  Same control flow as the entry.
+    layers_[0].SetStretchedInputUnchecked(input_index, fxcm_neutral_input_);
+#else
     layers_[0].SetStretchedInputUnchecked(
         input_index, fxcm_stretched_inputs_[fxcm_raw_outputs[j] + 2047]);
+#endif
     ++input_index;
   }
   for (unsigned int j = fxcm_active_outputs; j < fxcm_model_outputs; ++j) {
@@ -494,9 +512,17 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
     if (aux_pr < 0) aux_pr = 0;
     else if (aux_pr > 4095) aux_pr = 4095;
     aux_fxcm_input = aux_pr_stretched_[aux_pr];
+#if L1_FXCM_NEUTRAL == 2
+    aux_fxcm_input = fxcm_neutral_input_;
+#endif
     layers_[0].SetStretchedInputUnchecked(fxcm_model_index, aux_fxcm_input);
   } else {
+#if L1_FXCM_NEUTRAL == 1
+    aux_fxcm_input = L1AuxPr();
+    layers_[0].SetStretchedInputUnchecked(fxcm_model_index, aux_fxcm_input);
+#else
     aux_fxcm_input = layers_[0].Inputs()[fxcm_model_index];
+#endif
   }
   {
     const unsigned int kNeed = (6 == 7) ? 3u : 2u;

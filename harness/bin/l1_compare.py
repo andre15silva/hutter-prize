@@ -17,7 +17,14 @@ Columns per checkpoint, for the first run A and every other run X:
   dX           out_X - out_A, cumulative (negative = X is smaller)
   dX_iv        the same difference over the last interval only
   cpu_A        CPU seconds of A since the coder started
-  dtX          cpu_X - cpu_A, cumulative, in seconds and in percent of cpu_A
+  dt%          (cpu_X - cpu_A) / cpu_A, cumulative: seconds are only comparable
+               between runs of ONE job (same node, same time), and even
+               there to about 2 %
+  dcyc%        the same for user-space cycles (v2 logs; independent of the
+               clock frequency, not of cache contention); dcyc_iv% over the
+               last interval only
+  dins%        the same for user-space instructions (v2 logs; independent of
+               the machine load - the exact measure of work removed or added)
 
 Options:
   --at LIST    offsets in percent of the stream (default: 1,2,2.6,3.8,5,7.5,10,15,20,30,...
@@ -55,7 +62,7 @@ ZONES = [
 
 
 class Run:
-    """cp[pos] = (out, cpu, wall): state after the stream byte at offset pos is coded
+    """cp[pos] = (out, cpu, wall, instr, cycles): state after the stream byte at offset pos is coded
     (the progress tick of the stock program, the convention of stream_rate.tsv).
 
     Logs of harness v1 recorded the state BEFORE that byte (tag c) and, with
@@ -90,12 +97,14 @@ class Run:
                 if len(p) < 6:
                     continue
                 pos, out, cpu, wall, tag = int(p[0]), int(p[1]), float(p[2]), float(p[3]), p[5]
+                ins = int(p[8]) if len(p) > 9 else 0
+                cyc = int(p[9]) if len(p) > 9 else 0
                 if tag in ('c', 's'):
-                    c_lines[pos] = (out, cpu, wall)
+                    c_lines[pos] = (out, cpu, wall, ins, cyc)
                 elif tag == 'a':
-                    a_lines[pos] = (out, cpu, wall)
+                    a_lines[pos] = (out, cpu, wall, ins, cyc)
                 elif tag == 'e':
-                    self.end = (pos, out, cpu, wall)
+                    self.end = (pos, out, cpu, wall, ins, cyc)
         if self.version >= 2:
             self.cp = c_lines
             if self.end:
@@ -213,31 +222,28 @@ def main():
         points = [[p] * len(runs) for p in sel]
         labels = [f"{100.0 * p / (A.stream or BASE_STREAM):.2f}%" for p in sel]
 
+    def pct(x, a):
+        return f"{100.0 * (x - a) / a:+.2f}" if a > 0 else ""
     hdr = ["at", "stream_pos", f"out[{A.name}]", f"cpu_s[{A.name}]"]
     for r in runs[1:]:
-        hdr += [f"d[{r.name}]", "d_iv", "dt_s", "dt_%", "dt_iv_%"]
+        hdr += [f"d[{r.name}]", "d_iv", "dt%", "dcyc%", "dcyc_iv%", "dins%"]
     rows = []
     prev = None
     for lab, pts in zip(labels, points):
-        oa, ca, _ = A.cp[pts[0]]
-        row = [lab, fmt_int(pts[0]), fmt_int(oa), f"{ca:.0f}"]
-        cur = [(oa, ca)]
+        va = A.cp[pts[0]]
+        row = [lab, fmt_int(pts[0]), fmt_int(va[0]), f"{va[1]:.0f}"]
+        cur = [va]
         for r, p in zip(runs[1:], pts[1:]):
-            o, c, _ = r.cp[p]
-            cur.append((o, c))
-            d = o - oa
-            dt = c - ca
+            v = r.cp[p]
+            cur.append(v)
+            d = v[0] - va[0]
             if prev:
-                po, pc = prev[len(cur) - 1]
-                pao, pac = prev[0]
-                div = (o - po) - (oa - pao)
-                dtiv = (c - pc) - (ca - pac)
-                iva = ca - pac
+                pv, pa = prev[len(cur) - 1], prev[0]
+                div = (v[0] - pv[0]) - (va[0] - pa[0])
+                cyc_iv = pct(v[4] - pv[4], va[4] - pa[4])
             else:
-                div, dtiv, iva = d, dt, ca
-            row += [f"{d:+,}", f"{div:+,}", f"{dt:+.0f}",
-                    f"{100 * dt / ca:+.2f}" if ca > 0 else "",
-                    f"{100 * dtiv / iva:+.2f}" if iva > 0 else ""]
+                div, cyc_iv = d, pct(v[4], va[4])
+            row += [f"{d:+,}", f"{div:+,}", pct(v[1], va[1]), pct(v[4], va[4]), cyc_iv, pct(v[3], va[3])]
         rows.append(row)
         prev = cur
     w = [max(len(h), *(len(r[i]) for r in rows)) for i, h in enumerate(hdr)]
@@ -248,8 +254,8 @@ def main():
     if a.zones and not a.by_fraction:
         print()
         print("per zone (boundaries rounded to checkpoints; baseline stream form):")
-        zh = ["zone", "MB", f"bytes[{A.name}]", "bits/B", f"cpu_h[{A.name}]", "h/MB"] + \
-             [x for r in runs[1:] for x in (f"d[{r.name}]", "dt_%")]
+        zh = ["zone", "MB", f"bytes[{A.name}]", "bits/B", f"cpu_h[{A.name}]", "h/MB", "Gcyc/MB", "Ginstr/MB", "IPC"] + \
+             [x for r in runs[1:] for x in (f"d[{r.name}]", "dt%", "dcyc%", "dins%")]
         zr = []
         step = A.pos[1] - A.pos[0] if len(A.pos) > 1 else WIN
         for name, lo, hi in ZONES:
@@ -259,15 +265,14 @@ def main():
                 hi_c = common[-1]
             if hi_c <= lo_c:
                 continue
-            ob = A.cp[hi_c][0] - A.cp[lo_c][0]
-            ct = A.cp[hi_c][1] - A.cp[lo_c][1]
+            da = [A.cp[hi_c][k] - A.cp[lo_c][k] for k in range(5)]
             mb = (hi_c - lo_c) / 1e6
-            row = [name + ("" if hi <= common[-1] + step else " (part)"), f"{mb:.2f}", fmt_int(ob),
-                   f"{8 * ob / (hi_c - lo_c):.4f}", f"{ct / 3600:.3f}", f"{ct / 3600 / mb:.4f}"]
+            row = [name + ("" if hi <= common[-1] + step else " (part)"), f"{mb:.2f}", fmt_int(da[0]),
+                   f"{8 * da[0] / (hi_c - lo_c):.4f}", f"{da[1] / 3600:.3f}", f"{da[1] / 3600 / mb:.4f}",
+                   f"{da[4] / 1e9 / mb:.1f}", f"{da[3] / 1e9 / mb:.1f}", f"{da[3] / da[4]:.2f}" if da[4] else ""]
             for r in runs[1:]:
-                o = r.cp[hi_c][0] - r.cp[lo_c][0]
-                c = r.cp[hi_c][1] - r.cp[lo_c][1]
-                row += [f"{o - ob:+,}", f"{100 * (c - ct) / ct:+.2f}" if ct > 0 else ""]
+                dx = [r.cp[hi_c][k] - r.cp[lo_c][k] for k in range(5)]
+                row += [f"{dx[0] - da[0]:+,}", pct(dx[1], da[1]), pct(dx[4], da[4]), pct(dx[3], da[3])]
             zr.append(row)
         w = [max(len(h), *(len(r[i]) for r in zr)) for i, h in enumerate(zh)]
         print("  ".join(h.rjust(w[i]) for i, h in enumerate(zh)))
@@ -276,11 +281,11 @@ def main():
 
     if a.tsv and not a.by_fraction:
         with open(a.tsv, 'w') as f:
-            f.write("pos\t" + "\t".join(f"out_{r.name}\tcpu_{r.name}" for r in runs) + "\n")
+            f.write("pos\t" + "\t".join(f"out_{r.name}\tcpu_{r.name}\tinstr_{r.name}\tcycles_{r.name}" for r in runs) + "\n")
             for p in common:
                 if p % WIN and p != common[-1]:
                     continue
-                f.write(str(p) + "\t" + "\t".join(f"{r.cp[p][0]}\t{r.cp[p][1]:.3f}" for r in runs) + "\n")
+                f.write(str(p) + "\t" + "\t".join(f"{r.cp[p][0]}\t{r.cp[p][1]:.3f}\t{r.cp[p][3]}\t{r.cp[p][4]}" for r in runs) + "\n")
     return rc
 
 
