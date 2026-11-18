@@ -14,14 +14,17 @@
 #   7. np2_container.py read   container -> <out>/raw.bin (the decoded container tensors, file order)
 # Outputs: <out>/container.np2.c5, <out>/raw.bin, <out>/work/ (intermediates), and a line
 #   CONTAINER <bytes> <sha256>
-# CPU only, single-threaded Python, ~4 GB RAM.  Needs the training env (train_env.sh: HP_T3, TFT_TREE, HP_PY).
+# CPU only, single-threaded Python, ~4 GB RAM.  Needs the training env (train_env.sh: HP_T3, TFT_TREE, HP_PY);
+# EXPORT_PKG = package dir for the manifest (default $HP_WORK/pkg/neif2-full/pkg; does not affect the container).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IN="${1:?usage: tch_to_container.sh <model.tch> <out dir> [<mixed qmax npz>]}"
 OUT="${2:?out dir}"
 NPZ="${3:-}"
 source "${HP_GPU_DIR:-$HERE/../..}/train_env.sh"
-hp_train_env /nonexistent           # model shape depends on TFT_GEOMETRY / PK_*; no package file is read
+# the model shape depends on TFT_GEOMETRY / PK_*; the exporter's manifest (<ref>.json: arm list, prior0 sha, vocab
+# bitmap) reads only the small files dump-meta.json, z3-prior0.float16, vocab-bitmap.u8 of the package
+hp_train_env "${EXPORT_PKG:-$HP_WORK/pkg/neif2-full/pkg}"
 export CUDA_VISIBLE_DEVICES= EXPORT_DEVICE=cpu
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
