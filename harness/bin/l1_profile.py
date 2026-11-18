@@ -91,8 +91,8 @@ def _rules():
     add('context-model bank', 'fxcm: byte step (parseByte, words, stemmer, sentence ctx)', r'fxcmv1::(parseByte|EnglishStemmer|Word|WordsContext|SentenceContext|ColumnContext|BracketContext|procWord|updateSen|getWT|dosym|decodeWord|decodeCodeWord|setbuf)')
     add('context-model bank', 'fxcm: own mixers + APM', r'fxcmv1::(Mixer1|Mix\b|Mix::|APM|dot_product|train|squash|stretch|clp)')
     add('context-model bank', 'fxcm: match model 2', r'fxcmv1::(MatchModel2|MatchInfo|AddCandidates|HashElementForMatchPositions)')
-    add('context-model bank', 'fxcm: other (tables, hashing helpers)', r'fxcmv1::|FXCM::')
-    add('context-model bank', 'fxcm: other (tables, hashing helpers)', None, r'^(fxcmv1|context_map_compact)')
+    add('context-model bank', 'fxcm: other (tables, squash/stretch helpers)', r'fxcmv1::|FXCM::')
+    add('context-model bank', 'fxcm: other (tables, squash/stretch helpers)', None, r'^(fxcmv1|context_map_compact)')
     add('context-model bank', 'match models (cmix Match, two channels)', r'^Match::|GrammarMatch::')
     add('context-model bank', 'match models (cmix Match, two channels)', None, r'^(match|grammar-match)\.')
     add('context-model bank', 'direct/indirect/bracket/run models', r'^(Direct|Indirect|Bracket|Nonstationary|RunMap|DirectHash)\b|Indirect<')
@@ -120,7 +120,7 @@ GROUP_ORDER = ['PPMd', 'transformer', 'fast-weight head', 'SEMCACHE', 'context-m
 DISPATCH = [(re.compile(p), g, c) for p, g, c in [
     (r'^Encoder::Encode', 'arithmetic coder', 'arithmetic coder (Encoder::Encode own code)'),
     (r'^Encoder::', 'arithmetic coder', 'arithmetic coder (Encoder::Encode own code)'),
-    (r'^Predictor::Predict\(', 'everything else', 'Predict() own code (walks the models, fills the layer-0 row)'),
+    (r'^Predictor::Predict\(', 'layer-0 mixers', 'layer-0 input row: Predict() own loop over the ~590 inputs'),
     (r'^Predictor::Perceive\(', 'everything else', 'Perceive() own code'),
     (r'^Predictor::(ObserveKnownBit|ObserveTfOnlyByte|Pretrain)', 'everything else', 'Perceive() own code'),
     (r'^(FXCM::(Perceive|PredictHalf)|fxcmv1::(modelPrediction|update|predict_half|Predictor::))',
@@ -130,10 +130,46 @@ DISPATCH = [(re.compile(p), g, c) for p, g, c in [
 ]]
 
 
+# Inlined frames carry only the unqualified function name (line tables only),
+# so code of the fxcm text model (one 6,200-line file) is told apart by the
+# line the frame executes.  Ranges follow src/models/fxcmv1.cpp of the baseline.
+FXCM_LINES = [
+    (561, 822, 'fxcm: own mixers + APM'),                 # Mix, Mixer1, dot_product, train
+    (823, 1207, 'fxcm: context maps (lookup, mix, update)'),   # StateMap, RunContextMap, SmallStationaryContextMap
+    (1208, 1758, 'fxcm: context maps (lookup, mix, update)'),  # state tables, ContextMap3, ContextMap4
+    (1759, 1786, 'fxcm: own mixers + APM'),               # APM
+    (1787, 1932, 'fxcm: context maps (lookup, mix, update)'),  # StationaryMap
+    (1933, 3445, 'fxcm: byte step (parseByte, words, stemmer, sentence ctx)'),
+    (3446, 3544, 'fxcm: context maps (lookup, mix, update)'),  # DirectStateMap
+    (3906, 4203, 'fxcm: match model 2'),
+    (4204, 5196, 'fxcm: byte step (parseByte, words, stemmer, sentence ctx)'),
+    (5197, 5946, 'fxcm: bit step own code (modelPrediction, update)'),
+    (5947, 6060, 'fxcm: bit step own code (modelPrediction, update)'),
+]
+
+
 def classify(frames):
-    """frames: list of (function, file basename), innermost first."""
+    """frames: list of (function, file basename, line), innermost first."""
     own = None
-    for fn, fl in reversed(frames):          # outermost first
+    # the fxcm text model: of its frames, the outermost one that lies in a
+    # specific part decides (a context map's mix() with everything inlined
+    # into it is context-map time); the per-bit and per-byte drivers only
+    # get what nothing more specific claims
+    fx = [(fl, ln) for fn, fl, ln in reversed(frames) if fl in ('fxcmv1.cpp', 'context_map_compact.h')]
+    if fx:
+        driver = None
+        for fl, ln in fx:
+            if fl == 'context_map_compact.h':
+                return 'context-model bank', 'fxcm: context maps (lookup, mix, update)'
+            comp = next((c for lo, hi, c in FXCM_LINES if lo <= ln <= hi), None)
+            if comp is None:
+                continue
+            if ln >= 4204:          # parseByte, modelPrediction, update, predict_half
+                driver = driver or comp
+                continue
+            return 'context-model bank', comp
+        return 'context-model bank', driver or 'fxcm: other (tables, squash/stretch helpers)'
+    for fn, fl, ln in reversed(frames):          # outermost first
         d = next(((g, c) for rx, g, c in DISPATCH if rx.search(fn)), None)
         if d is not None:
             own = d
@@ -159,8 +195,9 @@ def symbolize(addrs, elf):
         if not line.startswith('{'):
             continue
         j = json.loads(line)
-        fr = [(s.get('FunctionName') or '?', os.path.basename(s.get('FileName') or '')) for s in j.get('Symbol', [])]
-        out[j['Address'].lower()] = fr or [('?', '')]
+        fr = [(s.get('FunctionName') or '?', os.path.basename(s.get('FileName') or ''), int(s.get('Line') or 0))
+              for s in j.get('Symbol', [])]
+        out[j['Address'].lower()] = fr or [('?', '', 0)]
     return out
 
 
@@ -217,7 +254,7 @@ def main():
         if k.startswith('dso:'):
             cls[k] = ('shared libraries (unassigned)', k[4:], k[4:])
         else:
-            fr = sym.get('0x' + k.lower().lstrip('0'), None) or sym.get('0x' + k.lower(), [('?', '')])
+            fr = sym.get('0x' + k.lower().lstrip('0'), None) or sym.get('0x' + k.lower(), [('?', '', 0)])
             g, c = classify(fr)
             cls[k] = (g, c, fr[-1][0])
 
