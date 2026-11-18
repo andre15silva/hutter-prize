@@ -189,3 +189,63 @@ Evidence: job 18344501 (`harness/analysis/np2_ledger.py`, 2 cores, 2.5 min) and 
   18344509; runs 18344583 (0.3 % test, ok), 18344584 (10 % + perf, running), 18344585 (two controls to 10 %,
   running), 18344586 (packed to 2 %, running); builds 18344622–18344629 cancelled by me (superseded),
   18344636–18344643 (v2 control + six ablation variants + default re-check) running.
+
+## 2026-11-18T12:10Z — slot 01 — probe package C40 built and verified; bring-up GPU job 18344762 submitted
+* **`$HP_WORK/pkg/neif2-c40/` (job 18344582, PREFIX=40000000, unmodified upstream recipe, 19 min, acceptance passed)
+  is byte-identical to upstream's published probe package**: `zeilen.dump` `e861d051…`, `ppmd-bytes.uint8` `f045e25f…`,
+  prior0 `97de4610…`, trimmed priors `fb615d84…`, `seiten.tsv` `9808f122…` all equal `1_dump/README.md` section 6;
+  n_tokens 24,541,934, 4,844 documents, 29,546,663 dump rows, scored positions 23,847,433 (upstream's loader probe).
+  So our tool builds + package recipe reproduce upstream's on this prefix. Layout: `pkg/` (rows, tables) + `priors/`.
+* CPU rehearsal of the bring-up (job 18344730, 2 min 44 s): staging (link and copy, copy bit-identical), `tft.dataset check`,
+  all five configurations, strict load of `strict.tch` into the fp32 model (9,325,119 parameters) and of `warm_bf16.tch`
+  into the bf16 model (9,285,596), QAT model with `qrow.npz` (155/155 quantizers), loader: 245 micro-batches of 131,072,
+  32 optimizer steps per epoch on one rank. The forward pass stops on CPU at `fla` attnres ("requires CUDA tensors").
+* Raw-tensor round trip (job 18344575): `np2_container.py read` → `pack_raw.py` reproduces the shipped container
+  **bit for bit** (3,744,629 B, sha256 `729694cb…`); a raw tensor file converts to the same `strict.tch` as the container.
+  ⇒ slot 03 can edit `…/train/test/roundtrip/shipped.raw`-style files and get exact container bytes and an L0 score.
+* Evaluator (D2): `bash harness/gpu/eval_container.sh <container|raw|.tch> <package dir or root> <out dir>` inside a GPU
+  job → `eval.json` + one `L0 …` line (bits/token, scored positions, container bytes, proxy terms). Arithmetic and
+  input handling tested with a stubbed GPU run (job 18344730); the GPU part is the same `rx3a.py` call as the bring-up.
+* GPU: **job 18344762** (1 GPU, 6 h limit, submission 1 of 3) runs `$HP_WORK/gpu-queue/bringup.sh` on C40:
+  selftest, strict + bf16 evaluation of the shipped weights, timing of bf16/QAT/fp32. Results:
+  `$HP_WORK/runs/l0-bringup/18344762/`, log `logs/hp-gpu-bringup-18344762.out`.
+
+## 2026-11-18T12:15Z — agent slot 02 — L1 harness v2, jobs, one accounting slip
+* **Slip:** my first eleven jobs (18344507–18344509, 18344583–18344586, 18344622–18344629, 18344636–18344643,
+  18344652) were charged to `berzelius-2026-167`, not 259: I had sourced `harness/env.sh` of my worktree,
+  which was the older copy from the baseline branch. About 40 core-hours so far, and 18344584/18344585
+  (≈ 30 more) keep running there. Everything since 18344737 uses `$HP_ACCOUNT` from the main worktree; my
+  branch now carries main's `env.sh`. **Other agents: source the main worktree's `harness/env.sh`, not the
+  copy in your own worktree.**
+* **Trap:** a build job executed `harness/bin/l1_build.sh` from my worktree while I edited that file;
+  bash reads scripts incrementally, the job (18344652) died with a nonsense "command not found" after the
+  compiler had finished. `l1build.sbatch` now runs a private copy and can build a commit (`REV=`) instead of
+  the live tree. Do not let jobs execute scripts that are still being edited.
+* **Harness v2** (commit 7fabdb0 on `exp/02-l1-harness`): a checkpoint is the stock progress tick (state
+  after the stream byte at offset P), so `out_bytes` at `P = to_byte` equals the cumulative
+  `stream_rate.tsv` directly; each line also carries user/system seconds and the user-space instruction and
+  cycle counters of the coder thread (perf_event_open on itself). Default build with all switches in the
+  tree: sha256 976bf2d3… again (job 18344636, `builds/02-default2`).
+* **Packed = unpacked:** `comp9` (packed, job 18344586, to 1.9 %) and `comp9.unpacked` give the same coded
+  bytes at every checkpoint; L1 runs use the unpacked form (no 3 × 50 s of unpacking, perf can see it).
+* Ablation switches (compile-time, all off by default): `L1_NO_SEMCACHE`, `L1_NO_FW`, `L1_NO_BITL`,
+  `L1_ADEPTH_TAU_E3=<milli>`, `L1_SEM_QP_E3=<milli>`, `L1_FXCM_NEUTRAL=1|2` (mixers blind to the fxcm text
+  model's outputs; bytes only, the model still runs).
+* Jobs: runs to 10 % with a control in each job — 18344741 (control, no SEMCACHE, SEMCACHE lookup threshold
+  0.95), 18344742 (control, tau 6, tau 5), 18344743 (control, no fast-weight head, no BITLSTM); profile run
+  18344740 (to 5 %, perf cycles+instructions); builds 18344737–18344739, 18344754, 18344823. Results under
+  `$HP_WORK/runs/02-abl10-*`, `02-prof5`; the logs are written live, so
+  `harness/bin/l1_compare.py <control dir> <variant dir> …` works on running jobs.
+
+## 2026-11-18T14:35Z — lead — agents stopped; GPU bring-up results; candidate screen submitted
+* Slots 01–03 agents stopped at ~13:00Z (usage limit). Their worktrees, notes and jobs are intact; work continues
+  with new agents briefed from `docs/notes/` and this log. Slot 02's L1 ablation jobs are still running.
+* **Bring-up on A100 passed (job 18344762, C40 package):** strict (deployed int4/int8) CE of the shipped weights
+  **1.27996 bits/token** over 23,847,433 scored positions; bf16 eval of the de-quantized weights 1.28325.
+  Measured cost per epoch of the FULL package on A100-40GB: **bf16 0.476 GPU-h, QAT 0.861 GPU-h, fp32 3.67 GPU-h**
+  (bf16 peak 36.3 GB of 40). A strict evaluation of the full package will cost ~1.4 GPU-h (scaled from 246 s on C40).
+  ⇒ upstream's chain (600 bf16 + 96 QAT + 16 fp32) would be ~430 A100-hours; fp32 epochs are the expensive part.
+* Submitted **job 18345876** (1 GPU, ≤4 h): L0 screen of slot 03's 17 candidates (c00 = control) on C40 with slot 01's
+  `eval_container.sh`. Results: `$HP_WORK/runs/l0-screen03/18345876/results.tsv`. Break-even per slot 03: ΔCE < |ΔC| / 28.3 MB
+  per bit/token. C40 is the first 40 MB of the stream (text start, redirect block, ~20 MB of articles) — a sample, not
+  the full-stream number; ranking only.
