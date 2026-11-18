@@ -468,6 +468,14 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
   mixer_1_[mix_select::kIa].E2ESetErr(e);
 }
  float Predictor::Predict() {
+#if L1_FXCM_LITE
+  // L1 knob (slot 06): the fxcm text model goes to parse-only mode at the
+  // start of the first byte with a live transformer row and stays there.
+  if (!fxcmv1::g_l1_lite && manager_.bit_context_ == 1 && tf1_slot_->KtxLive()) {
+    fxcmv1::g_l1_lite = true;
+    fprintf(stderr, "l1_fxcm_lite: parse-only from here on\n");
+  }
+#endif
   fxcm_model_.PredictHalf();
   Lx1TfConf();   // lx1_agree selector: transformer favourite class
   manager_.UpdateTf1Gate();   // gate zone as mixer context
@@ -514,6 +522,9 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
     aux_fxcm_input = aux_pr_stretched_[aux_pr];
 #if L1_FXCM_NEUTRAL == 2
     aux_fxcm_input = fxcm_neutral_input_;
+#endif
+#if L1_FXCM_LITE
+    if (fxcmv1::g_l1_lite) aux_fxcm_input = fxcm_neutral_input_;
 #endif
     layers_[0].SetStretchedInputUnchecked(fxcm_model_index, aux_fxcm_input);
   } else {

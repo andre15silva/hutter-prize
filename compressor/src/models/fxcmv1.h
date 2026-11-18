@@ -6,6 +6,9 @@
 #include <memory>
 
 namespace fxcmv1 {
+#if L1_FXCM_LITE
+  extern bool g_l1_lite;   // slot 06 L1 knob, see fxcmv1.cpp
+#endif
   class Predictor{
 
 public:

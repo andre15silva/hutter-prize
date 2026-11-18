@@ -173,6 +173,14 @@ void ResetPredictions() {
 
 bool s45_have_pred = true;
 bool s45_first = true;
+#if L1_FXCM_LITE
+// L1 knob (project addition, slot 06; off by default): once set (by the cmix
+// predictor, at the first byte with a live transformer row, i.e. after the
+// metadata blocks), the text model only parses bytes (word decoding, the
+// conversion/census/ISBN rule state that the coder's end stages read) and
+// predicts nothing: no context maps, mixers or APMs.
+bool g_l1_lite = false;
+#endif
 
 #define VERSION 26
 
@@ -5968,7 +5976,11 @@ GLUE_ATTR void update() {
     x.bposshift=7-x.bpos;
     x.c0shift_bpos=(x.c0<<1)^(256>>(x.bposshift));
     x.cmBitState=getStateByteLocation(x.bpos,x.c0);
+#if L1_FXCM_LITE
+    if ((x.bpos==2 || x.bpos==5) && !g_l1_lite) {
+#else
     if (x.bpos==2 || x.bpos==5) {
+#endif
         for (int i=0;i<6;i++) cmC[i].pf25();
         for (int i=0;i<1+8;i++) cmcr[i].pf25();
         for (int i=0;i<4;i++) cmcr2[i].pf25();
@@ -6010,6 +6022,15 @@ GLUE_ATTR void update() {
 }
 
 GLUE_ATTR void predict_half() {
+#if L1_FXCM_LITE
+    if (g_l1_lite) {
+        if (x.bpos==0) parseByte();
+        invariants::g_isbn_rule = (int)invariants::RuleBit2(x.c0, x.bpos);
+        pr=2048;
+        s45_have_pred = false;   // update() then trains nothing
+        return;                  // ResetPredictions(): no active outputs
+    }
+#endif
     pr=modelPrediction();
     AddPrediction(stretch(pr));
 
