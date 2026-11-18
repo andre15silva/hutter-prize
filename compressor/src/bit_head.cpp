@@ -350,7 +350,10 @@ struct Head {
       n1keep + kBaseExtra + nsse + nhid + ntf + nzone;
   static constexpr int inw = ((nin + 1) + 7) & ~7;   // padded to 8
 
-  static constexpr float lr = (float)(3000 / 1000000.0);
+#ifndef L1_BITL_LR_E7   // L1 knob (project addition): online learning rate x 1e7; shipped 30000 (unused while frozen)
+#define L1_BITL_LR_E7 30000
+#endif
+  static constexpr float lr = (float)(L1_BITL_LR_E7 / 10000000.0);
   static constexpr float mom = (float)(900000 / 1000000.0);
   static constexpr float b2 = (float)(999000 / 1000000.0);
   static constexpr float eps = kEps;
@@ -432,13 +435,17 @@ struct Head {
   float* hidC = nullptr;            // nhid, the sketch OF THIS BYTE
   unsigned long long hid_byte = 0;   // byte hidC belongs to, ~0 from Init()
   // the head never learns (release configuration), the learning path folds away
-  static constexpr int frozen = 1;
+#ifndef L1_BITL_ONLINE   // L1 knob (project addition): 1 = the loaded slot weights keep learning online
+#define L1_BITL_ONLINE 0
+#endif
+  static constexpr int frozen = L1_BITL_ONLINE ? 0 : 1;
   const char* load_path = nullptr;
   int slot = 0;                     // weight slot in force (0 metablock, 1 text 1, 2 text 2)
   int seen3 = 0;                    // slot 0: a HDRBLOCK bit was coded
   unsigned long long trig = 0;      // 1 + head bit index where the next slot's zone began, 0 = not yet
   static constexpr bool SlotHas(int k) { return kBlobTafelN[k] != 0; }
   void NextSlot();
+  void ResetOpt();
 
   // ---- SSE-correction window ----
   float* sd_ring = nullptr;
@@ -569,8 +576,16 @@ void Head::Build() {
   gi = Alloc(C); gf = Alloc(C); gg = Alloc(C); go = Alloc(C); tc = Alloc(C);
   pre = Alloc(4 * C); dpre = Alloc(4 * C); da = Alloc(C);
   sd_ring = Alloc(kSdCap);
+  if (!frozen) {   // L1_BITL_ONLINE: Adam moments (the release build has none)
+    m1win = Alloc(C * inw); m2win = Alloc(C * inw);
+    m1bin = Alloc(C);       m2bin = Alloc(C);
+    m1wih = Alloc(4 * C * C); m2wih = Alloc(4 * C * C);
+    m1whh = Alloc(4 * C * C); m2whh = Alloc(4 * C * C);
+    m1bg = Alloc(4 * C);    m2bg = Alloc(4 * C);
+    m1wout = Alloc(C);      m2wout = Alloc(C);
+  }
   // Nor window buffers and gradient accumulators.
-  if (tbptt && !1) {
+  if (tbptt && !frozen) {
     const int W = wlen;
     bx = Alloc(W * inw);
     bz = Alloc(W * C); bsg = Alloc(W * C); ba = Alloc(W * C);
@@ -643,7 +658,24 @@ COLD_SIZE_ATTR __attribute__((noinline)) void Head::NextSlot() {
   prev_bit = 0.5f;
   if (SlotHas(slot)) {
     LoadBlob();
+    if (!frozen) ResetOpt();
   }
+}
+
+// L1_BITL_ONLINE: fresh Adam state (moments, bias-correction powers, partial
+// gradient group) for a newly loaded blob.
+COLD_SIZE_ATTR __attribute__((noinline)) void Head::ResetOpt() {
+  const int C = cells;
+  const size_t nw = (size_t)C * inw, ng = 4 * (size_t)C * C, nb = 4 * (size_t)C;
+  std::memset(m1win, 0, sizeof(float) * nw); std::memset(m2win, 0, sizeof(float) * nw);
+  std::memset(m1bin, 0, sizeof(float) * C);  std::memset(m2bin, 0, sizeof(float) * C);
+  std::memset(m1wih, 0, sizeof(float) * ng); std::memset(m2wih, 0, sizeof(float) * ng);
+  std::memset(m1whh, 0, sizeof(float) * ng); std::memset(m2whh, 0, sizeof(float) * ng);
+  std::memset(m1bg, 0, sizeof(float) * nb);  std::memset(m2bg, 0, sizeof(float) * nb);
+  std::memset(m1wout, 0, sizeof(float) * C); std::memset(m2wout, 0, sizeof(float) * C);
+  m1bout = 0.0f; m2bout = 0.0f;
+  b1t = 1.0; b2t = 1.0;
+  agrp = 0; nvalid = 0;
 }
 
 void Head::Forward() {
@@ -676,7 +708,7 @@ void Head::Forward() {
     _mm256_storeu_ps(h + r, _mm256_mul_ps(vo, th));
   }
   delta = DotPadded(wout, h, C) + bout;
-  if (tbptt && !1) {   // no window buffers without learning
+  if (tbptt && !frozen) {   // no window buffers without learning
     const size_t n = sizeof(float) * (size_t)C;
     const int o0 = nbuf * C;
     std::memcpy(bx + (size_t)nbuf * (size_t)inw, x, sizeof(float) * (size_t)inw);
@@ -916,6 +948,7 @@ COLD_SIZE_ATTR bool Init() {
   s.prev_bit = 0.5f;
   s.hid_byte = ~0ULL;
   s.Build();
+  if (!s.frozen) { s.b1t = 1.0; s.b2t = 1.0; }   // L1_BITL_ONLINE: Adam bias correction from the first step
   return true;
 }
 

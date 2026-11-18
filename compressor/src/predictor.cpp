@@ -832,9 +832,25 @@ static void* SemTable(size_t bytes, bool reg) {
   return (void*)a;
 }
 
+#if L1_SEM_STATS
+// L1 instrumentation (project addition, slot 06; off by default): counts of the
+// semantic cache, printed to stderr when the process exits (the L1 harness
+// ends a stopped run with exit(0)).
+static unsigned long long l1_sem_live = 0, l1_sem_look = 0;
+static const semantic_cache::State* l1_sem_state = nullptr;
+static void L1SemStats() {
+  if (l1_sem_state)
+    fprintf(stderr, "l1_sem_stats live_bytes=%llu lookups=%llu stores=%llu ring=%u\n", l1_sem_live,
+            l1_sem_look, (unsigned long long)l1_sem_state->nins, semantic_cache::kN);
+}
+#endif
 __attribute__((noinline)) COLD_SIZE_ATTR void Predictor::SemInit() {
   using namespace semantic_cache;
   semantic_cache::State& s = sem_;
+#if L1_SEM_STATS
+  l1_sem_state = &s;
+  atexit(L1SemStats);
+#endif
   s.key = (uint8_t*)SemTable((size_t)kN * kKB, false);
   s.val = (uint8_t*)SemTable((size_t)kN, false);
   s.slot = (Slot*)SemTable(((size_t)kL << kB) * kM * sizeof(Slot), true);
@@ -968,6 +984,9 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   double sum = 0.0, rest = 0.0;
   for (int i = 0; i < 256; ++i) { sum += (double)t[i]; if (i != t1) rest += (double)t[i]; }
   if (!(sum > 0.0)) return;
+#if L1_SEM_STATS
+  ++l1_sem_live;
+#endif
   const float cmiss = rest > 0.0 ? (float)(-semantic_cache::Log2(rest / sum)) : 64.0f;
   const double p1 = 1.0 - exp2(-(double)cmiss);
   const bool q_ok = p1 < (double)kQpE3 / 1000.0;   // looked up
@@ -1079,6 +1098,9 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   s.c2 = q2;
   s.pend = s_ok;
   if (!q_ok) return;   // stored, not looked up
+#if L1_SEM_STATS
+  ++l1_sem_look;
+#endif
   // 6. query: the buckets in table order (own, then the flipped ones),
   // sketch distances of the valid entries at least kGap stream bytes back;
   // counting sort by distance keeps the visiting order on ties, an entry met

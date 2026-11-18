@@ -52,7 +52,19 @@ constexpr int kD = 128;                // key dimensions
 constexpr int kL = 16;                 // SimHash tables
 constexpr int kB = 18;                 // bits per table
 constexpr int kM = 15;                 // newest entries kept per bucket
-constexpr int kFlip = 3;               // extra buckets per table
+#ifndef L1_SEM_FLIP   // L1 knobs (project addition, slot 06); defaults are the shipped values
+#define L1_SEM_FLIP 3
+#endif
+#ifndef L1_SEM_PRE
+#define L1_SEM_PRE 128
+#endif
+#ifndef L1_SEM_G
+#define L1_SEM_G 4
+#endif
+#ifndef L1_SEM_WTMAX
+#define L1_SEM_WTMAX 24
+#endif
+constexpr int kFlip = L1_SEM_FLIP;     // extra buckets per table
 constexpr int kProbe = kFlip + 1;      // buckets read per table
 constexpr int kNLog = 24;              // key ring of 2^kNLog entries
 constexpr uint32_t kN = 1u << kNLog;
@@ -77,12 +89,12 @@ constexpr int kC2E3 = 927;
 // content
 constexpr uint32_t kCen = 1048576;     // lookups of the running key mean
 constexpr int kGap = 1024;             // neighbours lie at least kGap stream bytes back
-constexpr int kG = 4;                  // follower generations
-constexpr int kWtMax = 24;             // bytes a neighbour is followed
+constexpr int kG = L1_SEM_G;           // follower generations
+constexpr int kWtMax = L1_SEM_WTMAX;   // bytes a neighbour is followed
 constexpr int kWhLog = 25;             // stream history ring of 2^kWhLog bytes
 constexpr uint64_t kHist = (uint64_t)1 << kWhLog;
 // re-ranking depth, end-stage learning rate and key mean
-constexpr int kPre = 128;              // candidates re-ranked by the cosine
+constexpr int kPre = L1_SEM_PRE;       // candidates re-ranked by the cosine
 constexpr int kLrE6 = 20000;           // AdaGrad base rate of the end stage in 1e-6
 constexpr int kCalqE3 = 900;           // the running key mean counts lookups below this only
 // end stage
