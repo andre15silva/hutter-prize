@@ -49,6 +49,16 @@
 #include <sys/syscall.h>
 #include <linux/perf_event.h>
 
+#ifdef FX2_PROF
+// The scoped rdtsc timers of the transformer engine (inherited from
+// fx2-cmix-transformer, src/tf1/opt/model_opt.cpp, off unless FX2_PROF is
+// defined): the L1 build prints their table when the run ends.
+namespace fx2 { namespace opt {
+void prof_reset();
+void prof_print(double tsc_to_core, long tokens);
+} }
+#endif
+
 namespace l1_harness {
 
 inline FILE* log_ = nullptr;
@@ -56,6 +66,7 @@ inline unsigned long long next = ~0ULL;   // next offset at which Compress() cal
 inline unsigned long long step_ = 0, stop_ = ~0ULL, next_cp_ = 0;
 inline double cpu0_ = 0, wall0_ = 0, user0_ = 0, sys0_ = 0;
 inline int fd_ins_ = -1, fd_cyc_ = -1;
+inline unsigned long long tsc0_ = 0;
 
 inline int OpenCounter(unsigned long long config) {
   perf_event_attr pe;
@@ -121,6 +132,10 @@ __attribute__((noinline, cold)) inline void Begin(unsigned long long total,
   fprintf(log_, "# pos\tout_bytes\tcpu_s\twall_s\tmono_s\ttag\tuser_s\tsys_s\tinstr_u\tcycles_u\n");
   fd_ins_ = OpenCounter(PERF_COUNT_HW_INSTRUCTIONS);
   fd_cyc_ = OpenCounter(PERF_COUNT_HW_CPU_CYCLES);
+#ifdef FX2_PROF
+  fx2::opt::prof_reset();
+#endif
+  tsc0_ = __builtin_ia32_rdtsc();
   cpu0_ = Clock(CLOCK_PROCESS_CPUTIME_ID);
   wall0_ = Clock(CLOCK_MONOTONIC);
   Usage(&user0_, &sys0_);
@@ -147,6 +162,14 @@ __attribute__((noinline, cold)) inline void End(unsigned long long pos,
                                                 unsigned long long out,
                                                 bool stopped) {
   Line(pos, out, stopped ? 'f' : 'e');
+#ifdef FX2_PROF
+  if (log_) {
+    // totals in TSC ticks ("cyc/token" column with tokens = 1, ratio = 1)
+    printf("\nl1_harness: FX2_PROF table, TSC ticks since the coder started: %llu, wall %.3f s\n",
+           (unsigned long long)__builtin_ia32_rdtsc() - tsc0_, Clock(CLOCK_MONOTONIC) - wall0_);
+    fx2::opt::prof_print(1.0, 1);
+  }
+#endif
   if (log_) fclose(log_);
   log_ = nullptr;
   if (stopped) {
