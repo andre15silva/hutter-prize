@@ -25,6 +25,7 @@ LOCAL="/scratch/local/hp-04-$JOB"; mkdir -p "$LOCAL" 2>/dev/null || { LOCAL="/de
 trap 'rm -rf "$LOCAL"' EXIT
 export HP_CACHE_DIR="$LOCAL/cache"
 hp_train_env "$LOCAL/pkg"
+if [ -n "$PARENT" ] && [ ! -s "$PARENT" ]; then echo "parent $PARENT missing" | tee -a "$RUN/stages.txt"; exit 6; fi
 [ -e "$PKGROOT/DONE" ] || { echo "package $PKGROOT has no DONE file" | tee -a "$RUN/stages.txt"; exit 5; }
 if [ "${STAGE:-copy}" = copy ]; then
   STAGE_STREAMS=12 hp_stage stage 120m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" copy \

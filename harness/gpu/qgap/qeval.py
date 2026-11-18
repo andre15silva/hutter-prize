@@ -19,6 +19,8 @@ positions). What this script adds is control over WHICH quantizers act and HOW t
   act_calib   float init: micro-batches for upstream's activation-scale init (scaled_mean), spread over the package
   wq_off / aq_off  lists of regexes: matching weight / activation quantizers (activation = the batched Quantize
               modules, incl. q/k/v) act as identity in the evaluation. ["."] = all.
+  act_scales_from  copy every activation-quantizer scale from this state (e.g. the shipped strict.tch)
+  act_compare      report calibrated / reference activation scale per quantizer (reference: a state with scales)
   save_state  write the state dict after initialisation (for reuse / export)
   entropy     (default true) order-0 entropy of the weight codes, overall and per row class (the id7 pools of
               c1_rate_v2: max|q| <=1, <=3, <=7, <=15, >15) -> estimated code bits; clip fraction; zero fraction
@@ -34,7 +36,6 @@ import math
 import os
 import re
 import sys
-import tempfile
 import time
 import types
 
@@ -238,8 +239,7 @@ def main():
     if cfgj.get("mixed") and wqs:
         rx3a.install_mixed(raw, cfgj["mixed"], main_p)
     elif cfgj.get("qmax") and wqs:
-        fd, path = tempfile.mkstemp(suffix=".npz", dir=out)
-        os.close(fd)
+        path = os.path.join(out, "_qmax%d.npz" % int(cfgj["qmax"]))
         if main_p:
             np.savez(path, **{n: np.full(m.n_blocks, int(cfgj["qmax"]), np.int32) for n, m, _ in wqs})
         dist.barrier()
@@ -259,11 +259,25 @@ def main():
     off_a = switch_off(aqs, cfgj.get("aq_off"))
     res["off"] = {"weight": len(off_w), "weight_total": len(wqs), "act": len(off_a), "act_total": len(aqs),
                   "act_names": off_a if len(off_a) < len(aqs) else ["(all)"]}
-    if kind == "float" and len(off_a) < len(aqs):
+    if cfgj.get("act_scales_from"):
+        # activation scales of another (quantised-phase) state, e.g. the shipped learned ones
+        src = torch.load(cfgj["act_scales_from"], map_location=device, weights_only=True)
+        for n_, m_ in aqs:
+            m_.scale.data.copy_(src[n_ + ".scale"].reshape(m_.scale.shape))
+        res["act_scales_from"] = cfgj["act_scales_from"]
+    elif kind == "float" and len(off_a) < len(aqs):
         n = int(cfgj.get("act_calib", 64))
         t0 = time.time()
         res["act_calib"] = calibrate_activations(raw, data, groups, n, rank, world)
         res["act_calib"]["s"] = time.time() - t0
+    if cfgj.get("act_compare"):
+        # calibrated / reference activation scale, per quantizer (median over its blocks)
+        ref = torch.load(cfgj["act_compare"], map_location=device, weights_only=True)
+        rat = {n_: float((m_.scale.detach().float().reshape(-1) / ref[n_ + ".scale"].float().reshape(-1)).median())
+               for n_, m_ in aqs}
+        v = np.array(list(rat.values()))
+        res["act_compare"] = {"ref": cfgj["act_compare"], "median": float(np.median(v)), "min": float(v.min()),
+                              "max": float(v.max()), "per_quantizer": rat}
     if main_p and wqs and cfgj.get("entropy", True):
         res["codes"] = code_stats(wqs)
     if main_p and cfgj.get("save_state"):
