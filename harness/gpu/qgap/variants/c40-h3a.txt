@@ -1,0 +1,32 @@
+# Slot 04, H3 on C40 (first job). Lines: <name> | <python statements on c> (qeval.py keys; see its docstring).
+# ---- the shipped weights (strict.tch = learned int4 rows + learned int8 activation scales)
+s01-strict        | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"
+s02-aoff          | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["aq_off"]=["."]
+s03-woff          | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["wq_off"]=["."]
+s04-qat           | c["phase"]="qat";  c["init"]="@S@"; c["init_kind"]="quant"
+s05-qat-aoff      | c["phase"]="qat";  c["init"]="@S@"; c["init_kind"]="quant"; c["aq_off"]=["."]
+s06-bf16          | c["phase"]="bf16"; c["init"]="@W@"; c["init_kind"]="float"
+# ---- one group of activation quantizers off at a time (fp32, learned scales elsewhere), half the documents
+s10h-strict       | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["eval_stride"]=2
+s11h-a-mlpup      | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["eval_stride"]=2; c["aq_off"]=[r"\.mlp\.up\."]
+s12h-a-mlpdown    | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["eval_stride"]=2; c["aq_off"]=[r"\.mlp\.down\."]
+s13h-a-attnproj   | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["eval_stride"]=2; c["aq_off"]=[r"attention\.(query|key|value|output)_projection"]
+s14h-a-gates      | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["eval_stride"]=2; c["aq_off"]=[r"gate_projection"]
+s15h-a-qkv        | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["eval_stride"]=2; c["aq_off"]=[r"quantize_(queries|keys|values)"]
+s16h-a-io         | c["phase"]="fp32"; c["init"]="@S@"; c["init_kind"]="quant"; c["eval_stride"]=2; c["aq_off"]=[r"^(embedding|prior_embedding|unembedding)\."]
+# ---- the float-init path on the shipped de-quantized weights (validation + value of the learned activation scales)
+s20-f-w7max-aoff  | c["phase"]="fp32"; c["init"]="@W@"; c["init_kind"]="float"; c["qmax"]=7; c["wscale"]="max"; c["aq_off"]=["."]
+s21-f-w7max-a8cal | c["phase"]="fp32"; c["init"]="@W@"; c["init_kind"]="float"; c["qmax"]=7; c["wscale"]="max"; c["act_calib"]=64
+# ---- pilot float parent (slot 05's C40 control after 60 bf16 epochs: memorised C40, NOT the real parent), half the documents
+p00h-bf16         | c["phase"]="bf16"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2
+p01h-fp32float    | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["wq_off"]=["."]; c["aq_off"]=["."]
+p02h-w7max        | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="max"; c["aq_off"]=["."]
+p03h-w7mse        | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="mse"; c["aq_off"]=["."]
+p04h-w15mse       | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=15; c["wscale"]="mse"; c["aq_off"]=["."]
+p05h-w31mse       | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=31; c["wscale"]="mse"; c["aq_off"]=["."]
+p06h-w31s7        | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=31; c["wscale"]="mse"; c["wscale_qmax"]=7; c["aq_off"]=["."]
+p07h-w31s7x125    | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=31; c["wscale"]="mse"; c["wscale_qmax"]=7; c["wscale_mult"]=1.25; c["aq_off"]=["."]
+p08h-w31s7x150    | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=31; c["wscale"]="mse"; c["wscale_qmax"]=7; c["wscale_mult"]=1.5; c["aq_off"]=["."]
+p09h-woff-a8      | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["wq_off"]=["."]; c["act_calib"]=64
+p10h-w7mse-a8     | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="mse"; c["act_calib"]=64
+p11h-w7max-a8     | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="max"; c["act_calib"]=64
