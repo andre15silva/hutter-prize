@@ -602,12 +602,6 @@ void Compress(unsigned long long input_bytes, FILE* is,
     if (got == 0) break;
     for (size_t i = 0; i < got; ++i) {
       unsigned char c = static_cast<unsigned char>(buffer[i]);
-#if L1_HARNESS
-      if (pos == l1_harness::next && l1_harness::At(pos, e.OutputSize())) {
-        l1_stopped = true;
-        goto l1_stop;
-      }
-#endif
       p->SemByteStart(sem_pb);
       sem_pb = c;
       const int zw = p->Tf1ZwangByte();
@@ -640,6 +634,13 @@ void Compress(unsigned long long input_bytes, FILE* is,
       }
       }
       AfterStreamByte(p, c);   // the readers of the stream, mirrored in Decompress()
+#if L1_HARNESS
+      // the byte at pos is coded; same place as the progress tick below
+      if (pos == l1_harness::next && l1_harness::At(pos, e.OutputSize())) {
+        l1_stopped = true;
+        goto l1_stop;
+      }
+#endif
       if (--prog_left == 0) {
         prog_left = percent;
         double frac = 100.0 * pos / input_bytes;

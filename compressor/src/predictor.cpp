@@ -284,7 +284,14 @@ __attribute__((noinline)) void Predictor::FwSetNeutral() {
   tf1_engine_->FwNeutral();
 }
 __attribute__((noinline)) void Predictor::FwSetRow() {
+#if L1_NO_FW
+  // L1 ablation (project addition, default off): the slot abstains and the
+  // engine never updates the fast weights (same as FwSetOff()).
+  fw_slot_->SetProbsOff();
+  tf1_engine_->FwNeutral();
+#else
   fw_slot_->SetProbs(tf1_engine_->FwRow());
+#endif
 }
 __attribute__((noinline)) void Predictor::FwSetOff() {
   fw_slot_->SetProbsOff();
@@ -918,7 +925,13 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   s.nh[spos & 4095] = (uint32_t)s.nins;   // entries with a stream position <= spos - 1
   s.nn = 0;
   s.cell = -1;
+#if L1_NO_SEMCACHE
+  // L1 ablation (project addition, default off): no lookup, no store, no
+  // follower; the memory is still allocated, so the PPMd pool is unchanged.
+  if (true) {
+#else
   if (!(manager_.tf1_gate_ctx1 == 0 && tf1_slot_->KtxLive())) {
+#endif
     for (int g = 0; g <= kG; ++g) s.fn[g] = 0;
     return;
   }

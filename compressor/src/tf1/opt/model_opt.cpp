@@ -759,8 +759,10 @@ struct TransformerOptImpl : ZRow {
     }
     // The relu^2 code of the last FWK MLPs, on read rows only (fw_gel; then
     // r is this object, n = 1, and fw_apply reads its q768 and idx768).
+#if !L1_NO_FW   // L1 ablation (project addition, default off)
     if (fw_gel && l >= NL - FWK)
       fw_apply(l - (NL - FWK), r->nnz, mm.down_s_act);
+#endif
   }
 
   // the embedding of row r (token r.tok, prior row r.prior_f32, side channels
@@ -1202,7 +1204,9 @@ struct TransformerOptImpl : ZRow {
       PSCOPE(PS_EL_HEAD);
       head_plm_softcap_softmax(logits, prior_f32, dot192(M.plm_w, xn), probs208);
       std::memcpy(probs_out, probs208, sizeof(float) * V);
+#if !L1_NO_FW   // L1 ablation (project addition, default off)
       fw_head();
+#endif
     }
     t++;
   }

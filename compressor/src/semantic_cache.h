@@ -63,8 +63,14 @@ constexpr int kKB = kD / 2;            // key bytes per ring entry (int4 pairs)
 constexpr int kPf = 8;                 // buckets prefetched ahead of the scan
 constexpr int kTE3 = 20;               // temperature on the cosine x 1000
 // thresholds on p(transformer top-1), x 1000
-constexpr int kQpE3 = 990;             // look up below
-constexpr int kSpE3 = 950;             // store below
+#ifndef L1_SEM_QP_E3   // L1 ablation knobs (project addition); defaults are the shipped values
+#define L1_SEM_QP_E3 990
+#endif
+#ifndef L1_SEM_SP_E3
+#define L1_SEM_SP_E3 950
+#endif
+constexpr int kQpE3 = L1_SEM_QP_E3;             // look up below
+constexpr int kSpE3 = L1_SEM_SP_E3;             // store below
 constexpr int kGqE3 = 900;             // a lookup below starts a follower generation
 constexpr int kC1E3 = 833;             // similarity classes: s_max < C1, < C2, >= C2
 constexpr int kC2E3 = 927;

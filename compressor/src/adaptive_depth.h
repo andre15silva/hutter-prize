@@ -82,7 +82,10 @@
 
 namespace adaptive_depth {
 
-static const float kTau = (float)(7000) * 0.001f;   // zmix 1.0: 8.0
+#ifndef L1_ADEPTH_TAU_E3   // L1 ablation knob (project addition); default is the shipped value
+#define L1_ADEPTH_TAU_E3 7000
+#endif
+static const float kTau = (float)(L1_ADEPTH_TAU_E3) * 0.001f;   // zmix 1.0: 8.0
 static const float kLr  = (float)(1000)  * 0.00001f;   // zmix 1.0 (and depth4): 0.01
 
 struct State {

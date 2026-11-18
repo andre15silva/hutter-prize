@@ -946,6 +946,10 @@ void Shutdown() {
 __attribute__((noinline))
 unsigned int Adjust(unsigned int base_p, const float* stage1, int n_stage1,
                     float m1raw, int override_active) {
+#if L1_NO_BITL
+  // L1 ablation (project addition, default off): no correction.
+  return base_p;
+#endif
   Head& s = g_head;
   if (__builtin_expect(s.i == 0, 0) && n_stage1 != Head::n1) {
     msg_stop(53)
@@ -1071,6 +1075,9 @@ unsigned int Adjust(unsigned int base_p, const float* stage1, int n_stage1,
 
 __attribute__((noinline))
 void Observe(int bit) {
+#if L1_NO_BITL
+  return;
+#endif
   Head& s = g_head;
   if (s.tbptt) {
     if (!s.frozen) {
