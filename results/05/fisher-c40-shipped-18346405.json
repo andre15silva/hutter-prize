@@ -1,0 +1,141 @@
+{
+ "init": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/train/state/neif2-shipped/warm_bf16.tch",
+ "d_mlp": 1024,
+ "n_micro": 128,
+ "positions_per_micro": 32768,
+ "positions": 4194304.0,
+ "bits_per_tok_sampled": 1.2776075967566096,
+ "seconds": 351.25969338417053,
+ "layers": {
+  "0": {
+   "density_relu": 0.28287391480989754,
+   "saliency_sum": 1149883.3958925295,
+   "frac_saliency_bottom25pct_units": 0.09946683419791288,
+   "dead_units_relu": 0,
+   "density_int8": 0.2029609503224492,
+   "int8_step": 0.022216796875
+  },
+  "1": {
+   "density_relu": 0.12088785227388144,
+   "saliency_sum": 625072.832238401,
+   "frac_saliency_bottom25pct_units": 0.12869818929826202,
+   "dead_units_relu": 0,
+   "density_int8": 0.07398634380660951,
+   "int8_step": 0.033203125
+  },
+  "2": {
+   "density_relu": 0.19064009771682322,
+   "saliency_sum": 453730.7915930711,
+   "frac_saliency_bottom25pct_units": 0.0666384913910606,
+   "dead_units_relu": 0,
+   "density_int8": 0.12824886268936098,
+   "int8_step": 0.0203857421875
+  },
+  "3": {
+   "density_relu": 0.17228400008752942,
+   "saliency_sum": 655140.7930313356,
+   "frac_saliency_bottom25pct_units": 0.07496311825703768,
+   "dead_units_relu": 0,
+   "density_int8": 0.10575387463904917,
+   "int8_step": 0.031494140625
+  },
+  "4": {
+   "density_relu": 0.1765315285883844,
+   "saliency_sum": 416594.25093747023,
+   "frac_saliency_bottom25pct_units": 0.09238131710888511,
+   "dead_units_relu": 0,
+   "density_int8": 0.11731579131446779,
+   "int8_step": 0.0211181640625
+  },
+  "5": {
+   "density_relu": 0.25244477903470397,
+   "saliency_sum": 520770.72428045,
+   "frac_saliency_bottom25pct_units": 0.11968369515418179,
+   "dead_units_relu": 0,
+   "density_int8": 0.16747945337556303,
+   "int8_step": 0.033203125
+  },
+  "6": {
+   "density_relu": 0.20124482386745512,
+   "saliency_sum": 272775.66824152565,
+   "frac_saliency_bottom25pct_units": 0.09632780312413508,
+   "dead_units_relu": 0,
+   "density_int8": 0.13195460010319948,
+   "int8_step": 0.0224609375
+  },
+  "7": {
+   "density_relu": 0.2776920669712126,
+   "saliency_sum": 435050.8802336741,
+   "frac_saliency_bottom25pct_units": 0.107063248909021,
+   "dead_units_relu": 0,
+   "density_int8": 0.1870981699321419,
+   "int8_step": 0.0380859375
+  },
+  "8": {
+   "density_relu": 0.2097538432572037,
+   "saliency_sum": 577238.7548927192,
+   "frac_saliency_bottom25pct_units": 0.028466600084498937,
+   "dead_units_relu": 0,
+   "density_int8": 0.13172160205431283,
+   "int8_step": 0.0286865234375
+  },
+  "9": {
+   "density_relu": 0.2539075829554349,
+   "saliency_sum": 522389.35632481094,
+   "frac_saliency_bottom25pct_units": 0.07786835333984438,
+   "dead_units_relu": 0,
+   "density_int8": 0.17045402550138533,
+   "int8_step": 0.036376953125
+  },
+  "10": {
+   "density_relu": 0.09823856549337506,
+   "saliency_sum": 408368.5369970282,
+   "frac_saliency_bottom25pct_units": 0.0967158443736742,
+   "dead_units_relu": 0,
+   "density_int8": 0.066587456734851,
+   "int8_step": 0.0184326171875
+  },
+  "11": {
+   "density_relu": 0.14505839720368385,
+   "saliency_sum": 258371.7350253928,
+   "frac_saliency_bottom25pct_units": 0.11205553350463862,
+   "dead_units_relu": 0,
+   "density_int8": 0.09819422313012183,
+   "int8_step": 0.0224609375
+  },
+  "12": {
+   "density_relu": 0.19591290433891118,
+   "saliency_sum": 369006.15596961684,
+   "frac_saliency_bottom25pct_units": 0.11405169105055982,
+   "dead_units_relu": 0,
+   "density_int8": 0.1328485698904842,
+   "int8_step": 0.0216064453125
+  },
+  "13": {
+   "density_relu": 0.2252027343492955,
+   "saliency_sum": 282937.84579761536,
+   "frac_saliency_bottom25pct_units": 0.12712394238950536,
+   "dead_units_relu": 0,
+   "density_int8": 0.15687247761525214,
+   "int8_step": 0.025146484375
+  },
+  "14": {
+   "density_relu": 0.17892977176234126,
+   "saliency_sum": 312031.54769190814,
+   "frac_saliency_bottom25pct_units": 0.07288571873649326,
+   "dead_units_relu": 0,
+   "density_int8": 0.11884965817444026,
+   "int8_step": 0.021484375
+  },
+  "15": {
+   "density_relu": 0.2525472193956375,
+   "saliency_sum": 316601.1435231758,
+   "frac_saliency_bottom25pct_units": 0.1028069785547687,
+   "dead_units_relu": 0,
+   "density_int8": 0.1791008086875081,
+   "int8_step": 0.0224609375
+  }
+ },
+ "density_relu_mean": 0.20213438013161067,
+ "density_int8_mean": 0.1355891792481998
+}

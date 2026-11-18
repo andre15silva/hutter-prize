@@ -1,0 +1,70 @@
+{
+ "run": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/05-growth/proof/18346388",
+ "evals": {
+  "eval-bf16-1024": {
+   "bits_per_tok": 1.2832454531902326,
+   "n_scored": 23847433,
+   "eval_s": 136.9648129940033,
+   "params": 9285596
+  },
+  "eval-bf16-1280": {
+   "bits_per_tok": 1.2832454531902326,
+   "n_scored": 23847433,
+   "eval_s": 43.9702570438385,
+   "params": 10858460
+  },
+  "eval-bf16-1536": {
+   "bits_per_tok": 1.2832454531902326,
+   "n_scored": 23847433,
+   "eval_s": 48.34998631477356,
+   "params": 12431324
+  },
+  "eval-strict-1024": {
+   "bits_per_tok": 1.2799615374130344,
+   "n_scored": 23847433,
+   "eval_s": 251.87146544456482,
+   "params": 9325119
+  },
+  "eval-strict-1536": {
+   "bits_per_tok": 1.2799615374130344,
+   "n_scored": 23847433,
+   "eval_s": 151.64346599578857,
+   "params": 12479039
+  }
+ },
+ "function_preservation": {
+  "bf16_w1280": 0.0,
+  "bf16_w1536": 0.0,
+  "strict_w1536": 0.0
+ },
+ "posthoc_prune": {
+  "bf16_p768": null,
+  "bf16_p896": null
+ },
+ "throughput": {
+  "time-bf16-1024": {
+   "s_per_optimizer_step": 3.142,
+   "gpu_peak_mem_mib": {
+    "0": 36259
+   },
+   "params": 9285596,
+   "ratio_to_1024": 1.0
+  },
+  "time-bf16-1280": {
+   "s_per_optimizer_step": 3.226,
+   "gpu_peak_mem_mib": {
+    "0": 33565
+   },
+   "params": 10858460,
+   "ratio_to_1024": 1.0267345639719925
+  },
+  "time-bf16-1536": {
+   "s_per_optimizer_step": 3.317,
+   "gpu_peak_mem_mib": {
+    "0": 35607
+   },
+   "params": 12431324,
+   "ratio_to_1024": 1.0556970082749841
+  }
+ }
+}
