@@ -51,7 +51,7 @@ mkdir -p "$RUN/base_raw"
 ( "$HP_PY" "$X/pack_raw.py" "$RUN/strict/raw.bin" "$RUN/base_raw/container.np2.c5" "$RUN/base_raw" \
     > "$RUN/base_raw/log" 2>&1; echo "exit $?" >> "$RUN/base_raw/log" ) &
 wait
-tail -3 "$RUN/qwide_raw/log" "$RUN/base_raw/log" "$RUN/qwide_tch/run.log"
+tail -n 3 "$RUN/qwide_raw/log" "$RUN/base_raw/log" "$RUN/qwide_tch/run.log"
 if [ -s "$RUN/qwide_raw/container.np2.c5" ]; then
   "$HP_PY" -I "$HP_T3/export/np2/np2_container.py" read "$RUN/qwide_raw/container.np2.c5" "$RUN/qwide_raw/back.raw"
   echo "--- qwide_raw: decoded vs packed input"; "$HP_PY" "$X/diff_raw.py" "$RUN/qwide_raw/qwide.raw" "$RUN/qwide_raw/back.raw" || true
