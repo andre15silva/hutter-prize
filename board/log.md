@@ -332,3 +332,48 @@ Jobs this round (account 2026-259): 18345885 (`q4_docs.sbatch`, 8 cores × 6.5 m
   training data is exact, end to end, and anything we train sees exactly what upstream trained on.
 * train-a (job 18345877, 4 A100, fixed plan of 60 bf16 epochs via `$HP_WORK/gpu-queue/train-a.env`) was
   released from its dependency; Slurm estimates a start around 17:30Z.
+
+## 2026-11-18T17:40Z — slot 05 — transformer exchange rate: tools built, proof + C40 pilots submitted
+Branch `exp/05-growth` (worktree `$HP_WORK/wt/05-growth`), code in `harness/gpu/growth/`.
+* `mlp_resize.py widen|prune|graft|check`: changes d_mlp of a training state (widen: new up rows random at the median
+  row norm, **down columns exactly zero** ⇒ function unchanged; prune: keep the top-N units per layer by Fisher saliency;
+  graft: an rx7q state dir incl. Muon momenta, to resume a run's own plan at another width). **d_mlp is a config knob**
+  (`overrides.d_mlp`), not hard-coded in the trainer. CPU-tested: strict load into `rx3.build_model(d_mlp=1280/1536/768)`
+  + `arch.install`, invariants, optimizer-state round trip (`test_resize_cpu.py`).
+* Engine (`compressor/src/tf1/opt/`, read only): DMLP = 1024 hard-coded in `arena_build.h:146` (checked against the
+  container's `config.ints[5]`), stack buffers in `qmat_dense.cpp`/`model_opt.cpp`, and **a fast-weight-head
+  `static_assert` (`model_opt.cpp:1024`) caps d_mlp at 1,248** ⇒ 1280/1536 need FW-loop restructuring; widths below
+  1024 per layer already load (shape-driven). MLP down projection is sparse (cost ∝ active units), up is dense.
+* MLP cost split (derived): mlp up+relu²q 18.6 %, down spmv 7.1 % of the transformer's rdtsc profile (job 18344878),
+  i.e. 45 % / 17 % of the 15.3 h matmul time ⇒ ~6.9 h + 2.6 h, **≈ 33 s of run time per added unit per layer**.
+  Shipped MLP int4 codes: order-0 entropy 3.20 bits/weight ⇒ **+2,490 B per copy per unit-per-layer** (≈ 5 KB of S).
+  Break-even for ±256 units against 150 KB/h: |ΔCE| = 0.0288 bits/token.
+* Jobs (1 GPU each, account 2026-259): **18346388** proof (C40: function preservation bf16 + strict, Fisher saliency
+  and activation density, post-hoc prune 768/896, throughput d_mlp 768/1024/1280/1536); **18346403 / 404 / 405** C40
+  pilot arms ctl / w1280 / p768 (60 bf16 epochs of the b1 plan, evals as the recovery run), after 18346388.
+* (slot 05 correction: the entry above was written at 15:52Z per `date -u`, not 17:40Z.)
+
+## 2026-11-18T16:25Z — slot 05 — function-preserving widening verified on GPU; wider MLPs are nearly free to TRAIN
+Job **18346388** (1 A100, C40, 34 min; `$HP_WORK/runs/05-growth/proof/18346388/proof.json`):
+* **Function preservation is bit-exact**: bf16 eval of the de-quantized shipped weights 1.2832454531902326 bits/token
+  at d_mlp 1024, and **the same value to the last digit** at 1280 and 1536 (zero down columns); strict fp32 int4 eval
+  1.2799615374130344 at 1024 and at 1536. The eval is deterministic (equals bring-up 18344762).
+* **Training throughput by width** (compiled rx7q, 1 GPU, 131,072/micro-batch): 3.142 / 3.226 / 3.317 s per optimizer
+  step at d_mlp 1024 / 1280 / 1536 (**×1.027 / ×1.056**), peak memory 33.6–36.3 GB (fits 40 GB). A full-package arm costs
+  ≈ the control's GPU-hours regardless of width; the MLP is a small part of GPU training cost (unlike CPU inference).
+* The paket loader **cannot take a micro-batch below the longest document (131,038 rows)** (`TFT_MICRO_BATCH_TOKENS=65536`
+  fails in `PaketDumpDataLoader`): memory relief by smaller micro-batches is not available to anyone.
+  `fisher_units.py` now packs its own ≤ 32,768-position micro-batches (CPU-tested); the Fisher stage of 18346388 failed
+  on this, so saliency/pruning is first exercised in pilot p768.
+* Pilots queued (C40, 60 epochs, 1 GPU): 18346403 ctl, 18346404 w1280, 18346405 p768, **18346503 w1536** (new).
+
+## 2026-11-18T17:45Z — lead — train-a (18345877) killed in the acceptance eval: rank 0 never started (multi-GPU never tested)
+* Selftest, package staging (153 s for 204 GB to node-local NVMe) and the background checksum pass (4/4 OK) were
+  fine. In the strict eval with 4 ranks, **ranks 1–3 computed normally (~30 min) while rank 0 sat at 497 MiB / 0 %
+  utilisation for the whole hour** — model loaded, no forward pass. Ranks 1–3 then timed out at `dist.all_reduce`
+  (600 s), and Slurm cancelled the job as root ("CANCELLED by 0") 6 s later. Nothing trained; ~4.2 GPU-h lost.
+* All GPU paths tested so far were **single-GPU** (bring-up 18344762, screen 18345876); multi-rank runs were never
+  exercised. Debug job **18347127** (4 A100, ≤35 min) repeats the same strict eval on C40 with
+  `torch.distributed.run --tee 3 --log-dir` and a `faulthandler` stack dump of every process every 240 s
+  (`$HP_WORK/debug/fh/sitecustomize.py`), results in `$HP_WORK/runs/debug4/<job>/`. train-a is not resubmitted
+  until this is understood.
