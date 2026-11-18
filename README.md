@@ -26,26 +26,38 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | date | step | outcome |
 |---|---|---|
-| 2026-11-18 | Read the rules, the leaderboard, and the benchmark page | Target identified: 93,388,956, not 100,424,672 |
-| 2026-11-18 | Fetched `enwik9` and the six frontier source trees | `enwik9` and the published cmix-neif 2.0 binaries verified by sha256 |
-| 2026-11-18 | Build environment (Apptainer, upstream's pinned toolchain) | all 33 build-relevant packages match upstream's pinned versions |
-| 2026-11-18 | Measurement harness for rule-faithful full runs | written; first runs being launched |
+| 2026-11-18 | Read the rules, the leaderboard, the benchmark page and the community discussion | Target identified: 93,388,956, not 100,424,672. Details: [docs/rules.md](docs/rules.md), [docs/community.md](docs/community.md) |
+| 2026-11-18 | Technical survey of the six frontier source trees | [docs/landscape.md](docs/landscape.md): where every byte and hour of the leader goes, what was measured and how, what the authors left open |
+| 2026-11-18 | Build environment (Apptainer, upstream's pinned toolchain) | **Our build of cmix-neif 2.0 from source is byte-identical to the published compressor** (sha256 `976bf2d3…`) |
+| 2026-11-18 | Measurement harness for rule-faithful full runs (one pinned core, local disk, whole-process-tree memory) | smoke-tested; baseline runs launched |
+| 2026-11-18 | Training-data pipeline (the compressor dumps its own training rows) | runs on the cluster; **our coder stream matches upstream's published hash** (501,062,281 bytes, sha256 `c35d3073…`) |
+| 2026-11-18 | GPU software stack for the transformer trainer | verified on an A100 node |
 
 ## In progress
 
-* **Reproduce the baseline end to end** on this cluster: build cmix-neif 2.0 from source, compress
-  `enwik9` (expect an 89,346,392-byte archive), decompress, check bit-exactness, and learn how our
-  nodes' speed relates to the contest's time limit. Each direction takes about two days on one core.
-* **Technical survey** of the frontier entries ([docs/landscape.md](docs/landscape.md)) and of the
-  contest's current state and practical rules ([docs/community.md](docs/community.md)).
+| what | why | status |
+|---|---|---|
+| Full decompression of the published archive (~2 days, 1 core) | confirms the baseline round-trips here; calibrates our CPU nodes against the contest time limit | running since 2026-11-18 (job 18344295) |
+| Full compression with our build (~2 days, 1 core) | must reproduce the 89,346,392-byte archive | running since 2026-11-18 (job 18344421) |
+| Full training package (~7 h CPU, ~210 GB) | input for all transformer work | queued/running (job 18344531) |
+| Slot 01 — trainer bring-up | reproduce the published 1.4051 bits/token for the shipped weights; then every weight change can be scored in minutes | agent working; GPU slots queued |
+| Slot 02 — partial-run harness and time profile | exact coded-size checkpoints from short runs; first *measured* breakdown of where the 49 hours go | agent working |
+| Slot 03 — anatomy of the weights and the stream | where the 3.7 MB of weights sit; whether a competitor's claimed 1.2 MB container saving is real; bounds for two structural ideas | agent working |
 
 ## What is next
 
-1. Reproduce the transformer training pipeline (data dump → GPU training → quantised weight
-   container) so that model changes can be scored in minutes instead of days.
-2. Calibrate cheap proxy measurements against full runs ([docs/protocol.md](docs/protocol.md)).
-3. Open parallel lines of attack, one per agent, coordinated through a shared scoreboard and an
-   append-only log ([board/](board/)).
+See [docs/strategy.md](docs/strategy.md) for the reasoning. In short:
+
+1. **Eval-only experiments** (minutes of GPU each): post-hoc shrinking of the weight container,
+   cross-document context for the transformer.
+2. **Training experiments**, ranked by what step 1 shows: closing the gap between the full-precision
+   and the shipped quantised model (worth up to ~3.7 MB), re-tuning the size/accuracy trade of the
+   weights (they are paid for twice).
+3. **Run-time rebalancing** once the measured time profile exists.
+4. Integration, full-length verification, submission package.
+
+Honest expectation today: several of these landing together would give **S ≈ 90–91 MB, i.e. 2.5–3.5 %
+below the current best entry**. Nothing measured so far supports promising more than that.
 
 ## How the project is organised
 
@@ -60,6 +72,6 @@ Large files (dataset, upstream clones, containers, run outputs) live outside git
 
 ## Compute
 
-Jobs run on Berzelius under Slurm account `berzelius-2026-167`. Full-length compression runs use the
+Jobs run on Berzelius under Slurm accounts `berzelius-2026-259` (better queue priority) and `berzelius-2026-167`. Full-length compression runs use the
 CPU partition (4 cores for ~50 h ≈ 12.5 GPU-hour equivalents each). Model training uses A100 GPUs.
 Usage is tracked in [docs/compute.md](docs/compute.md).

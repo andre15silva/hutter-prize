@@ -36,4 +36,11 @@ Self-imposed cap until the project owner sets one: **150 GPU-h per week** across
 
 | date | job id | what | account | GPU-h |
 |---|---|---|---|---:|
-| 2026-11-18 | 18344236 | build container + baseline compressor (8 cores, < 1 h) | 2026-167 | < 0.5 |
+| 2026-11-18 | 18344236 | build container + baseline compressor (8 cores, 9 min) | 2026-167 | < 0.1 |
+| 2026-11-18 | 18344295 | full decompress of the published archive (4 cores, ~50 h) | 2026-167 | ~12.5 (running) |
+| 2026-11-18 | 18344421 | full compress with our build (4 cores, ~50 h) | 2026-259 | ~12.5 (running) |
+| 2026-11-18 | 18344485, 18344531 | probe and full training-package builds (4 / 12 cores) | 2026-259 | ~6 (running) |
+| 2026-11-18 | 18344462 | GPU environment check (1 A100, < 1 min) | 2026-259 | < 0.1 |
+
+Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; the same jobs under
+`berzelius-2026-167` were estimated to wait 6–20 hours (fair-share priority), so new jobs default to 259.
