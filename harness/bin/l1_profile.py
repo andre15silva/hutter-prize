@@ -61,7 +61,7 @@ def _rules():
     add('transformer', 'tf: embed, mlp driver, engine glue', r'fx2::|transformer::|Tf1Engine|embed_combine', None)
     add('transformer', 'tf: embed, mlp driver, engine glue', None, r'^(model_opt|glue|kda|attn|qmat|kernels|vec_math|tf1_|arena_build|model\.|weights_io|transformer\.h)')
     # --- SEMCACHE and its two end stages (all in predictor.cpp, noinline)
-    add('SEMCACHE', 'semcache: lookup/store (SemByteStart)', r'Predictor::SemByteStart|Predictor::SemInit|SemTable|SemOldest|SemPut4|SemPf')
+    add('SEMCACHE', 'semcache: lookup/store (SemByteStart)', r'Predictor::SemByteStart|Predictor::SemInit|SemTable|SemOldest|SemPut4|SemPf|SemDotPm1')
     add('SEMCACHE', 'semcache: readout (SemUtByte/SemPredBit/inputs)', r'Predictor::Sem(UtByte|PredBit|SetInput|SetStage1|Append)')
     add('end stages', 'end stage 1 (semcache, SemUt*)', r'Predictor::Sem(UtCorrect|UtLearn|Correct|Learn)|SemUt|SemClamp|SemRng')
     add('end stages', 'end stage 2 (top-1 path, Treff*)', r'Treff')
@@ -180,7 +180,7 @@ def classify(frames):
     if own is not None:
         return own
     fn = frames[-1][0] if frames else '?'
-    if re.search(r'LogCore|ExpCore|^expf?$|^logf?$|detmath|Log2|log1p', fn):
+    if re.search(r'LogCore|ExpCore|Exp2Core|^exp2?f?$|^logf?$|^tanhf?$|^powf?$|detmath|Log2|log1p', fn):
         return 'shared libraries (unassigned)', 'own exp/log (detmath), callers not known'
     return 'everything else', 'unclassified: ' + fn[:60]
 
