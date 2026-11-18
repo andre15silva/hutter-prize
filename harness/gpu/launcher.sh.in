@@ -1,0 +1,12 @@
+#!/bin/bash
+# Slot 01 launcher, bound to $HP_WORK/gpu-queue/@SLOT@.sh (see harness/slurm/gpu_slot.sbatch).
+# Snapshots harness/ of the worktree of branch exp/01-l0-trainer into the run directory and runs
+# harness/gpu/@SCRIPT@ from the snapshot, so later edits of the worktree cannot change a running job.
+set -euo pipefail
+SRC=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/01-l0/harness
+RUN=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/@RUNDIR@/${SLURM_JOB_ID:-manual$$}
+mkdir -p "$RUN/harness"
+cp -r "$SRC/gpu" "$RUN/harness/"; cp "$SRC/env.sh" "$RUN/harness/"
+( cd "$SRC" && git rev-parse HEAD && git status --short . ) > "$RUN/harness/VERSION" 2>&1 || true
+export HPG="$RUN/harness/gpu"
+exec bash "$HPG/@SCRIPT@"
