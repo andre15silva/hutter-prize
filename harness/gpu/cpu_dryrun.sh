@@ -44,3 +44,30 @@ for p in sys.argv[1:3]:
     print("rx7 model %s: %d parameters, gradient_checkpointing %s" % (ph, sum(p.numel() for p in raw.parameters()), cfg.gradient_checkpointing))
 os._exit(0)
 PY
+
+# ---- eval_container.sh end to end with the GPU run replaced by a stub (fake numbers): argument handling,
+#      conversion of every input kind, baseline bookkeeping and the proxy arithmetic
+S="$W/stub/harness"; rm -rf "$W/stub"; mkdir -p "$S"; cp -r "$HP_GPU_DIR" "$S/gpu"; cp "$HP_GPU_DIR/../env.sh" "$S/env.sh"
+cat > "$S/gpu/trun.sh" <<'STUB'
+#!/bin/bash
+# stub: writes the result an evaluation would write; bits/token taken from $FAKE_BITS
+python3 - "$3" <<'PY'
+import json, os, sys
+c = json.load(open(sys.argv[1]))
+assert c["epochs"] == 0 and c["eval"] and c["overrides"]["window_size"] == 2048 and os.path.exists(c["init"]), c
+b = float(os.environ["FAKE_BITS"])
+json.dump({"name": c["name"], "world": 1, "evals": [{"nats_per_tok": b * 0.6931471805599453, "bits_per_tok": b,
+           "n_scored": int(os.environ.get("FAKE_N", "24000000")), "epoch": 0, "tag": "final", "eval_s": 1.0}]},
+          open(os.path.join(c["out"], "result.json"), "w"))
+PY
+STUB
+export HP_TRAIN_SAVE="$HP_TRAIN"
+BL="$HP_TRAIN/baselines/$(stat -L -c%s "$W/pkg/ppmd-bytes.uint8").json"; HAD_BL=0; [ -e "$BL" ] && HAD_BL=1 && cp "$BL" "$W/baseline.keep"
+rm -rf "$W/ev1" "$W/ev2" "$W/ev3"
+FAKE_BITS=1.5 bash "$S/gpu/eval_container.sh" "$HP_BASE_CONTAINER" "$W/pkg" "$W/ev1"                       # baseline itself
+FAKE_BITS=1.49 CONTAINER_BYTES=3700000 bash "$S/gpu/eval_container.sh" "$HP_TRAIN/test/roundtrip/shipped.raw" "$ROOT" "$W/ev2"   # raw, package root
+FAKE_BITS=1.51 bash "$S/gpu/eval_container.sh" "$STATE/strict.tch" "$W/pkg" "$W/ev3"                         # .tch, no container size
+cat "$W/ev2/eval.json"
+# expected for ev2: dCE = -0.01 -> 0.93 * -0.01 * 487298491 / 8 = -566484.5 ; container 2 * (3700000 - 3744629) = -89258
+if [ $HAD_BL = 1 ]; then cp "$W/baseline.keep" "$BL"; else rm -f "$BL"; fi      # the stub must not leave a fake baseline behind
+echo "DRYRUN SCRIPT END"
