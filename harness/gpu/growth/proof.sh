@@ -56,8 +56,8 @@ evalrun eval-strict-1024 fp32 "$STATE/strict.tch" 1024
 evalrun eval-strict-1536 fp32 "$I/w1536_strict.tch" 1536
 
 # ---- saliency + density on the parent, pruned states, their post-hoc evaluation
-hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/cfg/fisher.json" 'c["init"]="'"$STATE"'/warm_bf16.tch"; c["out"]="'"$RUN"'/fisher.npz"; c["n_micro"]=64; c["act_scales"]="'"$STATE"'/strict.tch"'
-TFT_MICRO_BATCH_TOKENS=65536 hp_stage fisher 30m bash "$HPG/trun.sh" 1 "$HPG/growth/fisher_units.py" "$RUN/cfg/fisher.json"
+hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/cfg/fisher.json" 'c["init"]="'"$STATE"'/warm_bf16.tch"; c["out"]="'"$RUN"'/fisher.npz"; c["n_micro"]=128; c["act_scales"]="'"$STATE"'/strict.tch"'
+hp_stage fisher 30m bash "$HPG/trun.sh" 1 "$HPG/growth/fisher_units.py" "$RUN/cfg/fisher.json"
 if [ -s "$RUN/fisher.npz" ]; then
   for d in 768 896; do
     $R prune "$STATE/warm_bf16.tch" "$I/p${d}_bf16.tch" --d-new $d --saliency "$RUN/fisher.npz"

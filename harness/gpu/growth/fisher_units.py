@@ -19,6 +19,7 @@ import json
 import os
 import sys
 import time
+import types
 
 sys.path.insert(0, os.path.join(os.environ["HP_T3"], "tree"))
 import rx3  # noqa: E402
@@ -28,6 +29,49 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 import torch.distributed as dist  # noqa: E402
 from tft import runner as tftrun  # noqa: E402
+
+
+def short_groups(data, P, n):
+    """n groups of whole documents with at most P positions each: from n evenly spaced starting points of a seed-0
+    permutation of the documents, documents are packed greedily until the next one would not fit. Lengths are the
+    loader's own (len of data.zeilen(a)[0] for the paket loader: inserted rows included), not _article_starts.
+    The loader pads every micro-batch to TFT_MICRO_BATCH_TOKENS and that cannot go below the longest document
+    (131,038 rows), so eager forward+backward at 131,072 positions would need the memory of an uncompiled training
+    step; short groups avoid that. Documents longer than P are never sampled (noted in the summary)."""
+    order = np.random.default_rng(0).permutation(data.n_articles)
+    zl = getattr(data, "zeilen", None)
+
+    def length(a):
+        if zl is not None:
+            return len(zl(int(a))[0])
+        st = data._article_starts
+        return int(st[a + 1] - st[a] - 1)
+
+    groups = []
+    for s0 in np.linspace(0, len(order) - 1, n).round().astype(int):
+        cur, used, k = [], 0, int(s0)
+        while k < len(order) and len(cur) < 512:
+            L = length(order[k])
+            k += 1
+            if L <= 0 or L > P:
+                continue
+            if used + L > P:
+                break
+            cur.append(int(order[k - 1]))
+            used += L
+        if cur:
+            groups.append(cur)
+    return groups
+
+
+def shorten(mb, P):
+    """the first P positions of a padded micro-batch whose documents end at or before P"""
+    cu = [int(x) for x in mb.cumulative_sequence_lengths[0].tolist()]
+    cu = [x for x in cu if x < P] + [P]
+    return types.SimpleNamespace(
+        input_tokens=mb.input_tokens[:, :P].contiguous(), output_tokens=mb.output_tokens[:, :P].contiguous(),
+        loss_mask=mb.loss_mask[:, :P].contiguous(), priors=mb.priors[:, :P].contiguous(),
+        cumulative_sequence_lengths=torch.tensor([cu], dtype=torch.int32, device=mb.input_tokens.device))
 
 
 def main():
@@ -66,14 +110,14 @@ def main():
 
     hs = [raw.blocks[l].mlp.down.register_forward_pre_hook(hook(l)) for l in range(L)]
     data = tftrun.make_data_loader(1, dev, 0, 1)
-    groups = list(data._iter_micro_batch_articles(range(data.n_articles), drop_last=False))
-    n = min(int(cfgj.get("n_micro", 64)), len(groups))
-    pick = np.unique(np.linspace(0, len(groups) - 1, n).round().astype(int))
+    P = int(cfgj.get("positions", 32768))
+    groups = short_groups(data, P, int(cfgj.get("n_micro", 128)))
     raw.train()
     t0 = time.time()
     loss_sum, tok = 0.0, 0.0
+    pick = range(len(groups))
     for gi in pick:
-        mb = data._make_micro_batch(groups[gi])
+        mb = shorten(data._make_micro_batch(groups[gi]), P)
         raw.zero_grad(set_to_none=True)
         loss = raw(input_tokens=mb.input_tokens, priors=mb.priors, loss_mask=mb.loss_mask,
                    output_tokens=mb.output_tokens, cumulative_sequence_lengths=mb.cumulative_sequence_lengths,
@@ -89,7 +133,7 @@ def main():
         h.remove()
     out = cfgj["out"]
     arrs = {}
-    summ = {"init": cfgj["init"], "d_mlp": d, "n_micro": int(len(pick)), "micro_tokens": int(os.environ.get("TFT_MICRO_BATCH_TOKENS", 0)),
+    summ = {"init": cfgj["init"], "d_mlp": d, "n_micro": int(len(pick)), "positions_per_micro": P,
             "positions": float(npos), "bits_per_tok_sampled": loss_sum / max(tok, 1) / np.log(2), "seconds": time.time() - t0,
             "layers": {}}
     for l in range(L):

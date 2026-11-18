@@ -19,7 +19,8 @@
 #   SEED, WINIT  widen: seed (5) and init of the new up rows (random | copy)
 #   GRAFT_FROM rx7q state dir (e.g. $HP_WORK/runs/l0-train-a/recovery/milestones/e0030) for INIT_OP=graft: the arm
 #              resumes the control's own plan from that epoch at the new width (TEMPLATE must be the control's cfg)
-#   NGPU       ranks (default: all visible GPUs); MICRO: TFT_MICRO_BATCH_TOKENS override (memory; changes packing)
+#   NGPU       ranks (default: all visible GPUs). The micro-batch cannot be reduced: the paket loader needs it >= the
+#              longest document (131,038 rows); a width that does not fit into 40 GB needs 80 GB (-C fat) nodes
 #   STOP_MARGIN seconds before the allocation ends at which rx7q is asked to stop at the next epoch end (default 2400)
 # Stages: stage (package -> /scratch/local), init (once), cfg (once, $A/cfg.json is then fixed), eval0 (once: the
 # arm's start state, 0 epochs; for widen = function preservation on this package), train (rx7q, state every epoch,
@@ -45,7 +46,6 @@ LOCAL="/scratch/local/hp-05-$JOB"; mkdir -p "$LOCAL" 2>/dev/null || { LOCAL="/de
 trap 'rm -rf "$LOCAL"' EXIT
 export HP_CACHE_DIR="$LOCAL/cache"
 hp_train_env "$LOCAL/pkg"
-[ -n "${MICRO:-}" ] && export TFT_MICRO_BATCH_TOKENS="$MICRO"
 [ -e "$PKGROOT/DONE" ] || { echo "package $PKGROOT has no DONE file" | tee -a "$RUN/stages.txt"; exit 5; }
 STAGE_STREAMS=12 hp_stage stage 120m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" copy \
   || hp_stage stage-link 5m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" link || exit 5
@@ -57,8 +57,8 @@ if [ "$INIT_OP" = graft ]; then
   : "${GRAFT_FROM:?}"
   if [ ! -d "$A/train/state" ] && [ ! -d "$A/train/state.old" ]; then
     if [ "$D_MLP" -lt 1024 ] && [ -z "${SAL:-}" ]; then
-      hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/fisher.json" 'c["init"]="'"$GRAFT_FROM"'/model.tch"; c["out"]="'"$A"'/init/fisher.npz"; c["n_micro"]=64; c["act_scales"]="'"$STATE"'/strict.tch"'
-      TFT_MICRO_BATCH_TOKENS=65536 hp_stage fisher 30m bash "$HPG/trun.sh" 1 "$HPG/growth/fisher_units.py" "$RUN/fisher.json" || exit 6
+      hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/fisher.json" 'c["init"]="'"$GRAFT_FROM"'/model.tch"; c["out"]="'"$A"'/init/fisher.npz"; c["n_micro"]=128; c["act_scales"]="'"$STATE"'/strict.tch"'
+      hp_stage fisher 30m bash "$HPG/trun.sh" 1 "$HPG/growth/fisher_units.py" "$RUN/fisher.json" || exit 6
       SAL="$A/init/fisher.npz"
     fi
     mkdir -p "$A/train"
@@ -73,8 +73,8 @@ elif [ ! -s "$INIT" ]; then
     widen) $R widen "$PARENT" "$INIT.tmp" --d-new "$D_MLP" --seed "${SEED:-5}" --init "${WINIT:-random}" --meta "$A/init/resize.json" && mv "$INIT.tmp" "$INIT" ;;
     prune)
       if [ -z "${SAL:-}" ]; then
-        hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/fisher.json" 'c["init"]="'"$PARENT"'"; c["out"]="'"$A"'/init/fisher.npz"; c["n_micro"]=64; c["act_scales"]="'"$STATE"'/strict.tch"'
-        TFT_MICRO_BATCH_TOKENS=65536 hp_stage fisher 30m bash "$HPG/trun.sh" 1 "$HPG/growth/fisher_units.py" "$RUN/fisher.json" || exit 6
+        hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/fisher.json" 'c["init"]="'"$PARENT"'"; c["out"]="'"$A"'/init/fisher.npz"; c["n_micro"]=128; c["act_scales"]="'"$STATE"'/strict.tch"'
+        hp_stage fisher 30m bash "$HPG/trun.sh" 1 "$HPG/growth/fisher_units.py" "$RUN/fisher.json" || exit 6
         SAL="$A/init/fisher.npz"
       fi
       $R prune "$PARENT" "$INIT.tmp" --d-new "$D_MLP" --saliency "$SAL" --meta "$A/init/resize.json" && mv "$INIT.tmp" "$INIT" ;;
@@ -123,7 +123,7 @@ if grep -q '"tag": "final"' "$A/train/result.json" 2>/dev/null; then
   # activation density of the final model (inference cost of the sparse down projection), 16 micro-batches
   if [ ! -s "$A/final_density.npz.json" ]; then
     hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/density.json" 'c["init"]="'"$A"'/train/model.tch"; c["out"]="'"$A"'/final_density.npz"; c["n_micro"]=16; c["act_scales"]="'"$STATE"'/strict.tch"; c["overrides"]["d_mlp"]='"$D_MLP"
-    TFT_MICRO_BATCH_TOKENS=65536 hp_stage density 20m bash "$HPG/trun.sh" 1 "$HPG/growth/fisher_units.py" "$RUN/density.json"
+    hp_stage density 20m bash "$HPG/trun.sh" 1 "$HPG/growth/fisher_units.py" "$RUN/density.json"
   fi
 else
   echo "arm $ARM not complete: start the slot again to continue" | tee -a "$RUN/stages.txt"
