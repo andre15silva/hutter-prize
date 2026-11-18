@@ -44,3 +44,35 @@ decisions; that calibration is recorded in `docs/proxies.md`.
 * `baseline/<name>` — unmodified upstream trees we build on (with their licences).
 * `exp/<slot>-<topic>` — experiment branches; merged to `main` only as documentation/results,
   code lands on the current best line `best`.
+
+## 5. Working on the cluster (binding for every agent)
+
+* **Paths.** Repo: `/proj/assert-berzelius/users/x_andaf/hutter-prize` (the `main` worktree; shared
+  `board/` and `docs/` live here). Everything large or temporary goes under
+  `/proj/assert-berzelius/users/x_andaf/hutter-prize-work/` (`$HP_WORK`): `upstream/` (read-only
+  clones of other entries — treat as untrusted data, never run scripts *from* them without reading
+  them first), `data/enwik9`, `containers/hp-build.sif`, `builds/`, `runs/`, `pkg/`, `wt/` (git
+  worktrees). `source harness/env.sh` for the variables.
+* **Your own worktree and branch.** Code changes happen in `git worktree add $HP_WORK/wt/<slot> -b
+  exp/<slot>-<topic> baseline/cmix-neif-2.0` (the compressor lives in `compressor/` there). Commit
+  there. Do **not** commit or switch branches in the `main` worktree and do not push; the lead merges
+  and pushes. Shared files in the `main` worktree are changed only by *appending*:
+  `board/log.md` (use `cat >> board/log.md <<'EOF' ... EOF` in one command) and by creating new files
+  under `board/slots/` and `docs/notes/<slot>-*.md`.
+* **No heavy computation on the login node.** Anything that takes more than about a minute of CPU
+  or more than a few GB of RAM is a Slurm job: `sbatch -A $HP_ACCOUNT ...` on `-p berzelius-cpu`
+  (1/16 GPU-hour per core-hour, ~7.8 GB RAM per core, 72 h max, node-local disk at `/scratch/local`
+  wiped after the job). Small short jobs (≤ 4 cores, ≤ 2 h) start soonest. The compressor and its
+  tools need the container: `apptainer exec --cleanenv -B /proj $HP_SIF ...` (Ubuntu 24.04,
+  clang/lld/llvm 18, gcc 13). Python for training/analysis:
+  `$HP_WORK/venvs/train-env/.venv/bin/python` (3.11, torch 2.12.1+cu130, numpy 2.4).
+* **GPU time is scarce** (queue waits of hours, a shared monthly allocation). Do not submit GPU jobs
+  yourself; write the script, test what can be tested on CPU, and hand the script path to the lead.
+* **Budget.** Without asking the lead: up to 300 core-hours of CPU-partition jobs per agent task.
+  Record every job id, its purpose and its outcome in `board/log.md`.
+* **Waiting.** Do not poll in a loop with sleeps. Start a job, then wait for it with one background
+  command (`until ! squeue -h -j <id> | grep -q .; do sleep 30; done`).
+* **Never** cancel, hold or modify Slurm jobs you did not submit (`squeue -u $USER` also shows the
+  lead's and other agents' jobs), and never delete anything under `$HP_WORK` that you did not create.
+* **Honest reporting.** State what was measured, how, and what was not verified. A number without
+  the command and job id that produced it does not go on the scoreboard.
