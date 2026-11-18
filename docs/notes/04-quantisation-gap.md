@@ -1,39 +1,101 @@
-# Slot 04 — notes on the quantisation gap (lead)
+# Slot 04 — the quantisation gap
 
-Status: reading and hypotheses only; nothing measured yet. Needs the L0 verifier (slot 01) and a
-full-precision parent checkpoint (first 4-GPU slot).
+_Status 2026-11-18T20:00Z. Code: branch `exp/04-qgap` (worktree `$HP_WORK/wt/04-qgap`), `harness/gpu/qgap/`.
+Every number names the job that produced it; "pilot" = C40 probe package or a C40-memorised model, not full-stream
+evidence; "not measured" means exactly that._
 
-## What the baseline does (read from `compressor/training/tf/3_train/tree/`)
-* **Weights**: LSQ-style fake quantisation with one learned bfloat16 scale per matrix row, symmetric
-  integer grid clamped to ±qmax, straight-through gradients (`fakequant.py`). qmax per row comes from
-  a Fisher-weighted rate–distortion allocation over the levels {1, 3, 7} at a budget of 1.00× uniform
-  4-bit (`fisher_alloc_a.py`); in the shipped model 99.75 % of rows ended at qmax = 7.
-* **Activations**: int8 (256 levels), one scale per column block.
-* **Size term** (`c1_rate_v2.py`): a differentiable estimate of the order-0 entropy of the quantised
-  symbols, pooled over six coder pools, added to the loss with λ = 2.7e-9 nats per weight bit,
-  softmax temperature 0.25. Its code already accepts qmax ∈ {1, 3, 7, 15, 31}.
-* **Inference kernel** (`compressor/src/tf1/opt/qmat_dense.cpp`, `qmat.h`): weights are stored
-  unpacked, one int8 per weight, and multiplied with `vpmaddubsw`; several products are accumulated in
-  16-bit lanes before widening, which is only safe because |w| ≤ 7.
+## 0. The gap, restated from upstream's records
+Upstream's chain (`chain/results/*.json`, full package, in-sample): b2 (cooled bf16) **1.34497** → b3 (400 more bf16
+epochs at *constant* LR, the actual QAT parent) **1.37739** → QAT 96 epochs (cosine 1→0.025, λ 2.7e-9) 1.43433 @32,
+1.41981 @64, **1.40948 @96** (QAT-phase numerics) → "fp32" stage (16 epochs at lr 1e-7, i.e. effectively an
+evaluation in fp32) **1.40507**. So the 0.060 "gap" to 1.345 contains: the uncooled parent (+0.032, b2→b3), QAT +
+size term from that parent (+0.028), and possibly arithmetic (QAT-phase vs fp32, 0.0044 upstream; 0.00027 on C40 here).
 
-## Hypotheses (unmeasured)
-H1. **The ±7 clamp, not the entropy budget, is what hurts.** With an entropy coder and a rate term,
-    the cost of a weight is −log2 p(symbol), not its nominal width, so a wider grid (qmax 15 or 31)
-    at the *same* average entropy lets rare large weights exist instead of being clipped, and lets
-    the row scale shrink for resolution where the Fisher information is high. Classical result:
-    entropy-coded uniform quantisation without overload is within 0.25 bit/sample of the
-    rate–distortion bound; a 15-level clamped grid is not. Test: short QAT from the same parent with
-    levels {7} vs {7, 15, 31} at matched final container bytes; compare strict cross-entropy.
-    Engine caveat: wider weights need earlier widening in the 16-bit accumulation (2·31·255 = 15,810
-    per product pair), or a sparse "outlier" side matrix; cost must be measured by slot 02's harness.
-H2. **λ is not at the optimum.** At the shipped point one more container byte buys ≈1.2 payload bytes
-    but costs 2 (beehive's matched experiment), so a stronger size term should win until that ratio
-    reaches 2. Test: 3 values of λ (1×, 2×, 4×) in short matched QAT runs; rank with the proxy.
-H3. **Part of the gap is activation quantisation or the uncooled parent**, not weight precision. Test
-    (eval-only, cheap): evaluate the parent with (a) weights quantised, activations float;
-    (b) activations quantised, weights float. This tells us where to spend training effort.
+## 1. H3 on the shipped weights (measured, C40, job 18347610, 0.84 GPU-h)
+`qeval.py` = upstream's model + evaluation with switchable quantizers. Strict reproduces 1.2799615374130344 exactly.
 
-## Planned order
-1. H3 decomposition (eval-only) on the first parent checkpoint.
-2. H2 and H1 as short matched QAT arms (same parent, same number of epochs, different λ / levels).
-3. Only the winning configuration gets a long QAT finish.
+| configuration (shipped weights) | bits/token (C40) | Δ vs strict |
+|---|---:|---:|
+| strict: int4 weights, int8 activations, fp32 | 1.279962 | — |
+| weight quantizers off (float = the de-quantized grid values) | 1.279962 | 0 (weights are on the grid) |
+| **activation quantizers off** (fp32) | 1.282969 | **+0.0030** |
+| QAT-phase numerics (bf16 activations, int4/int8) | 1.280236 | +0.00027 |
+| bf16, no quantizers (= the bf16 eval of `warm_bf16.tch`, identical digits) | 1.283245 | +0.0033 |
+
+One activation group off at a time (half the documents, reference 1.297131): attention q/k/v/o projections +0.0017,
+embedding/prior/unembedding +0.0014, mlp down +0.0002, mlp up −0.0001, gate projections −0.00002, q/k/v −0.00006.
+Full package (lead, train-a stage 1): bf16 of the de-quantized weights 1.408913 vs strict 1.405072 (+0.0038).
+
+**Reading:** on the deployed model int8 activations are free (removing them *hurts*: the weights are co-adapted).
+For the shipped weights the weight/activation split is degenerate (the weights *are* the grid). The real
+decomposition needs a float parent: queued (section 3).
+
+## 2. Facts that bear on H1 / H2
+* **Shipped code distribution** (`strict.tch`, 9,227,344 live codes): |q|=1 0.24 %, |q|=3 6.2 %, |q|=2 34.3 %,
+  |q|=4 13.3 %, 0 25.9 %, **|q|=7 9.7 %** (−7: 451 k vs −6: 212 k). A pile-up at the clamp (supports H1's premise that
+  the ±7 clamp binds) and an effectively coarser grid in the bulk (odd levels near zero almost empty: the size term
+  moved weights to even codes). Order-0 entropy 3.2007 bits/weight (3.692 MB).
+* **Engine feasibility of |q| > 7** (code reading, `compressor/src/tf1/`): not deployable as is. Container: the NP2
+  writer silently switches a tensor with any |q| > 7 to raw bytes (+3,162 B for one wide row of `blocks.0.mlp.up`, CPU
+  job 18347685); the C++ reader has no such decoding path (`weights_io_compressed.cpp:636,711`). Kernels: dense sites
+  with d_in=192 sum 6 `vpmaddubsw` chunks in int16 (worst case 21,420 at |w|≤7; wraps at |w|≥15 → widen every 4
+  chunks); sparse mlp.down/prior store nibbles `w+7` (`qmat.h:141-152`). Estimated slowdown +15–25 % on dense sites,
+  +35–45 % on sparse ones for ±15 (inference, unmeasured). Cheaper variant if needed: an outlier side-list (COO deltas).
+  **H1 is only worth building if a QAT arm shows a clear gain at matched bytes.**
+* **PTQ pilot (C40-memorised parent from slot 05; NOT representative):** fp32 float 0.526; int4 per-row max scale
+  2.184, MSE scale 1.899 (1 % clipped), ±15 grid 1.094, ±31 grid 0.709 (bits/token). Unclipped wide grid at the 7-grid's
+  step: 1.874 at 3.706 bits/weight; coarser 1.25× step 2.417 at 3.390 ⇒ interpolated ≈1.94 at 3.668 bits/weight vs
+  1.899 for the clipped MSE 7-grid: **at matched entropy, clipping wins in PTQ** (against H1). Activation PTQ with
+  upstream's `scaled_mean` init is bad: shipped weights with calibrated (64 micro-batches) instead of learned
+  activation scales 1.8188 vs 1.2800 (s21) — cause (init rule vs a bug) being checked by `s22-calib-diag`.
+* **Order-0 code entropy is not a usable size estimate** at the 10-KB level: shipped 3.692 MB est. vs 3,744,629 B;
+  a C40 QAT model 4.136 MB est. vs 4,093,099 B. Arms are scored with real exports (`export/tch_to_container.sh`,
+  byte-identical on the shipped weights).
+
+## 3. Running / queued (all after train-a 18347541 via `afterany`; account 2026-259)
+| job | what | GPU | est. GPU-h |
+|---|---|---|---:|
+| 18347925 | real-parent PTQ decomposition on C40 (`variants/c40-h3b.txt`): float, int4 max/MSE, ±15/±31, unclipped grid sweep, activations calibrated vs shipped learned scales, scale diagnostic | 1 | 0.5 |
+| 18347765 | QAT arm **ctl**: grid ±7, λ 2.7e-9 (upstream) | 1 | 6 |
+| 18347766 | QAT arm **l0**: λ 0 (no size term) — CE cost of the size pressure | 1 | 6 |
+| 18347767 | QAT arm **l3x**: λ 8.1e-9 (H2) | 1 | 6 |
+| 18347768 | QAT arm **h1q15**: grid ±15 with the control's start scales (H1) | 1 | 6.3 |
+| 18347912–915 | CPU exports of the four arms' final models (afterok) | CPU | — |
+
+**Arm design.** Each arm = upstream's `chain/06_qat.json` (rx7r, lr 5e-4, `cosine_exact` 1→0.025 over the arm's
+updates, fakequant, C1 size term with upstream's export rules, optimizer moments carried from the parent's `opt.pt`),
+changed only in: init (parent = `runs/l0-train-a/recovery/ende/model.tch`, lifted by upstream's `mlp_lift.py`), mixed
+(uniform grid file instead of the Fisher allocation, which gave 7 to 99.75 % of rows), **5 epochs** (upstream 96;
+budget), activation-scale init 64 batches (upstream 256; same in all arms), and the arm variable. All arms share the
+data order (seed-0 permutations); the start state is the same up to GPU nondeterminism of the scale init, except
+h1q15, which gets the control's scales grafted so it differs from ctl only in the clamp. 1 GPU per arm (8 micro-batches
+accumulated = upstream's optimizer batch). At the end: QAT-phase eval (rx7r), strict fp32 eval (`qeval.py`, mixed grid),
+NP2 export (CPU). Upstream's 16-epoch fp32 stage is replaced by the strict evaluation; the ctl arm's QAT-phase vs strict
+pair tells whether that stage was worth anything.
+
+**How to read.** `$HP_WORK/runs/04-qgap/full/arms/<arm>/report.json` (`qarm_report.py <arm> <ctl>` adds ΔCE, ΔC and
+the proxy); container bytes in `<arm>/export/CONTAINER`. Proxy ΔS = 0.93·ΔCE·487,298,491/8 + 2·ΔC: one bit/token of
+CE = 56.65 MB of S, so 100 KB of container is worth 0.0035 bits/token. H2 verdict: l3x beats ctl if
+ΔS(l3x − ctl) < 0 with real ΔC; l0 gives the slope's other side. H1 verdict: h1q15's ΔCE vs ctl, converted at the
+C1/entropy byte delta (its export is not deployable), must exceed the engine's time cost before anything is built.
+Caveat: 5 epochs is 1/19 of upstream's QAT; effects of λ act through slow weight migration, so a short arm
+*underestimates* λ's byte effect — use the C1 proxy curve in `report.json` to see whether bytes are still falling.
+
+## 4. Commands
+```bash
+cd $HP_WORK/wt/04-qgap; source harness/env.sh
+bash harness/gpu/qgap/bind04.sh <slot> qgap/h3.sh   harness/gpu/qgap/envs/<x>.env    # eval lists
+bash harness/gpu/qgap/bind04.sh <slot> qgap/qarm.sh harness/gpu/qgap/envs/<x>.env    # one QAT arm (resumable)
+sbatch -A $HP_ACCOUNT --gpus=1 -t 10:00:00 -J hp-gpu-04-<x> --export=ALL,SLOT=<slot> $HP_REPO/harness/slurm/gpu_slot.sbatch
+sbatch harness/gpu/qgap/export/export_arm.sbatch $HP_WORK/runs/04-qgap/full/arms/<arm>            # CPU, ~11 min
+$HP_PY harness/gpu/qgap/qarm_report.py $HP_WORK/runs/04-qgap/full/arms/l3x $HP_WORK/runs/04-qgap/full/arms/ctl
+```
+
+## 5. GPU ledger (A100-40GB, account 2026-259)
+| job | purpose | GPU-h |
+|---|---|---:|
+| 18347610 | H3 shipped decomposition + C40 pilot PTQ (27 evals) | 0.84 |
+| 18347627 | qarm.sh validation, ctl, C40, 2 epochs | 0.31 |
+| 18347628 | qarm.sh validation, grid-15 graft arm, C40 | 0.33 |
+| **total so far** | | **1.48** |
+| queued | 18347925 + four arms | ≈ 25 |

@@ -447,3 +447,42 @@ to the published comp9** (sha256 976bf2d3…, build job 18347588).
   1.4089133 bits/token** (n 487,298,491, 260 s on 4 GPUs) — 0.0038 *worse* than the deployed int4/int8 form
   (1.4050719): the shipped weights are adapted to their quantisation, so the bf16 start point of the recovery run sits
   above the strict number. 60-epoch bf16 recovery started (curve evals at 4, 16, 32, 48, final).
+
+## 2026-11-18T19:58Z — slot 04 — quantisation gap: H3 on the shipped weights; QAT arms built, validated and queued
+Branch `exp/04-qgap` (worktree `$HP_WORK/wt/04-qgap`, head 4a18db8), code `harness/gpu/qgap/`. Notes: `docs/notes/04-quantisation-gap.md`.
+* **New tools.** `qeval.py`: upstream's model and evaluation (rx3a) with switchable weight/activation quantizers
+  (regex), float-parent PTQ (per-row max or MSE scales, any grid 7/15/31, step multiplier, activation calibration with
+  upstream's scaled_mean rule or transfer of learned scales) and order-0 code entropy. `qarm.sh`: one matched QAT arm =
+  upstream's 06_qat (rx7r, fakequant, C1 size term, init_opt moments) changed only in lambda / grid / length;
+  the wide-grid arm gets the control's start scales grafted (`qarm_util.py graft-scales`) so it differs only in the
+  clamp. `export/tch_to_container.sh`: QAT/fp32 checkpoint -> NP2 container with upstream's export chain on CPU,
+  **byte-identical to the shipped container from strict.tch** (CPU jobs 18347614/623 failed on manifest and CPU rope
+  tables, fixed; 18347685 identical, ~11 min).
+* **H3, shipped weights, C40 (job 18347610, 1 A100, 0.84 GPU-h; strict reproduces 1.2799615374130344 exactly):**
+  strict int4/int8 fp32 1.279962 | weight quantizers off 1.279962 (weights are on the grid) | **activation quantizers
+  off 1.282969 (+0.0030)** | QAT-phase numerics (bf16, int4/int8) 1.280236 (+0.00027) | bf16 no quantizers 1.283245.
+  One activation group off at a time (half the documents): every group <= +0.0017 and none helps (attention q/k/v/o
+  projections +0.0017, embedding/prior/unembedding +0.0014, mlp down +0.0002, mlp up −0.0001, gates −0.00002, qkv −0.00006).
+  ⇒ **On the deployed model, int8 activations cost nothing; the model is co-adapted to them.** The gap is not in
+  activation quantisation.
+* **Pilot float parent (slot 05's C40-memorised control, not representative):** PTQ of weights is catastrophic
+  (fp32 float 0.526 → int4 max-scale 2.184, MSE scale 1.899, ±15 grid 1.094, ±31 grid 0.709); at matched code entropy
+  the clipped MSE 7-grid beats the unclipped wide grid (3.67 bits/w: 1.899 vs ≈1.94 interpolated), i.e. no PTQ support
+  for H1. Activation scales from upstream's scaled_mean init are far from the learned ones: shipped weights with
+  calibrated instead of learned activation scales 1.8188 vs 1.2800 (cause not yet verified; diagnostic queued).
+* **Shipped code distribution is odd**: |q| = 1 holds 0.24 % of codes, |q| = 3 6 %, while ±2 and ±4 hold 47 %; 9.7 % sit at
+  the clamp ±7 (451 k at −7 vs 212 k at −6): a pile-up at the clamp (H1's premise) and an effectively coarser grid in
+  the bulk (the size term's work). Order-0 entropy 3.2007 bits/weight.
+* **Engine (read-only analysis):** |q| > 7 is not deployable without a new container encoding (the NP2 writer silently
+  falls back to raw bytes, +3.2 KB for one wide row; the reader has no such path) and kernel changes (16-bit accumulation
+  of the d_in=192 dense sites wraps at |w| ≥ 15; sparse mlp.down stores nibbles). Estimated cost +15–25 % on dense
+  sites for ±15, +35–45 % on the sparse ones; an outlier side-list would be cheaper. H1 is only worth building if a
+  QAT arm shows a large gain at matched bytes.
+* **Order-0 entropy is not a usable byte estimate**: C40 validation QAT model 4.136 MB estimated vs 4,093,099 B real,
+  shipped 3.692 MB vs 3,744,629 B (opposite signs) ⇒ arms are scored with real exports.
+* Validation of the arm machinery on C40 (mechanics only): 18347627 ctl, 18347628 grid-15 arm (0.31 + 0.33 GPU-h);
+  export of the QAT checkpoint works (CPU 18347773).
+* **Queued after train-a (afterany:18347541), 1 A100 each, 5 QAT epochs from the recovery parent, ~6 GPU-h each:**
+  18347765 ctl (λ 2.7e-9, ±7), 18347766 l0 (λ 0), 18347767 l3x (λ 8.1e-9), 18347768 h1q15 (±15, control's start scales);
+  CPU exports 18347912–915 (afterok); 18347925 real-parent PTQ decomposition on C40 (eval-only, ~0.5 GPU-h).
+  Slot GPU use so far 1.48 GPU-h.
