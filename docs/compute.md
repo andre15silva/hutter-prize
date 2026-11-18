@@ -46,7 +46,10 @@ Self-imposed cap until the project owner sets one: **150 GPU-h per week** across
 | 2026-11-18 | 18344762 | GPU bring-up on C40: evaluations + timing (1 A100, 65 min) | 2026-259 | 1.1 |
 | 2026-11-18 | slot 02 jobs | L1 harness builds and partial runs (~40 core-h on 2026-167 by mistake, rest on 259) | both | ~10 (est.) |
 | 2026-11-18 | 18345876 | L0 screen of 17 post-hoc weight candidates on C40 (1 A100, ≤ 4 h) | 2026-259 | ≤ 4 |
-| 2026-11-18 | 18345877 | train-a: full-package acceptance eval + 60-epoch bf16 recovery run (4 A100, ~10 h, queued) | 2026-259 | ~40 |
+| 2026-11-18 | 18345877 | train-a, first attempt: rank 0 stalled in the acceptance eval, cancelled after ~1 h | 2026-259 | 4.2 |
+| 2026-11-18 | 18347127, 18347148 | stall debugging: 4-GPU strict evals on C40 and on the full package (both passed) | 2026-259 | ~1.3 |
+| 2026-11-18 | slot 05 jobs | C40 width pilots (w1280, w1536, p768, control, graft; 1 A100 each) | 2026-259 | 9.7 |
+| 2026-11-18 | 18347541 | train-a, second attempt: 60-epoch bf16 recovery run (4 A100, ~9 h expected) | 2026-259 | ~36 |
 
 Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; the same jobs under
 `berzelius-2026-167` were estimated to wait 6–20 hours (fair-share priority), so new jobs default to 259.

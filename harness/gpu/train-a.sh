@@ -25,7 +25,8 @@
 #                 next epoch boundary.
 #   curve         $OUT/curve.tsv: evaluation and mean training loss per epoch
 # Knobs without editing this file: $HP_WORK/gpu-queue/train-a.env is sourced if it exists
-#   (HP_EPOCHS=<n> fixes the plan, HP_SKIP_TRAIN=1 stops after stage 1, NGPU, HP_PKG_ROOT, HP_SLOT_HOURS).
+#   (HP_EPOCHS=<n> fixes the plan, HP_SKIP_TRAIN=1 stops after stage 1, NGPU, HP_PKG_ROOT, HP_SLOT_HOURS,
+#    HP_ACCEPTED=<earlier strict result.json>, HP_SKIP_SHA=1, HP_EVAL_EPOCHS="[..]", HP_IDLE_MIN for the stall guard).
 set -x
 set -uo pipefail
 HPG="${HPG:-/proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/01-l0/harness/gpu}"
@@ -58,13 +59,45 @@ fi
 echo "allocation ends $(date -u -d "@$T_END" +%FT%TZ): $(( (T_END - T_START) / 60 )) min from now"
 left() { echo $(( T_END - $(date +%s) )); }
 
+# Stall guard (job 18345877 lost ~4 GPU-h: rank 0 sat at 0 % while ranks 1-3 waited in all_reduce).
+# During a stage, if some GPU reads 0 % for IDLE_MIN minutes while another GPU is busy (>= 50 %), every Python
+# process of the stage gets SIGUSR1 (stack dump into the stage log via $HP_WORK/debug/fh2/sitecustomize.py),
+# then the stage is killed; the resume loop of the recovery stage retries from the last saved epoch.
+IDLE_MIN="${HP_IDLE_MIN:-12}"
+export PYTHONPATH="$HP_WORK/debug/fh2${PYTHONPATH:+:$PYTHONPATH}"
+descendants() {   # all descendant pids of $1 (not $1 itself)
+  local c; for c in $(ps -o pid= --ppid "$1" 2>/dev/null); do echo "$c"; descendants "$c"; done
+}
+stall_guard() {   # stall_guard <gpu.csv> <pid of the stage command>
+  local csv=$1 pid=$2 n=0 need=$(( IDLE_MIN * 6 ))
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 10
+    # last sample of each GPU: lopsided = at least one idle GPU and at least one busy GPU
+    if [ "$NGPU" -gt 1 ] && tail -n "$NGPU" "$csv" 2>/dev/null | awk -F', *' '$3==0{i++} $3>=50{b++} END{exit !(i>0 && b>0)}'; then
+      n=$(( n + 1 ))
+    else
+      n=0
+    fi
+    if [ "$n" -ge "$need" ]; then
+      echo "STALL: lopsided GPU utilisation for $IDLE_MIN min: dumping stacks and killing the stage" | tee -a "$RUN/stages.txt"
+      local tree; tree="$(descendants "$pid")"
+      [ -n "$tree" ] || return
+      # SIGUSR1 only to python processes (they dump stacks via fh2); for bash/timeout it would be fatal
+      kill -USR1 $(ps -o pid=,comm= -p $(echo $tree | tr ' ' ,) | awk '$2 ~ /^python/ {print $1}') 2>/dev/null; sleep 20
+      kill -TERM $tree 2>/dev/null; sleep 60; kill -KILL $(descendants "$pid") 2>/dev/null
+      return
+    fi
+  done
+}
 stage() {   # stage <name> <timeout> <command ...>
-  local name=$1 tmo=$2 rc t0 smi; shift 2
+  local name=$1 tmo=$2 rc t0 smi pid sg; shift 2
   nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader,nounits -l 10 \
     > "$RUN/logs/$name.gpu.csv" 2>/dev/null & smi=$!
   t0=$(date +%s)
-  timeout --signal=TERM --kill-after=120 "$tmo" "$@" > "$RUN/logs/$name.log" 2>&1; rc=$?
-  kill "$smi" 2>/dev/null; wait "$smi" 2>/dev/null
+  timeout --signal=TERM --kill-after=120 "$tmo" "$@" > "$RUN/logs/$name.log" 2>&1 & pid=$!
+  stall_guard "$RUN/logs/$name.gpu.csv" "$pid" & sg=$!
+  wait "$pid"; rc=$?
+  kill "$sg" "$smi" 2>/dev/null; wait "$sg" "$smi" 2>/dev/null
   echo "$rc" > "$RUN/logs/$name.rc"
   echo "STAGE $name exit=$rc wall_s=$(( $(date +%s) - t0 )) $(date -u +%FT%TZ)" | tee -a "$RUN/stages.txt"
   tail -n 12 "$RUN/logs/$name.log"
@@ -102,13 +135,16 @@ STAGE_STREAMS=12 stage stage 120m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pk
   || stage stage-link 5m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" link || exit 5
 ls -laL "$LOCAL/pkg"; cat "$LOCAL/pkg/STAGED"
 stage pkgstats 15m "$HP_PY" "$HPG/pkg_stats.py" "$LOCAL/pkg"
-# upstream's published checksums of the package (training/README.md section 4); background, informational
+# upstream's published checksums of the package (training/README.md section 4); background, informational.
+# HP_SKIP_SHA=1 skips it (the package was verified once, board/log.md 2026-11-18; it competes for I/O with stage 1).
+if [ -n "${HP_SKIP_SHA:-}" ]; then echo "sha skipped (HP_SKIP_SHA)" > "$OUT/package_sha-$JOB.txt"; true & else
 ( cd "$LOCAL/pkg" && {
     echo "f76f5e5df2a8c991256c75e0dbf63df7d4dc6a1cdcb71a9996179e088f583d9f  zeilen.dump"
     echo "721ad4f3f8a0a7957598cbc62b8ef495e9c620652486123757975b73274568bd  ppmd-bytes.uint8"
     echo "ceb297e328d9af5daa72f47b750267b1c1978e8d382d1d254692fe2dc31cbafc  z3-prior0.float16"
     echo "dc71f3113288cb9aff95adb0cf4f10af353b11888618df7ff187b360f57cbb0a  ppmd-probs.float16"
   } | nice sha256sum -c - > "$OUT/package_sha-$JOB.txt" 2>&1; cp "$OUT/package_sha-$JOB.txt" "$OUT/package_sha.txt" ) &
+fi
 SHA_PID=$!
 
 if [ ! -s "$STATE/strict.tch" ] || [ ! -s "$STATE/warm_bf16.tch" ]; then
@@ -117,7 +153,13 @@ if [ ! -s "$STATE/strict.tch" ] || [ ! -s "$STATE/warm_bf16.tch" ]; then
 fi
 EV='c["overrides"]["window_size"]=2048; c["eval"]=True; c["epochs"]=0; c["init_strict"]=True; '
 cfg 00_start_arch.json "$RUN/cfg/eval-strict.json" "$EV"'c["name"]="eval_strict"; c["phase"]="fp32"; c["init"]="'"$STATE"'/strict.tch"; c["out"]="'"$RUN"'/eval-strict"'
-stage eval-strict 90m bash "$HPG/trun.sh" "$NGPU" rx3a.py "$RUN/cfg/eval-strict.json"
+# HP_ACCEPTED=<result.json of an earlier strict evaluation of the same container on the same package> reuses it
+if [ -n "${HP_ACCEPTED:-}" ] && [ -s "$HP_ACCEPTED" ]; then
+  mkdir -p "$RUN/eval-strict"; cp "$HP_ACCEPTED" "$RUN/eval-strict/result.json"
+  echo "eval-strict reused from $HP_ACCEPTED" | tee -a "$RUN/stages.txt"
+else
+  stage eval-strict 90m bash "$HPG/trun.sh" "$NGPU" rx3a.py "$RUN/cfg/eval-strict.json"
+fi
 ACC="$("$HP_PY" - "$RUN/eval-strict/result.json" "$OUT/acceptance-$JOB.json" <<'PY'
 import json, os, sys
 E = os.environ
@@ -195,7 +237,8 @@ PY
   fi
 fi
 EPOCHS="$(cat "$REC/EPOCHS")"
-EVAL_EPOCHS="$("$HP_PY" -c 'import sys; e=int(sys.argv[1]); print([x for x in (1,2,4,8,12,16,24,32,48,64,80,96,112,128,144) if x < e])' "$EPOCHS")"
+EVAL_EPOCHS="${HP_EVAL_EPOCHS:-}"   # e.g. "[4,16,32,48]": each full-package evaluation costs ~0.73 GPU-h
+[ -n "$EVAL_EPOCHS" ] || EVAL_EPOCHS="$("$HP_PY" -c 'import sys; e=int(sys.argv[1]); print([x for x in (1,2,4,8,12,16,24,32,48,64,80,96,112,128,144) if x < e])' "$EPOCHS")"
 cfg 01_b1_bf16.json "$REC/cfg.json" "$REC_EDIT"'c["epochs"]='"$EPOCHS"'; c["eval_epochs"]='"$EVAL_EPOCHS"
 cp "$REC/cfg.json" "$RUN/cfg/recovery.json"
 rm -f "$REC/STOP"

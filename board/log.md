@@ -394,3 +394,19 @@ graft pilot. Slot total 9.7 GPU-h (of 12).
 * Memory: w1280 38.5 GB, w1536 40.4 GB peak (one OOM at epoch 39, resumed by arm.sh) ⇒ w1536 needs `-C fat`.
 * **Proposed (lead)**: full-package arms w1280 + p768 from the de-quantized weights with the recovery's own cfg.json,
   ≈ 31.8 + 30.1 GPU-h (+ staging); bind commands in the notes, section 4.
+
+## 2026-11-18T19:55Z — lead — full-package acceptance PASSES; train-a resubmitted with a stall guard
+* **Job 18347148** (4 A100, full package on node-local NVMe, nothing else running, faulthandler dumps every 240 s):
+  strict evaluation of the shipped weights = **1.4050719168 bits/token, n_scored 487,298,491** (upstream: 1.40507,
+  487,298,491). All four GPUs at 98–99 % throughout; 656 s of evaluation, 14.7 min wall, ≈ 1.0 GPU-h. **Our whole L0
+  pipeline (package build → conversion → evaluator) reproduces upstream on the full stream.**
+* The rank-0 stall of 18345877 did **not** reproduce. Differences: that job ran a background sha256 pass over 210 GB
+  of the same local files during the evaluation, and ran on another node. Root cause unknown; treated as transient.
+* `harness/gpu/train-a.sh` (main) hardening: **stall guard** in `stage()` — if any GPU reads 0 % while another reads
+  ≥ 50 % for 12 consecutive minutes, every Python process of the stage gets SIGUSR1 (stack dump via
+  `$HP_WORK/debug/fh2/sitecustomize.py`), then the stage is killed and the recovery loop resumes from the last epoch
+  (tested on a fake process tree). New knobs: `HP_ACCEPTED` (reuse an earlier strict result), `HP_SKIP_SHA`,
+  `HP_EVAL_EPOCHS` (each full-package curve point costs ≈ 0.73 GPU-h; now [4,16,32,48] instead of 9 points).
+  The launcher now snapshots main's harness instead of the slot-01 worktree.
+* **train-a resubmitted: job 18347541** (4 A100, 12 h limit, account 2026-259): 60-epoch bf16 recovery run from the
+  de-quantized shipped weights → our full-precision parent (input for slot 04 QAT-gap and slot 05 full arms).
