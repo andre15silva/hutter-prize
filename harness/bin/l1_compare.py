@@ -55,6 +55,14 @@ ZONES = [
 
 
 class Run:
+    """cp[pos] = (out, cpu, wall): state after the stream byte at offset pos is coded
+    (the progress tick of the stock program, the convention of stream_rate.tsv).
+
+    Logs of harness v1 recorded the state BEFORE that byte (tag c) and, with
+    L1_PLUS1=1, also after it (tag a at pos+1).  With the a lines a v1 log is
+    converted exactly; without them its byte counts can be one byte low at a
+    checkpoint (exact=False)."""
+
     def __init__(self, spec):
         if '=' in spec and not os.path.exists(spec):
             self.name, path = spec.split('=', 1)
@@ -65,30 +73,38 @@ class Run:
             path = os.path.join(path, 'l1_progress.tsv')
         self.path = path
         self.stream = None
-        self.cp = {}      # pos -> (out, cpu, wall)
-        self.plus1 = {}   # pos -> out   (tag a)
-        self.final = None
+        self.version = 1
+        self.exact = True
         self.end = None
+        c_lines, a_lines = {}, {}
         with open(path) as f:
             for line in f:
                 if line.startswith('#'):
                     for tok in line.split():
                         if tok.startswith('stream_bytes='):
                             self.stream = int(tok.split('=')[1])
+                        if tok in ('v1', 'v2'):
+                            self.version = int(tok[1])
                     continue
                 p = line.rstrip('\n').split('\t')
                 if len(p) < 6:
                     continue
                 pos, out, cpu, wall, tag = int(p[0]), int(p[1]), float(p[2]), float(p[3]), p[5]
                 if tag in ('c', 's'):
-                    self.cp[pos] = (out, cpu, wall)
+                    c_lines[pos] = (out, cpu, wall)
                 elif tag == 'a':
-                    self.plus1[pos] = out
-                elif tag == 'f':
-                    self.final = (pos, out, cpu, wall)
+                    a_lines[pos] = (out, cpu, wall)
                 elif tag == 'e':
                     self.end = (pos, out, cpu, wall)
-                    self.cp[pos] = (out, cpu, wall)
+        if self.version >= 2:
+            self.cp = c_lines
+            if self.end:
+                self.cp[self.end[0]] = self.end[1:]
+        elif a_lines:
+            self.cp = {pos - 1: v for pos, v in a_lines.items()}
+        else:
+            self.cp = c_lines
+            self.exact = False
         self.pos = sorted(self.cp)
         self.last = self.pos[-1] if self.pos else 0
 
@@ -103,27 +119,23 @@ def check_ref(run, ref_path):
             a, b, n, _ = line.split('\t')
             rows.append((int(a), int(b), int(n)))
     total = sum(r[2] for r in rows)
-    res = {}
-    for label, table, shift in (('pos==to_byte', run.cp, 0), ('pos==to_byte+1', run.plus1, 1)):
-        cum = 0
-        ok = bad = 0
-        first_bad = None
-        maxdev = 0
-        for a, b, n in rows:
-            cum += n
-            v = table.get(b + shift)
-            if v is None:
-                continue
-            out = v[0] if isinstance(v, tuple) else v
-            if out == cum:
-                ok += 1
-            else:
-                bad += 1
-                maxdev = max(maxdev, abs(out - cum))
-                if first_bad is None:
-                    first_bad = (b, cum, out)
-        res[label] = (ok, bad, first_bad, maxdev)
-    return res, total, len(rows)
+    cum = 0
+    ok = bad = 0
+    first_bad = None
+    maxdev = 0
+    for a, b, n in rows:
+        cum += n
+        v = run.cp.get(b)
+        if v is None:
+            continue
+        if v[0] == cum:
+            ok += 1
+        else:
+            bad += 1
+            maxdev = max(maxdev, abs(v[0] - cum))
+            if first_bad is None:
+                first_bad = (b, cum, v[0])
+    return (ok, bad, first_bad, maxdev), total, len(rows)
 
 
 def fmt_int(v):
@@ -145,24 +157,19 @@ def main():
 
     if a.ref:
         for r in runs:
-            res, total, nrows = check_ref(r, a.ref)
-            print(f"[ref] {r.name}: stream {r.stream}, last checkpoint {r.last} "
-                  f"({100.0 * r.last / (r.stream or BASE_STREAM):.2f} %), reference {nrows} windows, {total:,} B")
-            good = False
-            for label, (ok, bad, fb, md) in res.items():
-                if ok + bad == 0:
-                    print(f"[ref]   {label}: no such checkpoints in the log")
-                    continue
-                s = f"[ref]   {label}: {ok} of {ok + bad} window ends reproduce the reference exactly"
-                if bad:
-                    s += f"; first difference at to_byte {fb[0]}: reference {fb[1]}, run {fb[2]}; largest |difference| {md} B"
-                else:
-                    good = True
-                print(s)
+            (ok, bad, fb, md), total, nrows = check_ref(r, a.ref)
+            print(f"[ref] {r.name}: harness v{r.version}, stream {r.stream}, last checkpoint {r.last} "
+                  f"({100.0 * r.last / (r.stream or BASE_STREAM):.2f} %); reference: {nrows} windows, {total:,} B")
+            s = f"[ref]   {ok} of {ok + bad} window ends covered by the run reproduce the reference exactly"
+            if bad:
+                s += f"; first difference at to_byte {fb[0]}: reference {fb[1]}, run {fb[2]}; largest |difference| {md} B"
+            print(s)
+            if not r.exact:
+                print("[ref]   note: v1 log without L1_PLUS1 - counts are taken one stream byte early, "
+                      "differences of 1 B are expected")
             if r.end:
                 print(f"[ref]   end of stream: {r.end[1]:,} B coded (reference total {total:,})")
-                if r.end[1] != total:
-                    good = False
+            good = ok > 0 and bad == 0
             print(f"[ref]   => {'EXACT' if good else 'NOT REPRODUCED'}")
             if not good:
                 rc = 1

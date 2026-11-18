@@ -9,7 +9,7 @@
 //
 // What it does, in Compress() only (never in an embedded block):
 //   * at fixed stream offsets it appends one line to a log:
-//       pos  out_bytes  cpu_s  wall_s  mono_s  tag  user_s  sys_s
+//       pos  out_bytes  cpu_s  wall_s  mono_s  tag  user_s  sys_s  instr_u  cycles_u
 //     pos       offset of the last stream byte coded (bytes 0..pos are
 //               coded).  This is the progress tick of the stock program, and
 //               the convention of doc/stream_rate.tsv: the cumulative
@@ -24,6 +24,12 @@
 //               stopped run, e = end of stream after the flush (pos = stream
 //               length there)
 //     user_s, sys_s  the two parts of cpu_s as getrusage() reports them
+//     instr_u, cycles_u  user-space instructions retired and CPU cycles of
+//               this thread since Compress() started, from the hardware
+//               counters (perf_event_open on itself; 0 if the kernel refuses).
+//               Instructions do not depend on the load of the machine, cycles
+//               not on its clock frequency: use them, not seconds, to compare
+//               runs made on shared nodes.
 //   * at a chosen offset it flushes the coder and ends the process with
 //     exit code 0, before the archive is built.
 //
@@ -38,8 +44,10 @@
 #include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
+#include <string.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
+#include <linux/perf_event.h>
 
 namespace l1_harness {
 
@@ -47,6 +55,24 @@ inline FILE* log_ = nullptr;
 inline unsigned long long next = ~0ULL;   // next offset at which Compress() calls At()
 inline unsigned long long step_ = 0, stop_ = ~0ULL, next_cp_ = 0;
 inline double cpu0_ = 0, wall0_ = 0, user0_ = 0, sys0_ = 0;
+inline int fd_ins_ = -1, fd_cyc_ = -1;
+
+inline int OpenCounter(unsigned long long config) {
+  perf_event_attr pe;
+  memset(&pe, 0, sizeof pe);
+  pe.type = PERF_TYPE_HARDWARE;
+  pe.size = sizeof pe;
+  pe.config = config;
+  pe.exclude_kernel = 1;
+  pe.exclude_hv = 1;
+  return (int)syscall(SYS_perf_event_open, &pe, 0, -1, -1, 0);
+}
+
+inline unsigned long long ReadCounter(int fd) {
+  unsigned long long v = 0;
+  if (fd < 0 || read(fd, &v, sizeof v) != (ssize_t)sizeof v) return 0;
+  return v;
+}
 
 inline double Clock(int id) {
   timespec ts;
@@ -72,10 +98,10 @@ __attribute__((noinline, cold)) inline void Line(unsigned long long pos,
   if (!log_) return;
   double u, s;
   Usage(&u, &s);
-  fprintf(log_, "%llu\t%llu\t%.6f\t%.6f\t%.6f\t%c\t%.6f\t%.6f\n", pos, out,
+  fprintf(log_, "%llu\t%llu\t%.6f\t%.6f\t%.6f\t%c\t%.6f\t%.6f\t%llu\t%llu\n", pos, out,
           Clock(CLOCK_PROCESS_CPUTIME_ID) - cpu0_,
           Clock(CLOCK_MONOTONIC) - wall0_, Clock(CLOCK_MONOTONIC), tag,
-          u - user0_, s - sys0_);
+          u - user0_, s - sys0_, ReadCounter(fd_ins_), ReadCounter(fd_cyc_));
   fflush(log_);
 }
 
@@ -92,7 +118,9 @@ __attribute__((noinline, cold)) inline void Begin(unsigned long long total,
   stop_ = EnvU("L1_STOP", ~0ULL);
   fprintf(log_, "# l1_harness v2 stream_bytes=%llu step=%llu stop=%llu\n",
           total, step_, stop_);
-  fprintf(log_, "# pos\tout_bytes\tcpu_s\twall_s\tmono_s\ttag\tuser_s\tsys_s\n");
+  fprintf(log_, "# pos\tout_bytes\tcpu_s\twall_s\tmono_s\ttag\tuser_s\tsys_s\tinstr_u\tcycles_u\n");
+  fd_ins_ = OpenCounter(PERF_COUNT_HW_INSTRUCTIONS);
+  fd_cyc_ = OpenCounter(PERF_COUNT_HW_CPU_CYCLES);
   cpu0_ = Clock(CLOCK_PROCESS_CPUTIME_ID);
   wall0_ = Clock(CLOCK_MONOTONIC);
   Usage(&user0_, &sys0_);

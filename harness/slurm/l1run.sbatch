@@ -30,13 +30,14 @@
 #              harness/bin/l1_profile.py).  0 (default): no sampling.
 #   PERF_STAT  1 (default): count cycles/instructions (user) every 30 s
 #              (perf_stat.csv); costs nothing measurable.
-#   L1_STEP, L1_PLUS1   passed to the program (see compressor/src/l1_harness.h)
+#   L1_STEP    passed to the program (see compressor/src/l1_harness.h)
 #   Memory: the tables are touched within the first 20 minutes, so every run
 #   needs about 10.3 GB whatever its length; a core brings 7.95 GB, hence two
 #   cores per run.
 #
 # Results: $HP_RUNS/$TAG/<label>/{l1_progress.tsv,result.env,time.txt,stderr.log,
 #          stdout.log,rss.txt,perf_stat.csv,perf_hist.tsv.gz}
+# Compare runs with harness/bin/l1_compare.py, profile with harness/bin/l1_profile.py.
 set -uo pipefail
 source "${HP_REPO:-/proj/assert-berzelius/users/x_andaf/hutter-prize}/harness/env.sh"
 : "${TAG:?}" "${BUILDS:?}"
@@ -88,7 +89,7 @@ run_one() {
   taskset -c "$CPU" /usr/bin/time -v -o "$RES/time.txt" "${WRAP[@]}" \
     apptainer exec --cleanenv --no-home --env PYTHONNOUSERSITE=1 \
       --env L1_LOG="$RES/l1_progress.tsv" ${STOP:+--env L1_STOP="$STOP"} \
-      ${L1_STEP:+--env L1_STEP="$L1_STEP"} ${L1_PLUS1:+--env L1_PLUS1="$L1_PLUS1"} \
+      ${L1_STEP:+--env L1_STEP="$L1_STEP"} \
       -B /proj -B "$WD" -B "$WD/tmp:/tmp" --pwd "$WD" "$HP_SIF" $CMD \
       > "$RES/stdout.log" 2> "$RES/stderr.log" &
   local PID=$!
@@ -97,8 +98,9 @@ run_one() {
   local T1; T1=$(date +%s)
   {
     echo "end=$(date -u +%FT%TZ)"; echo "exit_code=$RC"; echo "wall_s=$((T1-T0))"
-    echo "user_s=$(sed -n 's/.*User time (seconds): //p' "$RES/time.txt")"
-    echo "sys_s=$(sed -n 's/.*System time (seconds): //p' "$RES/time.txt")"
+    # CPU seconds of the coder alone, from its own log (time(1) does not see
+    # through the container starter): cpu, user, sys since Compress() started
+    echo "coder_cpu_user_sys_s=$(grep -v '^#' "$RES/l1_progress.tsv" 2>/dev/null | tail -1 | awk -F'\t' '{print $3, $7, $8}')"
     echo "peak_tree_rss_kb=$(cut -d' ' -f2 "$RES/rss.txt" 2>/dev/null)"
     echo "last_checkpoint=$(grep -v '^#' "$RES/l1_progress.tsv" 2>/dev/null | tail -1 | tr '\t' ' ')"
     echo "scratch_mib=$(du -s --block-size=1M "$WD" | cut -f1)"
