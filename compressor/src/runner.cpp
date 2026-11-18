@@ -164,6 +164,9 @@ void ClearOutput() {
 #include "huge_pages.h"
 #include "vocab_frozen.h"
 #include "console_progress.h"
+#if L1_HARNESS
+#include "l1_harness.h"
+#endif
 
 #include "selfx_clean.h"
 
@@ -588,6 +591,10 @@ void Compress(unsigned long long input_bytes, FILE* is,
   const size_t buffer_size = sizeof buffer;
   unsigned long long pos = 0;
   int sem_pb = 0;   // the previous stream byte (0 before the first)
+#if L1_HARNESS
+  bool l1_stopped = false;
+  l1_harness::Begin(input_bytes, console_progress::Quiet());
+#endif
   while (pos < input_bytes) {
     const size_t chunk = static_cast<size_t>(
         std::min<unsigned long long>(buffer_size, input_bytes - pos));
@@ -595,6 +602,12 @@ void Compress(unsigned long long input_bytes, FILE* is,
     if (got == 0) break;
     for (size_t i = 0; i < got; ++i) {
       unsigned char c = static_cast<unsigned char>(buffer[i]);
+#if L1_HARNESS
+      if (pos == l1_harness::next && l1_harness::At(pos, e.OutputSize())) {
+        l1_stopped = true;
+        goto l1_stop;
+      }
+#endif
       p->SemByteStart(sem_pb);
       sem_pb = c;
       const int zw = p->Tf1ZwangByte();
@@ -637,7 +650,13 @@ void Compress(unsigned long long input_bytes, FILE* is,
       ++pos;
     }
   }
+#if L1_HARNESS
+l1_stop:
+#endif
   e.Flush();
+#if L1_HARNESS
+  l1_harness::End(pos, e.OutputSize(), l1_stopped);
+#endif
   run_mode::gram.Report("compress");
   if (!MetablockInert()) {
     metablock::mk.Report("compress");
