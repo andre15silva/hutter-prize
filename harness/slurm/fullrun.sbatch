@@ -39,7 +39,7 @@ HB=$!
 T0=$(date +%s)
 # /tmp inside the container is bound to node-local disk: the programs put large tmpfile()s there.
 taskset -c "$CPU" /usr/bin/time -v -o "$RES/time.txt" \
-  apptainer exec --cleanenv -B /proj -B "$WD" -B "$WD/tmp:/tmp" --pwd "$WD" "$HP_SIF" $CMD > "$RES/stdout.log" 2> "$RES/stderr.log" &
+  apptainer exec --cleanenv --no-home --env PYTHONNOUSERSITE=1 -B /proj -B "$WD" -B "$WD/tmp:/tmp" --pwd "$WD" "$HP_SIF" $CMD > "$RES/stdout.log" 2> "$RES/stderr.log" &
 PID=$!
 "$HP_REPO/harness/bin/rss_sampler.sh" "$PID" "$RES/rss.txt" 5 &
 wait "$PID"; RC=$?

@@ -26,7 +26,7 @@ trap save_logs EXIT
 echo "node=$(hostname) entry=$ENTRY prefix=${PREFIX:-full} start=$(date -u +%FT%TZ)"
 df -h /scratch/local | tail -1
 T0=$(date +%s)
-apptainer exec --cleanenv -B /proj -B "$W" -B "$W/tmp:/tmp" --pwd "$W" \
+apptainer exec --cleanenv --no-home --env PYTHONNOUSERSITE=1 -B /proj -B "$W" -B "$W/tmp:/tmp" --pwd "$W" \
   --env ENTRY="$ENTRY" --env ENWIK9="$HP_ENWIK9" \
   --env DICT="$ENTRY/dictionary/english.dic" \
   --env ORDER="$ENTRY/src/readalike_prepr/data/new_article_order" \

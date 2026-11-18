@@ -63,7 +63,7 @@ decisions; that calibration is recorded in `docs/proxies.md`.
   or more than a few GB of RAM is a Slurm job: `sbatch -A $HP_ACCOUNT ...` on `-p berzelius-cpu`
   (1/16 GPU-hour per core-hour, ~7.8 GB RAM per core, 72 h max, node-local disk at `/scratch/local`
   wiped after the job). Small short jobs (≤ 4 cores, ≤ 2 h) start soonest. The compressor and its
-  tools need the container: `apptainer exec --cleanenv -B /proj $HP_SIF ...` (Ubuntu 24.04,
+  tools need the container: `apptainer exec --cleanenv --no-home --env PYTHONNOUSERSITE=1 -B /proj $HP_SIF ...` (Ubuntu 24.04,
   clang/lld/llvm 18, gcc 13). Python for training/analysis:
   `$HP_WORK/venvs/train-env/.venv/bin/python` (3.11, torch 2.12.1+cu130, numpy 2.4).
 * **GPU time is scarce** (queue waits of hours, a shared monthly allocation). Do not submit GPU jobs
