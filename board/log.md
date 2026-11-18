@@ -486,3 +486,9 @@ Branch `exp/04-qgap` (worktree `$HP_WORK/wt/04-qgap`, head 4a18db8), code `harne
   18347765 ctl (λ 2.7e-9, ±7), 18347766 l0 (λ 0), 18347767 l3x (λ 8.1e-9), 18347768 h1q15 (±15, control's start scales);
   CPU exports 18347912–915 (afterok); 18347925 real-parent PTQ decomposition on C40 (eval-only, ~0.5 GPU-h).
   Slot GPU use so far 1.48 GPU-h.
+
+## 2026-11-18T23:20Z — lead — recovery run (18347541) curve so far
+Full-package bf16 evaluations (487,298,491 positions): start 1.4089133 → **epoch 4: 1.4063027 → epoch 16: 1.3863909**
+bits/token (lr multiplier still 0.58 at epoch 28; cosine to 0.025 at epoch 60). ~510 s/epoch on 4 A100, no stall;
+expected end ≈ 04:15Z. For reference, upstream: cooled fp model 1.3450, the un-cooled model they quantised 1.3774
+(slot 04). Slot 04's four QAT arms start from this run's final weights.
