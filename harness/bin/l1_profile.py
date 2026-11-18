@@ -11,6 +11,9 @@
              llvm-symbolizer gives the function it was inlined from.
   --ranges   stream ranges in MB of stream (default: the zones the run covers)
   --detail N also list the N hottest functions per range
+  --project  project the ranges to the full stream: hours per component on
+             this node and scaled to --ref-hours (default 49.18, the
+             compression time of the entry on its reference machine)
 
 Needs llvm-symbolizer-18 on PATH: run inside the container.
 
@@ -166,6 +169,7 @@ def main():
     ap.add_argument('run'); ap.add_argument('elf')
     ap.add_argument('--ranges'); ap.add_argument('--detail', type=int, default=0)
     ap.add_argument('--tsv'); ap.add_argument('--project', action='store_true')
+    ap.add_argument('--ref-hours', type=float, default=49.18)
     a = ap.parse_args()
 
     # checkpoints -> cpu seconds per 0.1 % window
@@ -230,6 +234,7 @@ def main():
         ranges = [(n, lo, min(hi, last[0])) for n, lo, hi in ranges if lo < last[0]]
 
     tsv_rows = []
+    proj = []     # (range name, MB measured, cpu s, {group: share}, {(group, comp): share})
     summary = {}
     for name, lo, hi in ranges:
         w0 = round(lo / WIN); w1 = round(hi / WIN)       # windows [w0, w1)
@@ -271,10 +276,48 @@ def main():
                 if v / total >= 0.0005:
                     line("    " + c, v, icomp.get((gg, c), 0))
                 tsv_rows.append((name, g, c, v, v / total, v / total * cpu, icomp.get((gg, c), 0), mb))
+        proj.append((name, lo_b, hi_b, cpu, {g: v / total for g, v in grp.items()},
+                     {k: v / total for k, v in comp.items()}))
         if a.detail:
             print(f"  hottest functions (outermost symbol):")
             for (g, f), v in sorted(fun.items(), key=lambda kv: -kv[1])[:a.detail]:
                 print(f"    {100 * v / total:6.2f}  {g:22s} {f[:90]}")
+    if a.project and proj:
+        # Full-stream projection.  Zones before the articles are complete in the
+        # run; the profile and the cost per MB of the LAST range (article text)
+        # stand for everything behind it (articles, calendar block, census,
+        # image, Wikipedia: and disambiguation pages) - an assumption.
+        N = 501062281
+        last_name, llo, lhi, lcpu, lgrp, lcomp = proj[-1]
+        hours = defaultdict(float); chours = defaultdict(float)
+        zone_h = []
+        for name, lo, hi, cpu, g, c in proj[:-1]:
+            zone_h.append((name, (hi - lo) / 1e6, cpu / 3600))
+            for k, v in g.items():
+                hours[k] += v * cpu / 3600
+            for k, v in c.items():
+                chours[k] += v * cpu / 3600
+        rest_mb = (N - llo) / 1e6
+        rest_h = lcpu / 3600 / ((lhi - llo) / 1e6) * rest_mb
+        zone_h.append((last_name + " profile x rest of stream", rest_mb, rest_h))
+        for k, v in lgrp.items():
+            hours[k] += v * rest_h
+        for k, v in lcomp.items():
+            chours[k] += v * rest_h
+        tot = sum(hours.values())
+        ref = a.ref_hours
+        print(f"\n=== projection to the full stream (coder only; start-up, dictionary and preprocessing excluded) ===")
+        for name, mb, h in zone_h:
+            print(f"  {name:55s} {mb:8.2f} MB  {h:7.3f} h on this node  ({h / mb:.4f} h/MB)")
+        print(f"  total {tot:.2f} h on this node at this load; scaled to {ref:.2f} h (reference machine of the entry)")
+        print(f"{'component':72s} {'%':>7s} {'h (node)':>9s} {'h (ref)':>8s}")
+        for g in GROUP_ORDER + sorted(set(hours) - set(GROUP_ORDER)):
+            if g not in hours:
+                continue
+            print(f"{g:72s} {100 * hours[g] / tot:7.2f} {hours[g]:9.2f} {hours[g] / tot * ref:8.2f}")
+            for (gg, c), v in sorted(chours.items(), key=lambda kv: -kv[1]):
+                if gg == g and v / tot >= 0.001:
+                    print(f"    {c:68s} {100 * v / tot:7.2f} {v:9.2f} {v / tot * ref:8.2f}")
     if a.tsv:
         with open(a.tsv, 'w') as f:
             f.write("range\tgroup\tcomponent\tcycles\tshare\tcpu_s\tinstructions\tstream_mb\n")
