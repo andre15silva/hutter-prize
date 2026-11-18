@@ -324,3 +324,11 @@ Jobs this round (account 2026-259): 18345885 (`q4_docs.sbatch`, 8 cores × 6.5 m
   i.e. it lands on softmax-attention q/k (16 % zeroed, 70 rows wiped), KDA q/k/v/o, and all input tables (embeddings
   20–28 %), while MLP down loses 0.2 %. Wrong criterion, not proof of no slack.
 * Word-level units over fed rows (incl. 55.97 M inserted rows): −16.6 % rows (U1) … −40.7 % (U4); a time bound only.
+
+## 2026-11-18T16:40Z — lead — full training package built; byte-identical to upstream's
+* Job 18344531 (12 cores, 4 h 03 min): `$HP_WORK/pkg/neif2-full/` (`pkg/` 13 GB, `priors/` 191 GB, `DONE`).
+  Upstream acceptance passed (A–H, Z8). **Checksums equal upstream's published full-package values**:
+  `zeilen.dump` f76f5e5d…, `ppmd-bytes.uint8` 721ad4f3…, `ppmd-probs.float16` dc71f311…. So our build of the
+  training data is exact, end to end, and anything we train sees exactly what upstream trained on.
+* train-a (job 18345877, 4 A100, fixed plan of 60 bf16 epochs via `$HP_WORK/gpu-queue/train-a.env`) was
+  released from its dependency; Slurm estimates a start around 17:30Z.
