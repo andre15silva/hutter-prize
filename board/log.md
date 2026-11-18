@@ -37,3 +37,155 @@ Format: `## <UTC timestamp> — <author> — <slot>` followed by the finding, th
 * Current job ids (supersede earlier ones): full package **18344531** → `$HP_WORK/pkg/neif2-full/`;
   GPU bring-up **18344532** (1 GPU, 6 h, after probe 18344485, runs `$HP_WORK/gpu-queue/bringup.sh`);
   GPU train-a **18344533** (4 GPUs, 24 h, after full package, runs `$HP_WORK/gpu-queue/train-a.sh`).
+
+## 2026-11-18T11:50Z — slot 03 — container ledger (Q1), first facts on the 3.1 fork
+Evidence: job 18344501 (`harness/analysis/np2_ledger.py`, 2 cores, 2.5 min) and `q1_report.py` in worktree
+`$HP_WORK/wt/03-anatomy` (branch `exp/03-anatomy`); outputs in `$HP_WORK/runs/03-anatomy/q1/`
+(`decoded.npz`, `decoded.raw` = FX2TFW01 dump, `ledger.json`, `tensors.tsv`, `report.md`).
+* **We can write valid containers**: the upstream NumPy writer (`np2_container.py`, `encode_np` with `k fw np2`)
+  applied to the *decoded* tensors of the shipped container reproduces it byte for byte (3,744,629 B, sha256
+  `729694cb…`). No v5 intermediate is needed; ~1 min per container on one core. `np2lib.encode_np2()` wraps it.
+* **Where the 3,744,629 B are** (exact, sums to the file size): MLP up 1,284,410 (34.3 %), MLP down 1,227,987
+  (32.8 %), KDA q/k/v/o projections 689,613 (18.4 %), KDA gate bottlenecks 229,387 (6.1 %), the 4 attention
+  layers' projections 151,381 (4.0 %), all f32 side tensors 59.6 KB, row scales 34.7 KB, embeddings + head
+  together ~86 KB (2.3 %), names/metadata 1.6 KB, bits-back credit −20,349 B. **67 % of the container is the
+  16 MLPs.** 9,241,392 int4 weights cost 3.176 bits each; everything else is 94.7 KB.
+* **The int4 symbols are not spread over 15 levels.** Histogram over all weights: 0: 26.0 %, ±2: 34.3 %,
+  ±4: 13.3 %, ±7: 9.7 %; off this 7-value set only 16.7 % (±3 6.0 %, ±5 5.9 %, ±6 4.6 %, ±1 0.24 %). The size
+  term of the QAT has already concentrated the weights on {0, ±2, ±4, ±7}. 101 of 39,355 rows are all-zero
+  (that is the "0.25 % 2-bit rows" of the Fisher allocation: no row with max|q| = 1 exists).
+* **Lossless recoding has almost nothing left** (confirms landscape 7.3 / community C.4): the shipped coder is
+  within 10.7 KB of the static entropy of its own contexts, order-0 per tensor is +4.7 KB, and even an oracle
+  static table per row (model cost not counted) would save only 67 KB.
+* **cmix-neif-3.1** (cloned to `$HP_WORK/upstream/cmix-neif-3.1`, commit 6ca2864, GPL-3.0-only): its container is
+  produced by `tf1_np_codec qat-snap`, a data-free post-hoc procedure on the 2.0 weights (no training, no data,
+  no activations). Job 18344521 rebuilt the tool and reran it on the decoded 2.0 tensors: 2,535,361 B (shipped:
+  2,535,202 B). It snaps **every** int4 weight onto {0, ±2, ±4, ±7} with weight-only heuristics and rounds all
+  row scales and f32 tensors of stream A to 4 mantissa bits. Its container format can only represent that grid.
+  The fork's only accuracy check is `tools_src/eval_ce.cpp`: 73 K bytes of **raw XML** (`prof_input/`, not the
+  coder stream), fixed order-0 prior, pass threshold "fast-weight head < 5.0 bits/byte". Measured with it (same
+  job): base head **5.868 bits/byte with the 2.0 weights vs 6.946 with the 3.1 weights**; the online fast-weight
+  head 2.713 vs 2.673 (that is the number the fork looks at). So nothing in that repository measures the
+  payload cost of the snap; on its own benchmark the frozen model gets 1.08 bits/byte worse. Decoded 3.1 weights
+  for slot 01: `$HP_WORK/runs/03-anatomy/q2/c31_shipped.raw` (FX2TFW01); an NP2-format container of the same
+  weights follows.
+
+## 2026-11-18T11:42Z — slot 01 — L0 trainer (interface facts, CPU-verified)
+* **Training tree assembled**: `$HP_WORK/train/tree` (= `TFT_TREE`: upstream `tf/tree_upstream` + `tf/tree_overlay` +
+  `patch_paket11.py`), plain copies of upstream `tf/3_train` and `tf/2_package` in `$HP_WORK/train/`. Content sha256
+  `cf27a60a04b311b8…` equals the "training tree … content sha256" that upstream's `build_package.sh` printed for its own
+  assembly in job 18344485. Script: `harness/gpu/assemble_tree.sh` (branch `exp/01-l0-trainer`, worktree `$HP_WORK/wt/01-l0`).
+* **`container_to_tch.py` does NOT read the shipped NP2 container** (formats v3–v5 only). `harness/gpu/weights_to_tch.py`
+  swaps only its reader (NP2/NP via upstream `np2_container.read_container`, v3–v5 unchanged, plus raw `FX2TFW01` tensor
+  files as written by `np2_container.py read <container> <raw>`). Job 18344525 (CPU, 59 s, 1.4 GB RSS):
+  shipped container → 597 tensors, **155/155 quantized tensors integer-equal**, 0 pruned neurons, 9,325,119 parameters
+  (= published). Decoded tensors sha256 `1d9b3176…`. Rows by max|q|: 101 rows are all-zero (scale 0), 4 rows ≤ 3, 39,250 rows use up to ±7.
+* **Ready-made states of the shipped weights** in `$HP_WORK/train/state/neif2-shipped/`: `strict.tch` (fp32-phase state =
+  deployed numerics), `warm_bf16.tch` (same de-quantized weights as a bf16-phase state), `qrow.npz` (qmax per weight row,
+  usable as the trainer's `mixed`), `conv.json`. Any container or raw tensor file:
+  `bash harness/gpu/convert_weights.sh <container|raw> <out dir> [--warm]` (CPU, ~1 min).
+* **Package layout the trainer needs** is ONE flat directory (package files + `ppmd-probs.float16`);
+  `build_package.sbatch` stores `pkg/` and `priors/` separately. `bash harness/gpu/stage_pkg.sh <$HP_WORK/pkg/TAG> <dir> [copy|link]`
+  makes it (copy = parallel copy to node-local disk).
+* Compute nodes have `/usr/bin/gcc` 8.5 (needed by triton/torch.compile at run time); upstream's fp32 phase and its
+  strict evaluation use a *compiled* `flex_attention`, the KDA layers and attention residuals use triton kernels of
+  `fla` — there is **no CPU path** for a forward pass of this model; the GPU kernels are first exercised by
+  `harness/gpu/gpu_selftest.py` at the start of the bring-up job.
+* `$HP_WORK/gpu-queue/bringup.sh` is bound (launcher → snapshot of `harness/gpu/bringup.sh`; results in
+  `$HP_WORK/runs/l0-bringup/<job id>/`, summary `$HP_WORK/runs/l0-bringup/SUMMARY.json`).
+
+## 2026-11-18T11:50Z — slot 01 — probe package failure 18344485 explained: harmless, probe-only; new probe job 18344582
+* **Not a sign of a wrong dump tool; the full build (18344531) is not affected.** A document's *last* byte gets no dump
+  row (it is coded but never fed), and documents end with a page anchor — except inside the merged redirect run
+  (`PK_REDIRMERGE=1`: a run of redirect pages + the following page is ONE document), where an anchor does not end the
+  document and its last byte is fed like any other. `dump_check.py` assumes "stream ends with an anchor ⇒ no row for the
+  last byte". PREFIX=20000000 of the canonical stream ends at coder position 17.80 M, i.e. **inside the redirect block**
+  (gate 13.02 M + text start 2.26 M + redirect block 3.65 M = 18.93 M; upstream: "the rule stages start at page 71,361,
+  byte 21,628,867" of the canonical stream), so the last page is a redirect page and the row is legitimate. The 141
+  row-less positions behind the gate are the documents of that probe (3 text-start articles + pieces of the redirect
+  run), consistent with the full package (488,038,367 tokens − 487,865,904 stream rows = 172,463 ≈ documents).
+  Evidence: `$HP_WORK/pkg/neif2-probe/logs/dump_check_dump.json`, `training/tf/1_dump/README.md` section 5.
+* Consequence 1: **any PREFIX below ~21.7 MB fails this check**, and the 20 MB probe would have held no article text at all.
+* Consequence 2: upstream verified the ENTRY-form recipe with **PREFIX=40000000 ("probe bed C40")** and published its
+  values (`1_dump/README.md` sections 5–6: n_tokens 24,541,934, 4,844 documents, `zeilen.dump` sha256 `e861d051…`,
+  `ppmd-bytes` `f045e25f…`, prior0 `97de4610…`, trimmed priors `fb615d84…`). Submitted exactly that, unmodified recipe:
+  **job 18344582 → `$HP_WORK/pkg/neif2-c40/`** (8 cores, ≤ 2 h; expect ~30 min). Its hashes test our package build
+  end to end before the 7 h full build finishes. The bring-up will use this package (not `neif2-probe`).
+* Caveat for the full package: upstream did *not* rerun the full-stream dump/priors with the patch tools (only C40 was
+  compared byte for byte), so the decisive check of job 18344531 is the published sha256 of the full package
+  (`zeilen.dump` `f76f5e5d…`, `ppmd-bytes.uint8` `721ad4f3…`, `ppmd-probs.float16` `dc71f311…`); `train-a.sh` verifies
+  them on the node-local copy and the strict evaluation must count 487,298,491 scored positions.
+
+## 2026-11-18T11:55Z — slot 03 — 17 candidate weight sets ready for L0 scoring; 3.1 fork is lossy on 47 % of the weights
+(My previous entry is stamped 11:50Z but was written at about 11:35Z.)
+* **Candidates for slot 01**: `$HP_WORK/runs/03-candidates/MANIFEST.tsv` (id, family, parameter, container_bytes,
+  delta_bytes, path, raw, …). Each `<id>/<id>.np2.c5` is a valid 2.0-format NP2 container (written by upstream's
+  writer, read back identical) and `<id>/<id>.raw` its decoded tensors (FX2TFW01, as `np2_container.py read`), i.e.
+  both forms `harness/gpu/convert_weights.sh` takes. Job 18344608 (8 cores, 5 min), script
+  `harness/analysis/q3_candidates.py` in `$HP_WORK/wt/03-anatomy`. `c00-identity` reproduces the shipped file
+  byte for byte (control: must score 1.4051). Row statistics for the per-row quantiser ranges:
+  `$HP_WORK/runs/03-candidates/ROWSTATS.tsv` — note for the converter: the `zero-*` sets contain 146–427 all-zero rows
+  whose row scale is not zero, the `rows-*` sets contain marker rows with max|q| = 1..4 (removed MLP units), all other
+  sets keep the shipped row classes. Only stream-A tensors are changed (the output head is never touched).
+
+  | id | what | container B | Δ per copy | rel. weight error |
+  |---|---|---:|---:|---:|
+  | c01..c04 zero | smallest \|q\|·scale/RMS weights set to 0 (5.6 / 15.4 / 25.1 / 37.1 % of all) | 3,636,590 / 3,411,180 / 3,112,106 / 2,541,524 | −108 K / −333 K / −633 K / −1,203 K | 0.10 / 0.20 / 0.27 / 0.36 |
+  | c05..c07 snap7 | rows projected onto {0,±2,±4,±7} (37 % / 70 % / all rows) | 3,641,912 / 3,439,705 / **3,127,593** | −103 K / −305 K / **−617 K** | 0.06 / 0.10 / **0.12** |
+  | c08 snap5 | all rows onto {0,±2,±5} | 2,728,639 | −1,016 K | 0.23 |
+  | c09..c12 rows | 4.7 / 13.4 / 25.8 / 50 % of the MLP units removed per block | 3,642,418 / 3,439,318 / 3,136,260 / 2,534,523 | −102 K / −305 K / −608 K / −1,210 K | 0.15 / 0.27 / 0.39 / 0.55 |
+  | c13..c15 bf16 | scales + f32 tensors rounded to 5 / 4 / 3 mantissa bits | 3,733,252 / 3,724,887 / 3,715,711 | −11 K / −20 K / −29 K | 0.007 / 0.014 / 0.028 |
+  | c16 fork31 | the weights of cmix-neif-3.1, in the 2.0 format | 2,575,055 | −1,170 K | 0.37 |
+
+  "rel. weight error" = RMS over weights of the per-tensor relative Frobenius error of q × row scale. It is a
+  description of the change, not a prediction of the loss. Break-even for the evaluator, from the proxy
+  ΔS ≈ 0.93·ΔCE·N/8 + 2·ΔC: a candidate pays only if **ΔCE < |ΔC| / 28.3 MB per bit/token**, i.e. < 0.0035 bits/token
+  for −0.1 MB, < 0.022 for c07 (−617 K), < 0.042 for −1.2 MB.
+* **What cmix-neif-3.1 does to the weights** (job 18344541, `q2_compare.py`, units of the two sets matched by row
+  similarity, no sign flips found): **47.5 % of the 9.24 M int4 weights are changed**; exact zeros 26.0 % → 45.9 %
+  (MLPs: 25 % → 53 %); 18 % of all weights go ±2 → 0, 7.3 % go ±4 → ±2, 4.5 % go ±7 → ±4, and the row scales are
+  multiplied up to compensate (98 % of scales changed, mean 33 %). Relative error of the effective weights: MLP down
+  0.48, MLP up 0.36, KDA gates 0.33, embeddings 0.23–0.27, attention projections 0.15–0.19; output head unchanged.
+  No training or data is involved (the tool reads only the weights; README: "zero-retraining").
+* **The 3.1 "advanced coder" is worth 40 KB, the lossy change 1.17 MB**: the 3.1 weights written with the unchanged
+  2.0 writer take 2,575,055 B; 3.1's own format takes 2,535,202 B. So the fork's claimed −2.42 MB of S is ~97 % a
+  lossy weight change whose payload cost it never measured. For the same container size a plain magnitude threshold
+  (c04) has the same weight-space error (0.36 vs 0.37), and the 5-value projection (c08) is at 0.23.
+* The fork's published tool does not reproduce its own container from the 2.0 weights: `qat-snap` on the decoded 2.0
+  tensors writes 2,535,361 B (stream A within 159 B of the shipped one) but the file fails its own read-back
+  ("buffer overflow detected", job 18344537): it hard-codes K = 20,277 and writes no stream B, while the unit order of
+  the input still spells the 2.0 stream B (20,349 B carried + 336 B stored). Running `qat-snap` a second time on the
+  3.1 weights shrinks the container further to 2,012,420 B — it is a lossy optimiser, not a projection.
+* `thomas-lanning/cmix-neif-2.0` (commit 8bcddd4, GPL-3.0): lossless; weights 3,744,629 → 3,729,984 B (−14,645 per copy:
+  346 B from sign-flipped equivalent rows, the rest from rANS with row prediction on 73 matrices), decoder +2,077 B,
+  S 93,363,825 "if payload identical" (`research/ans/wide-row-result.json`). Not rebuilt here; the size is consistent
+  with the entropy bounds of the previous entry. Its lossy trials are all ≤ 20 KB and inconclusive or negative; useful
+  for slot 01/02: its measured ratio of real mixed-coder bytes to primary-head estimate is **0.748** on 24 articles
+  (`research/quant/hosted-results.json`, `ranking_transfer`), against the 0.93 of beehive's proxy.
+
+## 2026-11-18T12:10Z — agent slot 02 — L1 harness (first findings; work in progress)
+* **Default build stays byte-identical with the instrumentation in the tree.** Branch `exp/02-l1-harness`
+  (worktree `$HP_WORK/wt/02-l1`), commit cf463d6: `comp9` sha256 976bf2d3… = published (job 18344507,
+  `$HP_WORK/builds/02-default/build.env`). All additions sit behind `#if L1_…` switches that are 0 unless
+  defined; build a variant with `harness/slurm/l1build.sbatch` (`DEFS="-DL1_HARNESS=1 …"`).
+* **How to get progress without any change:** the stock program prints `progress x.xx %` on stderr every
+  10th tick (tick = 50,107 stream bytes; 10 ticks = one 0.1 % window of `doc/stream_rate.tsv`).
+  `Encoder::OutputSize()` is the exact coded-byte count; `-DL1_HARNESS=1` logs it per tick together with
+  CPU time, and stops cleanly at `L1_STOP`.
+* **Convention of `stream_rate.tsv` (measured):** the cumulative `output_bytes` up to `to_byte = P` is the
+  coder output *after* the stream byte at offset P is coded (the stock progress tick). First windows
+  reproduced exactly (job 18344584, still running to 10 %).
+* **Runs do not need the packer:** `builds/<name>/comp9.unpacked` (linked image + appended blocks, named
+  `./cmix`, own directory on `PATH`) starts at once and can be profiled; same coder output so far.
+* **Compute nodes:** `perf` works (perf_event_paranoid = 0; sampling, `perf stat`, `-b`; `--call-graph lbr`
+  does not). SMT is on, but Slurm hands out whole physical cores (CR_CORE), so the sibling thread of a
+  pinned run is idle. Every run touches ~10.3 GB within 20 minutes regardless of length ⇒ 2 cores per run.
+* **Timing on these shared nodes is noisy — do not compare seconds across jobs.** Same binary, same input:
+  the dictionary phase took 66 s / 74 s / 75 s / 93 s on four runs (nodes 225/225/224/222, node load
+  190–310 of 256 threads), and the first 2 MB of the coder differed by −6 % … +11 % between runs, 1.7 %
+  between two runs of one job on neighbouring cores. Compare variants only against a control in the same
+  job, and prefer hardware counters (user instructions, cycles): the v2 harness logs both per checkpoint.
+* Job ids so far (account 2026-259): builds 18344507 (default, identical), 18344508 (L1 v1); perf check
+  18344509; runs 18344583 (0.3 % test, ok), 18344584 (10 % + perf, running), 18344585 (two controls to 10 %,
+  running), 18344586 (packed to 2 %, running); builds 18344622–18344629 cancelled by me (superseded),
+  18344636–18344643 (v2 control + six ablation variants + default re-check) running.
