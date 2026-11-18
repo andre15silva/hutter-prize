@@ -1,0 +1,39 @@
+# Compute: how this project uses Berzelius
+
+Source: <https://hpc.pages.naiss.se/user-documentation/berzelius-docs/> (read 2026-11-18) and
+`projinfo` / `sinfo` on the login node.
+
+## What is available
+
+| resource | partition / flag | per-GPU share | charge (GPU-h per hour) | use here |
+|---|---|---|---:|---|
+| A100 40 GB ("thin", EPYC 7742) | `--gpus=N -C thin` | 16 cores, 128 GB | 1 per GPU | transformer training |
+| A100 80 GB ("fat", EPYC 7742) | `--gpus=N -C fat` | 16 cores, 256 GB | 2 per GPU | only if RAM/VRAM requires it |
+| CPU nodes (EPYC 9534, 128 cores, 1.1 TB) | `-p berzelius-cpu -c N` | ~7.8 GB per core | 1/16 per core | full-length compressor runs, builds, data dumps |
+| H200 141 GB (separate "Hopper" system) | log in to `berzelius-hopper` | 14 cores, 256 GB | 1 per GPU | **not reachable from this session** (needs an interactive password + TOTP login) |
+
+* Max wall time 72 h. Node-local NVMe at `/scratch/local`, wiped after each job.
+* Building container images must happen on compute nodes; login nodes are for editing and submitting.
+* Projects: `berzelius-2026-167` (2500 GPU-h/month, storage `/proj/assert-berzelius`) and
+  `berzelius-2026-259` (2000 GPU-h/month, `/proj/superlean`). Both are shared with other group
+  members. On 2026-11-18 the trailing-30-day use was 1543 h and 478 h respectively.
+
+## Cost model for this project
+
+| job | resources | cost |
+|---|---|---:|
+| one full-length compress *or* decompress run (~50 h, 1 pinned core, 4 cores allocated for memory headroom) | CPU partition | ≈ 12.5 GPU-h |
+| training-data dump for the transformer (≈ 6 h, 50–64 GB RAM ⇒ 8 cores) | CPU partition | ≈ 3 GPU-h |
+| one transformer training epoch (upstream: 29 RTX-5090-minutes; A100 estimate, to be measured) | A100 | ≈ 1 GPU-h |
+| upstream's complete training chain (712 epochs) | A100 | ≈ 700 GPU-h (not planned as-is) |
+
+Because the allocation is shared, training work is planned around short fine-tunes from published
+weights and short comparative runs rather than full retraining from scratch.
+
+## Budget and usage log
+
+Self-imposed cap until the project owner sets one: **150 GPU-h per week** across both accounts.
+
+| date | job id | what | account | GPU-h |
+|---|---|---|---|---:|
+| 2026-11-18 | 18344236 | build container + baseline compressor (8 cores, < 1 h) | 2026-167 | < 0.5 |
