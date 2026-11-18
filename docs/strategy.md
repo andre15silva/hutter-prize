@@ -62,3 +62,36 @@ equal-length schedules for comparison before any long run.
   needs (article order, dictionary hints) count once, weights count twice. Anything the compressor
   can *derive from enwik9 within its time limit* and transmit in the payload is half price; nothing
   identified yet that is both cheap to fit and useful.
+
+## Update 2026-11-18 evening — what the first measurements changed
+
+Measured today (evidence in `board/log.md`, `docs/notes/0[1-3]-*.md`):
+
+1. **Where the 49 hours go** (slot 02, perf on article text, scaled to the entry's 49.18 h): transformer
+   **26.5 h** (int8×int4 matmuls 15.3, windowed attention 5.9, KDA 3.4), context-model bank 12.9 h
+   (fxcm text model 12.2), fast-weight head 3.0, layer-0 mixers 2.2, SEMCACHE 1.4, PPMd 1.0, BITLSTM 0.9.
+   The landscape document's inferred split (transformer ~16–18 h) was wrong.
+2. **What run-time components buy** (slot 02, preliminary, early text only): SEMCACHE ~530 KB/h,
+   BITLSTM 620–1,360 KB/h, fast-weight head 130–220 KB/h, the fxcm text model 130–190 KB/h (≈1.6–2.3 MB
+   for ≈12 h). Everything except BITLSTM and SEMCACHE sits near 150 KB per CPU-hour.
+3. **Post-hoc shrinking of the weights does not pay** (L0 screen, job 18345876, partial): every lossy
+   variant measured so far costs several times its container saving (best: snapping 37 % of rows, net
+   ≈ +0.96 MB of S). The competitor fork's claimed −2.4 MB rests on exactly this kind of change and was
+   never measured end to end; on our evaluation its weight-space error matches candidates that collapse.
+4. **GPU cost** (A100-40GB, full package): bf16 0.48, QAT 0.86, fp32 3.67 GPU-h per epoch; strict eval
+   ≈ 1.4 GPU-h. Upstream's chain ≈ 430 GPU-h.
+
+Consequences (judgement):
+* Lever C is closed. All weight-side gains must come from **training** (levers A, B, F).
+* The transformer is the bottleneck in *time* as well as in bytes. A bigger model must be paid for with
+  hours, and the cheapest hours to reclaim are in the context-model bank (~150 KB/h). The decisive unknown
+  is **the transformer's own exchange rate: bytes saved per extra CPU-hour of model.** If it is well
+  above ~150 KB/h, rebalancing pays; if not, the current balance is near optimal.
+* Cheap way to measure it without training from scratch: **function-preserving growth** — widen the MLPs
+  (e.g. 1024 → 1280/1536 units, new units initialised to contribute zero) or add layers initialised as
+  identity, fine-tune for the same number of bf16 epochs as a control fine-tune of the unchanged model
+  (the train-a recovery run serves as that control), and compare in-sample CE. The MLPs hold 67 % of the
+  bytes and most of the matmul time, so this measures the relevant trade directly. Planned as slot 05
+  once the recovery run's curve shows how many epochs a fine-tune needs.
+* The reverse direction is equally informative and cheaper at inference: remove MLP units by Fisher
+  saliency *and fine-tune* (the post-hoc row-removal candidates c09–c12 give the no-training end).
