@@ -1,0 +1,20 @@
+Bootstrap: docker
+From: ubuntu:24.04
+
+# Build/run environment for cmix-lineage Hutter Prize entries.
+# Toolchain is pinned by the upstream install script (clang/lld/llvm 18, gcc 13,
+# Ubuntu archive snapshot 20260927T160000Z) so that builds can be compared byte
+# for byte with published compressors.
+
+%files
+    /proj/assert-berzelius/users/x_andaf/hutter-prize-work/upstream/cmix-neif-2.0/install.sh /opt/neif2-install.sh
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    bash /opt/neif2-install.sh
+    apt-get install -y --no-install-recommends time git ca-certificates xz-utils zip unzip file procps python3-numpy linux-tools-common || true
+    apt-get clean
+
+%environment
+    export LC_ALL=C
+    export LANG=C
