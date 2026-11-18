@@ -15,7 +15,7 @@ _Last updated: 2026-11-18_
 | Official awarded record (fx2-cmix-transformer, Jul 2026) | 100,424,672 | what the prize page shows |
 | **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat** |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
-| **Our best verified result** | — | nothing yet: baseline reproduction in progress |
+| **Our best verified result** | — | nothing yet: the baseline reproduces exactly so far; full-length runs finish ~2026-11-20 |
 
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
 recipe: a classical context-mixing compressor (the cmix lineage) plus a small transformer that was
@@ -39,10 +39,22 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 |---|---|---|
 | Full decompression of the published archive (~2 days, 1 core) | confirms the baseline round-trips here; calibrates our CPU nodes against the contest time limit | running since 2026-11-18 (job 18344295) |
 | Full compression with our build (~2 days, 1 core) | must reproduce the 89,346,392-byte archive | running since 2026-11-18 (job 18344421) |
-| Full training package (~7 h CPU, ~210 GB) | input for all transformer work | queued/running (job 18344531) |
-| Slot 01 — trainer bring-up | reproduce the published 1.4051 bits/token for the shipped weights; then every weight change can be scored in minutes | agent working; GPU slots queued |
-| Slot 02 — partial-run harness and time profile | exact coded-size checkpoints from short runs; first *measured* breakdown of where the 49 hours go | agent working |
-| Slot 03 — anatomy of the weights and the stream | where the 3.7 MB of weights sit; whether a competitor's claimed 1.2 MB container saving is real; bounds for two structural ideas | agent working |
+| Our own full-precision transformer (60-epoch fine-tune, 4 A100, ~9 h) | the starting point for every training experiment (upstream ships only the quantised weights) | queued (job 18347541) |
+| Slot 02: partial-run harness, time profile, bytes bought per CPU-hour | tells us which parts of the compressor are worth their run time | final ledger being written |
+| Slot 04: the quantisation gap (shipped model 1.4051 vs full precision ~1.345 bits/token, ≈ 3.7 MB) | biggest single lever; first: where the gap lives (weights or activations) | agent working |
+| Slot 05: is a bigger or smaller transformer worth its run time? | measured prices; small-data pilots done, full-data test deferred | pilots done; see below |
+| Slot 06: spend the ~5 h of unused run time where it buys most (CPU side) | the entry uses 49.2 of ~54.5 allowed hours | agent working |
+
+## Results so far
+
+| date | finding | evidence |
+|---|---|---|
+| 2026-11-18 | **Our build of cmix-neif 2.0 is byte-identical to the published compressor** | board/log.md |
+| 2026-11-18 | Our transformer training data and evaluator **reproduce upstream exactly on the full data** (1.4050719 bits/token vs 1.40507; same 487,298,491 positions) | board/scoreboard.tsv `L0-full-shipped-strict` |
+| 2026-11-18 | Where the 49 h of run time go: transformer 26.5 h, text context models 12.9 h, rest ≈ 10 h | docs/notes/02-l1-harness.md |
+| 2026-11-18 | **Shrinking the shipped weights after training does not pay**: all 16 variants tested lose more than they save | docs/notes/03-weights-stream-anatomy.md |
+| 2026-11-18 | A competitor fork's claimed 90.97 MB is not credible: its weights score 2.29 vs 1.28 bits/token on our evaluator | board/log.md |
+| 2026-11-18 | Widening the transformer's MLPs can be done exactly (no change in output), costs about 1.27 MB of score per +25 % width, and would need to cut cross-entropy by > 0.03 bits/token to pay; small-data pilots cannot size the effect | docs/notes/05-transformer-exchange-rate.md |
 
 ## What is next
 

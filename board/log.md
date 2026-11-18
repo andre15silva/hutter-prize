@@ -410,3 +410,12 @@ graft pilot. Slot total 9.7 GPU-h (of 12).
   The launcher now snapshots main's harness instead of the slot-01 worktree.
 * **train-a resubmitted: job 18347541** (4 A100, 12 h limit, account 2026-259): 60-epoch bf16 recovery run from the
   de-quantized shipped weights → our full-precision parent (input for slot 04 QAT-gap and slot 05 full arms).
+
+## 2026-11-18T20:10Z — lead — slots 04 and 06 started; slot 05 full arms deferred
+* Slot 04 (quantisation gap) handed to an agent: H3 decomposition on the shipped weights first (eval-only, C40 then
+  full package), H1/H2 matched QAT arms prepared on C40 and bound to the parent from 18347541. Budget ≤ 30 GPU-h.
+* Slot 06 (new, CPU only): marginal KB/h of giving the high-rate components (BITLSTM, SEMCACHE, adaptive depth,
+  mixers) more of the ~5 h unused run time, via the slot-02 L1 harness. Budget ≤ 300 core-h.
+* Slot 05's full-package arms (w1280 + p768, ≈ 62 GPU-h) are **deferred**: with this week's self-cap (150 GPU-h) the
+  quantisation gap (lever A) has priority, and slot 05's own estimate is that growth won't reach break-even. Revisit
+  when the parent and the first QAT-arm results exist; p768 alone (≈ 30 GPU-h) is the cheaper half if one is run.
