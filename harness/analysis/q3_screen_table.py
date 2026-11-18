@@ -9,12 +9,14 @@ import sys
 man, scr = sys.argv[1:3]
 res = {}
 for l in open(scr):
-    m = re.match(r"(\S+) engine=(\S+) RESULT .* prefix=(\d+) docs=(\d+) scored=(\d+) bits_per_byte=([\d.]+)(.*)", l)
-    if not m:
+    m = re.match(r"(\S+) engine=(\S+) RESULT (.*)", l)
+    kv = dict(x.split("=", 1) for x in m.group(3).split() if "=" in x) if m else {}
+    bpb = kv.get("bits_per_byte", kv.get("bits_per_token"))
+    if not m or bpb is None:
         print("unparsed: " + l.strip()[:200], file=sys.stderr)
         continue
-    pos = dict((k, float(v.split(":")[1])) for k, v in (x.split("=") for x in m.group(7).split() if x.startswith("p")))
-    res[m.group(1)] = dict(engine=m.group(2), prefix=int(m.group(3)), docs=int(m.group(4)), scored=int(m.group(5)), bpb=float(m.group(6)), pos=pos)
+    pos = dict((k, float(v.split(":")[1])) for k, v in kv.items() if re.match(r"p\d", k))
+    res[m.group(1)] = dict(engine=m.group(2), prefix=int(kv.get("prefix", 0)), docs=int(kv["docs"]), scored=int(kv["scored"]), bpb=float(bpb), pos=pos)
 base = res["c00-identity"]["bpb"]
 lines = [l.rstrip("\n").split("\t") for l in open(man)]
 hdr, rows = lines[0], [dict(zip(lines[0], r)) for r in lines[1:]]

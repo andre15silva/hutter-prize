@@ -40,9 +40,13 @@ def main() -> None:
           % (f"{n:,}", f"{int(is_stream.sum()):,}", f"{int(ins.sum()):,}", f"{int((~is_stream).sum()):,}", f"{int(masked.sum()):,}",
              f"{int(dstart.sum()):,}", f"{int(((flags & 8) != 0).sum()):,}", f"{int(((flags & 16) != 0).sum()):,}",
              f"{int(((flags & 32) != 0).sum()):,}", f"{int(((flags & 64) != 0).sum()):,}", f"{int(((flags & 128) != 0).sum()):,}"))
-    scored = is_stream & ~masked
+    # A fed row is scored when its prediction is used for a stream byte: not MASKED and not a
+    # prior0 row (flag bit4 = no stream target).  This is upstream's rule (dumpv2.zielspalten)
+    # up to the last row of each document, whose target is not in the dump.
+    scored = ~masked & ((flags & 16) == 0)
     ns = int(scored.sum())
-    print("scored rows (stream rows that are not MASKED): %s" % f"{ns:,}")
+    print("scored rows (not MASKED, with a stream target): %s; of them stream rows %s, inserted rows %s"
+          % (f"{ns:,}", f"{int((scored & is_stream).sum()):,}", f"{int((scored & ~is_stream).sum()):,}"))
 
     # ---- documents
     ds = np.flatnonzero(dstart)
