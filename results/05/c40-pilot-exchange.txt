@@ -1,0 +1,65 @@
+control /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/05-growth/c40/ctl (d_mlp 1024)
+
+arm /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/05-growth/c40/w1280: d_mlp 1280 (du +256), nnz ratio 1.587 (measured density_int8)  [C40 PILOT: dCE is not full-stream]
+  epoch  dCE[bits/tok]
+      0  +0.000000
+      1  +0.000937
+      2  +0.008643
+      4  +0.006838
+      8  -0.009084
+     12  -0.024415
+     16  -0.036678
+     24  -0.055858
+     32  -0.074474
+     48  -0.096320
+     60  -0.101136
+  at epoch 60: dCE -0.10114 (-19.351 %), dS_CE -5729181 B, weights 2x+637338 B, dS_net -4454505 B, dh +3.25 h
+  V = 1370 KB of S per CPU-hour (MC p10/p50/p90 ['1163', '1371', '1672']); P(this change pays against 150 KB/h) = 1.00; break-even dCE -0.03111
+  dCE slope over the last two evaluations: -4.01e-04 bits/token per epoch
+  training cost ratio (s/step arm / control): 1.029
+
+arm /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/05-growth/c40/w1536: d_mlp 1536 (du +512), nnz ratio 2.244 (measured density_int8)  [C40 PILOT: dCE is not full-stream]
+  epoch  dCE[bits/tok]
+      0  +0.000000
+      1  +0.002216
+      2  +0.009922
+      4  +0.002176
+      8  -0.024291
+     12  -0.049964
+     16  -0.070498
+     24  -0.111307
+     32  -0.141817
+     48  -0.181416
+     60  -0.189298
+  at epoch 60: dCE -0.18930 (-36.220 %), dS_CE -10723441 B, weights 2x+1274675 B, dS_net -8174091 B, dh +6.68 h
+  V = 1223 KB of S per CPU-hour (MC p10/p50/p90 ['1039', '1224', '1494']); P(this change pays against 150 KB/h) = 1.00; break-even dCE -0.06270
+  dCE slope over the last two evaluations: -6.57e-04 bits/token per epoch
+  training cost ratio (s/step arm / control): 1.057
+
+arm /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/05-growth/c40/p768: d_mlp 768 (du -256), nnz ratio 0.784 (measured density_int8)  [C40 PILOT: dCE is not full-stream]
+  epoch  dCE[bits/tok]
+      0  +0.205948
+      1  +0.123964
+      2  +0.088235
+      4  +0.073356
+      8  +0.080014
+     12  +0.085798
+     16  +0.092155
+     24  +0.103634
+     32  +0.117511
+     48  +0.137046
+     60  +0.141641
+  at epoch 60: dCE +0.14164 (+27.101 %), dS_CE +8023722 B, weights 2x-637338 B, dS_net +6749047 B, dh -2.29 h
+  V = 2953 KB of S per CPU-hour (MC p10/p50/p90 ['2465', '2962', '3702']); P(this change pays against 150 KB/h) = 0.00; break-even dCE +0.02855
+  dCE slope over the last two evaluations: +3.83e-04 bits/token per epoch
+  training cost ratio (s/step arm / control): 0.966
+
+arm /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/05-growth/c40/g30-w1280: d_mlp 1280 (du +256), nnz ratio 1.776 (measured density_int8)  [C40 PILOT: dCE is not full-stream]
+  epoch  dCE[bits/tok]
+     32  +0.021984
+     48  -0.015096
+     60  -0.023284
+  at epoch 60: dCE -0.02328 (-4.455 %), dS_CE -1319011 B, weights 2x+637338 B, dS_net -44336 B, dh +3.74 h
+  V = 12 KB of S per CPU-hour (MC p10/p50/p90 ['-9', '12', '34']); P(this change pays against 150 KB/h) = 0.00; break-even dCE -0.03241
+  dCE slope over the last two evaluations: -6.82e-04 bits/token per epoch
+  training cost ratio (s/step arm / control): 1.025
