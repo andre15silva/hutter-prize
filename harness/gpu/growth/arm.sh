@@ -55,6 +55,9 @@ R="$HP_PY $HPG/growth/mlp_resize.py"
 INIT="$A/init/init.tch"
 if [ "$INIT_OP" = graft ]; then
   : "${GRAFT_FROM:?}"
+  # the source milestone may still be written by the control's own job: wait for it (at most GRAFT_WAIT s)
+  W0=$(date +%s); until [ -s "$GRAFT_FROM/state.json" ] || [ $(( $(date +%s) - W0 )) -gt "${GRAFT_WAIT:-0}" ]; do sleep 30; done
+  [ -s "$GRAFT_FROM/state.json" ] || { echo "no milestone $GRAFT_FROM" | tee -a "$RUN/stages.txt"; exit 6; }
   if [ ! -d "$A/train/state" ] && [ ! -d "$A/train/state.old" ]; then
     if [ "$D_MLP" -lt 1024 ] && [ -z "${SAL:-}" ]; then
       hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/fisher.json" 'c["init"]="'"$GRAFT_FROM"'/model.tch"; c["out"]="'"$A"'/init/fisher.npz"; c["n_micro"]=128; c["act_scales"]="'"$STATE"'/strict.tch"'
