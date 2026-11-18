@@ -24,8 +24,9 @@ Source: <https://hpc.pages.naiss.se/user-documentation/berzelius-docs/> (read 20
 |---|---|---:|
 | one full-length compress *or* decompress run (~50 h, 1 pinned core, 4 cores allocated for memory headroom) | CPU partition | ≈ 12.5 GPU-h |
 | training-data dump for the transformer (≈ 6 h, 50–64 GB RAM ⇒ 8 cores) | CPU partition | ≈ 3 GPU-h |
-| one transformer training epoch (upstream: 29 RTX-5090-minutes; A100 estimate, to be measured) | A100 | ≈ 1 GPU-h |
-| upstream's complete training chain (712 epochs) | A100 | ≈ 700 GPU-h (not planned as-is) |
+| one transformer training epoch on the full package, **measured on A100-40GB** (job 18344762) | A100 | bf16 0.48 · QAT 0.86 · fp32 3.67 GPU-h |
+| one strict (deployed-form) evaluation of the full package (scaled from the C40 measurement) | A100 | ≈ 1.4 GPU-h |
+| upstream's complete training chain (600 bf16 + 96 QAT + 16 fp32 epochs) | A100 | ≈ 430 GPU-h (not planned as-is) |
 
 Because the allocation is shared, training work is planned around short fine-tunes from published
 weights and short comparative runs rather than full retraining from scratch.
@@ -41,6 +42,11 @@ Self-imposed cap until the project owner sets one: **150 GPU-h per week** across
 | 2026-11-18 | 18344421 | full compress with our build (4 cores, ~50 h) | 2026-259 | ~12.5 (running) |
 | 2026-11-18 | 18344485, 18344531 | probe and full training-package builds (4 / 12 cores) | 2026-259 | ~6 (running) |
 | 2026-11-18 | 18344462 | GPU environment check (1 A100, < 1 min) | 2026-259 | < 0.1 |
+| 2026-11-18 | 18344582 | probe package C40 (8 cores, 19 min) | 2026-259 | < 0.2 |
+| 2026-11-18 | 18344762 | GPU bring-up on C40: evaluations + timing (1 A100, 65 min) | 2026-259 | 1.1 |
+| 2026-11-18 | slot 02 jobs | L1 harness builds and partial runs (~40 core-h on 2026-167 by mistake, rest on 259) | both | ~10 (est.) |
+| 2026-11-18 | 18345876 | L0 screen of 17 post-hoc weight candidates on C40 (1 A100, ≤ 4 h) | 2026-259 | ≤ 4 |
+| 2026-11-18 | 18345877 | train-a: full-package acceptance eval + 60-epoch bf16 recovery run (4 A100, ~10 h, queued) | 2026-259 | ~40 |
 
 Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; the same jobs under
 `berzelius-2026-167` were estimated to wait 6–20 hours (fair-share priority), so new jobs default to 259.
