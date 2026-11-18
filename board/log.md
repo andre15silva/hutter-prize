@@ -276,3 +276,24 @@ Evidence: job 18344501 (`harness/analysis/np2_ledger.py`, 2 cores, 2.5 min) and 
 * Jobs: **18345900** (new, 1 core, ≤ 45 min, runs after all slot-02 runs end): writes `$HP_RUNS/02-report/` (accept,
   compare, prof5/prof10/prof10_ranges, ledger_*), using frozen tool copies. Still running: 18344584/585 (account 167,
   ~17–18:30Z), 18344741/742/743/924 (~20–21Z; 742 likely hits its 9 h limit near 9.5 %). No other new jobs.
+
+## 2026-11-18T15:35Z — lead — L0 screen of 17 post-hoc weight candidates: none pays; the 3.1 fork's weights collapse
+Job 18345876 (1 A100, 66 min), slot 01's `eval_container.sh`, C40 probe package (23,847,433 scored positions;
+the first 40 MB of the stream, so ranking evidence, not full-stream values). Control c00 = 1.279962 bits/token
+(identical to the bring-up). Proxy ΔS = 0.93·ΔCE·N/8 + 2·ΔC with full-stream N; all rows are in
+`board/scoreboard.tsv` and `$HP_WORK/runs/l0-screen03/18345876/results.tsv`.
+
+| family | Δ container (per copy) | Δ bits/token | proxy ΔS |
+|---|---|---|---|
+| scales/f32 tensors to 5 / 4 / 3 mantissa bits (c13–c15) | −11 / −20 / −29 KB | +0.0006 / +0.0022 / +0.0092 | **+9 KB / +87 KB / +0.46 MB** |
+| snap rows to {0,±2,±4,±7}: 37 % / 70 % / all rows (c05–c07) | −103 / −305 / −617 KB | +0.020 / +0.058 / +0.096 | +0.96 / +2.7 / +4.2 MB |
+| snap all rows to {0,±2,±5} (c08) | −1,016 KB | +0.53 | +28 MB |
+| remove MLP units 4.7–50 % (c09–c12) | −102 … −1,210 KB | +0.18 … +2.05 | +9.9 … +114 MB |
+| zero smallest by \|q\|·scale/RMS (c01–c04) | −108 … −1,203 KB | +0.23 … +4.88 | +13 … +274 MB (slot 03: the rule wiped attention q/k dims and input tables) |
+| **cmix-neif-3.1's weights (c16)** | −1,170 KB | **+1.013 (+79 %)** | **+55 MB** |
+
+* **No post-hoc change pays, not even rounding scales to 5 mantissa bits.** The shipped weights sit at a sharp
+  optimum of the QAT objective; any byte saving must come from training (strategy lever C closed).
+* **cmix-neif-3.1's "projected" S = 90,969,263 is not credible**: its weights score 2.29 bits/token where the
+  2.0 weights score 1.28 on the same data. If submitted, its payload would grow by tens of MB, not shrink.
+  The bar for us therefore stays at S ≤ 92,455,066 (1 % below cmix-neif 2.0).
