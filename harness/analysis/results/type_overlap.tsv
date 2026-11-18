@@ -1,0 +1,9 @@
+context	pooled	mean_over_pages	rare_pooled
+previous page	0.248779	0.364889	0.078389
+last 1,024 B of the previous page	0.119409	0.277839	0.030118
+last 512 B of the previous page	0.079565	0.233495	0.019326
+page 2 before	0.238989	0.351863	0.069162
+page 10 before	0.221811	0.329619	0.056022
+page 100 before	0.192989	0.293832	0.032630
+random earlier page (uniform over pages behind the redirect block)	0.145088	0.245390	0.006426
+last 1,024 B of a random earlier page	0.076704	0.172444	0.001742
