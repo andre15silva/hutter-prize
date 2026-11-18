@@ -297,3 +297,30 @@ the first 40 MB of the stream, so ranking evidence, not full-stream values). Con
 * **cmix-neif-3.1's "projected" S = 90,969,263 is not credible**: its weights score 2.29 bits/token where the
   2.0 weights score 1.28 on the same data. If submitted, its payload would grow by tens of MB, not shrink.
   The bar for us therefore stays at S ≤ 92,455,066 (1 % below cmix-neif 2.0).
+
+## 2026-11-18T16:50Z — slot 03 (continued) — Q4(b) documents/context, GPU screen verdict, notes complete
+Notes complete: `docs/notes/03-weights-stream-anatomy.md` (sections 4.1 fed-row units, 4.2, 5 judgement, 6 open; screen
+tables in 2.1/3.1). Code + result tables: branch `exp/03-anatomy` (commits a0657c8, e97c9aa, 6a64ca3).
+Jobs this round (account 2026-259): 18345885 (`q4_docs.sbatch`, 8 cores × 6.5 min), 18345985 (`q3_why_zero.py`,
+2 cores, wrong unit matching, superseded), 18346004 (same, fixed, 2 cores × ~3 min). About 1 core-hour.
+* **Documents = the trainer's**: built with upstream `dumpv2` exactly as `mk_pkgdump.py` (bit2 starts, skip 1, 2^17 cut,
+  closing tokens from the zone mask) on our full dump run 18344596: **487,298,491 scored rows = published**; C40's
+  `doc-rows.int64` reproduced exactly. 172,458 documents, median 1,411 fed rows (mean 3,153); 61 % of documents fit in
+  one 2,048-row window but hold only 12.6 % of scored rows.
+* **Context in front of scored rows** (fed rows incl. prompts): < 256: 2.3 %, < 512: 8.1 %, < 1,024: 19.9 %,
+  **< 2,048: 36.9 %** (mean window fill 81 %). With the previous document's last 512 / 1,024 / 2,048 rows in front:
+  < 2,048 drops to 29.3 / 21.0 / 8.5 %, fill 89 / 94.5 / 97 %. Worst zones: disambiguation (93.7 % < 2,048), census
+  (63 %), image pages (100 %); articles 33–37 %.
+* **Related context**: for a page's first-occurrence word types, the previous page contains 24.9 % (rare types 7.8 %)
+  vs. 14.5 % (0.6 %) for a random earlier page — the order works — but its last 1,024 B contain only 11.9 % (rare 3.0 %)
+  vs. 7.7 % (0.2 %) for any page's tail: ≈ 0.29 M rare tokens over the stream. Feeding the previous tail to the shipped
+  model without retraining is *worse* (+0.005 / +0.007 bits/token, row screen 18344771). Judgement: lever E needs a
+  fine-tune, expected low end (≲ 0.3–0.5 MB); a selected prompt from the previous document beats a plain tail carry.
+* **GPU screen 18345876 (C40, ranking only): none of the 16 post-hoc candidates pays.** ΔCE / break-even: bf16-m5 1.4 ×
+  (+9 KB S), snap7 4–6 × (c07 −617 KB/copy: +0.0957 bits/token vs 0.0218, ΔS +4.2 MB), snap5 15 ×, fork31 25 ×
+  (+1.013 bits/token, ΔS +55 MB — the 3.1 fork's claim is not a gain), rows 48–57 ×, zero 61–115 ×. The CPU row
+  screen (`row_ce`) matches every GPU ΔCE within −6 … +12 % with the same ranking: usable as a CPU pre-screen.
+* Why c01 (5.6 % "smallest" weights) costs +18 %: the per-tensor-RMS threshold zeroes ±2 weights of small-scale rows,
+  i.e. it lands on softmax-attention q/k (16 % zeroed, 70 rows wiped), KDA q/k/v/o, and all input tables (embeddings
+  20–28 %), while MLP down loses 0.2 %. Wrong criterion, not proof of no slack.
+* Word-level units over fed rows (incl. 55.97 M inserted rows): −16.6 % rows (U1) … −40.7 % (U4); a time bound only.
