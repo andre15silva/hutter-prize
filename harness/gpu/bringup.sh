@@ -30,7 +30,7 @@ HPG="${HPG:-/proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/01-l0/harn
 source "$HPG/train_env.sh"
 JOB="${SLURM_JOB_ID:-manual$$}"
 OUT="$HP_WORK/runs/l0-bringup"; RUN="$OUT/$JOB"
-PKGROOT="${HP_PKG_ROOT:-$HP_WORK/pkg/neif2-probe}"
+PKGROOT="${HP_PKG_ROOT:-$HP_WORK/pkg/neif2-c40}"
 STATE="${HP_STATE:-$HP_TRAIN/state/neif2-shipped}"
 N_BF16="${N_BF16:-160}"; N_QAT="${N_QAT:-40}"; E_FP32="${E_FP32:-3}"
 SFX="${HP_IN_CONTAINER:+-container}"

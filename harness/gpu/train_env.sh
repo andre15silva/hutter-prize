@@ -31,9 +31,15 @@ hp_train_env() {
     RANK_CHECK_STEPS=20,1000
   # ours (no effect on numerics): keep caches and bytecode off the home and project file systems
   export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-  local c="${HP_CACHE_DIR:-/tmp/hp-cache-$USER-${SLURM_JOB_ID:-$$}}"
+  local c="${HP_CACHE_DIR:-}"
+  if [ -z "$c" ]; then
+    c="/tmp/hp-cache-${USER:-u}-${SLURM_JOB_ID:-$$}"
+    [ -d /scratch/local ] && [ -w /scratch/local ] && c="/scratch/local/hp-cache-${USER:-u}-${SLURM_JOB_ID:-$$}"
+  fi
   mkdir -p "$c/triton" "$c/inductor"
   export TRITON_CACHE_DIR="$c/triton" TORCHINDUCTOR_CACHE_DIR="$c/inductor"
+  # triton and torch.compile need a C compiler at run time: the system gcc rather than a wrapper from a module path
+  if [ -z "${CC:-}" ] && [ -z "${HP_IN_CONTAINER:-}" ] && [ -x /usr/bin/gcc ]; then export CC=/usr/bin/gcc; fi
 }
 
 # hp_port: a master port for torch.distributed.run that two jobs on one node do not share
