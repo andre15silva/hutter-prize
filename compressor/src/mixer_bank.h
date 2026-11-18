@@ -8,6 +8,24 @@ namespace mixbank {
 // Rows per block (DotRows<kBank>, TrainRows<kBank>).
 constexpr int kBank = 4;
 
+#if L1_MIX_SKIP
+// L1 knob (project addition, slot 06; off by default): columns [g_s0, g_s1)
+// of the layer-0 row (multiples of 8) are known to be exactly 0 (the fxcm
+// columns once L1_FXCM_LITE has switched the text model to parse-only), so
+// the dot products and weight steps skip those 8-column blocks.  Every lane
+// keeps its own columns, so the sums are the same numbers.  0, 0 = no skip.
+inline unsigned int g_s0 = 0, g_s1 = 0;
+#define MIXBANK_FOR8(i, n8, BODY)                                          \
+  {                                                                         \
+    const unsigned int s0_ = g_s0 < (n8) ? g_s0 : (n8);                     \
+    for (; i < s0_; i += 8) BODY                                            \
+    if (i < g_s1) i = g_s1 < (n8) ? g_s1 : (n8);                            \
+    for (; i < (n8); i += 8) BODY                                           \
+  }
+#else
+#define MIXBANK_FOR8(i, n8, BODY) for (; i < (n8); i += 8) BODY
+#endif
+
 static inline float HAdd(__m256 acc) {
   const __m128 d = _mm_add_ps(_mm256_castps256_ps128(acc),
                               _mm256_extractf128_ps(acc, 1));
@@ -26,12 +44,12 @@ static inline void DotRows(const float* __restrict x,
   for (int r = 0; r < R; ++r) acc[r] = _mm256_setzero_ps();
   const unsigned int n8 = n & ~7u;
   unsigned int i = 0;
-  for (; i < n8; i += 8) {
+  MIXBANK_FOR8(i, n8, {
     const __m256 xv = _mm256_loadu_ps(x + i);
 #pragma clang loop unroll(full)
     for (int r = 0; r < R; ++r)
       acc[r] = _mm256_fmadd_ps(xv, _mm256_loadu_ps(w[r] + i), acc[r]);
-  }
+  })
 #pragma clang loop unroll(full)
   for (int r = 0; r < R; ++r) out[r] = HAdd(acc[r]);
   for (; i < n; ++i) {
@@ -50,13 +68,13 @@ static inline void TrainRows(const float* __restrict x,
   for (int r = 0; r < R; ++r) uv[r] = _mm256_set1_ps(u[r]);
   const unsigned int n8 = n & ~7u;
   unsigned int i = 0;
-  for (; i < n8; i += 8) {
+  MIXBANK_FOR8(i, n8, {
     const __m256 xv = _mm256_loadu_ps(x + i);
 #pragma clang loop unroll(full)
     for (int r = 0; r < R; ++r)
       _mm256_storeu_ps(w[r] + i,
           _mm256_fnmadd_ps(uv[r], xv, _mm256_loadu_ps(w[r] + i)));
-  }
+  })
   for (; i < n; ++i) {
     const float xv = x[i];
 #pragma clang loop unroll(full)

@@ -513,6 +513,16 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
   }
   const unsigned int adepth_lo = input_index;
   auto fxcm_model_index = input_index - 1;
+#if L1_MIX_SKIP
+  // columns 1 .. fxcm_model_index - 2 are 0 from the latch on (the last two
+  // fxcm columns carry the aux input and the id-exclusion delta): skip the
+  // whole 8-column blocks among them
+  if (fxcmv1::g_l1_lite && mixbank::g_s1 == 0) {
+    mixbank::g_s0 = 8;
+    mixbank::g_s1 = ((fxcm_model_index - 1) / 8) * 8;
+    fprintf(stderr, "l1_mix_skip: layer-0 columns [%u, %u) skipped\n", mixbank::g_s0, mixbank::g_s1);
+  }
+#endif
   float aux_fxcm_input = fxcm_neutral_input_;
   const bool aux_is_filler = (fxcm_active_outputs < fxcm_model_outputs);
   if (aux_is_filler) {
