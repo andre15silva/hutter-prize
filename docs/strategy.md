@@ -43,3 +43,22 @@ Nothing here supports expecting more than that without a new idea; finding one i
 equal-length schedules for comparison before any long run.
 
 **Phase 4 — integration**: best weights + coder changes → L2 → L3 → submission package.
+
+## Idea backlog (lead's judgement, unassessed; candidates for later slots)
+* **Cycle-shared layers** — e.g. 8 distinct layers applied twice: same compute, half the transformer
+  bytes (≈ −3.7 MB of S before any loss in accuracy). Published exchange rate suggests stored bits
+  are worth ≈1.27 payload bits at the margin, so this only pays if sharing loses much less than
+  halving the stored information would; needs a from-scratch (or distilled) training run to test.
+* **Sparse-but-wider weights** — zeros are nearly free under the entropy coder; pays only if the
+  inference kernel can skip them at close to dense speed (structured/block sparsity).
+* **Early exit for easy rows** — many rows are near-deterministic (inside dictionary codes); letting
+  them leave after a few layers frees CPU-hours for components with a known KB/hour rate. Needs
+  training with exit heads; value bounded by slot 02's time profile.
+* **Word-level units** — one transformer row per dictionary code instead of per byte (bound from
+  slot 03).
+* **Distillation as initialisation** — any architecture change needs retraining; distilling from the
+  shipped model's logits may reach parity in far fewer epochs than the ~700 of the upstream chain.
+* **Things that are paid for only once** — data in the archive payload and data only the compressor
+  needs (article order, dictionary hints) count once, weights count twice. Anything the compressor
+  can *derive from enwik9 within its time limit* and transmit in the payload is half price; nothing
+  identified yet that is both cheap to fit and useful.
