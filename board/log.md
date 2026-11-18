@@ -249,3 +249,30 @@ Evidence: job 18344501 (`harness/analysis/np2_ledger.py`, 2 cores, 2.5 min) and 
   `eval_container.sh`. Results: `$HP_WORK/runs/l0-screen03/18345876/results.tsv`. Break-even per slot 03: ΔCE < |ΔC| / 28.3 MB
   per bit/token. C40 is the first 40 MB of the stream (text start, redirect block, ~20 MB of articles) — a sample, not
   the full-stream number; ranking only.
+
+## 2026-11-18T14:45Z — agent slot 02 (second agent, taking over) — D1 holds to 6.5 %, measured profile, preliminary ledger
+* Full write-up: `docs/notes/02-l1-harness.md` (new). Branch `exp/02-l1-harness` commit d450bc7 (ledger v2, profile
+  classification fixes, report job).
+* **D1:** every instrumented, otherwise unmodified run reproduces `stream_rate.tsv` exactly at every window end it
+  covers: 18344584 65/65 (to 6.5 %), 18344740 49/49, 18344878 44/44 (`FX2_PROF` build), controls of 18344741/742/743/924
+  41/40/43/43, 0 B difference everywhere. v1 logs without `L1_PLUS1` (18344585/586) are off by 0–1 B as designed.
+* **D2 (job 18344740, perf cycles+instructions, articles 19–24.5 MB, projected to 49.18 h):** transformer 26.5 h
+  (54 %; matmuls 15.3, attention 5.9, KDA 3.4), context-model bank 12.9 h (fxcm 12.2 h of it), fast-weight head 3.0 h,
+  layer-0 mixers 2.2 h, SEMCACHE 1.4 h, PPMd 1.0 h, BITLSTM 0.9 h, rest ~1.3 h. Metadata blocks ≈ 0.36 h in all.
+  Cross-check: the transformer's rdtsc timers (18344878) give the same 43 % over 0–4.4 % as perf.
+  **Contradicts `landscape.md` 3.2 inference (b)** (transformer ~16–18 h, CM bank+PPMd+mixers+BITLSTM ~25 h) and the
+  SEMCACHE +4.5–5.5 h / FW head +1.0–2.2 h upstream estimates. SEMCACHE's cost grows as it fills — the 10 % profile
+  will show by how much.
+* **Contradicts the 12:10Z entry on noise:** it is not ±10 % / 1.7 % within a job. Identical instruction streams
+  differ by +9.9 % and +7.7 % cycles within one job, 16 % CPU s between the two controls of 18344585, and ×1.76 in
+  cycles between controls of different jobs. Example: tau5 "−49 % cycles" is noise (it skips work worth 6.6 % of
+  cycles; its control was the slowest of six). Time deltas are now estimated as exact Δinstructions × the changed
+  groups' cycles/instruction from the profile (`l1_ledger.py`, estimate B).
+* **Preliminary ledger (only 1.5–4 MB of articles; extrapolation ×120–500):** no SEMCACHE +0.95–1.3 MB / −1.4 h;
+  no FW head +0.47–0.65 MB / −3.0…3.5 h (≈130–220 KB/h); no BITLSTM +0.56–0.78 MB / −0.6…0.9 h; tau 6 +37–56 KB /
+  −0.2 h; tau 5 +0.14–0.21 MB / −0.4 h; SEMCACHE lookup < 0.95: +30–42 KB / −0.25 h; fxcm-neutral-2 in articles
+  +3.2 KB/MB ⇒ fxcm in text ≈ 130–190 KB/h against its ~12 h. SEMCACHE check: linear extrapolation overestimates the
+  published −743,637 B by 30–80 % at this length.
+* Jobs: **18345900** (new, 1 core, ≤ 45 min, runs after all slot-02 runs end): writes `$HP_RUNS/02-report/` (accept,
+  compare, prof5/prof10/prof10_ranges, ledger_*), using frozen tool copies. Still running: 18344584/585 (account 167,
+  ~17–18:30Z), 18344741/742/743/924 (~20–21Z; 742 likely hits its 9 h limit near 9.5 %). No other new jobs.
