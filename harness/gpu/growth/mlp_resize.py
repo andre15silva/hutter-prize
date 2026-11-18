@@ -62,7 +62,7 @@ def guard_unhandled(sd, d_old):
             raise SystemExit("unhandled MLP tensor with a d_mlp axis: %s %s" % (k, tuple(v.shape)))
 
 
-def widen_sd(sd, d_new, seed, init):
+def widen_sd(sd, d_new, seed, init, scale=1.0):
     ls, d_old = layers_and_width(sd)
     assert d_new > d_old, (d_new, d_old)
     guard_unhandled(sd, d_old)
@@ -79,14 +79,14 @@ def widen_sd(sd, d_new, seed, init):
         med = float(norms[live].median()) if live.any() else 1.0
         if init == "random":
             r = torch.randn(n_add, up.shape[1], generator=g)
-            r = r / r.norm(dim=1, keepdim=True) * med
+            r = r / r.norm(dim=1, keepdim=True) * med * scale
         elif init == "copy":
             src = torch.nonzero(live).flatten()
             pick = src[torch.randint(len(src), (n_add,), generator=g)]
             base = upf[pick]
             noise = torch.randn(base.shape, generator=g)
             noise = noise / noise.norm(dim=1, keepdim=True) * base.norm(dim=1, keepdim=True) * 0.1
-            r = base + noise
+            r = (base + noise) * scale
         else:
             raise SystemExit("unknown init " + init)
         out[p + "mlp.up.weight"] = torch.cat([up, r.to(up.dtype)], 0).contiguous()
@@ -100,7 +100,7 @@ def widen_sd(sd, d_new, seed, init):
         if k in sd:
             out[k] = torch.cat([sd[k], torch.full((n_add,), 7.0, dtype=sd[k].dtype)], 0).contiguous()
         info[l] = {"median_up_row_norm": med}
-    return out, {"op": "widen", "d_old": d_old, "d_new": d_new, "seed": seed, "init": init, "layers": ls,
+    return out, {"op": "widen", "d_old": d_old, "d_new": d_new, "seed": seed, "init": init, "scale": scale, "layers": ls,
                  "kept": {str(l): list(range(d_old)) for l in ls}, "per_layer": {str(l): v for l, v in info.items()}}
 
 
@@ -266,6 +266,7 @@ def main():
     ap.add_argument("--d-new", type=int)
     ap.add_argument("--seed", type=int, default=5)
     ap.add_argument("--init", default="random", choices=["random", "copy"])
+    ap.add_argument("--scale", type=float, default=1.0, help="widen: new up-row norm = scale x median row norm")
     ap.add_argument("--saliency")
     ap.add_argument("--opt", nargs=2, metavar=("IN", "OUT"))
     ap.add_argument("--meta")
@@ -278,7 +279,7 @@ def main():
         return
     sd = torch.load(a.inp, map_location="cpu", weights_only=True)
     if a.op == "widen":
-        out, meta = widen_sd(sd, a.d_new, a.seed, a.init)
+        out, meta = widen_sd(sd, a.d_new, a.seed, a.init, a.scale)
     else:
         assert a.saliency, "--saliency required"
         out, meta = prune_sd(sd, a.d_new, a.saliency)

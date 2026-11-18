@@ -16,7 +16,7 @@
 #              (epochs, eval_epochs, schedule, seed, compile, fastmuon); EPOCHS/EVAL_EPOCHS must then be left unset.
 #   EPOCHS, EVAL_EPOCHS   plan length and in-run evaluation epochs (python list), only if TEMPLATE has none
 #   SAL        saliency npz for prune (default: computed here on the staged package, fisher_units.py, 64 x 65,536)
-#   SEED, WINIT  widen: seed (5) and init of the new up rows (random | copy)
+#   SEED, WINIT, WSCALE  widen: seed (5), init of the new up rows (random | copy), their norm / median row norm (1)
 #   GRAFT_FROM rx7q state dir (e.g. $HP_WORK/runs/l0-train-a/recovery/milestones/e0030) for INIT_OP=graft: the arm
 #              resumes the control's own plan from that epoch at the new width (TEMPLATE must be the control's cfg)
 #   NGPU       ranks (default: all visible GPUs). The micro-batch cannot be reduced: the paket loader needs it >= the
@@ -73,7 +73,7 @@ if [ "$INIT_OP" = graft ]; then
 elif [ ! -s "$INIT" ]; then
   case "$INIT_OP" in
     none)  cp "$PARENT" "$INIT.tmp" && mv "$INIT.tmp" "$INIT" ;;
-    widen) $R widen "$PARENT" "$INIT.tmp" --d-new "$D_MLP" --seed "${SEED:-5}" --init "${WINIT:-random}" --meta "$A/init/resize.json" && mv "$INIT.tmp" "$INIT" ;;
+    widen) $R widen "$PARENT" "$INIT.tmp" --d-new "$D_MLP" --seed "${SEED:-5}" --init "${WINIT:-random}" --scale "${WSCALE:-1}" --meta "$A/init/resize.json" && mv "$INIT.tmp" "$INIT" ;;
     prune)
       if [ -z "${SAL:-}" ]; then
         hp_cfg "$HP_T3/chain/00_start_arch.json" "$RUN/fisher.json" 'c["init"]="'"$PARENT"'"; c["out"]="'"$A"'/init/fisher.npz"; c["n_micro"]=128; c["act_scales"]="'"$STATE"'/strict.tch"'
