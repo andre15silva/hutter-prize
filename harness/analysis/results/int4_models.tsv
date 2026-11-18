@@ -1,0 +1,13 @@
+model	bytes	bits_per_weight
+shipped coder (24 width-bucket trees, adaptive, shared by all tensors of a stream) — measured	3668607.2	3.17580
+same contexts, static entropy per bucket and tensor (ideal, no model cost)	3657863.7	3.16650
+same contexts, static entropy per bucket, one table for all tensors	3671450.7	3.17827
+order-0, one static table for all tensors	3695225.3	3.19885
+order-0, static table per tensor (no model cost)	3673328.7	3.17989
+order-0, adaptive (KT) per tensor	3675035.1	3.18137
+order-0, static table per row (no model cost: not realisable)	3601817.5	3.11799
+order-0, adaptive (KT) per row	3782461.4	3.27437
+order-0, static table per column (no model cost: not realisable)	3613204.9	3.12784
+order-0, adaptive (KT) per column	3793097.3	3.28357
+fixed 4 bits per weight	4620696.0	4.00000
+log2(15) bits per weight	4513138.4	3.90689

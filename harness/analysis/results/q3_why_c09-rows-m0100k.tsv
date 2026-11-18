@@ -1,0 +1,156 @@
+name	category	weights	zeroed	other_changes	rows	rows_newly_zero	rel_err	rowscale_cv	zeroed_q1	zeroed_q2	zeroed_q3	zeroed_q4	zeroed_q5	zeroed_q6	zeroed_q7
+blocks.1.mlp.up.weight.q	MLP up (1024x192)	196608	7917	3693	1024	0	0.28532	0.0811	37	3232	906	1387	737	572	1046
+blocks.0.mlp.up.weight.q	MLP up (1024x192)	196608	7768	2832	1024	0	0.27225	0.1339	30	3014	748	1346	704	653	1273
+blocks.8.mlp.up.weight.q	MLP up (1024x192)	196608	7764	3345	1024	0	0.26580	0.1398	8	3343	768	1386	689	545	1025
+blocks.13.mlp.up.weight.q	MLP up (1024x192)	196608	7764	3299	1024	0	0.27096	0.0783	79	3207	940	1424	671	543	900
+blocks.5.mlp.up.weight.q	MLP up (1024x192)	196608	7746	3295	1024	0	0.26609	0.1100	10	3578	735	1395	571	486	971
+blocks.1.mlp.down.weight.q	MLP down (192x1024)	196608	7735	3572	192	0	0.30063	0.0399	17	3825	686	1472	511	407	817
+blocks.9.mlp.up.weight.q	MLP up (1024x192)	196608	7726	3131	1024	0	0.26698	0.1000	19	3435	785	1412	630	527	918
+blocks.3.mlp.up.weight.q	MLP up (1024x192)	196608	7720	3015	1024	0	0.24740	0.1269	21	3210	791	1390	695	528	1085
+blocks.12.mlp.up.weight.q	MLP up (1024x192)	196608	7717	3241	1024	0	0.26538	0.1444	40	3323	790	1450	635	522	957
+blocks.2.mlp.up.weight.q	MLP up (1024x192)	196608	7674	3080	1024	0	0.23019	0.1577	6	3279	714	1426	623	529	1097
+blocks.12.mlp.down.weight.q	MLP down (192x1024)	196608	7671	3218	192	0	0.29427	0.0350	26	3790	643	1441	531	411	829
+blocks.9.mlp.down.weight.q	MLP down (192x1024)	196608	7665	3120	192	0	0.30052	0.0385	6	3711	662	1356	561	441	928
+blocks.14.mlp.up.weight.q	MLP up (1024x192)	196608	7656	3080	1024	0	0.25673	0.1250	33	3404	849	1334	648	534	854
+blocks.7.mlp.up.weight.q	MLP up (1024x192)	196608	7641	3055	1024	0	0.24936	0.1339	5	3505	688	1386	639	515	903
+blocks.11.mlp.up.weight.q	MLP up (1024x192)	196608	7637	3062	1024	0	0.26980	0.0787	27	3413	825	1439	637	479	817
+blocks.8.mlp.down.weight.q	MLP down (192x1024)	196608	7634	3351	192	0	0.30266	0.0386	12	3770	664	1348	564	402	874
+blocks.13.mlp.down.weight.q	MLP down (192x1024)	196608	7605	3209	192	0	0.31351	0.0486	20	3612	626	1382	572	412	981
+blocks.15.mlp.up.weight.q	MLP up (1024x192)	196608	7587	2832	1024	0	0.24632	0.1131	52	3258	794	1393	667	538	885
+blocks.5.mlp.down.weight.q	MLP down (192x1024)	196608	7584	3228	192	0	0.30642	0.0390	3	3941	475	1416	523	401	825
+blocks.11.mlp.down.weight.q	MLP down (192x1024)	196608	7560	3004	192	0	0.29967	0.0413	3	4035	446	1388	501	351	836
+blocks.15.mlp.down.weight.q	MLP down (192x1024)	196608	7543	2732	192	0	0.31197	0.0665	20	3494	623	1287	595	464	1060
+blocks.14.mlp.down.weight.q	MLP down (192x1024)	196608	7514	2917	192	0	0.29961	0.0486	1	4017	527	1347	498	335	789
+blocks.10.mlp.up.weight.q	MLP up (1024x192)	196608	7482	2254	1024	0	0.25048	0.0742	10	3246	755	1288	685	527	971
+blocks.4.mlp.up.weight.q	MLP up (1024x192)	196608	7469	2578	1024	0	0.24507	0.1449	1	3513	556	1340	599	526	934
+blocks.3.mlp.down.weight.q	MLP down (192x1024)	196608	7433	2843	192	0	0.27672	0.0428	6	3838	686	1420	529	352	602
+blocks.7.mlp.down.weight.q	MLP down (192x1024)	196608	7409	3017	192	0	0.29962	0.0412	2	3946	481	1318	477	369	816
+blocks.2.mlp.down.weight.q	MLP down (192x1024)	196608	7393	2914	192	0	0.28401	0.0429	6	3901	604	1346	493	360	683
+blocks.0.mlp.down.weight.q	MLP down (192x1024)	196608	7355	2645	192	0	0.25571	0.0375	15	3705	672	1310	533	382	738
+blocks.4.mlp.down.weight.q	MLP down (192x1024)	196608	7314	2588	192	0	0.27838	0.0412	2	4017	483	1380	459	301	672
+blocks.10.mlp.down.weight.q	MLP down (192x1024)	196608	7262	2161	192	0	0.26726	0.0426	9	3724	540	1362	480	397	750
+blocks.6.mlp.up.weight.q	MLP up (1024x192)	196608	7217	2206	1024	0	0.21652	0.1634	4	3541	529	1308	553	450	832
+blocks.6.mlp.down.weight.q	MLP down (192x1024)	196608	7011	2090	192	0	0.27094	0.0448	2	4066	422	1261	422	277	561
+blocks.12.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	269	269	192	2	0.17994	0.2377	0	170	3	41	14	17	24
+blocks.12.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	260	260	192	2	0.18161	0.3083	0	176	2	38	13	6	25
+blocks.12.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	86	86	192	2	0.11862	0.2257	0	52	2	12	1	5	14
+blocks.9.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	54	54	192	1	0.13618	0.2020	0	22	4	9	4	4	11
+blocks.14.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	154	154	192	1	0.11189	0.4116	0	64	17	25	15	11	22
+blocks.2.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	150	150	192	1	0.23048	0.3772	0	54	12	17	17	14	36
+blocks.14.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	141	141	192	1	0.21710	0.3662	2	53	16	26	16	6	22
+blocks.6.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	46	46	192	1	0.11862	0.2330	0	28	0	9	2	4	3
+blocks.14.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	46	46	192	1	0.06918	0.2205	0	20	3	9	2	5	7
+blocks.2.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	135	135	192	1	0.06263	0.3917	0	80	6	17	8	10	14
+blocks.2.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	45	45	192	1	0.04821	0.2730	0	21	1	6	2	1	14
+blocks.6.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	133	133	192	1	0.10654	0.2344	0	67	2	22	19	7	16
+blocks.9.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	129	129	192	1	0.07209	0.4280	0	69	15	16	14	7	8
+blocks.9.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	126	126	192	1	0.11470	0.3167	0	68	2	32	4	5	15
+blocks.6.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	125	125	192	1	0.13757	0.3872	0	81	10	18	6	2	8
+embedding.weight.q	token embedding	41472	0	0	216	0	0.00000	0.3070	0	0	0	0	0	0	0
+embedding.last_table.weight.q	preceding-token channel (table + projection)	6944	0	0	434	0	0.00000	0.6016	0	0	0	0	0	0	0
+embedding.last_projection.weight.q	preceding-token channel (table + projection)	6144	0	0	192	0	0.00000	0.1229	0	0	0	0	0	0	0
+embedding.match_table.weight.q	match channel (table + projection)	3600	0	0	225	0	0.00000	0.2724	0	0	0	0	0	0	0
+embedding.match_projection.weight.q	match channel (table + projection)	6144	0	0	192	0	0.00000	0.2283	0	0	0	0	0	0	0
+value_embeddings.0.inner.weight.q	value embeddings (4 tables)	13312	0	0	208	0	0.00000	0.6666	0	0	0	0	0	0	0
+value_embeddings.1.inner.weight.q	value embeddings (4 tables)	13312	0	0	208	0	0.00000	0.6037	0	0	0	0	0	0	0
+value_embeddings.2.inner.weight.q	value embeddings (4 tables)	13312	0	0	208	0	0.00000	0.2890	0	0	0	0	0	0	0
+value_embeddings.3.inner.weight.q	value embeddings (4 tables)	13312	0	0	208	0	0.00000	0.2812	0	0	0	0	0	0	0
+prior_embedding.weight.q	prior embedding (PPMd distribution in)	39936	0	0	192	0	0.00000	0.3237	0	0	0	0	0	0	0
+blocks.0.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2379	0	0	0	0	0	0	0
+blocks.0.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2117	0	0	0	0	0	0	0
+blocks.0.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2075	0	0	0	0	0	0	0
+blocks.0.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0779	0	0	0	0	0	0	0
+blocks.0.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.1834	0	0	0	0	0	0	0
+blocks.0.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0553	0	0	0	0	0	0	0
+blocks.0.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2173	0	0	0	0	0	0	0
+blocks.0.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0842	0	0	0	0	0	0	0
+blocks.1.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2042	0	0	0	0	0	0	0
+blocks.1.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3828	0	0	0	0	0	0	0
+blocks.1.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.1599	0	0	0	0	0	0	0
+blocks.1.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0641	0	0	0	0	0	0	0
+blocks.1.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.1413	0	0	0	0	0	0	0
+blocks.1.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0566	0	0	0	0	0	0	0
+blocks.1.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.1318	0	0	0	0	0	0	0
+blocks.1.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0612	0	0	0	0	0	0	0
+blocks.2.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2028	0	0	0	0	0	0	0
+blocks.2.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0845	0	0	0	0	0	0	0
+blocks.2.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0585	0	0	0	0	0	0	0
+blocks.2.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2680	0	0	0	0	0	0	0
+blocks.2.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0653	0	0	0	0	0	0	0
+blocks.3.attention.query_projection.weight.q	attn q/k/v/o projections	36864	0	0	192	0	0.00000	0.4391	0	0	0	0	0	0	0
+blocks.3.attention.key_projection.weight.q	attn q/k/v/o projections	12288	0	0	64	0	0.00000	0.5676	0	0	0	0	0	0	0
+blocks.3.attention.value_projection.weight.q	attn q/k/v/o projections	12288	0	0	64	0	0.00000	0.1157	0	0	0	0	0	0	0
+blocks.3.attention.output_projection.weight.q	attn q/k/v/o projections	36864	0	0	192	0	0.00000	0.0905	0	0	0	0	0	0	0
+blocks.4.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2108	0	0	0	0	0	0	0
+blocks.4.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3986	0	0	0	0	0	0	0
+blocks.4.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2075	0	0	0	0	0	0	0
+blocks.4.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0855	0	0	0	0	0	0	0
+blocks.4.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.1750	0	0	0	0	0	0	0
+blocks.4.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0506	0	0	0	0	0	0	0
+blocks.4.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2880	0	0	0	0	0	0	0
+blocks.4.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0548	0	0	0	0	0	0	0
+blocks.5.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2875	0	0	0	0	0	0	0
+blocks.5.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3404	0	0	0	0	0	0	0
+blocks.5.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.1687	0	0	0	0	0	0	0
+blocks.5.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0699	0	0	0	0	0	0	0
+blocks.5.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.1882	0	0	0	0	0	0	0
+blocks.5.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0612	0	0	0	0	0	0	0
+blocks.5.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2200	0	0	0	0	0	0	0
+blocks.5.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0737	0	0	0	0	0	0	0
+blocks.6.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.1592	0	0	0	0	0	0	0
+blocks.6.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0827	0	0	0	0	0	0	0
+blocks.6.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0693	0	0	0	0	0	0	0
+blocks.6.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2642	0	0	0	0	0	0	0
+blocks.6.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0683	0	0	0	0	0	0	0
+blocks.7.attention.query_projection.weight.q	attn q/k/v/o projections	36864	0	0	192	0	0.00000	0.4618	0	0	0	0	0	0	0
+blocks.7.attention.key_projection.weight.q	attn q/k/v/o projections	12288	0	0	64	0	0.00000	0.6379	0	0	0	0	0	0	0
+blocks.7.attention.value_projection.weight.q	attn q/k/v/o projections	12288	0	0	64	0	0.00000	0.0698	0	0	0	0	0	0	0
+blocks.7.attention.output_projection.weight.q	attn q/k/v/o projections	36864	0	0	192	0	0.00000	0.0749	0	0	0	0	0	0	0
+blocks.8.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3300	0	0	0	0	0	0	0
+blocks.8.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3077	0	0	0	0	0	0	0
+blocks.8.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2511	0	0	0	0	0	0	0
+blocks.8.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0687	0	0	0	0	0	0	0
+blocks.8.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2418	0	0	0	0	0	0	0
+blocks.8.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0644	0	0	0	0	0	0	0
+blocks.8.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2664	0	0	0	0	0	0	0
+blocks.8.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0644	0	0	0	0	0	0	0
+blocks.9.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2420	0	0	0	0	0	0	0
+blocks.9.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0726	0	0	0	0	0	0	0
+blocks.9.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0588	0	0	0	0	0	0	0
+blocks.9.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2156	0	0	0	0	0	0	0
+blocks.9.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0768	0	0	0	0	0	0	0
+blocks.10.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.4346	0	0	0	0	0	0	0
+blocks.10.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.4982	0	0	0	0	0	0	0
+blocks.10.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3276	0	0	0	0	0	0	0
+blocks.10.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0878	0	0	0	0	0	0	0
+blocks.10.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2426	0	0	0	0	0	0	0
+blocks.10.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0544	0	0	0	0	0	0	0
+blocks.10.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2057	0	0	0	0	0	0	0
+blocks.10.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0696	0	0	0	0	0	0	0
+blocks.11.attention.query_projection.weight.q	attn q/k/v/o projections	36864	0	0	192	0	0.00000	0.4451	0	0	0	0	0	0	0
+blocks.11.attention.key_projection.weight.q	attn q/k/v/o projections	12288	0	0	64	0	0.00000	0.5953	0	0	0	0	0	0	0
+blocks.11.attention.value_projection.weight.q	attn q/k/v/o projections	12288	0	0	64	0	0.00000	0.1958	0	0	0	0	0	0	0
+blocks.11.attention.output_projection.weight.q	attn q/k/v/o projections	36864	0	0	192	0	0.00000	0.0718	0	0	0	0	0	0	0
+blocks.12.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3769	0	0	0	0	0	0	0
+blocks.12.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0838	0	0	0	0	0	0	0
+blocks.12.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0625	0	0	0	0	0	0	0
+blocks.12.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.2085	0	0	0	0	0	0	0
+blocks.12.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0806	0	0	0	0	0	0	0
+blocks.13.attention.query_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.2600	0	0	0	0	0	0	0
+blocks.13.attention.key_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3971	0	0	0	0	0	0	0
+blocks.13.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.1863	0	0	0	0	0	0	0
+blocks.13.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0704	0	0	0	0	0	0	0
+blocks.13.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.1501	0	0	0	0	0	0	0
+blocks.13.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0653	0	0	0	0	0	0	0
+blocks.13.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.1493	0	0	0	0	0	0	0
+blocks.13.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0702	0	0	0	0	0	0	0
+blocks.14.attention.value_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.3090	0	0	0	0	0	0	0
+blocks.14.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0808	0	0	0	0	0	0	0
+blocks.14.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	64	0	0.00000	0.0619	0	0	0	0	0	0	0
+blocks.14.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	12288	0	0	192	0	0.00000	0.1949	0	0	0	0	0	0	0
+blocks.14.attention.output_projection.weight.q	KDA q/k/v/o projections	36864	0	0	192	0	0.00000	0.0855	0	0	0	0	0	0	0
+blocks.15.attention.query_projection.weight.q	attn q/k/v/o projections	36864	0	0	192	0	0.00000	0.2716	0	0	0	0	0	0	0
+blocks.15.attention.key_projection.weight.q	attn q/k/v/o projections	12288	0	0	64	0	0.00000	0.3988	0	0	0	0	0	0	0
+blocks.15.attention.value_projection.weight.q	attn q/k/v/o projections	12288	0	0	64	0	0.00000	0.1154	0	0	0	0	0	0	0
+blocks.15.attention.output_projection.weight.q	attn q/k/v/o projections	36864	0	0	192	0	0.00000	0.0721	0	0	0	0	0	0	0
+unembedding.weight.q	output head (unembedding)	39936	0	0	208	0	0.00000	0.2413	0	0	0	0	0	0	0

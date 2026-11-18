@@ -1,0 +1,23 @@
+category	tensors	params	bytes
+MLP up (1024x192)	16	3145728	1284410.148
+MLP down (192x1024)	16	3145728	1227987.037
+KDA q/k/v/o projections	48	1769472	689612.532
+KDA gate bottlenecks (forget/output, up+down)	48	589824	229386.638
+attn q/k/v/o projections	16	393216	151380.888
+KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	84	37668	50927.796
+row scales (bf16, one per int4 row)	155	39355	34713.949
+value embeddings (4 tables)	4	53248	21707.658
+output head (unembedding)	1	39936	18889.978
+token embedding	1	41472	18165.776
+prior embedding (PPMd distribution in)	1	39936	17490.954
+attention-residual pseudo-queries (q_mix/q_mlp/q_final)	33	6336	8364.861
+preceding-token channel (table + projection)	2	13088	5800.675
+match channel (table + projection)	2	9744	3774.886
+prior-logit mixing head	1	192	281.317
+activation-quantiser scales	160	168	199.632
+RoPE inv_freq + config (tables recomputed)	5	59	181.731
+attn small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	4	8	32.296
+tensor names + metadata (597 heads)	0	0	1638.077
+container header	0	0	24.000
+coder termination, streams A + B	0	0	7.172
+bits-back credit: stream-B bytes carried by the unit order (K)	0	0	-20349.000

@@ -1,0 +1,105 @@
+=== c01-zero-m0100k
+unit groups reordered to match: 41, smallest matched similarity 0.0000
+int4 weights 9241392, newly zeroed 514354 (5.57 %), other changes 1677, rows newly all-zero 164
+old |q| of the zeroed weights: 1: 3.6 %, 2: 92.5 %, 3: 1.2 %, 4: 0.7 %, 5: 0.1 %, 6: 0.1 %, 7: 1.8 %
+
+| category | weights | share zeroed | share of all zeroed | rows newly all-zero / rows | rel. error | zeroed weights with old abs(q) >= 4 |
+|---|---:|---:|---:|---:|---:|---:|
+| KDA q/k/v/o projections | 1,769,472 | 11.9 % | 41.0 % | 15 / 9216 | 0.168 | 0.7 % |
+| MLP up (1024x192) | 3,145,728 | 5.1 % | 31.0 % | 0 / 16384 | 0.102 | 0.1 % |
+| attn q/k/v/o projections | 393,216 | 16.1 % | 12.3 % | 70 / 2048 | 0.151 | 16.4 % |
+| KDA gate bottlenecks (forget/output, up+down) | 589,824 | 6.8 % | 7.8 % | 7 / 6144 | 0.104 | 1.0 % |
+| value embeddings (4 tables) | 53,248 | 22.4 % | 2.3 % | 14 / 832 | 0.151 | 8.7 % |
+| prior embedding (PPMd distribution in) | 39,936 | 25.2 % | 2.0 % | 0 / 192 | 0.187 | 0.6 % |
+| token embedding | 41,472 | 19.8 % | 1.6 % | 0 / 216 | 0.186 | 0.0 % |
+| MLP down (192x1024) | 3,145,728 | 0.2 % | 1.0 % | 0 / 3072 | 0.016 | 0.0 % |
+| preceding-token channel (table + projection) | 13,088 | 27.6 % | 0.7 % | 58 / 626 | 0.186 | 12.9 % |
+| match channel (table + projection) | 9,744 | 14.8 % | 0.3 % | 0 / 417 | 0.163 | 0.3 % |
+| output head (unembedding) | 39,936 | 0.0 % | 0.0 % | 0 / 208 | 0.000 | 0.0 % |
+
+most affected tensors (share zeroed, rows newly all-zero, rel. error, row-scale CV):
+  value_embeddings.0.inner.weight.q             value embeddings (4 tables)          32.6 %     0/208    0.216  cv 0.67
+  embedding.last_table.weight.q                 preceding-token channel (table + projection)  32.4 %    58/434    0.179  cv 0.60
+  blocks.11.attention.key_projection.weight.q   attn q/k/v/o projections             31.3 %     8/64     0.155  cv 0.60
+  blocks.7.attention.key_projection.weight.q    attn q/k/v/o projections             31.0 %    11/64     0.160  cv 0.64
+  blocks.3.attention.key_projection.weight.q    attn q/k/v/o projections             30.9 %     2/64     0.175  cv 0.57
+  value_embeddings.1.inner.weight.q             value embeddings (4 tables)          27.0 %     5/208    0.153  cv 0.60
+  blocks.11.attention.query_projection.weight.q attn q/k/v/o projections             26.7 %    20/192    0.165  cv 0.45
+  prior_embedding.weight.q                      prior embedding (PPMd distribution in)  25.2 %     0/192    0.187  cv 0.32
+  blocks.7.attention.query_projection.weight.q  attn q/k/v/o projections             24.1 %    18/192    0.147  cv 0.46
+  blocks.3.attention.query_projection.weight.q  attn q/k/v/o projections             23.9 %     4/192    0.177  cv 0.44
+  embedding.last_projection.weight.q            preceding-token channel (table + projection)  22.2 %     0/192    0.191  cv 0.12
+  blocks.12.attention.value_projection.weight.q KDA q/k/v/o projections              21.9 %     0/192    0.196  cv 0.38
+  blocks.15.attention.key_projection.weight.q   attn q/k/v/o projections             21.5 %     2/64     0.169  cv 0.40
+  blocks.14.attention.key_projection.weight.q   KDA q/k/v/o projections              20.4 %     1/192    0.215  cv 0.41
+  blocks.4.attention.key_projection.weight.q    KDA q/k/v/o projections              19.9 %     0/192    0.186  cv 0.40
+=== c09-rows-m0100k
+unit groups reordered to match: 23, smallest matched similarity -0.1720
+int4 weights 9241392, newly zeroed 244072 (2.64 %), other changes 96506, rows newly all-zero 18
+old |q| of the zeroed weights: 1: 0.2 %, 2: 47.5 %, 3: 8.8 %, 4: 18.1 %, 5: 7.7 %, 6: 6.0 %, 7: 11.7 %
+
+| category | weights | share zeroed | share of all zeroed | rows newly all-zero / rows | rel. error | zeroed weights with old abs(q) >= 4 |
+|---|---:|---:|---:|---:|---:|---:|
+| MLP up (1024x192) | 3,145,728 | 3.9 % | 50.2 % | 0 / 16384 | 0.259 | 46.1 % |
+| MLP down (192x1024) | 3,145,728 | 3.8 % | 49.0 % | 0 / 3072 | 0.292 | 40.9 % |
+| KDA q/k/v/o projections | 1,769,472 | 0.1 % | 0.7 % | 12 / 9216 | 0.056 | 40.3 % |
+| KDA gate bottlenecks (forget/output, up+down) | 589,824 | 0.0 % | 0.1 % | 6 / 6144 | 0.031 | 44.8 % |
+| value embeddings (4 tables) | 53,248 | 0.0 % | 0.0 % | 0 / 832 | 0.000 | 0.0 % |
+| attn q/k/v/o projections | 393,216 | 0.0 % | 0.0 % | 0 / 2048 | 0.000 | 0.0 % |
+| match channel (table + projection) | 9,744 | 0.0 % | 0.0 % | 0 / 417 | 0.000 | 0.0 % |
+| output head (unembedding) | 39,936 | 0.0 % | 0.0 % | 0 / 208 | 0.000 | 0.0 % |
+| preceding-token channel (table + projection) | 13,088 | 0.0 % | 0.0 % | 0 / 626 | 0.000 | 0.0 % |
+| token embedding | 41,472 | 0.0 % | 0.0 % | 0 / 216 | 0.000 | 0.0 % |
+| prior embedding (PPMd distribution in) | 39,936 | 0.0 % | 0.0 % | 0 / 192 | 0.000 | 0.0 % |
+
+most affected tensors (share zeroed, rows newly all-zero, rel. error, row-scale CV):
+  blocks.1.mlp.up.weight.q                      MLP up (1024x192)                     4.0 %     0/1024   0.285  cv 0.08
+  blocks.0.mlp.up.weight.q                      MLP up (1024x192)                     4.0 %     0/1024   0.272  cv 0.13
+  blocks.8.mlp.up.weight.q                      MLP up (1024x192)                     3.9 %     0/1024   0.266  cv 0.14
+  blocks.13.mlp.up.weight.q                     MLP up (1024x192)                     3.9 %     0/1024   0.271  cv 0.08
+  blocks.5.mlp.up.weight.q                      MLP up (1024x192)                     3.9 %     0/1024   0.266  cv 0.11
+  blocks.1.mlp.down.weight.q                    MLP down (192x1024)                   3.9 %     0/192    0.301  cv 0.04
+  blocks.9.mlp.up.weight.q                      MLP up (1024x192)                     3.9 %     0/1024   0.267  cv 0.10
+  blocks.3.mlp.up.weight.q                      MLP up (1024x192)                     3.9 %     0/1024   0.247  cv 0.13
+  blocks.12.mlp.up.weight.q                     MLP up (1024x192)                     3.9 %     0/1024   0.265  cv 0.14
+  blocks.2.mlp.up.weight.q                      MLP up (1024x192)                     3.9 %     0/1024   0.230  cv 0.16
+  blocks.12.mlp.down.weight.q                   MLP down (192x1024)                   3.9 %     0/192    0.294  cv 0.04
+  blocks.9.mlp.down.weight.q                    MLP down (192x1024)                   3.9 %     0/192    0.301  cv 0.04
+  blocks.14.mlp.up.weight.q                     MLP up (1024x192)                     3.9 %     0/1024   0.257  cv 0.13
+  blocks.7.mlp.up.weight.q                      MLP up (1024x192)                     3.9 %     0/1024   0.249  cv 0.13
+  blocks.11.mlp.up.weight.q                     MLP up (1024x192)                     3.9 %     0/1024   0.270  cv 0.08
+=== c05-snap7-m0100k
+unit groups reordered to match: 62, smallest matched similarity 0.0000
+int4 weights 9241392, newly zeroed 3864 (0.04 %), other changes 426732, rows newly all-zero 18
+old |q| of the zeroed weights: 1: 50.9 %, 2: 26.5 %, 3: 2.5 %, 4: 7.7 %, 5: 3.5 %, 6: 2.7 %, 7: 6.2 %
+
+| category | weights | share zeroed | share of all zeroed | rows newly all-zero / rows | rel. error | zeroed weights with old abs(q) >= 4 |
+|---|---:|---:|---:|---:|---:|---:|
+| KDA q/k/v/o projections | 1,769,472 | 0.1 % | 50.2 % | 12 / 9216 | 0.083 | 33.7 % |
+| MLP down (192x1024) | 3,145,728 | 0.0 % | 13.8 % | 0 / 3072 | 0.073 | 0.0 % |
+| KDA gate bottlenecks (forget/output, up+down) | 589,824 | 0.1 % | 9.9 % | 6 / 6144 | 0.088 | 32.5 % |
+| attn q/k/v/o projections | 393,216 | 0.1 % | 8.3 % | 0 / 2048 | 0.066 | 0.0 % |
+| MLP up (1024x192) | 3,145,728 | 0.0 % | 7.8 % | 0 / 16384 | 0.043 | 0.0 % |
+| prior embedding (PPMd distribution in) | 39,936 | 0.6 % | 5.8 % | 0 / 192 | 0.067 | 0.0 % |
+| preceding-token channel (table + projection) | 13,088 | 0.6 % | 2.1 % | 0 / 626 | 0.053 | 0.0 % |
+| token embedding | 41,472 | 0.1 % | 0.8 % | 0 / 216 | 0.039 | 0.0 % |
+| match channel (table + projection) | 9,744 | 0.3 % | 0.7 % | 0 / 417 | 0.051 | 0.0 % |
+| value embeddings (4 tables) | 53,248 | 0.0 % | 0.6 % | 0 / 832 | 0.045 | 0.0 % |
+| output head (unembedding) | 39,936 | 0.0 % | 0.0 % | 0 / 208 | 0.000 | 0.0 % |
+
+most affected tensors (share zeroed, rows newly all-zero, rel. error, row-scale CV):
+  embedding.last_projection.weight.q            preceding-token channel (table + projection)   0.9 %     0/192    0.054  cv 0.12
+  blocks.12.attention.key_projection.weight.q   KDA q/k/v/o projections               0.7 %     2/192    0.197  cv 0.24
+  blocks.12.attention.query_projection.weight.q KDA q/k/v/o projections               0.7 %     2/192    0.197  cv 0.31
+  blocks.12.attention.forget_gate_projection.down.weight.q KDA gate bottlenecks (forget/output, up+down)   0.7 %     2/192    0.143  cv 0.23
+  prior_embedding.weight.q                      prior embedding (PPMd distribution in)   0.6 %     0/192    0.067  cv 0.32
+  blocks.7.attention.output_projection.weight.q attn q/k/v/o projections              0.5 %     0/192    0.091  cv 0.07
+  blocks.9.attention.forget_gate_projection.down.weight.q KDA gate bottlenecks (forget/output, up+down)   0.4 %     1/192    0.156  cv 0.20
+  blocks.14.attention.key_projection.weight.q   KDA q/k/v/o projections               0.4 %     1/192    0.138  cv 0.41
+  blocks.2.attention.query_projection.weight.q  KDA q/k/v/o projections               0.4 %     1/192    0.244  cv 0.38
+  blocks.14.attention.query_projection.weight.q KDA q/k/v/o projections               0.4 %     1/192    0.232  cv 0.37
+  embedding.last_table.weight.q                 preceding-token channel (table + projection)   0.4 %     0/434    0.051  cv 0.60
+  blocks.6.attention.forget_gate_projection.down.weight.q KDA gate bottlenecks (forget/output, up+down)   0.4 %     1/192    0.146  cv 0.23
+  blocks.14.attention.forget_gate_projection.down.weight.q KDA gate bottlenecks (forget/output, up+down)   0.4 %     1/192    0.102  cv 0.22
+  blocks.2.attention.key_projection.weight.q    KDA q/k/v/o projections               0.4 %     1/192    0.103  cv 0.39
+  blocks.2.attention.forget_gate_projection.down.weight.q KDA gate bottlenecks (forget/output, up+down)   0.4 %     1/192    0.093  cv 0.27
