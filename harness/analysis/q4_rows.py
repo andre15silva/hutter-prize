@@ -24,9 +24,9 @@ def main() -> None:
     dump, stream, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
     raw = np.memmap(dump, dtype=REC, mode="r")
-    h = raw[0]
-    assert h["src"] == -2, "no PKD header record"
-    rec = raw[1:]
+    # paket-zeilen.bin of the dump run starts with a header record (src = -2); zeilen.dump of a
+    # training package is the same table without it
+    rec = raw[1:] if raw[0]["src"] == -2 else raw
     n = rec.shape[0]
     flags = np.ascontiguousarray(rec["flags"])
     tok = np.ascontiguousarray(rec["tok"])
@@ -86,7 +86,6 @@ def main() -> None:
     # mean window fill over scored rows: sum over scored rows of min(position, 2048) / 2048
     pos_sum = 0.0
     step = 1 << 24
-    doc_of = np.zeros(0)
     for a in range(0, n, step):
         b = min(n, a + step)
         idx = np.arange(a, b, dtype=np.int64)

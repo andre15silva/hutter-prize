@@ -1,0 +1,4 @@
+threshold	share_reset	share_with_prev_tail
+256	0.078711	0.007230
+1024	0.250543	0.047079
+2048	0.406628	0.123083

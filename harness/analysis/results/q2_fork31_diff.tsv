@@ -1,0 +1,598 @@
+name	category	kind	params	changed	zero_old	zero_new	offgrid_old	offgrid_new	relerr_q	relerr_w	norm_ratio	cos	rows_zero_old	rows_zero_new	max_rel	mean_rel
+embedding.weight.q	token embedding	int4	41472	0.318070	0.197893	0.210865	0.258222	0.000000	0.226742	0.228858	1.013680	0.974258	5	5		
+embedding.weight.scale	row scales (bf16, one per int4 row)	float	216	0.976852						0.092516					0.176471	0.086586
+embedding.last_table.weight.q	preceding-token channel (table + projection)	int4	6944	0.328917	0.235599	0.288450	0.240063	0.000000	0.261471	0.263206	1.015776	0.966022	10	10		
+embedding.last_table.weight.scale	row scales (bf16, one per int4 row)	float	434	0.976959						0.101024					0.176471	0.093437
+embedding.last_projection.weight.q	preceding-token channel (table + projection)	int4	6144	0.376628	0.145345	0.173014	0.305827	0.000000	0.237108	0.239108	1.012180	0.971831	0	0		
+embedding.last_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.087244					0.167883	0.081884
+embedding.last_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+embedding.match_table.weight.q	match channel (table + projection)	int4	3600	0.321111	0.260556	0.330278	0.223611	0.000000	0.275725	0.279486	1.019615	0.961884	0	0		
+embedding.match_table.weight.scale	row scales (bf16, one per int4 row)	float	225	1.000000						0.104150					0.176471	0.100142
+embedding.match_projection.weight.q	match channel (table + projection)	int4	6144	0.275065	0.360840	0.383789	0.210449	0.000000	0.260396	0.261839	1.015875	0.966380	0	0		
+embedding.match_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.099225					0.176471	0.096198
+embedding.match_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+value_embeddings.0.inner.weight.q	value embeddings (4 tables)	int4	13312	0.182166	0.255784	0.262470	0.116662	0.000000	0.239215	0.245816	1.004863	0.969945	0	0		
+value_embeddings.0.inner.weight.scale	row scales (bf16, one per int4 row)	float	208	1.000000						0.096974					0.176471	0.091960
+value_embeddings.1.inner.weight.q	value embeddings (4 tables)	int4	13312	0.215294	0.256611	0.268630	0.148813	0.000000	0.251009	0.259341	1.017480	0.967099	0	0		
+value_embeddings.1.inner.weight.scale	row scales (bf16, one per int4 row)	float	208	1.000000						0.110091					0.176471	0.101855
+value_embeddings.2.inner.weight.q	value embeddings (4 tables)	int4	13312	0.307843	0.198618	0.211463	0.246094	0.000000	0.242893	0.246110	1.014867	0.970267	0	0		
+value_embeddings.2.inner.weight.scale	row scales (bf16, one per int4 row)	float	208	1.000000						0.093583					0.176471	0.087699
+value_embeddings.3.inner.weight.q	value embeddings (4 tables)	int4	13312	0.266602	0.225436	0.237004	0.197942	0.000000	0.250034	0.251504	1.013274	0.968874	0	0		
+value_embeddings.3.inner.weight.scale	row scales (bf16, one per int4 row)	float	208	1.000000						0.100388					0.176471	0.096191
+prior_embedding.weight.q	prior embedding (PPMd distribution in)	int4	39936	0.299855	0.170323	0.179512	0.217748	0.000000	0.231661	0.232749	1.016231	0.973476	0	0		
+prior_embedding.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.101905					0.176471	0.096412
+prior_embedding.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.033604					0.035294	0.028871
+blocks.0.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.942708						0.080009					1.000000	0.026978
+blocks.0.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.132378	0.346544	0.348470	0.110433	0.000000	0.205632	0.192811	1.004309	0.981501	2	2		
+blocks.0.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.132076					1.000000	0.094653
+blocks.0.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.923177						0.127587					1.000000	0.027062
+blocks.0.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.132867	0.340685	0.341309	0.114665	0.000000	0.208061	0.186521	1.005460	0.982714	2	2		
+blocks.0.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.124102					1.000000	0.096353
+blocks.0.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.938802						0.098356					1.000000	0.028150
+blocks.0.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.190538	0.253174	0.256890	0.174398	0.000000	0.189878	0.181411	1.009310	0.983740	0	0		
+blocks.0.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.117287					0.200000	0.109749
+blocks.0.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.923177						0.024673					0.058824	0.022520
+blocks.0.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.230550	0.299642	0.400146	0.078695	0.000000	0.331231	0.324689	1.017851	0.948369	0	0		
+blocks.0.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.195270					0.263158	0.194025
+blocks.0.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.400472	0.277425	0.478353	0.097575	0.000000	0.405320	0.387972	0.950151	0.922098	2	2		
+blocks.0.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.263351					1.000000	0.216411
+blocks.0.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.932292						0.028188					0.058824	0.022593
+blocks.0.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.318929	0.238607	0.321370	0.170898	0.000000	0.351744	0.336948	1.006970	0.943650	0	0		
+blocks.0.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.231340					0.294118	0.227219
+blocks.0.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.482585	0.215902	0.376221	0.199707	0.000000	0.367492	0.335816	0.953218	0.941995	0	0		
+blocks.0.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.206575					0.294118	0.198589
+blocks.0.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.968750						0.029421					0.058824	0.025250
+blocks.0.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.210910	0.254286	0.269938	0.193197	0.000000	0.156233	0.159211	0.994253	0.987269	0	0		
+blocks.0.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.932292						0.027503					0.058824	0.022020
+blocks.0.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.720790	0.230138	0.478043	0.223302	0.000000	0.461181	0.318649	0.977849	0.948332	0	0		
+blocks.0.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.600819					0.729730	0.598421
+blocks.0.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.530731	0.233200	0.503021	0.193181	0.000000	0.471711	0.457321	0.930657	0.890221	0	0		
+blocks.0.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.217729					0.294118	0.215827
+blocks.0.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.0.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.000000						0.000000					0.000000	0.000000
+blocks.0.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.916667						0.025372					0.058824	0.021931
+blocks.1.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	0.666667						0.022092					0.028571	0.017276
+blocks.1.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.932292						0.025244					0.058824	0.023616
+blocks.1.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.137587	0.315484	0.319390	0.117296	0.000000	0.184130	0.177464	1.009281	0.984441	1	1		
+blocks.1.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.108644					0.176471	0.098337
+blocks.1.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.934896						0.027372					0.058824	0.022967
+blocks.1.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.136854	0.301242	0.302924	0.121365	0.000000	0.179583	0.167761	1.011467	0.986153	1	1		
+blocks.1.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.104813					0.176471	0.097912
+blocks.1.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.929688						0.022930					0.058824	0.022659
+blocks.1.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.217394	0.236654	0.241509	0.198351	0.000000	0.197980	0.186640	1.006461	0.982715	0	0		
+blocks.1.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.121169					0.200000	0.113143
+blocks.1.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.941406						0.026937					0.058824	0.022920
+blocks.1.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.293457	0.276611	0.396566	0.104818	0.000000	0.365282	0.354210	1.010842	0.937999	0	0		
+blocks.1.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.230806					0.294118	0.229139
+blocks.1.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.424723	0.266602	0.468099	0.109049	0.000000	0.407759	0.380294	0.934399	0.924914	1	1		
+blocks.1.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.216562					0.294118	0.207767
+blocks.1.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.939236						0.026231					0.058824	0.022520
+blocks.1.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.283936	0.229899	0.274577	0.195231	0.000000	0.296190	0.281677	1.018593	0.961223	0	0		
+blocks.1.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.200838					0.285141	0.196121
+blocks.1.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.472900	0.215332	0.360433	0.208171	0.000000	0.348223	0.319172	0.964109	0.947837	0	0		
+blocks.1.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.193579					0.280000	0.191258
+blocks.1.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.906250						0.021180					0.051095	0.019046
+blocks.1.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.247640	0.214355	0.228787	0.235948	0.000000	0.147060	0.149367	0.994517	0.988798	0	0		
+blocks.1.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.927083						0.026302					0.058824	0.020999
+blocks.1.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.726151	0.237595	0.514821	0.214559	0.000000	0.478145	0.339829	0.978932	0.941242	0	0		
+blocks.1.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.635524					0.739130	0.630738
+blocks.1.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.518478	0.248037	0.508845	0.172434	0.000000	0.465603	0.446102	0.913522	0.895170	0	0		
+blocks.1.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.205251					0.263158	0.203788
+blocks.1.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.1.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.968750						0.024957					0.058824	0.023695
+blocks.1.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.963542						0.025606					0.058824	0.023632
+blocks.2.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.024142					0.028571	0.025824
+blocks.2.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.901042						0.023425					0.058824	0.022489
+blocks.2.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.117811	0.342719	0.345812	0.098714	0.000000	0.185882	0.176200	1.002898	0.984526	4	4		
+blocks.2.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.979167						0.095547					0.176471	0.093592
+blocks.2.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.915365						0.025167					0.058824	0.022220
+blocks.2.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.130290	0.311795	0.313178	0.115397	0.000000	0.181342	0.174894	1.007984	0.984859	4	4		
+blocks.2.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.979167						0.101375					0.176471	0.095211
+blocks.2.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.906250						0.026308					0.058824	0.022180
+blocks.2.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.217068	0.240397	0.246501	0.198134	0.000000	0.198973	0.186047	1.005388	0.982800	0	0		
+blocks.2.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.118849					0.194030	0.111649
+blocks.2.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.940104						0.026521					0.058824	0.021932
+blocks.2.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.248372	0.277507	0.377116	0.088298	0.000000	0.331890	0.322122	1.013950	0.948928	0	0		
+blocks.2.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.197964					0.263158	0.196635
+blocks.2.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.412191	0.270508	0.464111	0.114665	0.000000	0.384902	0.363361	0.950947	0.931844	4	4		
+blocks.2.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.979167						0.212203					0.294118	0.203255
+blocks.2.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.927083						0.026907					0.058824	0.022789
+blocks.2.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.281413	0.237061	0.293864	0.179443	0.000000	0.312590	0.299995	1.009955	0.955494	0	0		
+blocks.2.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.200161					0.280000	0.194943
+blocks.2.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.457438	0.232178	0.393717	0.175293	0.000000	0.361662	0.332690	0.956454	0.943131	0	0		
+blocks.2.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.198855					0.294118	0.197195
+blocks.2.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.875000						0.025153					0.052632	0.022439
+blocks.2.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.247287	0.220405	0.245877	0.215739	0.000000	0.166277	0.168836	0.988849	0.985649	0	0		
+blocks.2.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.932292						0.028278					0.058824	0.023025
+blocks.2.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.669942	0.260208	0.533910	0.178019	0.000000	0.479913	0.362443	0.978277	0.933100	0	0		
+blocks.2.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.601607					0.739130	0.597588
+blocks.2.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.492859	0.276555	0.573771	0.134745	0.000000	0.524051	0.513503	0.909108	0.859519	0	0		
+blocks.2.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.228144					0.294118	0.227136
+blocks.2.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.2.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.901042						0.026634					0.058824	0.022072
+blocks.2.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.942708						0.026664					0.058824	0.023179
+blocks.3.attention.query_projection.weight.q	attn q/k/v/o projections	int4	36864	0.155138	0.359266	0.366319	0.142822	0.000000	0.177260	0.166939	1.000689	0.986076	0	0		
+blocks.3.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.091989					0.167883	0.091001
+blocks.3.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.3.attention.key_projection.weight.q	attn q/k/v/o projections	int4	12288	0.200928	0.301107	0.310140	0.195150	0.000000	0.172225	0.158425	1.010064	0.987626	0	0		
+blocks.3.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.091559					0.157895	0.089915
+blocks.3.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.3.attention.value_projection.weight.q	attn q/k/v/o projections	int4	12288	0.216634	0.231283	0.232422	0.205160	0.000000	0.179254	0.166332	1.007017	0.986288	0	0		
+blocks.3.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.105707					0.157895	0.103001
+blocks.3.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.3.attention.quantize_queries.scale	activation-quantiser scales	float	3	0.000000						0.000000					0.000000	0.000000
+blocks.3.attention.quantize_keys.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.3.attention.quantize_values.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.3.attention.output_projection.weight.q	attn q/k/v/o projections	int4	36864	0.164985	0.249349	0.251736	0.162164	0.000000	0.118159	0.121632	1.001901	0.992619	0	0		
+blocks.3.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.947917						0.029874					0.058824	0.025237
+blocks.3.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.3.attention.value_embedding_coefficients.value	attn small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	2	0.000000						0.000000					0.000000	0.000000
+blocks.3.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.683497	0.254191	0.531199	0.186300	0.000000	0.481031	0.361341	0.977220	0.933460	0	0		
+blocks.3.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.610558					0.739130	0.603815
+blocks.3.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.3.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.497080	0.257523	0.530594	0.160263	0.000000	0.488467	0.476793	0.922025	0.880019	0	0		
+blocks.3.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.209384					0.263158	0.207992
+blocks.3.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.3.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.953125						0.026868					0.058824	0.022679
+blocks.3.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.921875						0.028107					0.058824	0.021660
+blocks.4.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.023125					0.034826	0.019740
+blocks.4.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.911458						0.025805					0.058824	0.021987
+blocks.4.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.135769	0.314317	0.316569	0.121935	0.000000	0.176813	0.172234	1.007034	0.985296	0	0		
+blocks.4.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.101475					0.176471	0.090787
+blocks.4.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.954427						0.027318					0.058824	0.022896
+blocks.4.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.148627	0.284722	0.286187	0.135769	0.000000	0.178822	0.168711	1.005460	0.985860	0	0		
+blocks.4.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.100856					0.176471	0.093085
+blocks.4.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.940104						0.028030					0.058824	0.022680
+blocks.4.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.234321	0.228190	0.233914	0.219781	0.000000	0.190376	0.179420	1.005992	0.984018	0	0		
+blocks.4.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.117841					0.200000	0.108277
+blocks.4.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.941406						0.027118					0.058824	0.022974
+blocks.4.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.263509	0.270508	0.373128	0.096761	0.000000	0.339467	0.329105	1.012049	0.946562	0	0		
+blocks.4.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.203896					0.284672	0.203742
+blocks.4.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.428060	0.246745	0.435547	0.122640	0.000000	0.384776	0.360561	0.949749	0.932888	0	0		
+blocks.4.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.210680					0.294118	0.200758
+blocks.4.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.932292						0.025365					0.058824	0.022571
+blocks.4.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.287923	0.234049	0.305583	0.158040	0.000000	0.320499	0.308349	1.009491	0.952952	0	0		
+blocks.4.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.206592					0.280000	0.199525
+blocks.4.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.451090	0.246501	0.412516	0.170329	0.000000	0.376054	0.337795	0.952082	0.941282	0	0		
+blocks.4.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.198074					0.294118	0.198365
+blocks.4.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.953125						0.023106					0.047619	0.019834
+blocks.4.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.246663	0.208388	0.224202	0.228651	0.000000	0.148540	0.152911	0.998373	0.988291	0	0		
+blocks.4.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.963542						0.034566					0.058824	0.030220
+blocks.4.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.660904	0.265691	0.547180	0.165426	0.000000	0.484739	0.371760	0.977735	0.929577	0	0		
+blocks.4.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.605059					0.739130	0.598706
+blocks.4.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.498647	0.273361	0.572642	0.131231	0.000000	0.525363	0.512153	0.897491	0.859724	0	0		
+blocks.4.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.224356					0.294118	0.222684
+blocks.4.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.4.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.963542						0.025879					0.058824	0.022791
+blocks.4.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.932292						0.026358					0.058824	0.022182
+blocks.5.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.047446					0.047619	0.037811
+blocks.5.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.911458						0.026574					0.058824	0.022395
+blocks.5.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.138211	0.311117	0.314046	0.120090	0.000000	0.184648	0.175449	1.009332	0.984794	2	2		
+blocks.5.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.106259					0.176471	0.098817
+blocks.5.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.930990						0.024912					0.058824	0.023316
+blocks.5.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.141819	0.291233	0.293240	0.125977	0.000000	0.180014	0.172247	1.011584	0.985402	2	2		
+blocks.5.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.105253					0.176471	0.099786
+blocks.5.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.934896						0.025788					0.058824	0.021640
+blocks.5.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.209880	0.242106	0.247803	0.190403	0.000000	0.201462	0.188769	1.008851	0.982378	0	0		
+blocks.5.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.125312					0.200000	0.117856
+blocks.5.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.937500						0.024963					0.058824	0.021894
+blocks.5.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.248454	0.267171	0.354411	0.105957	0.000000	0.326593	0.316892	1.018050	0.950840	0	0		
+blocks.5.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.199628					0.263158	0.199546
+blocks.5.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.430176	0.241130	0.422445	0.134928	0.000000	0.372762	0.347560	0.950581	0.937746	2	2		
+blocks.5.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.201903					0.294118	0.195966
+blocks.5.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.935764						0.026556					0.058824	0.022525
+blocks.5.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.271322	0.253255	0.326986	0.143392	0.000000	0.321462	0.310071	1.009209	0.952409	0	0		
+blocks.5.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.201929					0.280000	0.195952
+blocks.5.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.462158	0.241130	0.413411	0.163493	0.000000	0.381544	0.349058	0.948240	0.937167	0	0		
+blocks.5.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.213081					0.294118	0.213257
+blocks.5.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.906250						0.028617					0.052632	0.023173
+blocks.5.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.225966	0.230794	0.244846	0.210965	0.000000	0.149002	0.152424	0.999535	0.988378	0	0		
+blocks.5.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.885417						0.029787					0.058824	0.024603
+blocks.5.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.674733	0.256846	0.536479	0.173971	0.000000	0.483606	0.364161	0.976340	0.932373	0	0		
+blocks.5.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.612811					0.739130	0.605182
+blocks.5.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.491318	0.266357	0.547628	0.133260	0.000000	0.494268	0.479017	0.902092	0.878133	0	0		
+blocks.5.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.200655					0.294118	0.199397
+blocks.5.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.5.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.906250						0.026165					0.058824	0.023333
+blocks.5.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.916667						0.025677					0.058824	0.020980
+blocks.6.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.031990					0.032558	0.023510
+blocks.6.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.927083						0.131196					1.000000	0.028391
+blocks.6.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.139703	0.324978	0.327501	0.115885	0.000000	0.200133	0.218376	1.006143	0.976320	4	4		
+blocks.6.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.984375						0.196625					1.000000	0.100264
+blocks.6.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.929688						0.120453					1.000000	0.027665
+blocks.6.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.152669	0.305827	0.306695	0.133979	0.000000	0.205397	0.200783	1.008476	0.980048	4	4		
+blocks.6.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.984375						0.152325					1.000000	0.103586
+blocks.6.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.915365						0.133736					1.000000	0.027435
+blocks.6.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.235135	0.224582	0.231527	0.214817	0.000000	0.201246	0.189903	1.007862	0.982140	0	0		
+blocks.6.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.127895					0.200000	0.118602
+blocks.6.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.944010						0.025741					0.058824	0.022323
+blocks.6.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.260417	0.271891	0.369548	0.097982	0.000000	0.335284	0.324257	1.017230	0.948465	0	0		
+blocks.6.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.206957					0.284672	0.207227
+blocks.6.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.425618	0.254801	0.443115	0.121908	0.000000	0.384839	0.370714	0.957410	0.929176	4	4		
+blocks.6.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.984375						0.258781					1.000000	0.204320
+blocks.6.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.946181						0.027073					0.058824	0.022315
+blocks.6.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.246338	0.263428	0.334554	0.126872	0.000000	0.314152	0.303858	1.016517	0.954720	0	0		
+blocks.6.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.193258					0.273632	0.191385
+blocks.6.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.437500	0.261149	0.435954	0.143066	0.000000	0.382630	0.349738	0.946244	0.936894	0	0		
+blocks.6.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.210600					0.290323	0.209450
+blocks.6.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.937500						0.024855					0.058824	0.022232
+blocks.6.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.231554	0.211616	0.221625	0.223117	0.000000	0.138639	0.143247	0.999474	0.989735	0	0		
+blocks.6.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.958333						0.034050					0.058824	0.029576
+blocks.6.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.646530	0.273076	0.551727	0.157537	0.000000	0.487725	0.377345	0.978145	0.927459	0	0		
+blocks.6.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.605380					0.739130	0.599060
+blocks.6.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.494380	0.291921	0.619227	0.102244	0.000000	0.564313	0.550136	0.866699	0.835652	0	0		
+blocks.6.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.231159					0.294118	0.229659
+blocks.6.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.6.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.932292						0.028975					0.058824	0.022619
+blocks.6.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.916667						0.024653					0.058824	0.022071
+blocks.7.attention.query_projection.weight.q	attn q/k/v/o projections	int4	36864	0.147949	0.327474	0.339111	0.122911	0.000000	0.166226	0.168427	1.008487	0.985971	1	1		
+blocks.7.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.094701					0.176471	0.089257
+blocks.7.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.7.attention.key_projection.weight.q	attn q/k/v/o projections	int4	12288	0.165202	0.334554	0.349528	0.150798	0.000000	0.171646	0.161875	1.003285	0.986947	0	0		
+blocks.7.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.086445					0.157895	0.093274
+blocks.7.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.7.attention.value_projection.weight.q	attn q/k/v/o projections	int4	12288	0.216553	0.220052	0.224284	0.209310	0.000000	0.172919	0.162167	1.009280	0.987015	0	0		
+blocks.7.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.104732					0.200000	0.099608
+blocks.7.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.7.attention.quantize_queries.scale	activation-quantiser scales	float	3	0.000000						0.000000					0.000000	0.000000
+blocks.7.attention.quantize_keys.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.7.attention.quantize_values.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.7.attention.output_projection.weight.q	attn q/k/v/o projections	int4	36864	0.188178	0.230442	0.237006	0.185845	0.000000	0.117838	0.121775	1.002025	0.992602	0	0		
+blocks.7.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.937500						0.029587					0.058824	0.025818
+blocks.7.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.7.attention.value_embedding_coefficients.value	attn small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	2	0.000000						0.000000					0.000000	0.000000
+blocks.7.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.671509	0.260646	0.544347	0.171900	0.000000	0.487065	0.371304	0.978910	0.929809	0	0		
+blocks.7.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.618624					0.739130	0.610941
+blocks.7.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.7.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.496643	0.270243	0.567393	0.129272	0.000000	0.516954	0.502682	0.889950	0.864836	0	0		
+blocks.7.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.205930					0.263158	0.204665
+blocks.7.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.7.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.901042						0.026730					0.058824	0.022211
+blocks.7.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.916667						0.024521					0.058824	0.022923
+blocks.8.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	0.666667						0.013916					0.030303	0.017926
+blocks.8.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.937500						0.040659					1.000000	0.027558
+blocks.8.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.144314	0.311089	0.312663	0.125461	0.000000	0.199456	0.184379	1.007386	0.983154	2	2		
+blocks.8.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.133919					1.000000	0.100743
+blocks.8.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.936198						0.106740					1.000000	0.027217
+blocks.8.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.144151	0.294135	0.296007	0.121691	0.000000	0.201448	0.197296	1.005849	0.980667	2	2		
+blocks.8.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.149941					1.000000	0.098786
+blocks.8.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.933594						0.113665					1.000000	0.027543
+blocks.8.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.231201	0.229248	0.234673	0.216824	0.000000	0.192310	0.178237	1.004793	0.984203	0	0		
+blocks.8.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.117115					0.200000	0.109817
+blocks.8.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.940104						0.025694					0.058824	0.022531
+blocks.8.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.241943	0.273844	0.368245	0.089762	0.000000	0.321895	0.314332	1.014919	0.951434	0	0		
+blocks.8.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.190478					0.280000	0.186564
+blocks.8.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.421631	0.255371	0.441243	0.125651	0.000000	0.380158	0.358243	0.960912	0.934016	2	2		
+blocks.8.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.227192					1.000000	0.202762
+blocks.8.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.949653						0.025395					0.058824	0.021919
+blocks.8.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.269857	0.239990	0.301270	0.156250	0.000000	0.309220	0.297097	1.009946	0.956350	0	0		
+blocks.8.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.193241					0.280000	0.187700
+blocks.8.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.459961	0.230387	0.387533	0.183675	0.000000	0.364164	0.336574	0.953405	0.941729	0	0		
+blocks.8.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.200118					0.294118	0.196180
+blocks.8.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.921875						0.022837					0.058824	0.021504
+blocks.8.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.279297	0.211344	0.262614	0.225586	0.000000	0.201966	0.204877	0.985609	0.978811	0	0		
+blocks.8.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.947917						0.031287					0.058824	0.025631
+blocks.8.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.686269	0.249359	0.519282	0.190765	0.000000	0.475766	0.352581	0.976162	0.936617	0	0		
+blocks.8.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.601374					0.739130	0.596183
+blocks.8.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.500163	0.254003	0.529953	0.162949	0.000000	0.484683	0.475133	0.934097	0.881486	0	0		
+blocks.8.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.216722					0.284672	0.214667
+blocks.8.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.8.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.963542						0.028187					0.058824	0.023943
+blocks.8.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.947917						0.027095					0.058824	0.022716
+blocks.9.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.021915					0.041916	0.025248
+blocks.9.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.921875						0.048996					1.000000	0.027363
+blocks.9.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.144016	0.315891	0.319146	0.119792	0.000000	0.205345	0.207945	1.008854	0.978608	3	3		
+blocks.9.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.161853					1.000000	0.099538
+blocks.9.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.941406						0.120767					1.000000	0.027049
+blocks.9.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.132921	0.311795	0.313802	0.111165	0.000000	0.200721	0.187800	1.011495	0.982631	3	3		
+blocks.9.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.131830					1.000000	0.100783
+blocks.9.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.925781						0.083952					1.000000	0.027236
+blocks.9.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.206489	0.244358	0.249946	0.188449	0.000000	0.194268	0.178737	1.006042	0.984141	0	0		
+blocks.9.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.114732					0.200000	0.108895
+blocks.9.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.947917						0.027564					0.058824	0.023112
+blocks.9.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.257731	0.271973	0.372721	0.095785	0.000000	0.331703	0.321492	1.012303	0.949024	0	0		
+blocks.9.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.194441					0.263158	0.193952
+blocks.9.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.435628	0.247314	0.435465	0.125977	0.000000	0.391879	0.378259	0.955585	0.926167	3	3		
+blocks.9.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.252826					1.000000	0.208693
+blocks.9.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.946181						0.027488					0.058824	0.023122
+blocks.9.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.271077	0.231201	0.286214	0.166748	0.000000	0.303017	0.290362	1.011671	0.958399	0	0		
+blocks.9.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.192301					0.254902	0.186672
+blocks.9.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.454671	0.227214	0.386230	0.176676	0.000000	0.361089	0.332776	0.956833	0.943106	0	0		
+blocks.9.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.203033					0.294118	0.199959
+blocks.9.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.953125						0.028759					0.051852	0.023932
+blocks.9.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.223443	0.235894	0.251546	0.209418	0.000000	0.150017	0.152751	0.990461	0.988267	0	0		
+blocks.9.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.932292						0.027605					0.058824	0.022163
+blocks.9.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.705465	0.242772	0.517985	0.203440	0.000000	0.478214	0.349600	0.977339	0.937736	0	0		
+blocks.9.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.619096					0.739130	0.612561
+blocks.9.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.511648	0.252238	0.522486	0.167119	0.000000	0.479058	0.462610	0.909203	0.886844	0	0		
+blocks.9.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.200027					0.263158	0.198799
+blocks.9.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.9.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.937500						0.025871					0.058824	0.020299
+blocks.9.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.968750						0.028161					0.058824	0.023073
+blocks.10.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.030361					0.040000	0.017225
+blocks.10.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.911458						0.025115					1.000000	0.025624
+blocks.10.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.125732	0.331326	0.336155	0.096517	0.000000	0.210796	0.196991	1.013829	0.980956	2	2		
+blocks.10.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.135423					1.000000	0.101340
+blocks.10.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.936198						0.099037					1.000000	0.028360
+blocks.10.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.127252	0.340983	0.342556	0.105876	0.000000	0.202848	0.189635	1.006842	0.982165	2	2		
+blocks.10.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.134094					1.000000	0.097943
+blocks.10.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.929688						0.083796					1.000000	0.027339
+blocks.10.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.202311	0.250543	0.253472	0.187229	0.000000	0.191416	0.177283	1.011750	0.984536	0	0		
+blocks.10.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.119821					0.200000	0.113017
+blocks.10.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.945312						0.025876					0.058824	0.022851
+blocks.10.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.231608	0.299398	0.410482	0.061361	0.000000	0.337218	0.331011	1.016597	0.946246	0	0		
+blocks.10.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.191783					0.280000	0.190968
+blocks.10.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.399658	0.277995	0.485677	0.090413	0.000000	0.405023	0.391968	0.955997	0.920657	2	2		
+blocks.10.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.243412					1.000000	0.207529
+blocks.10.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.932292						0.026459					0.058824	0.022814
+blocks.10.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.267497	0.249837	0.321208	0.142253	0.000000	0.317061	0.306033	1.011081	0.953746	0	0		
+blocks.10.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.199134					0.290323	0.192636
+blocks.10.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.436849	0.233805	0.406738	0.147298	0.000000	0.372659	0.346077	0.960877	0.938473	0	0		
+blocks.10.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.212245					0.294118	0.206590
+blocks.10.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.875000						0.026214					0.058824	0.022508
+blocks.10.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.247993	0.236681	0.286133	0.192925	0.000000	0.198689	0.201004	0.979617	0.979590	0	0		
+blocks.10.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.921875						0.027458					0.058824	0.022444
+blocks.10.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.683838	0.245987	0.504969	0.198807	0.000000	0.469369	0.346607	0.978523	0.938849	0	0		
+blocks.10.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.585992					0.720430	0.584086
+blocks.10.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.512680	0.249201	0.513372	0.159393	0.000000	0.466082	0.447094	0.906899	0.894572	0	0		
+blocks.10.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.194964					0.275362	0.193329
+blocks.10.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.10.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.916667						0.024458					0.058824	0.021308
+blocks.10.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.937500						0.025330					0.058824	0.023226
+blocks.11.attention.query_projection.weight.q	attn q/k/v/o projections	int4	36864	0.175971	0.296875	0.311496	0.148655	0.000000	0.180341	0.177170	1.007161	0.984443	1	1		
+blocks.11.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.102457					0.167883	0.096109
+blocks.11.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.11.attention.key_projection.weight.q	attn q/k/v/o projections	int4	12288	0.184977	0.302979	0.322184	0.171224	0.000000	0.166602	0.167991	1.009362	0.986064	0	0		
+blocks.11.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.095141					0.176471	0.094748
+blocks.11.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.11.attention.value_projection.weight.q	attn q/k/v/o projections	int4	12288	0.141927	0.369141	0.372965	0.128092	0.000000	0.193554	0.183313	1.006908	0.983337	0	0		
+blocks.11.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.109470					0.188119	0.101897
+blocks.11.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.11.attention.quantize_queries.scale	activation-quantiser scales	float	3	0.000000						0.000000					0.000000	0.000000
+blocks.11.attention.quantize_keys.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.11.attention.quantize_values.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.11.attention.output_projection.weight.q	attn q/k/v/o projections	int4	36864	0.226942	0.210151	0.226373	0.213976	0.000000	0.143178	0.147023	0.999882	0.989191	0	0		
+blocks.11.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.885417						0.031225					0.058824	0.026738
+blocks.11.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.11.attention.value_embedding_coefficients.value	attn small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	2	0.000000						0.000000					0.000000	0.000000
+blocks.11.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.690531	0.252355	0.532003	0.195053	0.000000	0.483768	0.362667	0.977710	0.932991	0	0		
+blocks.11.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.620029					0.739130	0.613286
+blocks.11.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.11.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.501541	0.267293	0.543605	0.131505	0.000000	0.484234	0.463565	0.893265	0.886092	0	0		
+blocks.11.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.201738					0.263158	0.200444
+blocks.11.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.11.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.968750						0.026270					0.058824	0.023489
+blocks.11.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.932292						0.028247					0.058824	0.023386
+blocks.12.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.047859					0.052632	0.043980
+blocks.12.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.932292						0.054669					1.000000	0.034258
+blocks.12.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.146810	0.316406	0.319092	0.116862	0.000000	0.221921	0.252801	1.005030	0.968218	4	4		
+blocks.12.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.233950					1.000000	0.100988
+blocks.12.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.934896						0.279324					1.000000	0.032794
+blocks.12.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.150933	0.309055	0.310465	0.125841	0.000000	0.218815	0.247102	1.006754	0.969698	4	4		
+blocks.12.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.221768					1.000000	0.100335
+blocks.12.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.937500						0.190945					1.000000	0.032085
+blocks.12.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.188449	0.256646	0.261529	0.167616	0.000000	0.201686	0.188877	1.003608	0.982233	0	0		
+blocks.12.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.119299					0.200000	0.112721
+blocks.12.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.932292						0.026293					0.058824	0.022349
+blocks.12.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.275635	0.261556	0.369059	0.105387	0.000000	0.341834	0.330306	1.015085	0.946372	0	0		
+blocks.12.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.208499					0.284672	0.208776
+blocks.12.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.438151	0.251139	0.445068	0.129964	0.000000	0.397425	0.377603	0.956379	0.926451	4	4		
+blocks.12.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.250957					1.000000	0.203976
+blocks.12.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.944444						0.025895					0.058824	0.021897
+blocks.12.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.298910	0.245524	0.329183	0.152669	0.000000	0.335642	0.325149	1.006866	0.947523	0	0		
+blocks.12.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.216755					0.290323	0.208632
+blocks.12.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.467122	0.223877	0.389893	0.181885	0.000000	0.371998	0.342133	0.952876	0.939743	0	0		
+blocks.12.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.202106					0.294118	0.200307
+blocks.12.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.968750						0.027541					0.052632	0.023247
+blocks.12.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.322293	0.232313	0.342041	0.205458	0.000000	0.274243	0.276283	0.951210	0.961128	0	0		
+blocks.12.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.921875						0.023339					0.051852	0.018970
+blocks.12.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.696442	0.240611	0.500127	0.212931	0.000000	0.469478	0.341992	0.976472	0.940395	0	0		
+blocks.12.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.593882					0.739130	0.589331
+blocks.12.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.541397	0.246399	0.548564	0.168299	0.000000	0.509123	0.491321	0.887911	0.871140	0	0		
+blocks.12.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.210189					0.263158	0.208666
+blocks.12.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.12.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.968750						0.024718					0.058824	0.020541
+blocks.12.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.927083						0.031142					0.058824	0.023164
+blocks.13.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.019421					0.040000	0.025601
+blocks.13.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.942708						0.022638					0.058824	0.022501
+blocks.13.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.136882	0.308892	0.312120	0.118978	0.000000	0.181125	0.173370	1.002761	0.985017	1	1		
+blocks.13.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.100253					0.176471	0.092471
+blocks.13.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.929688						0.023785					0.058824	0.022875
+blocks.13.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.121175	0.314453	0.316325	0.105821	0.000000	0.175970	0.171450	1.004342	0.985375	1	1		
+blocks.13.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.094931					0.176471	0.091103
+blocks.13.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.928385						0.026786					0.058824	0.022857
+blocks.13.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.193251	0.253418	0.257975	0.178440	0.000000	0.191937	0.184920	1.006308	0.983029	0	0		
+blocks.13.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.116954					0.200000	0.106859
+blocks.13.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.942708						0.026538					0.058824	0.022618
+blocks.13.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.273682	0.275635	0.396810	0.084961	0.000000	0.354291	0.345688	1.019396	0.941571	0	0		
+blocks.13.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.223125					0.275362	0.222360
+blocks.13.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.414144	0.264404	0.461670	0.095459	0.000000	0.399996	0.373258	0.935071	0.927756	1	1		
+blocks.13.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.994792						0.214312					0.294118	0.206816
+blocks.13.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.928819						0.026261					0.058824	0.022481
+blocks.13.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.288493	0.241699	0.320475	0.149170	0.000000	0.339015	0.329231	1.010400	0.946415	0	0		
+blocks.13.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.222398					0.294118	0.214659
+blocks.13.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.450195	0.232747	0.399495	0.167399	0.000000	0.368687	0.341466	0.943459	0.939901	0	0		
+blocks.13.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.188776					0.294118	0.184737
+blocks.13.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.937500						0.026393					0.046358	0.022854
+blocks.13.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.216444	0.251600	0.269694	0.196859	0.000000	0.160546	0.163996	0.993974	0.986489	0	0		
+blocks.13.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.963542						0.031710					0.058824	0.026629
+blocks.13.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.721227	0.240952	0.527262	0.219330	0.000000	0.483704	0.352917	0.976620	0.936514	0	0		
+blocks.13.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.632456					0.739130	0.626998
+blocks.13.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.513051	0.259399	0.527954	0.156062	0.000000	0.480508	0.459408	0.893879	0.888243	0	0		
+blocks.13.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.201099					0.263158	0.199813
+blocks.13.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.13.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.927083						0.026545					0.058824	0.022762
+blocks.13.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.963542						0.023161					0.058824	0.021884
+blocks.14.attention.log_baseline_decay_rate	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	3	1.000000						0.019022					0.030303	0.019201
+blocks.14.attention.dt_bias	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	192	0.901042						0.189860					1.000000	0.027981
+blocks.14.attention.query_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.128364	0.324219	0.328044	0.101834	0.000000	0.216196	0.281407	1.003817	0.960563	3	3		
+blocks.14.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.221983					1.000000	0.098073
+blocks.14.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.attention.query_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.942708						0.416665					1.000000	0.028472
+blocks.14.attention.key_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.141005	0.300076	0.302192	0.115913	0.000000	0.216485	0.209559	1.008568	0.978265	3	3		
+blocks.14.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.145256					1.000000	0.104853
+blocks.14.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.attention.key_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.927083						0.168564					1.000000	0.027422
+blocks.14.attention.value_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.194634	0.243652	0.248372	0.178114	0.000000	0.193445	0.181571	1.008710	0.983696	0	0		
+blocks.14.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.117887					0.200000	0.110283
+blocks.14.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.attention.value_convolution.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	768	0.951823						0.026816					0.058824	0.022335
+blocks.14.attention.forget_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.256266	0.259033	0.348389	0.106771	0.000000	0.327187	0.315115	1.009554	0.950866	0	0		
+blocks.14.attention.forget_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.192970					0.263158	0.192485
+blocks.14.attention.forget_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.attention.forget_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.435710	0.241943	0.426351	0.129395	0.000000	0.386383	0.354713	0.954504	0.935175	3	3		
+blocks.14.attention.forget_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.989583						0.223077					1.000000	0.206007
+blocks.14.attention.forget_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.attention.beta_projection.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	576	0.932292						0.025766					0.058824	0.022676
+blocks.14.attention.output_gate_projection.up.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.272298	0.233561	0.296224	0.155843	0.000000	0.311363	0.297603	1.013052	0.956371	0	0		
+blocks.14.attention.output_gate_projection.up.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.199058					0.290323	0.194662
+blocks.14.attention.output_gate_projection.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.attention.output_gate_projection.down.weight.q	KDA gate bottlenecks (forget/output, up+down)	int4	12288	0.458089	0.227702	0.401937	0.169434	0.000000	0.370061	0.343405	0.958436	0.939381	0	0		
+blocks.14.attention.output_gate_projection.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.200933					0.294118	0.199263
+blocks.14.attention.output_gate_projection.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.attention.output_fused_norm_gate.weight	KDA small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	64	0.906250						0.025936					0.051852	0.019591
+blocks.14.attention.output_projection.weight.q	KDA q/k/v/o projections	int4	36864	0.261312	0.234484	0.282254	0.209988	0.000000	0.202460	0.205370	0.982866	0.978693	0	0		
+blocks.14.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.953125						0.031988					0.058824	0.026697
+blocks.14.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.695684	0.249420	0.526744	0.204030	0.000000	0.481753	0.359290	0.980354	0.934359	0	0		
+blocks.14.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.621080					0.739130	0.613465
+blocks.14.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.506170	0.274282	0.575597	0.129283	0.000000	0.526817	0.509116	0.874517	0.860807	0	0		
+blocks.14.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.212224					0.294118	0.210656
+blocks.14.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.14.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.927083						0.024637					0.058824	0.021633
+blocks.14.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.953125						0.026730					0.058824	0.023264
+blocks.15.attention.query_projection.weight.q	attn q/k/v/o projections	int4	36864	0.124295	0.359294	0.367920	0.098931	0.000000	0.181621	0.175846	1.005037	0.984629	0	0		
+blocks.15.attention.query_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	1.000000						0.102194					0.176471	0.098354
+blocks.15.attention.query_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.15.attention.key_projection.weight.q	attn q/k/v/o projections	int4	12288	0.166341	0.332845	0.346354	0.151042	0.000000	0.181913	0.168874	1.005850	0.985841	0	0		
+blocks.15.attention.key_projection.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.094846					0.167883	0.088601
+blocks.15.attention.key_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.15.attention.value_projection.weight.q	attn q/k/v/o projections	int4	12288	0.152832	0.317871	0.319336	0.143636	0.000000	0.182860	0.174312	1.013540	0.985101	0	0		
+blocks.15.attention.value_projection.weight.scale	row scales (bf16, one per int4 row)	float	64	1.000000						0.115783					0.182266	0.111050
+blocks.15.attention.value_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.15.attention.quantize_queries.scale	activation-quantiser scales	float	3	0.000000						0.000000					0.000000	0.000000
+blocks.15.attention.quantize_keys.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.15.attention.quantize_values.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.15.attention.output_projection.weight.q	attn q/k/v/o projections	int4	36864	0.172119	0.258030	0.261041	0.168783	0.000000	0.130059	0.134081	0.998772	0.991001	0	0		
+blocks.15.attention.output_projection.weight.scale	row scales (bf16, one per int4 row)	float	192	0.979167						0.032040					0.058824	0.026970
+blocks.15.attention.output_projection.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.15.attention.value_embedding_coefficients.value	attn small f32 tensors (convolutions, dt_bias, beta, decay, norm gate, VE coeff)	float	2	0.000000						0.000000					0.000000	0.000000
+blocks.15.mlp.up.weight.q	MLP up (1024x192)	int4	196608	0.699290	0.249878	0.527593	0.209071	0.000000	0.481970	0.357865	0.977952	0.934771	0	0		
+blocks.15.mlp.up.weight.scale	row scales (bf16, one per int4 row)	float	1024	1.000000						0.621073					0.739130	0.614446
+blocks.15.mlp.up.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.15.mlp.down.weight.q	MLP down (192x1024)	int4	196608	0.400818	0.270879	0.487193	0.143219	0.000000	0.410909	0.411987	0.868138	0.912257	0	0		
+blocks.15.mlp.down.weight.scale	row scales (bf16, one per int4 row)	float	192	0.000000						0.000000					0.000000	0.000000
+blocks.15.mlp.down.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+blocks.15.q_mix.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.000000						0.000000					0.000000	0.000000
+blocks.15.q_mlp.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.000000						0.000000					0.000000	0.000000
+blocks.15.q_final.w	attention-residual pseudo-queries (q_mix/q_mlp/q_final)	float	192	0.000000						0.000000					0.000000	0.000000
+unembedding.weight.q	output head (unembedding)	int4	39936	0.000000	0.125526	0.125526	0.371444	0.371444	0.000000	0.000000	1.000000	1.000000	0	0		
+unembedding.weight.scale	row scales (bf16, one per int4 row)	float	208	0.000000						0.000000					0.000000	0.000000
+unembedding.quantize_activation.scale	activation-quantiser scales	float	1	0.000000						0.000000					0.000000	0.000000
+logit_mixing_head.weight	prior-logit mixing head	float	192	0.000000						0.000000					0.000000	0.000000
+rope.inv_freq	RoPE inv_freq + config (tables recomputed)	float	32	0.000000						0.000000					0.000000	0.000000
+rope.sin	RoPE inv_freq + config (tables recomputed)	table	4194304	0.000000												
+rope.cos	RoPE inv_freq + config (tables recomputed)	table	4194304	0.000000												
+config.ints	RoPE inv_freq + config (tables recomputed)	int	11	0.000000												
+config.kimi	RoPE inv_freq + config (tables recomputed)	int	16	0.000000												
