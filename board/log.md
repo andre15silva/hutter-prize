@@ -377,3 +377,20 @@ Job **18346388** (1 A100, C40, 34 min; `$HP_WORK/runs/05-growth/proof/18346388/p
   `torch.distributed.run --tee 3 --log-dir` and a `faulthandler` stack dump of every process every 240 s
   (`$HP_WORK/debug/fh/sitecustomize.py`), results in `$HP_WORK/runs/debug4/<job>/`. train-a is not resubmitted
   until this is understood.
+
+## 2026-11-18T19:05Z — slot 05 — C40 pilots done; proposal for the full matched arms
+Notes: `docs/notes/05-transformer-exchange-rate.md` (copy + all code/results on `exp/05-growth`, head f6fe761).
+Jobs (1 GPU, account 2026-259): 18346403 ctl, 18346404 w1280, 18346405 p768, 18346503 w1536 (60 bf16 epochs of the b1
+plan on C40), 18346535 (graft pilot, failed in 30 s: rx7q loads `init` strictly before resuming — fixed), 18347196
+graft pilot. Slot total 9.7 GPU-h (of 12).
+* **C40 ΔCE at epoch 60 vs the matched control (0.5226 bits/token): w1280 −0.101, w1536 −0.189, p768 +0.142** (Fisher
+  prune; post hoc +0.206, vs +1.31 for slot 03's norm-based removal of the same share). Proxy V ≈ 1.2–1.4 MB of S per
+  CPU-hour for growth. **Not transferable**: C40 is a memorisation regime (control 1.283 → 0.523 in 60 epochs).
+* Arms cross the control after ≈ 250 optimizer steps (widened arms are first worse), ranking is fixed from epoch 8,
+  but the gap grows to the end of the plan (36 % of final at epoch 16): early epochs rank, they do not size.
+* **Graft (units added at epoch 30 of 60) captured only 23 % of the from-start gain** (−0.023): not a usable shortcut.
+* New units end up *more* active than old ones (int8 density 0.150 vs 0.118 for w1280): +256 units ≈ +3.25 h, not 2.4.
+  Break-even vs 150 KB/h: ΔCE(w1280) < −0.031, ΔCE(p768) < +0.029 bits/token.
+* Memory: w1280 38.5 GB, w1536 40.4 GB peak (one OOM at epoch 39, resumed by arm.sh) ⇒ w1536 needs `-C fat`.
+* **Proposed (lead)**: full-package arms w1280 + p768 from the de-quantized weights with the recovery's own cfg.json,
+  ≈ 31.8 + 30.1 GPU-h (+ staging); bind commands in the notes, section 4.
