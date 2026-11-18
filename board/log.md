@@ -419,3 +419,31 @@ graft pilot. Slot total 9.7 GPU-h (of 12).
 * Slot 05's full-package arms (w1280 + p768, ≈ 62 GPU-h) are **deferred**: with this week's self-cap (150 GPU-h) the
   quantisation gap (lever A) has priority, and slot 05's own estimate is that growth won't reach break-even. Revisit
   when the parent and the first QAT-arm results exist; p768 alone (≈ 30 GPU-h) is the cheaper half if one is run.
+
+## 2026-11-18T19:30Z — slot 06 — claimed: CPU-time allocation (lever D); knobs built, first L1 round submitted
+Slot file `board/slots/06-cpu-time-allocation.md`; branch `exp/06-cpu-alloc` (from `exp/02-l1-harness`), worktree
+`$HP_WORK/wt/06-cpu-alloc`. All knobs are compile-time and default off; **the default build of b1b71d9 is byte-identical
+to the published comp9** (sha256 976bf2d3…, build job 18347588).
+* Knobs (commits b1b71d9, 4defb14): `L1_BITL_ONLINE=1` + `L1_BITL_LR_E7` (the frozen BITLSTM slot weights keep learning
+  online with the head's own buffered-TBPTT Adam path; optimiser state re-allocated, reset at each slot switch);
+  `L1_SEM_FLIP/PRE/G/WTMAX` (SEMCACHE probes per table, re-rank depth, follower generations, follow length);
+  `L1_SEM_STATS` (counts of live bytes, lookups, stores at exit); `L1_FXCM_LITE=1` (fxcm text model **parse-only** —
+  word decoding and the conversion/census/ISBN rule state kept, no context maps/mixers/APMs — from the first byte with a
+  live transformer row on: a real removal of fxcm from the text, with its real time).
+* All variants are memory-neutral by construction (BITLSTM online: +~2 MB of buffers/moments; SEMCACHE knobs: no table
+  change); peak RSS is recorded per run.
+* Builds (8 cores, ~10 min each): 18347588 06-def, 18347589 06-ctl, 18347590 06-bitl300, 18347591 06-bitl2000,
+  18347592 06-semq999, 18347593 06-semsp900, 18347594 06-semdeep (FLIP 5, PRE 256), 18347595 06-semfol (G 7, WTMAX 48),
+  18347609 06-fxlite.
+* Runs to 10 % (4 cores = 2 runs per job): 18347646 06-ctl + 06-fxlite, 18347647 bitl300 + bitl2000 (lr 3e-5 / 2e-4),
+  18347648 semq999 (lookup below 0.999) + semsp900 (store below 0.90), 18347649 semdeep + semfol. Results in
+  `$HP_RUNS/06-r10-*`.
+* Method note: user-space instruction counts of the same binary reproduce to 4 ppm across jobs and nodes (four 02-l1v2/
+  02-ctl controls at 4.9 %: 50,240.53…50,240.74 G), so time deltas are taken against the slot-02 controls as well as
+  06-ctl; one control per round is kept for the cycle sanity check.
+
+## 2026-11-18T19:12Z — lead — train-a (18347541, node053) past stage 1; recovery run started
+* Acceptance reused from 18347148 (PASS). **bf16 evaluation of the de-quantized shipped weights on the full package:
+  1.4089133 bits/token** (n 487,298,491, 260 s on 4 GPUs) — 0.0038 *worse* than the deployed int4/int8 form
+  (1.4050719): the shipped weights are adapted to their quantisation, so the bf16 start point of the recovery run sits
+  above the strict number. 60-epoch bf16 recovery started (curve evals at 4, 16, 32, 48, final).
