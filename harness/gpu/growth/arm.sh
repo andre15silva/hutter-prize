@@ -69,6 +69,8 @@ if [ "$INIT_OP" = graft ]; then
       2>&1 | tee "$RUN/logs/graft.log"
     [ -s "$A/train/state/resize.json" ] || { echo "graft failed" | tee -a "$RUN/stages.txt"; exit 6; }
     cp "$A/train/state/resize.json" "$A/init/resize.json"
+    # rx7q loads `init` strictly BEFORE it resumes: it must have the arm's width (the resumed state replaces it)
+    cp "$A/train/state/model.tch" "$A/init/init.tch"
   fi
 elif [ ! -s "$INIT" ]; then
   case "$INIT_OP" in
@@ -91,7 +93,8 @@ fi
 # ---------------- run configuration (once; later jobs must use the identical file: it is the resume signature)
 if [ ! -s "$A/cfg.json" ]; then
   E='c["name"]="g05_'"$ARM"'"; c["out"]="'"$A"'/train"; c["overrides"]["d_mlp"]='"$D_MLP"'; c["keep_every"]=10; c["state_every"]=1; c.pop("stop_step", None); '
-  if [ "$INIT_OP" = graft ]; then E="$E"'c["plan_transition"]=["overrides"]; '; else E="$E"'c["init"]="'"$INIT"'"; '; fi
+  E="$E"'c["init"]="'"$INIT"'"; '
+  [ "$INIT_OP" = graft ] && E="$E"'c["plan_transition"]=["overrides", "init"]; '
   [ -n "${EPOCHS:-}" ] && E="$E"'c["epochs"]='"$EPOCHS"'; '
   [ -n "${EVAL_EPOCHS:-}" ] && E="$E"'c["eval_epochs"]='"$EVAL_EPOCHS"'; '
   hp_cfg "$TEMPLATE" "$A/cfg.tmp" "$E" && mv "$A/cfg.tmp" "$A/cfg.json"
