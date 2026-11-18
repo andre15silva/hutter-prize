@@ -34,6 +34,8 @@ WORK="$OUT/.build"
 rm -rf "$WORK"; mkdir -p "$WORK" "$WORK/tmp"
 (cd "$SRC" && tar cf - --exclude=./.build --exclude=./comp9 .) | (cd "$WORK" && tar xf -)
 chmod -R u+w "$WORK"; rm -f "$WORK/install.sh" "$WORK/build.sh"
+SRC_GIT="$(cd "$SRC" && git rev-parse HEAD 2>/dev/null || echo none)"
+SRC_DIRTY="$(cd "$SRC" && git status --porcelain . 2>/dev/null | wc -l)"
 cd "$WORK"
 if [ -n "$DEFS" ]; then
   # The upstream script fixes the compiler in one line; the switches ride on
@@ -55,8 +57,7 @@ cat cmix.unpacked run/comp_hints run/comp_order "run/$W" run/header.dat > "$OUT/
 chmod 0755 "$OUT/comp9.unpacked"
 {
   echo "src=$SRC"; echo "defines=$DEFS"
-  echo "src_git=$(cd "$SRC" && git rev-parse HEAD 2>/dev/null || echo none)"
-  echo "src_dirty=$(cd "$SRC" && git status --porcelain . 2>/dev/null | wc -l)"
+  echo "src_git=$SRC_GIT"; echo "src_dirty=$SRC_DIRTY"   # state when the tree was copied
   echo "comp9_bytes=$(stat -c %s "$OUT/comp9")"
   echo "comp9_sha256=$(sha256sum "$OUT/comp9" | cut -d' ' -f1)"
   echo "unpacked_image_sha256=$(sha256sum "$OUT/cmix.unpacked" | cut -d' ' -f1)"
@@ -74,7 +75,7 @@ if [ "${DEBUG_ELF:-0}" = 1 ]; then
     llvm-objcopy-18 -O binary --only-section=$sec "$OUT/cmix.debug" tmp/dbg.bin 2>/dev/null || true
     llvm-objcopy-18 -O binary --only-section=$sec "$OUT/cmix.unpacked" tmp/rel.bin 2>/dev/null || true
     a=$(sha256sum < tmp/dbg.bin | cut -d' ' -f1); b=$(sha256sum < tmp/rel.bin | cut -d' ' -f1)
-    echo "debug_section_${sec#.}=$([ "$a" = "$b" ] && echo identical || echo DIFFERENT) $(stat -c %s tmp/rel.bin)" >> "$OUT/build.env"
+    echo "debug_section_${sec#.}=$([ "$a" = "$b" ] && echo identical || echo "DIFFERENT in $(cmp -l tmp/dbg.bin tmp/rel.bin | wc -l) bytes") of $(stat -c %s tmp/rel.bin)" >> "$OUT/build.env"
     [ "$a" = "$b" ] || same=no
   done
   echo "debug_code_identical=$same" >> "$OUT/build.env"

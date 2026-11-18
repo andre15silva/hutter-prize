@@ -24,8 +24,11 @@ layer drivers) are skipped, and a sample that lies in a dispatcher itself
 counts as that dispatcher's own glue.  Code that is NOT inlined and is
 shared between components (libc memcpy/memset, libm exp/log) cannot be
 assigned without call stacks; it is reported as its own line.
-Shares are of user-space cycles; hours = share x CPU seconds of the range
-from l1_progress.tsv (user + system, perf overhead included).
+Shares are of user-space cycles; s/MB = share x CPU seconds of the range
+(l1_progress.tsv: user + system, perf overhead included) per MB of stream.
+instr% is the same split for retired instructions, IPC their ratio: a low IPC
+marks a component that waits for memory, whose time grows when the node's
+caches are contended.
 """
 import argparse
 import gzip
@@ -187,14 +190,21 @@ def main():
         lo = max((c for c in cps if c[0] <= pos), key=lambda c: c[0])
         return lo[1]
 
-    hist = defaultdict(dict)      # window -> key -> period
+    hist = defaultdict(dict)      # window -> key -> cycles (sum of sample periods)
+    hins = defaultdict(dict)      # window -> key -> instructions
     keys = set()
     with gzip.open(os.path.join(a.run, 'perf_hist.tsv.gz'), 'rt') as f:
         for line in f:
             if line.startswith('#'):
                 continue
-            w, key, n, per = line.rstrip('\n').split('\t')
-            hist[int(w)][key] = hist[int(w)].get(key, 0) + int(per)
+            p = line.rstrip('\n').split('\t')
+            if len(p) == 4:       # older reducer: cycles only
+                w, key, n, per = p
+                ev = 'cycles'
+            else:
+                w, ev, key, n, per = p
+            h = hist if ev == 'cycles' else hins
+            h[int(w)][key] = h[int(w)].get(key, 0) + int(per)
             keys.add(key)
     addrs = sorted(k for k in keys if not k.startswith('dso:'))
     sym = symbolize(['0x' + k for k in addrs], a.elf)
@@ -228,40 +238,48 @@ def main():
         lo_b, hi_b = w0 * WIN, min(w1 * WIN, last[0])
         cpu = cpu_at(hi_b) - cpu_at(lo_b)
         comp = defaultdict(int); grp = defaultdict(int); fun = defaultdict(int)
-        total = 0
+        icomp = defaultdict(int); igrp = defaultdict(int)
+        total = itotal = 0
         for w in range(w0, w1):
             for k, per in hist.get(w, {}).items():
                 g, c, f = cls[k]
                 comp[(g, c)] += per; grp[g] += per; fun[(g, f)] += per; total += per
+            for k, per in hins.get(w, {}).items():
+                g, c, f = cls[k]
+                icomp[(g, c)] += per; igrp[g] += per; itotal += per
         if not total:
             continue
         mb = (hi_b - lo_b) / 1e6
         print(f"\n=== {name}: stream {lo_b / 1e6:.2f}-{hi_b / 1e6:.2f} MB ({mb:.2f} MB), "
               f"{cpu:.0f} CPU s = {cpu / 3600:.4f} h, {cpu / 3600 / mb:.5f} h/MB, "
-              f"{8 * (out_at(hi_b) - out_at(lo_b)) / (hi_b - lo_b):.4f} bits/B, {total:.3e} sampled cycles ===")
-        print(f"{'component':72s} {'%':>7s} {'h/MB x1e3':>10s}")
-        summary[name] = (mb, cpu, {g: grp[g] / total for g in grp})
+              f"{8 * (out_at(hi_b) - out_at(lo_b)) / (hi_b - lo_b):.4f} bits/B, "
+              f"sampled {total:.3e} cycles, {itotal:.3e} instructions"
+              + (f", IPC {itotal / total:.2f}" if itotal else "") + " ===")
+        print(f"{'component':72s} {'cycles%':>8s} {'s/MB':>8s} {'instr%':>8s} {'IPC':>6s}")
+        def line(label, v, iv):
+            sh = v / total
+            ish = f"{100 * iv / itotal:8.2f}" if itotal else f"{'':8s}"
+            ipc = f"{iv / v:6.2f}" if itotal and v else f"{'':6s}"
+            print(f"{label:72s} {100 * sh:8.2f} {sh * cpu / mb:8.2f} {ish} {ipc}")
         for g in GROUP_ORDER + sorted(set(grp) - set(GROUP_ORDER)):
             if g not in grp:
                 continue
-            sh = grp[g] / total
-            print(f"{g:72s} {100 * sh:7.2f} {1e3 * sh * cpu / 3600 / mb:10.3f}")
+            line(g, grp[g], igrp.get(g, 0))
             for (gg, c), v in sorted(comp.items(), key=lambda kv: -kv[1]):
                 if gg != g:
                     continue
-                s = v / total
-                if s >= 0.0005:
-                    print(f"    {c:68s} {100 * s:7.2f} {1e3 * s * cpu / 3600 / mb:10.3f}")
-                tsv_rows.append((name, g, c, v, s, s * cpu))
+                if v / total >= 0.0005:
+                    line("    " + c, v, icomp.get((gg, c), 0))
+                tsv_rows.append((name, g, c, v, v / total, v / total * cpu, icomp.get((gg, c), 0), mb))
         if a.detail:
             print(f"  hottest functions (outermost symbol):")
             for (g, f), v in sorted(fun.items(), key=lambda kv: -kv[1])[:a.detail]:
                 print(f"    {100 * v / total:6.2f}  {g:22s} {f[:90]}")
     if a.tsv:
         with open(a.tsv, 'w') as f:
-            f.write("range\tgroup\tcomponent\tcycles\tshare\tcpu_s\n")
+            f.write("range\tgroup\tcomponent\tcycles\tshare\tcpu_s\tinstructions\tstream_mb\n")
             for r in tsv_rows:
-                f.write("%s\t%s\t%s\t%d\t%.6f\t%.2f\n" % r)
+                f.write("%s\t%s\t%s\t%d\t%.6f\t%.2f\t%d\t%.3f\n" % r)
 
 
 if __name__ == '__main__':

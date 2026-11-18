@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reduce `perf script -F comm,time,ip,period,dso` to a small histogram.
+"""Reduce `perf script -F comm,time,event,ip,period,dso` to a small histogram.
 
 usage: perf script ... | l1_perf_reduce.py l1_progress.tsv <main binary path> > hist.tsv
 
@@ -9,15 +9,21 @@ CLOCK_MONOTONIC time of each checkpoint and perf was started with
 `-k CLOCK_MONOTONIC`.  Samples before the first checkpoint (dictionary,
 preprocessing, start of the model) get window -1.
 
-Output rows: window <TAB> key <TAB> samples <TAB> period_sum
-  key = hexadecimal address for samples in the main binary (it is linked
-        non-PIE, so the address identifies the instruction), otherwise
-        "dso:<basename>".
+Output rows: window <TAB> event <TAB> key <TAB> samples <TAB> period_sum
+  event = cycles or instructions (the ":u" is dropped)
+  key   = hexadecimal address for samples in the main binary (it is linked
+          non-PIE, so the address identifies the instruction), otherwise
+          "dso:<basename>".
 Only the Python standard library is used (runs with the node's python3).
 """
 import bisect
 import os
+import re
 import sys
+
+
+# the event field is optional (older job scripts sampled cycles only)
+LINE = re.compile(r'^\s*.*?\s(\d+\.\d+):\s+(\d+)\s+(?:(\S+?):\s+)?([0-9a-f]+)\s+\((.*)\)\s*$')
 
 
 def main():
@@ -33,21 +39,21 @@ def main():
     # window w covers checkpoints [10w, 10w+10)
     starts = cps[::10]
     hist = {}
+    bad = 0
     for line in sys.stdin:
-        # "<comm> <time>: <period> <ip> (<dso>)"; comm may contain blanks
-        try:
-            head, rest = line.rsplit(':', 1) if line.count(':') == 1 else line.split(': ', 1)
-            t = float(head.split()[-1])
-            f = rest.split()
-            period = int(f[0])
-            ip = f[1]
-            dso = f[2].strip('()') if len(f) > 2 else '?'
-        except (ValueError, IndexError):
+        m = LINE.match(line)
+        if not m:
+            bad += 1
             continue
+        t = float(m.group(1))
+        period = int(m.group(2))
+        event = (m.group(3) or 'cycles').split(':')[0]
+        ip = m.group(4)
+        dso = m.group(5)
         w = bisect.bisect_right(starts, t) - 1
-        base = os.path.basename(dso)
+        base = os.path.basename(dso.replace(' (deleted)', ''))
         key = ip if base == main_bin or base.startswith('memfd:') else 'dso:' + base
-        k = (w, key)
+        k = (w, event, key)
         v = hist.get(k)
         if v is None:
             hist[k] = [1, period]
@@ -55,9 +61,11 @@ def main():
             v[0] += 1
             v[1] += period
     out = sys.stdout
-    out.write('# window\tkey\tsamples\tperiod\n')
-    for (w, key), (n, per) in sorted(hist.items()):
-        out.write('%d\t%s\t%d\t%d\n' % (w, key, n, per))
+    out.write('# window\tevent\tkey\tsamples\tperiod\n')
+    if bad:
+        out.write('# unparsed lines: %d\n' % bad)
+    for (w, event, key), (n, per) in sorted(hist.items()):
+        out.write('%d\t%s\t%s\t%d\t%d\n' % (w, event, key, n, per))
 
 
 if __name__ == '__main__':

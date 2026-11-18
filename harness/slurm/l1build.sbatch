@@ -10,6 +10,10 @@
 #   sbatch -A $HP_ACCOUNT --export=ALL,SRC=<worktree>/compressor,NAME=02-l1,DEFS="-DL1_HARNESS=1"[,DEBUG_ELF=1] \
 #          harness/slurm/l1build.sbatch
 #
+# REV=<commit> builds that commit of the repository holding SRC (git archive)
+# instead of the files as they lie in the worktree at the moment the job starts;
+# use it whenever the worktree is being edited.
+#
 # Result: $HP_WORK/builds/$NAME/{comp9,comp9.unpacked,cmix.unpacked,cmix.unpacked.map,build.env,...}
 # About 7 minutes on 8 cores, 4.8 GB (twice that time with DEBUG_ELF=1).
 set -euo pipefail
@@ -19,10 +23,17 @@ HARNESS="${HARNESS:-$HP_REPO/harness}"
 OUT="$HP_WORK/builds/$NAME"; mkdir -p "$OUT"
 # The build tree lives on node-local disk; only the results go to /proj.
 BT="/scratch/local/l1build-$SLURM_JOB_ID"; mkdir -p "$BT"
+if [ -n "${REV:-}" ]; then
+  TOP=$(git -C "$SRC" rev-parse --show-toplevel); SUB=$(git -C "$SRC" rev-parse --show-prefix)
+  REV=$(git -C "$SRC" rev-parse "$REV")
+  mkdir -p "$BT/src"; git -C "$TOP" archive "$REV" "${SUB%/}" | tar x -C "$BT/src"
+  SRC="$BT/src/${SUB%/}"
+fi
 /usr/bin/time -v apptainer exec --cleanenv --no-home --env PYTHONNOUSERSITE=1 --env DEBUG_ELF="${DEBUG_ELF:-0}" \
   -B /proj -B "$BT" "$HP_SIF" bash "$HARNESS/bin/l1_build.sh" "$SRC" "$BT/out" "${DEFS:-}"
 cp -f "$BT"/out/* "$OUT/"
 echo "job=$SLURM_JOB_ID" >> "$OUT/build.env"
+[ -n "${REV:-}" ] && echo "rev=$REV" >> "$OUT/build.env"
 echo "published_comp9_sha256=$(sha256sum "$HP_WORK/data/neif2-published/comp9" | cut -d' ' -f1)" >> "$OUT/build.env"
 cat "$OUT/build.env"
 rm -rf "$BT"

@@ -24,12 +24,14 @@
 #   KIND       unpacked (default): builds/<b>/comp9.unpacked, starts at once,
 #              can be profiled.  packed: builds/<b>/comp9 as it would be
 #              submitted (3 x 50 s of unpacking first; same coder).
-#   PERF       1: sample user-space cycles with perf (PERF_HZ, default 499 Hz)
-#              and reduce them on the node to a histogram per 0.1 % window
-#              and instruction address (perf_hist.tsv.gz, read by
-#              harness/bin/l1_profile.py).  0 (default): no sampling.
-#   PERF_STAT  1 (default): count cycles/instructions (user) every 30 s
-#              (perf_stat.csv); costs nothing measurable.
+#   PERF       1: sample user-space cycles and instructions with perf (each at
+#              PERF_HZ, default 499 Hz; PERF_EVENTS) and reduce them on the node
+#              to a histogram per 0.1 % window and instruction address
+#              (perf_hist.tsv.gz, read by harness/bin/l1_profile.py).
+#              0 (default): no sampling.
+#   PERF_STAT  1: also count cycles/instructions every 30 s with perf stat
+#              (perf_stat.csv).  Default 0: the v2 log carries both counters
+#              per checkpoint.
 #   L1_STEP    passed to the program (see compressor/src/l1_harness.h)
 #   Memory: the tables are touched within the first 20 minutes, so every run
 #   needs about 10.3 GB whatever its length; a core brings 7.95 GB, hence two
@@ -42,7 +44,8 @@ set -uo pipefail
 source "${HP_REPO:-/proj/assert-berzelius/users/x_andaf/hutter-prize}/harness/env.sh"
 : "${TAG:?}" "${BUILDS:?}"
 HARNESS="${HARNESS:-$HP_REPO/harness}"
-KIND="${KIND:-unpacked}"; PERF="${PERF:-0}"; PERF_STAT="${PERF_STAT:-1}"; PERF_HZ="${PERF_HZ:-499}"
+KIND="${KIND:-unpacked}"; PERF="${PERF:-0}"; PERF_STAT="${PERF_STAT:-0}"; PERF_HZ="${PERF_HZ:-499}"
+PERF_EVENTS="${PERF_EVENTS:-cycles:u,instructions:u}"
 BASE_STREAM=501062281; WIN=501070
 STOP=""
 if [ -n "${STOP_BYTES:-}" ]; then STOP="$STOP_BYTES"
@@ -84,7 +87,7 @@ run_one() {
   } > "$RES/result.env"
   local WRAP=()
   [ "$PERF_STAT" = 1 ] && WRAP+=(perf stat -x, -I 30000 -e cycles:u,instructions:u -o "$RES/perf_stat.csv" --)
-  [ "$PERF" = 1 ] && WRAP+=(perf record -q -k CLOCK_MONOTONIC -e cycles:u -F "$PERF_HZ" -o "$WD/perf.data" --)
+  [ "$PERF" = 1 ] && WRAP+=(perf record -q -k CLOCK_MONOTONIC -e "$PERF_EVENTS" -F "$PERF_HZ" -o "$WD/perf.data" --)
   local T0; T0=$(date +%s)
   taskset -c "$CPU" /usr/bin/time -v -o "$RES/time.txt" "${WRAP[@]}" \
     apptainer exec --cleanenv --no-home --env PYTHONNOUSERSITE=1 \
@@ -108,7 +111,7 @@ run_one() {
   if [ "$PERF" = 1 ] && [ -s "$WD/perf.data" ]; then
     echo "perf_data_bytes=$(stat -c %s "$WD/perf.data")" >> "$RES/result.env"
     # reduce on the node: (0.1 % window, address or dso) -> samples, period
-    perf script -i "$WD/perf.data" -F comm,time,ip,period,dso 2> "$RES/perf_script.err" \
+    perf script -i "$WD/perf.data" -F comm,time,event,ip,period,dso 2> "$RES/perf_script.err" \
       | python3 "$HARNESS/bin/l1_perf_reduce.py" "$RES/l1_progress.tsv" "$WD/cmix" \
       | gzip > "$RES/perf_hist.tsv.gz"
     echo "perf_hist_bytes=$(stat -c %s "$RES/perf_hist.tsv.gz")" >> "$RES/result.env"
