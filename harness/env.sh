@@ -7,5 +7,5 @@ export HP_ENWIK9="$HP_WORK/data/enwik9"
 export HP_ENWIK9_SHA256="159b85351e5f76e60cbe32e04c677847a9ecba3adc79addab6f4c6c7aa3744bc"
 export HP_SIF="$HP_WORK/containers/hp-build.sif"
 export HP_RUNS="$HP_WORK/runs"
-# Slurm account charged for jobs. CPU-partition jobs cost 1/16 GPU-hour per core-hour.
-export HP_ACCOUNT="${HP_ACCOUNT:-berzelius-2026-167}"
+# Slurm account charged for jobs (2026-259 has far better queue priority than 2026-167 as of 2026-11-18).
+export HP_ACCOUNT="${HP_ACCOUNT:-berzelius-2026-259}"
