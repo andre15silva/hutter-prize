@@ -29,8 +29,10 @@ if [ -n "${REV:-}" ]; then
   mkdir -p "$BT/src"; git -C "$TOP" archive "$REV" "${SUB%/}" | tar x -C "$BT/src"
   SRC="$BT/src/${SUB%/}"
 fi
+# run a private copy of the build script: the one in the worktree may be edited while the job runs
+cp "$HARNESS/bin/l1_build.sh" "$BT/l1_build.sh"
 /usr/bin/time -v apptainer exec --cleanenv --no-home --env PYTHONNOUSERSITE=1 --env DEBUG_ELF="${DEBUG_ELF:-0}" \
-  -B /proj -B "$BT" "$HP_SIF" bash "$HARNESS/bin/l1_build.sh" "$SRC" "$BT/out" "${DEFS:-}"
+  -B /proj -B "$BT" "$HP_SIF" bash "$BT/l1_build.sh" "$SRC" "$BT/out" "${DEFS:-}"
 cp -f "$BT"/out/* "$OUT/"
 echo "job=$SLURM_JOB_ID" >> "$OUT/build.env"
 [ -n "${REV:-}" ] && echo "rev=$REV" >> "$OUT/build.env"
