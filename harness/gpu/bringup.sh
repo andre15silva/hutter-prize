@@ -19,7 +19,7 @@
 #   time-fp32     upstream rx3a.py with chain/07_fp32.json, $E_FP32 epochs of the probe package
 #   report        harness/gpu/timing_report.py -> $OUT/summary-<job>.json and $OUT/SUMMARY.json
 # One optimizer step = 1,048,576 positions = 8 micro-batches of 131,072 (upstream's micro-batch) on one GPU, so
-# the defaults time 1,280 (bf16) and 320 (qat) micro-batches; fp32 about 50 per probe epoch.
+# the defaults time 1,280 (bf16) and 512 (qat) micro-batches; fp32 two epochs of the probe (about 450 on C40).
 #
 # Deviations from upstream's configurations (timing runs only; every one is recorded in $RUN/cfg/*.json under
 # "_hp_edit"): start state = the shipped weights instead of b3, no carried optimizer moments, stop_step,
@@ -32,7 +32,7 @@ JOB="${SLURM_JOB_ID:-manual$$}"
 OUT="$HP_WORK/runs/l0-bringup"; RUN="$OUT/$JOB"
 PKGROOT="${HP_PKG_ROOT:-$HP_WORK/pkg/neif2-c40}"
 STATE="${HP_STATE:-$HP_TRAIN/state/neif2-shipped}"
-N_BF16="${N_BF16:-160}"; N_QAT="${N_QAT:-40}"; E_FP32="${E_FP32:-3}"
+N_BF16="${N_BF16:-160}"; N_QAT="${N_QAT:-64}"; E_FP32="${E_FP32:-2}"
 SFX="${HP_IN_CONTAINER:+-container}"
 mkdir -p "$RUN/logs" "$RUN/cfg"
 date -u +%FT%TZ; hostname; nvidia-smi
