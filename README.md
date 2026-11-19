@@ -6,7 +6,7 @@ compression of `enwik9`, the first 10⁹ bytes of English Wikipedia) by a signif
 This page is the human-readable status of the project. It is updated as results come in;
 everything stated as a result here has been measured, and the evidence is linked.
 
-_Last updated: 2026-11-18_
+_Last updated: 2026-11-19_
 
 ## Where we stand
 
@@ -39,7 +39,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 |---|---|---|
 | Full decompression of the published archive (~2 days, 1 core) | confirms the baseline round-trips here; calibrates our CPU nodes against the contest time limit | running since 2026-11-18 (job 18344295) |
 | Full compression with our build (~2 days, 1 core) | must reproduce the 89,346,392-byte archive | running since 2026-11-18 (job 18344421) |
-| Our own full-precision transformer (60-epoch fine-tune, 4 A100, ~9 h) | the starting point for every training experiment (upstream ships only the quantised weights) | queued (job 18347541) |
+| Quantisation-aware fine-tunes from our full-precision parent (4 matched 5-epoch arms) | turn the better parent into better *shipped* weights; compare size-penalty strengths and grid widths at measured container size | queued, results ~2026-11-19 midday |
 | Slot 02: partial-run harness, time profile, bytes bought per CPU-hour | tells us which parts of the compressor are worth their run time | final ledger being written |
 | Slot 04: the quantisation gap (shipped model 1.4051 vs full precision ~1.345 bits/token, ≈ 3.7 MB) | biggest single lever; first: where the gap lives (weights or activations) | agent working |
 | Slot 05: is a bigger or smaller transformer worth its run time? | measured prices; small-data pilots done, full-data test deferred | pilots done; see below |
@@ -53,6 +53,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 | 2026-11-18 | Our transformer training data and evaluator **reproduce upstream exactly on the full data** (1.4050719 bits/token vs 1.40507; same 487,298,491 positions) | board/scoreboard.tsv `L0-full-shipped-strict` |
 | 2026-11-18 | Where the 49 h of run time go: transformer 26.5 h, text context models 12.9 h, rest ≈ 10 h | docs/notes/02-l1-harness.md |
 | 2026-11-18 | **Shrinking the shipped weights after training does not pay**: all 16 variants tested lose more than they save | docs/notes/03-weights-stream-anatomy.md |
+| 2026-11-19 | **Our own full-precision transformer: 1.3477 bits/token** after a 60-epoch fine-tune (~36 GPU-h) from the shipped weights — 0.030 better than the model upstream actually quantised (1.3774) and 0.003 from upstream's best (1.3450, ~430 GPU-h chain) | board/scoreboard.tsv `L0-full-recovery60` |
 | 2026-11-18 | A competitor fork's claimed 90.97 MB is not credible: its weights score 2.29 vs 1.28 bits/token on our evaluator | board/log.md |
 | 2026-11-18 | Widening the transformer's MLPs can be done exactly (no change in output), costs about 1.27 MB of score per +25 % width, and would need to cut cross-entropy by > 0.03 bits/token to pay; small-data pilots cannot size the effect | docs/notes/05-transformer-exchange-rate.md |
 

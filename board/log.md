@@ -492,3 +492,36 @@ Full-package bf16 evaluations (487,298,491 positions): start 1.4089133 → **epo
 bits/token (lr multiplier still 0.58 at epoch 28; cosine to 0.025 at epoch 60). ~510 s/epoch on 4 A100, no stall;
 expected end ≈ 04:15Z. For reference, upstream: cooled fp model 1.3450, the un-cooled model they quantised 1.3774
 (slot 04). Slot 04's four QAT arms start from this run's final weights.
+
+## 2026-11-19T03:10Z — slot 06 — round 1 (10 %): no CPU-side scale-up beats ~50 KB/h; fxcm-in-text = 12.4–13 h for +1.04 MB
+Notes `docs/notes/06-cpu-alloc.md`. Runs to 9.9 % (30.57 MB of articles), control 06-ctl (job 18347646; reproduces the
+slot-02 control to 0 B and 7 k instructions); bytes exact, time = Δinstructions × profile c/i, ΔS = **projection**
+(F_bytes 16.3; early articles only; late zones untested). Peak RSS of every variant within ±8 MB of the control.
+* **Scaling up the high-average components buys little at the margin:** BITLSTM online learning on top of the frozen
+  sets −15 / −22 KB for +0.64 h (lr 3e-5 / 2e-4; **23 / 34 KB/h**, gain per window fading) (18347647); SEMCACHE 6 probes
+  + re-rank 256 −26 KB for +0.49 h (**52 KB/h**), 7 follower generations −1.4 KB (~50 KB/h) (18347649); SEMCACHE
+  lookups up to p 0.999 (+24 % lookups) **+2 KB, worse**, +0.38 h (18347648). Negative results: don't pursue these.
+* **fxcm text model parse-only after the metadata blocks** (`L1_FXCM_LITE`, 18347646): **+1.02–1.06 MB for −12.4 h**
+  (instructions; cycles in the same job −13.05 h) = **82–85 KB/h**, steady at ~10 KB per 5 MB window. With the
+  layer-0 bank skipping the zeroed columns (`L1_MIX_SKIP`, 18348335, to 5.9 %): same bytes (±171 B), −0.58 h more.
+  On the less contended node of slot 02's 10 % profile fxcm's share is lower (~9.5 h). Matches slot 02's fxn2 bound.
+* Reverse direction, slot 02 final ledger (02-report): lookup band 0.95–0.99 93–96 KB/h, tau 7→6 98–101 KB/h,
+  fast-weight head 161–166, BITLSTM 786–813, SEMCACHE 512–530 (averages). No CPU-only reallocation is a win at equal
+  time; the CPU side is flat at ~25–165 KB/h at the margin.
+* **SEMCACHE ring is full at ~9 %**: 18.76 M stores > 16.78 M ring entries at 9.9 % (`L1_SEM_STATS`); storing less
+  (sp 0.90) costs +5 KB at 10 % but its per-window cost falls to 0 exactly where the ring wraps — 20 % run 18353097.
+* Implication: the ~5 h slack + ~13 h from fxcm-in-text (~18 h) pay only if the transformer's marginal rate on the real
+  stream beats ~60–85 KB/h; nothing on the CPU side does. Hand-off to slot 05's full-package arms.
+* Running: 18348580 (BITLSTM lr 5e-4 / 1.5e-3, 10 %), 18353097 (semsp900/850 to 20 %), 18353108 (fxcm memory probe:
+  free the cmC2 maps at the latch; by their `Init` sizes they hold ≥ 2.4 GiB). Core-h used ~113 (with running ~227 of 300).
+
+## 2026-11-19T04:00Z — lead — our full-precision parent: 1.34766 bits/token (job 18347541 complete)
+* 60-epoch bf16 recovery from the de-quantized shipped weights, full package, 4 A100, 9.0 h wall (≈ 36 GPU-h incl.
+  staging and evals). Curve (bf16, 487,298,491 positions): 1.40891 (start) → 1.40630 (4) → 1.38639 (16) → 1.36731
+  (32) → 1.35147 (48) → **1.34766 (60, final)**. No stall.
+* Upstream's cooled full-precision model: 1.3450 (after ~600+ epochs of their chain); the un-cooled model they
+  actually quantised: 1.3774. **We are 0.0027 from their best fp model and 0.030 below the model behind the shipped
+  weights.** If QAT from this parent loses no more than upstream's QAT did from theirs (≈ 0.028), the deployed model
+  would land near 1.376 vs 1.405 shipped: ≈ −0.029 bits/token ≈ −1.6 MB of S at equal container size (proxy, unmeasured).
+* Weights: `$HP_WORK/runs/l0-train-a/recovery/ende/{model.tch,opt.pt,state.json}`. Slot 04's four 5-epoch QAT arms
+  (18347765–768) and H3 on this parent (18347925) are now released from their dependency.

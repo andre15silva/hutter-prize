@@ -49,7 +49,8 @@ Self-imposed cap until the project owner sets one: **150 GPU-h per week** across
 | 2026-11-18 | 18345877 | train-a, first attempt: rank 0 stalled in the acceptance eval, cancelled after ~1 h | 2026-259 | 4.2 |
 | 2026-11-18 | 18347127, 18347148 | stall debugging: 4-GPU strict evals on C40 and on the full package (both passed) | 2026-259 | ~1.3 |
 | 2026-11-18 | slot 05 jobs | C40 width pilots (w1280, w1536, p768, control, graft; 1 A100 each) | 2026-259 | 9.7 |
-| 2026-11-18 | 18347541 | train-a, second attempt: 60-epoch bf16 recovery run (4 A100, ~9 h expected) | 2026-259 | ~36 |
+| 2026-11-18 | 18347541 | train-a, second attempt: 60-epoch bf16 recovery run (4 A100, 9.0 h, complete) | 2026-259 | 36.1 |
+| 2026-11-18/19 | slot 04 jobs | H3 evals, C40 arm validation, 4 full-package QAT arms (1 A100 each, queued) | 2026-259 | ~26 (est.) |
 
 Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; the same jobs under
 `berzelius-2026-167` were estimated to wait 6–20 hours (fair-share priority), so new jobs default to 259.
