@@ -6,13 +6,13 @@ a CPU-hour estimate of the update rule and KB of S per CPU-hour.
                       i.e. it assumes the slice's ΔCE holds over the whole stream (PROJECTION).
 CPU hours (PROJECTION, not measured): the transformer forward is 26.5 h of the run (slot 02) over 543.8 M rows,
 of which 487.3 M are scored. A variant's extra time is
-  head      (logit bias, unembedding row gains, prior-mixing head): O(V + D) per graded row      -> 0.05 h
-  udelta    float V×D delta: one V×D float product per row + one rank-1 V×D update per graded row
-            ≈ (40 k + 40 k / ge) float MACs per row vs ≈ 6.4 M int8 MACs of the forward; float ≈ 2× int8 per MAC
-            on AVX2; matmuls = 15.3 h  -> 15.3 · 2 · (40k + 40k/ge) / 6.4M h
+  head      (logit bias, unembedding row gains, prior-mixing head): O(V + D) per graded row  -> 0.02-0.1 h
+  udelta    float V×D delta (160 KB, L2-resident): one V×D float GEMV per row + one rank-1 V×D update per graded
+            row, ~5 µs per pass and row at ~8 GMAC/s (AVX2)  -> 0.68 · (1 + 1/ge) h, high end ×2
+            (for scale: the fast-weight head, a heavier V×D float pass per read row, measures 3.0 h)
   deep      gradient through L_c of the 16 layers for every graded row, local (no back-propagation into other
-            rows' states), backward per row and layer = CB × its forward time (CB 2 … 3: transposed float products
-            instead of int8 ones)  -> CB · (L_c / 16) · 26.5 · (487.3 / 543.8) / ge h
+            rows' states), batched over the chunk (GEMM, not GEMV: float weights do not fit the caches),
+            backward per row and layer = CB × its forward time, CB 2 … 4  -> CB · (L_c / 16) · 26.5 · (487.3 / 543.8) / ge h
 The GPU gradient is the full one (through attention/KDA into the context); the CPU rule above is the local one.
 For head and udelta variants the two are identical; for deep variants the GPU number is an upper bound on what
 the local rule achieves (to be checked).
@@ -51,17 +51,21 @@ def classify(v):
     return "head", 0
 
 
-def hours(v, cls, L, cb):
+def hours(v, cls, L, hi=False):
+    """(projection) extra CPU hours of the update rule; hi=False/True gives the low/high end of the range"""
     ge = int(v.get("grad_every", 1))
     if cls == "frozen":
         return 0.0
+    h = 0.0
     if cls == "head":
-        return 0.05
-    if cls == "udelta":
-        return H_MM * 2 * (40e3 + 40e3 / ge) / 6.4e6
-    h = cb * (L / 16) * H_FWD * (SCORED_ROWS / ROWS) / ge
+        return 0.1 if hi else 0.02
     if v.get("udelta"):
-        h += H_MM * 2 * (40e3 + 40e3 / ge) / 6.4e6
+        # float V×D GEMV per row (dU, 160 KB, L2-resident) + rank-1 update per graded row; ~5 µs per pass and row
+        # (8 GMAC/s AVX2) -> 0.68 h per pass over 488 M rows; high end x2
+        h += 0.68 * (1 + 1 / ge) * (2 if hi else 1)
+    if cls == "deep":
+        cb = 4.0 if hi else 2.0
+        h += cb * (L / 16) * H_FWD * (SCORED_ROWS / ROWS) / ge
     return h
 
 
@@ -108,7 +112,7 @@ def main():
                 fr = frozen.get((r["meta"]["chunk_rows"], r["meta"].get("split", False)), f0)
                 d = r["bits_per_tok"] - f0["bits_per_tok"]
                 cls, L = classify(v)
-                h2, h3 = hours(v, cls, L, 2.0), hours(v, cls, L, 3.0)
+                h2, h3 = hours(v, cls, L, False), hours(v, cls, L, True)
                 dS = d * BYTES_PER_BIT
                 hv = halves(r, fr) if fr is not None else None
                 rows.append([sl, name, cls, L, int(v.get("grad_every", 1)), r["meta"]["chunk_rows"],
@@ -119,7 +123,7 @@ def main():
                              ("%+.5f/%+.5f" % tuple(hv)) if hv else "-",
                              "%.0f/%.0f" % (r["t_fwd"], r["t_bwd"])])
     hdr = ["slice", "variant", "class", "L_c", "ge", "K", "split", "params", "bits/tok", "dCE", "dCE%",
-           "dS_KB(proj)", "cpu_h(CB2-3)", "KB/h", "dCE 1st/2nd half", "gpu_s fwd/bwd"]
+           "dS_KB(proj)", "cpu_h(lo-hi)", "KB/h", "dCE 1st/2nd half", "gpu_s fwd/bwd"]
     print("\t".join(hdr))
     for r in rows:
         print("\t".join(str(x) for x in r))

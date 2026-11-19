@@ -256,6 +256,7 @@ def run_variant(raw, cache, v, device, ckpt_from):
     nsc = np.zeros(len(cache), dtype=np.int64)
     ngr = np.zeros(len(cache), dtype=np.int64)
     t_f = t_b = 0.0
+    lpy = []   # log p(target) of every scored position, in stream order (for post-hoc mixing analyses)
     torch.cuda.synchronize()
     pos = None
     for i, (mbh, lo, hi) in enumerate(cache):
@@ -273,6 +274,7 @@ def run_variant(raw, cache, v, device, ckpt_from):
         else:
             l = losses(raw, mb, adapt.lbias)
         s = torch.where(mask, l, torch.zeros_like(l)).sum()
+        lpy.append((-l.detach()[mask]).float().cpu().numpy())
         nats[i] = s.item()
         nsc[i] = int(mask.sum().item())
         torch.cuda.synchronize()
@@ -292,7 +294,7 @@ def run_variant(raw, cache, v, device, ckpt_from):
             t_b += time.time() - t1
         del l, s, mb
     raw.eval()
-    out = {"nats": nats, "scored": nsc, "grad_pos": ngr, "t_fwd": t_f, "t_bwd": t_b}
+    out = {"nats": nats, "scored": nsc, "grad_pos": ngr, "t_fwd": t_f, "t_bwd": t_b, "lpy": np.concatenate(lpy)}
     if adapt is not None:
         with torch.no_grad():
             out["drift"] = {n: float((t - t0).norm() / (t0.norm() + 1e-12)) if t0.norm() > 0 else float(t.norm())
@@ -371,7 +373,7 @@ def main():
                        "n_params": r.get("n_params", 0), "drift": r.get("drift"),
                        "peak_mem_gb": torch.cuda.max_memory_allocated() / 2**30}
                 np.savez(os.path.join(so, v["name"] + ".npz"), nats=r["nats"], scored=r["scored"],
-                         grad_pos=r["grad_pos"],
+                         grad_pos=r["grad_pos"], lpy=r["lpy"],
                          rows=np.array([int(data._doc_rows[g[0][-1] + 1] - data._doc_rows[g[0][0]]) if g[3] - g[2] == g[1]
                                         else g[3] - g[2] for g in groups]),
                          first_doc=np.array([g[0][0] for g in groups]), lo=np.array([g[2] for g in groups]))
