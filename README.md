@@ -17,6 +17,19 @@ _Last updated: 2026-11-19_
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
 | **Our best verified result** | — | nothing yet: the baseline reproduces exactly so far; full-length runs finish ~2026-11-20 |
 
+### Every attempt so far
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
+  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. All 33 attempts so far are at or below zero; the best are within a few KB of the baseline; none reaches the award threshold at +0.93 MB." width="880">
+</picture>
+
+Each dot is one attempt, placed by when its result came in. Height is the bytes of score it would save against
+the current best entry (a measured proxy, not a full compression run). Above the dashed line would win the prize.
+**No attempt beats the baseline yet.** The closest are tiny compressor tweaks a few KB short. Retraining is the
+most promising direction: the five-epoch runs were cut short while still improving, and longer runs are in
+progress. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
+
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
 recipe: a classical context-mixing compressor (the cmix lineage) plus a small transformer that was
 **pretrained offline on enwik9 itself** and is shipped inside the programs (so its weights are

@@ -1,0 +1,40 @@
+# One row per attempt, for the progress chart in README.md (harness/analysis/plot_progress.py).
+# saved_kb: bytes of S saved vs cmix-neif 2.0 (positive = better), proxy. Changes that spend run time are charged
+#   85 KB per extra CPU-hour (what freeing an hour costs: slot 06, fxcm parse-only); changes that free time are not credited.
+# basis: measured = full data (all 487,298,491 transformer positions, exact container bytes);
+#   extrapolated = measured on a slice/prefix (C40 probe, 10 % coder prefix, GPU slices) and projected to the full stream.
+# Evidence for every row: board/scoreboard.tsv and board/log.md.
+time_utc	group	id	saved_kb	basis	label
+2026-11-18T15:35Z	posthoc	c13-bf16-m5	-8.8	extrapolated	weights rounded (bf16)
+2026-11-18T15:35Z	posthoc	c14-bf16-m4	-87.2	extrapolated
+2026-11-18T15:35Z	posthoc	c15-bf16-m3	-461.4	extrapolated
+2026-11-18T15:35Z	posthoc	c05-snap7-m0100k	-955.0	extrapolated
+2026-11-18T15:35Z	posthoc	c06-snap7-m0300k	-2691.6	extrapolated
+2026-11-18T15:35Z	posthoc	c07-snap7-full	-4185.0	extrapolated
+2026-11-18T15:35Z	posthoc	c09-rows-m0100k	-9945.6	extrapolated
+2026-11-18T15:35Z	posthoc	c01-zero-m0100k	-12951.9	extrapolated
+2026-11-18T15:35Z	posthoc	c08-snap5-full	-28119.2	extrapolated
+2026-11-18T15:35Z	posthoc	c10-rows-m0300k	-33106.2	extrapolated
+2026-11-18T15:35Z	posthoc	c02-zero-m0300k	-44752.2	extrapolated
+2026-11-18T15:35Z	posthoc	c16-fork31	-55042.1	extrapolated
+2026-11-18T15:35Z	posthoc	c11-rows-m0600k	-67792.3	extrapolated
+2026-11-18T15:35Z	posthoc	c12-rows-m1200k	-113686.3	extrapolated
+2026-11-18T15:35Z	posthoc	c03-zero-m0600k	-123966.8	extrapolated
+2026-11-18T15:35Z	posthoc	c04-zero-m1200k	-273877.8	extrapolated
+2026-11-19T03:10Z	runtime	06-semdeep	-15.7	extrapolated
+2026-11-19T03:10Z	runtime	06-semfol	-1.2	extrapolated
+2026-11-19T03:10Z	runtime	06-semq999	-34.3	extrapolated
+2026-11-19T03:10Z	runtime	06-semsp900	-2.4	extrapolated
+2026-11-19T03:10Z	runtime	06-bitl300	-39.4	extrapolated
+2026-11-19T03:10Z	runtime	06-bitl2000	-32.4	extrapolated
+2026-11-19T04:35Z	runtime	06-bitl5000	-39.4	extrapolated
+2026-11-19T04:35Z	runtime	06-bitl15000	-72.4	extrapolated
+2026-11-19T08:10Z	runtime	07-A19-udelta	-153.3	extrapolated
+2026-11-19T08:10Z	runtime	07-A19-gainall	-5990.0	extrapolated
+2026-11-19T10:00Z	runtime	07-L32-gainall	-5895.0	extrapolated
+2026-11-19T10:00Z	runtime	07-L32-gainall-g16	-342.5	extrapolated	<test-time training
+2026-11-19T10:00Z	runtime	07-L32-udelta-fw	-157.3	extrapolated
+2026-11-19T13:10Z	qat	qat5-ctl	-909	measured
+2026-11-19T13:10Z	qat	qat5-l0	-946	measured
+2026-11-19T13:10Z	qat	qat5-l3x	-275	measured	retrained (QAT, 5 epochs)
+2026-11-19T13:10Z	qat	qat5-h1q15	-1700	extrapolated
