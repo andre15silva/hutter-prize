@@ -1,0 +1,7 @@
+18353671        hp-gpu-07-p1A19   00:30:18 billing=16,cpu=16,gres/gpu:a100-sxm4-40gb=1,gres/gpu=1,mem=+ 
+18353672       hp-gpu-07-p1B150   00:30:52 billing=16,cpu=16,gres/gpu:a100-sxm4-40gb=1,gres/gpu=1,mem=+ 
+18354139          hp-gpu-07-p2A   00:30:08 billing=16,cpu=16,gres/gpu:a100-sxm4-40gb=1,gres/gpu=1,mem=+ 
+18354140          hp-gpu-07-p2B   00:17:54 billing=16,cpu=16,gres/gpu:a100-sxm4-40gb=1,gres/gpu=1,mem=+ 
+18354154            hp-07-fwsim   00:04:59                            billing=2,cpu=2,mem=15900M,node=1 
+18354155            hp-07-fwsim   00:05:38                            billing=2,cpu=2,mem=15900M,node=1 
+18354521           hp-gpu-07-p3   01:13:53 billing=16,cpu=16,gres/gpu:a100-sxm4-40gb=1,gres/gpu=1,mem=+ 

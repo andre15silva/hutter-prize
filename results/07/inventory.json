@@ -1,0 +1,720 @@
+{
+ "quant_sites": {
+  "embedding.last_projection": [
+   192,
+   32
+  ],
+  "embedding.match_projection": [
+   192,
+   32
+  ],
+  "prior_embedding": [
+   192,
+   208
+  ],
+  "blocks.0.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.0.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.0.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.0.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.0.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.0.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.0.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.0.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.0.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.0.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.1.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.1.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.1.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.1.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.1.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.1.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.1.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.1.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.1.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.1.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.2.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.2.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.2.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.2.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.2.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.2.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.2.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.2.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.2.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.2.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.3.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.3.attention.key_projection": [
+   64,
+   192
+  ],
+  "blocks.3.attention.value_projection": [
+   64,
+   192
+  ],
+  "blocks.3.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.3.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.3.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.4.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.4.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.4.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.4.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.4.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.4.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.4.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.4.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.4.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.4.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.5.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.5.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.5.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.5.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.5.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.5.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.5.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.5.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.5.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.5.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.6.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.6.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.6.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.6.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.6.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.6.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.6.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.6.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.6.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.6.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.7.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.7.attention.key_projection": [
+   64,
+   192
+  ],
+  "blocks.7.attention.value_projection": [
+   64,
+   192
+  ],
+  "blocks.7.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.7.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.7.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.8.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.8.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.8.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.8.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.8.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.8.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.8.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.8.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.8.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.8.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.9.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.9.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.9.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.9.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.9.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.9.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.9.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.9.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.9.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.9.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.10.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.10.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.10.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.10.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.10.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.10.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.10.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.10.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.10.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.10.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.11.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.11.attention.key_projection": [
+   64,
+   192
+  ],
+  "blocks.11.attention.value_projection": [
+   64,
+   192
+  ],
+  "blocks.11.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.11.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.11.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.12.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.12.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.12.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.12.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.12.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.12.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.12.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.12.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.12.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.12.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.13.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.13.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.13.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.13.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.13.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.13.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.13.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.13.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.13.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.13.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.14.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.14.attention.key_projection": [
+   192,
+   192
+  ],
+  "blocks.14.attention.value_projection": [
+   192,
+   192
+  ],
+  "blocks.14.attention.forget_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.14.attention.forget_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.14.attention.output_gate_projection.up": [
+   64,
+   192
+  ],
+  "blocks.14.attention.output_gate_projection.down": [
+   192,
+   64
+  ],
+  "blocks.14.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.14.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.14.mlp.down": [
+   192,
+   1024
+  ],
+  "blocks.15.attention.query_projection": [
+   192,
+   192
+  ],
+  "blocks.15.attention.key_projection": [
+   64,
+   192
+  ],
+  "blocks.15.attention.value_projection": [
+   64,
+   192
+  ],
+  "blocks.15.attention.output_projection": [
+   192,
+   192
+  ],
+  "blocks.15.mlp.up": [
+   1024,
+   192
+  ],
+  "blocks.15.mlp.down": [
+   192,
+   1024
+  ],
+  "unembedding": [
+   208,
+   192
+  ]
+ },
+ "float_params": {
+  "blocks.0.attention.log_baseline_decay_rate": 3,
+  "blocks.0.attention.dt_bias": 192,
+  "blocks.0.attention.query_convolution.weight": 768,
+  "blocks.0.attention.key_convolution.weight": 768,
+  "blocks.0.attention.value_convolution.weight": 768,
+  "blocks.0.attention.beta_projection.weight": 576,
+  "blocks.0.attention.output_fused_norm_gate.weight": 64,
+  "blocks.0.q_mix.w": 192,
+  "blocks.0.q_mlp.w": 192,
+  "blocks.1.attention.log_baseline_decay_rate": 3,
+  "blocks.1.attention.dt_bias": 192,
+  "blocks.1.attention.query_convolution.weight": 768,
+  "blocks.1.attention.key_convolution.weight": 768,
+  "blocks.1.attention.value_convolution.weight": 768,
+  "blocks.1.attention.beta_projection.weight": 576,
+  "blocks.1.attention.output_fused_norm_gate.weight": 64,
+  "blocks.1.q_mix.w": 192,
+  "blocks.1.q_mlp.w": 192,
+  "blocks.2.attention.log_baseline_decay_rate": 3,
+  "blocks.2.attention.dt_bias": 192,
+  "blocks.2.attention.query_convolution.weight": 768,
+  "blocks.2.attention.key_convolution.weight": 768,
+  "blocks.2.attention.value_convolution.weight": 768,
+  "blocks.2.attention.beta_projection.weight": 576,
+  "blocks.2.attention.output_fused_norm_gate.weight": 64,
+  "blocks.2.q_mix.w": 192,
+  "blocks.2.q_mlp.w": 192,
+  "blocks.3.attention.value_embedding_coefficients.value": 2,
+  "blocks.3.q_mix.w": 192,
+  "blocks.3.q_mlp.w": 192,
+  "blocks.4.attention.log_baseline_decay_rate": 3,
+  "blocks.4.attention.dt_bias": 192,
+  "blocks.4.attention.query_convolution.weight": 768,
+  "blocks.4.attention.key_convolution.weight": 768,
+  "blocks.4.attention.value_convolution.weight": 768,
+  "blocks.4.attention.beta_projection.weight": 576,
+  "blocks.4.attention.output_fused_norm_gate.weight": 64,
+  "blocks.4.q_mix.w": 192,
+  "blocks.4.q_mlp.w": 192,
+  "blocks.5.attention.log_baseline_decay_rate": 3,
+  "blocks.5.attention.dt_bias": 192,
+  "blocks.5.attention.query_convolution.weight": 768,
+  "blocks.5.attention.key_convolution.weight": 768,
+  "blocks.5.attention.value_convolution.weight": 768,
+  "blocks.5.attention.beta_projection.weight": 576,
+  "blocks.5.attention.output_fused_norm_gate.weight": 64,
+  "blocks.5.q_mix.w": 192,
+  "blocks.5.q_mlp.w": 192,
+  "blocks.6.attention.log_baseline_decay_rate": 3,
+  "blocks.6.attention.dt_bias": 192,
+  "blocks.6.attention.query_convolution.weight": 768,
+  "blocks.6.attention.key_convolution.weight": 768,
+  "blocks.6.attention.value_convolution.weight": 768,
+  "blocks.6.attention.beta_projection.weight": 576,
+  "blocks.6.attention.output_fused_norm_gate.weight": 64,
+  "blocks.6.q_mix.w": 192,
+  "blocks.6.q_mlp.w": 192,
+  "blocks.7.attention.value_embedding_coefficients.value": 2,
+  "blocks.7.q_mix.w": 192,
+  "blocks.7.q_mlp.w": 192,
+  "blocks.8.attention.log_baseline_decay_rate": 3,
+  "blocks.8.attention.dt_bias": 192,
+  "blocks.8.attention.query_convolution.weight": 768,
+  "blocks.8.attention.key_convolution.weight": 768,
+  "blocks.8.attention.value_convolution.weight": 768,
+  "blocks.8.attention.beta_projection.weight": 576,
+  "blocks.8.attention.output_fused_norm_gate.weight": 64,
+  "blocks.8.q_mix.w": 192,
+  "blocks.8.q_mlp.w": 192,
+  "blocks.9.attention.log_baseline_decay_rate": 3,
+  "blocks.9.attention.dt_bias": 192,
+  "blocks.9.attention.query_convolution.weight": 768,
+  "blocks.9.attention.key_convolution.weight": 768,
+  "blocks.9.attention.value_convolution.weight": 768,
+  "blocks.9.attention.beta_projection.weight": 576,
+  "blocks.9.attention.output_fused_norm_gate.weight": 64,
+  "blocks.9.q_mix.w": 192,
+  "blocks.9.q_mlp.w": 192,
+  "blocks.10.attention.log_baseline_decay_rate": 3,
+  "blocks.10.attention.dt_bias": 192,
+  "blocks.10.attention.query_convolution.weight": 768,
+  "blocks.10.attention.key_convolution.weight": 768,
+  "blocks.10.attention.value_convolution.weight": 768,
+  "blocks.10.attention.beta_projection.weight": 576,
+  "blocks.10.attention.output_fused_norm_gate.weight": 64,
+  "blocks.10.q_mix.w": 192,
+  "blocks.10.q_mlp.w": 192,
+  "blocks.11.attention.value_embedding_coefficients.value": 2,
+  "blocks.11.q_mix.w": 192,
+  "blocks.11.q_mlp.w": 192,
+  "blocks.12.attention.log_baseline_decay_rate": 3,
+  "blocks.12.attention.dt_bias": 192,
+  "blocks.12.attention.query_convolution.weight": 768,
+  "blocks.12.attention.key_convolution.weight": 768,
+  "blocks.12.attention.value_convolution.weight": 768,
+  "blocks.12.attention.beta_projection.weight": 576,
+  "blocks.12.attention.output_fused_norm_gate.weight": 64,
+  "blocks.12.q_mix.w": 192,
+  "blocks.12.q_mlp.w": 192,
+  "blocks.13.attention.log_baseline_decay_rate": 3,
+  "blocks.13.attention.dt_bias": 192,
+  "blocks.13.attention.query_convolution.weight": 768,
+  "blocks.13.attention.key_convolution.weight": 768,
+  "blocks.13.attention.value_convolution.weight": 768,
+  "blocks.13.attention.beta_projection.weight": 576,
+  "blocks.13.attention.output_fused_norm_gate.weight": 64,
+  "blocks.13.q_mix.w": 192,
+  "blocks.13.q_mlp.w": 192,
+  "blocks.14.attention.log_baseline_decay_rate": 3,
+  "blocks.14.attention.dt_bias": 192,
+  "blocks.14.attention.query_convolution.weight": 768,
+  "blocks.14.attention.key_convolution.weight": 768,
+  "blocks.14.attention.value_convolution.weight": 768,
+  "blocks.14.attention.beta_projection.weight": 576,
+  "blocks.14.attention.output_fused_norm_gate.weight": 64,
+  "blocks.14.q_mix.w": 192,
+  "blocks.14.q_mlp.w": 192,
+  "blocks.15.attention.value_embedding_coefficients.value": 2,
+  "blocks.15.q_mix.w": 192,
+  "blocks.15.q_mlp.w": 192,
+  "blocks.15.q_final.w": 192,
+  "logit_mixing_head.weight": 192
+ }
+}
