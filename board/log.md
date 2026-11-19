@@ -601,3 +601,26 @@ dyneval's loss path = rx3a's forward to 0.0 relative on the first chunk of each 
   little drift for online updates to follow. Dynamic evaluation's known gains are on held-out text.
 * Implication for the ~18 h pool (slot 06): not test-time training. Slot 07 GPU use 3.05 GPU-h (of 15). Notes
   `docs/notes/07-dyneval.md`; code/results `exp/07-dyneval` (`harness/gpu/dyneval/`, `results/07/`).
+
+## 2026-11-19T13:10Z — lead — slot 04 full-package QAT arms: none beats the shipped weights after 5 epochs
+Jobs 18347765–768 (1 A100 each, 5 QAT epochs from our 1.34766 parent, ~5.5 h). Strict deployed evaluation on the full
+package and exact exported containers (CPU jobs 18347912–914). Proxy vs shipped (1.4050719, 3,744,629 B):
+
+| arm | λ, grid | strict bits/tok | container B | net proxy ΔS |
+|---|---|---:|---:|---:|
+| ctl | 2.7e-9, ±7 | 1.398522 | 4,384,454 | +909 KB |
+| l0 | 0, ±7 | 1.397971 | 4,418,612 | +946 KB |
+| l3x | 8.1e-9, ±7 | 1.411670 | 3,695,461 | +275 KB |
+| h1q15 | 2.7e-9, ±15 | 1.375187 | ~5.44 MB (est.; export running) | ≈ +1.7 MB |
+
+* Interpolating ctl↔l3x: at the shipped container size our 5-epoch QAT is ≈ 0.0056 bits/tok *worse* than upstream's
+  (≈ +0.32 MB). The 0.030 fp advantage of our parent did not survive 5 QAT epochs (QAT cost here ≈ 0.064 at matched
+  bytes vs ≈ 0.028 upstream after 96 QAT + 16 fp32 epochs).
+* **The arms are under-trained, not converged**: train loss fell ~0.006 nats/epoch until the cosine ran out, and l3x's
+  size estimate was still dropping (4.23 → 3.87 MB). The cooled parent starts with much higher weight entropy
+  (≈ 4.17 MB at QAT start vs 3.69 shipped); at λ = 2.7e-9 the size term does not even stop it growing (ctl 4.17 → 4.32).
+* Frontier slope between l3x and ctl: −0.019 bits/tok per MB of container, below the break-even 0.035 (one container
+  byte costs two of S) ⇒ at this training length smaller containers are better at the margin.
+* The ±15 grid buys a lot of CE (−0.030) but costs far more bytes; not competitive at this λ.
+* Next (lead decision): one **20-epoch** QAT arm at λ = 5.4e-9 (2×) from the same parent (~17 GPU-h) to measure
+  how much of the gap longer QAT closes.
