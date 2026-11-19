@@ -75,6 +75,9 @@ struct TransformerOpt {
   // last_hidden() does not.  step() resets the flag to true, so a caller that
   // does not set it right before the step gets the full computation.
   void set_gelesen(bool gelesen);
+  // slot 08: n (<= 16) read rows as one block, no fast-weight head; probs n x 208
+  void bench_block(int n, const uint8_t* toks, const uint16_t* pri,
+                   const PaketChannels* pks, float* probs);
 
   // the 208 post-softcap logits of the last step (205 in the original; valid
   // until the next step)

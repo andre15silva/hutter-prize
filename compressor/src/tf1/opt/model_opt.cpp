@@ -1166,6 +1166,39 @@ struct TransformerOptImpl : ZRow {
     return tok_paket;
   }
 
+  // Slot 08 (exp/08-int-kernel): n READ rows as one block (full last layer
+  // and head for every row), no fast-weight head.  The speculative-batching
+  // cost model C(n); n = 1 runs the single-row kernels.
+  alignas(64) float zb_logits[ZB][208];
+  void bench_block(int n, const uint8_t* toks, const uint16_t* pri,
+                   const PaketChannels* pks, float* probs) {
+    zb_run();
+    fw_gel = false;
+    const PaketChannels keep = pk;
+    for (int j = 0; j < n; j++) {
+      ZRow& r = zr[j];
+      r.tok = toks[j];
+      prior_f16_to_f32(pri + size_t(j) * 208, r.prior_f32);
+      r.pk = pks[j];
+      pk = pks[j];
+      zb_embed(r);
+    }
+    pk = keep;
+    zb_layers(zr, n, false, 0, NL, t);
+    for (int j = 0; j < n; j++) {
+      zr[j].read(M, zr[j].x);
+      rms_norm_quant192(zr[j].x, zr[j].xn, M.unembed.s_act, zr[j].q5);
+    }
+    if (n == 1)
+      qgemv_f32(M.unembed.m, zr[0].q5, zb_logits[0]);
+    else
+      qgemm(M.unembed.m, zr[0].q5, ZS, zb_logits[0], sizeof(zb_logits[0]), n, false);
+    for (int j = 0; j < n; j++)
+      head_plm_softcap_softmax(zb_logits[j], zr[j].prior_f32, dot192(M.plm_w, zr[j].xn),
+                               probs + size_t(j) * 208);
+    t += n;
+  }
+
   // gelesen ("read"): the output of the next step() is used.  Applies to
   // that step only.  true from the ctor.
   bool gelesen;
@@ -1249,6 +1282,10 @@ const float* TransformerOpt::paket_row(uint8_t token,
 int TransformerOpt::embedding_rows() const { return impl->M.paket.emb_rows; }
 
 void TransformerOpt::set_gelesen(bool gelesen) { impl->gelesen = gelesen; }
+void TransformerOpt::bench_block(int n, const uint8_t* toks, const uint16_t* pri,
+                                 const PaketChannels* pks, float* probs) {
+  impl->bench_block(n, toks, pri, pks, probs);
+}
 
 const float* TransformerOpt::last_logits() const { return impl->logits; }
 

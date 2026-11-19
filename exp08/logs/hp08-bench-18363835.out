@@ -1,0 +1,107 @@
+node=node225 job=18363835 2026-11-19T15:23:16Z cpus=pid 3882484's current affinity list: 88-95,216-223
+Model name:          AMD EPYC 9534 64-Core Processor
+L2 cache:            1024K
+L3 cache:            32768K
+start record 81584508 rows 20000 docs 4 inserted 1301
+start record 271917769 rows 20000 docs 3 inserted 1012
+start record 462261187 rows 20000 docs 14 inserted 3472
+=== region 0.15
+rows 20000 docs 4
+m= 0 identical_rows 20000/20000 max_abs_diff 0
+m= 2 identical_rows 20000/20000 max_abs_diff 0
+m= 3 identical_rows 20000/20000 max_abs_diff 0
+m= 4 identical_rows 20000/20000 max_abs_diff 0
+m= 5 identical_rows 20000/20000 max_abs_diff 0
+m= 6 identical_rows 20000/20000 max_abs_diff 0
+m= 8 identical_rows 20000/20000 max_abs_diff 0
+m=12 identical_rows 20000/20000 max_abs_diff 0
+m=16 identical_rows 20000/20000 max_abs_diff 0
+ref bits/row over 18699 rows: 1.5833
+   m  tsc/row_med   us/row_med   us/row_min    rel_to_m1
+   1       557051       227.37       225.91             
+   0       578191       236.00       234.86             
+   2       465107       189.84       189.39             
+   3       447977       182.85       182.29             
+   4       436370       178.11       177.74             
+   5       433656       177.00       176.98             
+   6       431522       176.13       175.36             
+   8       427609       174.54       174.13             
+  12       422838       172.59       172.10             
+  16       420814       171.76       170.72             
+rel m= 1 1.0000
+rel m= 0 1.0380
+rel m= 2 0.8349
+rel m= 3 0.8042
+rel m= 4 0.7834
+rel m= 5 0.7785
+rel m= 6 0.7747
+rel m= 8 0.7676
+rel m=12 0.7591
+rel m=16 0.7554
+=== region 0.50
+rows 20000 docs 3
+m= 0 identical_rows 20000/20000 max_abs_diff 0
+m= 2 identical_rows 20000/20000 max_abs_diff 0
+m= 3 identical_rows 20000/20000 max_abs_diff 0
+m= 4 identical_rows 20000/20000 max_abs_diff 0
+m= 5 identical_rows 20000/20000 max_abs_diff 0
+m= 6 identical_rows 20000/20000 max_abs_diff 0
+m= 8 identical_rows 20000/20000 max_abs_diff 0
+m=12 identical_rows 20000/20000 max_abs_diff 0
+m=16 identical_rows 20000/20000 max_abs_diff 0
+ref bits/row over 18988 rows: 1.6695
+   m  tsc/row_med   us/row_med   us/row_min    rel_to_m1
+   1       582544       237.78       237.08             
+   0       605502       247.15       246.51             
+   2       489992       200.00       199.50             
+   3       471740       192.55       192.25             
+   4       459915       187.72       187.48             
+   5       457502       186.74       186.24             
+   6       455551       185.94       185.12             
+   8       452492       184.69       184.00             
+  12       447667       182.72       182.02             
+  16       445631       181.89       181.21             
+rel m= 1 1.0000
+rel m= 0 1.0394
+rel m= 2 0.8411
+rel m= 3 0.8098
+rel m= 4 0.7895
+rel m= 5 0.7854
+rel m= 6 0.7820
+rel m= 8 0.7768
+rel m=12 0.7685
+rel m=16 0.7650
+=== region 0.85
+rows 20000 docs 14
+m= 0 identical_rows 20000/20000 max_abs_diff 0
+m= 2 identical_rows 20000/20000 max_abs_diff 0
+m= 3 identical_rows 20000/20000 max_abs_diff 0
+m= 4 identical_rows 20000/20000 max_abs_diff 0
+m= 5 identical_rows 20000/20000 max_abs_diff 0
+m= 6 identical_rows 20000/20000 max_abs_diff 0
+m= 8 identical_rows 20000/20000 max_abs_diff 0
+m=12 identical_rows 20000/20000 max_abs_diff 0
+m=16 identical_rows 20000/20000 max_abs_diff 0
+ref bits/row over 16528 rows: 1.4565
+   m  tsc/row_med   us/row_med   us/row_min    rel_to_m1
+   1       512583       209.22       207.90             
+   0       535912       218.74       217.15             
+   2       418973       171.01       170.40             
+   3       401605       163.92       162.77             
+   4       391907       159.96       158.86             
+   5       387360       158.11       157.60             
+   6       384213       156.82       156.05             
+   8       379735       155.00       154.77             
+  12       375631       153.32       152.93             
+  16       374276       152.77       151.83             
+rel m= 1 1.0000
+rel m= 0 1.0455
+rel m= 2 0.8174
+rel m= 3 0.7835
+rel m= 4 0.7646
+rel m= 5 0.7557
+rel m= 6 0.7496
+rel m= 8 0.7408
+rel m=12 0.7328
+rel m=16 0.7302
+end 2026-11-19T15:32:39Z

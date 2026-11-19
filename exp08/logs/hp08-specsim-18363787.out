@@ -1,0 +1,4 @@
+node=node222 job=18363787 2026-11-19T15:19:04Z
+records 543832784 stream rows 487865903 inserted 55966881
+records 543832784 stream rows 487865903 inserted 55966881
+[2026-11-19T16:21:23.374] error: *** JOB 18363787 ON node222 CANCELLED AT 2026-11-19T16:21:23 DUE to SIGNAL Terminated ***

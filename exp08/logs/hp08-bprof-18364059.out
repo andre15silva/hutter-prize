@@ -1,0 +1,154 @@
+node=node225 job=18364059 2026-11-19T15:32:00Z
+start record 271917769 rows 20000 docs 3 inserted 1012
+rows 20000 docs 3
+m= 0 identical_rows 20000/20000 max_abs_diff 0
+m= 2 identical_rows 20000/20000 max_abs_diff 0
+m= 3 identical_rows 20000/20000 max_abs_diff 0
+m= 4 identical_rows 20000/20000 max_abs_diff 0
+m= 5 identical_rows 20000/20000 max_abs_diff 0
+m= 6 identical_rows 20000/20000 max_abs_diff 0
+m= 8 identical_rows 20000/20000 max_abs_diff 0
+m=12 identical_rows 20000/20000 max_abs_diff 0
+m=16 identical_rows 20000/20000 max_abs_diff 0
+--- profile m=1 (tsc ticks per row)
+
+== per-part profile (raw rdtsc, overhead-corrected by 25.0 ticks/section = 25.0 core cyc) ==
+group                                 cyc/token      % calls/tok
+int4xint8 matmuls                        300141  52.5%     113.0
+vanilla attention mechanism              161917  28.3%       8.0
+kimi (KDA) mechanism                      81321  14.2%      24.0
+everything else                           28187   4.9%     102.0
+TOTAL (instrumented sections)            571566 100.0%
+
+  site                                cyc/token      % calls/tok
+  -- int4xint8 matmuls --
+  prior spmv (int4 cols)                    696   0.1%       1.0
+  kimi q/k/v proj (27)                    55968   9.8%      12.0
+  gate up (fg+og, 18)                     12079   2.1%      24.0
+  gate down (fg+og, 18)                   12863   2.3%      24.0
+  kimi out proj (9)                       18945   3.3%      12.0
+  van q/k/v proj (9)                      10740   1.9%       4.0
+  van out proj (3)                         6162   1.1%       4.0
+  mlp up + relu2q (12)                   146011  25.5%      16.0
+  mlp down spmv (12)                      36677   6.4%      16.0
+  unembed (1)                                 0   0.0%       0.0
+  -- vanilla attention mechanism --
+  kv insert (3)                             280   0.0%       4.0
+  attn step qk+sm+pv (3)                 161637  28.3%       4.0
+  -- kimi (KDA) mechanism --
+  beta matvec (9)                           878   0.2%      12.0
+  kda fused step (9)                      80443  14.1%      12.0
+  -- everything else --
+  prior quant+idx                           258   0.0%       1.0
+  embed combine                              51   0.0%       1.0
+  resid/skip/tok ops                      12493   2.2%      48.0
+  norm+quant kimi (9)                      6425   1.1%      12.0
+  norm+quant van (3)                       1576   0.3%       4.0
+  norm+quant mlp (12)                      3868   0.7%      16.0
+  final norm+quant                            0   0.0%       0.0
+  head-prep norm/rope/q (3)                2831   0.5%       4.0
+  attnout quant (12)                        685   0.1%      16.0
+  softcap+softmax head                        0   0.0%       0.0
+  zblock run (spans sites)                    0   0.0%       0.0
+--- profile m=4 (tsc ticks per row)
+
+== per-part profile (raw rdtsc, overhead-corrected by 25.0 ticks/section = 25.0 core cyc) ==
+group                                 cyc/token      % calls/tok
+int4xint8 matmuls                        193326  41.5%      29.0
+vanilla attention mechanism              164548  35.3%       8.0
+kimi (KDA) mechanism                      79107  17.0%       6.0
+everything else                           29090   6.2%      33.0
+TOTAL (instrumented sections)            466071 100.0%
+
+  site                                cyc/token      % calls/tok
+  -- int4xint8 matmuls --
+  prior spmv (int4 cols)                    577   0.1%       1.0
+  kimi q/k/v proj (27)                    33525   7.2%       3.0
+  gate up (fg+og, 18)                      8527   1.8%       6.0
+  gate down (fg+og, 18)                   10066   2.2%       6.0
+  kimi out proj (9)                       11806   2.5%       3.0
+  van q/k/v proj (9)                       6502   1.4%       1.0
+  van out proj (3)                         4080   0.9%       1.0
+  mlp up + relu2q (12)                    88192  18.9%       4.0
+  mlp down spmv (12)                      30052   6.4%       4.0
+  unembed (1)                                 0   0.0%       0.0
+  -- vanilla attention mechanism --
+  kv insert (3)                             282   0.1%       4.0
+  attn step qk+sm+pv (3)                 164266  35.2%       4.0
+  -- kimi (KDA) mechanism --
+  beta matvec (9)                          1084   0.2%       3.0
+  kda fused step (9)                      78024  16.7%       3.0
+  -- everything else --
+  prior quant+idx                           273   0.1%       1.0
+  embed combine                              21   0.0%       1.0
+  resid/skip/tok ops                      13192   2.8%      12.0
+  norm+quant kimi (9)                      6862   1.5%       3.0
+  norm+quant van (3)                       1644   0.4%       1.0
+  norm+quant mlp (12)                      3820   0.8%       4.0
+  final norm+quant                            0   0.0%       0.0
+  head-prep norm/rope/q (3)                2339   0.5%       4.0
+  attnout quant (12)                        938   0.2%       7.0
+  softcap+softmax head                        0   0.0%       0.0
+  zblock run (spans sites)                    0   0.0%       0.0
+--- profile m=8 (tsc ticks per row)
+
+== per-part profile (raw rdtsc, overhead-corrected by 25.0 ticks/section = 25.0 core cyc) ==
+group                                 cyc/token      % calls/tok
+int4xint8 matmuls                        180780  40.4%      15.0
+vanilla attention mechanism              160927  36.0%       8.0
+kimi (KDA) mechanism                      76753  17.2%       3.0
+everything else                           28690   6.4%      21.5
+TOTAL (instrumented sections)            447151 100.0%
+
+  site                                cyc/token      % calls/tok
+  -- int4xint8 matmuls --
+  prior spmv (int4 cols)                    508   0.1%       1.0
+  kimi q/k/v proj (27)                    31289   7.0%       1.5
+  gate up (fg+og, 18)                      7934   1.8%       3.0
+  gate down (fg+og, 18)                    9714   2.2%       3.0
+  kimi out proj (9)                       10847   2.4%       1.5
+  van q/k/v proj (9)                       5917   1.3%       0.5
+  van out proj (3)                         3740   0.8%       0.5
+  mlp up + relu2q (12)                    84850  19.0%       2.0
+  mlp down spmv (12)                      25982   5.8%       2.0
+  unembed (1)                                 0   0.0%       0.0
+  -- vanilla attention mechanism --
+  kv insert (3)                             254   0.1%       4.0
+  attn step qk+sm+pv (3)                 160673  35.9%       4.0
+  -- kimi (KDA) mechanism --
+  beta matvec (9)                          1093   0.2%       1.5
+  kda fused step (9)                      75660  16.9%       1.5
+  -- everything else --
+  prior quant+idx                           267   0.1%       1.0
+  embed combine                              14   0.0%       1.0
+  resid/skip/tok ops                      13164   2.9%       6.0
+  norm+quant kimi (9)                      6761   1.5%       1.5
+  norm+quant van (3)                       1636   0.4%       0.5
+  norm+quant mlp (12)                      3856   0.9%       2.0
+  final norm+quant                            0   0.0%       0.0
+  head-prep norm/rope/q (3)                2012   0.4%       4.0
+  attnout quant (12)                        981   0.2%       5.5
+  softcap+softmax head                        0   0.0%       0.0
+  zblock run (spans sites)                    0   0.0%       0.0
+ref bits/row over 18988 rows: 1.6695
+   m  tsc/row_med   us/row_med   us/row_min    rel_to_m1
+   1       607356       247.90       242.38             
+   0       645374       263.42       262.71             
+   2       504825       206.05       204.77             
+   3       486471       198.56       196.88             
+   4       477957       195.09       194.43             
+   5       473262       193.17       187.48             
+   6       458429       187.12       185.76             
+   8       456688       186.41       184.63             
+  12       454586       185.55       183.07             
+  16       456697       186.41       182.66             
+rel m= 1 1.0000
+rel m= 0 1.0626
+rel m= 2 0.8312
+rel m= 3 0.8010
+rel m= 4 0.7869
+rel m= 5 0.7792
+rel m= 6 0.7548
+rel m= 8 0.7519
+rel m=12 0.7485
+rel m=16 0.7519
