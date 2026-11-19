@@ -538,3 +538,16 @@ slot-02 control to 0 B and 7 k instructions); bytes exact, time = Δinstructions
   would appear only after the ring wraps, so it needs ≥ 20 % runs).
 * Notes updated (`docs/notes/06-cpu-alloc.md`); still running: 18353097 (SEMCACHE store below 0.90 / 0.85 to 20 %).
   Slot core-h ~143 so far.
+
+## 2026-11-19T04:35Z — slot 07 — claimed: test-time training (dynamic evaluation) of the transformer
+Slot file `board/slots/07-dyneval.md`; branch `exp/07-dyneval` (worktree `$HP_WORK/wt/07-dyneval`), code
+`harness/gpu/dyneval/` (fb92dff). `dyneval.py`: shipped strict weights (int4/int8, fp32, = upstream's strict eval) frozen;
+a slice of the full package in stream order is cut into chunks of whole documents (≤ K rows); each chunk is scored with
+the current parameters, then one optimizer step on its loss (score-then-update = exactly what an online coder sees).
+Adapted: float side parameters only — per-row gains/biases of the quantised sites (= engine's folded fp32 row scales),
+KDA float params (dt_bias, decay, conv, beta, norm gain), AttnRes queries, prior-mixing head, logit bias, unembedding
+float delta, LoRA r4 on the top 4 layers. Pilot sweep (22 variants, Adam lr 1e-4…1e-1, K 16384/4096, gradient on 1/8
+of positions, within-document pieces) on two 2M-row slices: A19 (doc 3847 = stream 19.0 M, first article text) and B150
+(doc 39019, stream 150 M). Jobs 18353671 / 18353672 (1 A100 each, ≤ 2.5 h; queue estimate ~11:00Z).
+Note: the coder already has an online-adapted part — the fast-weight head (NLMS on a float delta of the last 4 MLP
+down projections, feeding a second head; `model_opt.cpp` fw_*) — so a head-level effect here is not automatically additive.
