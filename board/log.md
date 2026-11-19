@@ -1134,3 +1134,24 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   (job 18374027, `runs/11/line_costs.tsv`): code-word bytes 36.7 % of bytes / 65.6 % of bits, spelled letters 11.5 / 13.7 %,
   spaces 20.6 / 3.4 %; prose lines 59.6 / 67.6 %, list lines 24 / 21 %, URL lines 6.6 / 7.4 %.
 * CPU used: ~4 core-hours. Plateau: three attempts in the family without a positive (grammar, order-1, order-k tables).
+
+## 2026-11-19T23:54Z — slot 11 — round 2: program bytes (C), per-window settings (D), calibration table (E): all NEGATIVE
+* Write-up `docs/notes/11-round2.md`; code `exp/11-canonical-tokens` (`harness/explore11/`) and `exp/11-progsize`
+  (makefile variants); evidence `$HP_WORK/runs/11/{pak,d}`, builds `$HP_WORK/builds/11-c-*`.
+* **C, exact bytes.** Programs in S = 211,438 (comp9 program: stub 7,919 + stream 203,519 for the 619,918 B image) +
+  183,885 (decompressor: stub + stream cut at Nd 538,880) = 395,323. Packer vs paq8px (HEAD c84f576, jobs 18374208,
+  18374429) on the identical packer input: decompressor part 175,966 (entry) vs 179,265 (paq8px -12L) vs 181,453 (-9)
+  vs 264,700 (xz --x86 9e); whole image 203,519 vs 206,173 (-12L). Rebuilds with the full recipe (jobs 18374236-40;
+  base reproduces the published sha256 976bf2d3…): fast group -O2 **-2,940 B**, fast group -Os -9,472, every group -Os
+  -16,375 (not runnable in time), minsize on 359 profile-cold functions **+190 B**. Only -O2 is a candidate (speed and
+  coded-byte identity unverified; fast-math group). BITLSTM weights (49,158 B bf16, ~22.7 KB packed per copy) are the
+  one remaining table worth a look (int8: <= 10-15 KB, needs L1).
+* **D, no new runs:** 19 existing 10 % L1 runs on the identical stream (`l1_progress.tsv`, 50,107-byte steps):
+  per-window oracle over all settings -3,762 B (50 KB windows, side info 526 B) / -3,024 B (1 MB windows) vs the
+  best single setting (bitl2000) -2,173 B ⇒ per-window choice adds ~1.1-1.6 KB per 10 % ⇒ <= ~16 KB (extrapolated,
+  optimistic: ignores state divergence). `runs/11/d/oracle_windows.txt`.
+* **E (fresh-list pick: offline calibration table, class-conditional temperature + PPMd exponent on the transformer
+  row), job 18374458**, 3 x 300 C40 documents, 4.40 M rows: best global (T, a) = (1.00, 0.00) in every sample;
+  per-class tables fitted on another sample are **worse** by 0.00005-0.00032 bits/token; in-sample oracle
+  -0.0006..-0.0007 (~40 KB). The transformer is calibrated. Closed.
+* CPU this round: ~6 core-hours (5 builds x 8 cores x 7 min, paq8px, calibration replay).

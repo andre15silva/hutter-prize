@@ -29,3 +29,22 @@ If the mean -log2(1-m) is below ~0.001 bits/token (< 60 KB of S), the family is 
 stream format fixes; masking the transformer/PPMd rows on the remaining bits is worth ~3 KB (job 18373984).
 Whole-file successor tables cost 2.5-4x what they save at every context order (jobs 18374063, 18374106). Coder
 precision (B) bounded at <= 11 KB; learning regret (G) flat in slot 09's dump. See docs/notes/11-canonical-tokens.md.
+
+## Round 2 (lead's request, 2026-11-20)
+**C (program bytes): negative.** Exact packed bytes: the entry's packer beats paq8px -12L by 1.3-1.8 %; fast group
+-O2 saves 2,940 B of S (unverified for speed/exactness), -Os everywhere 16,375 B (not runnable in time), minsize on
+cold functions +190 B. **D (per-window settings as side info): negative**, <= ~16 KB from 19 existing L1 runs.
+See docs/notes/11-round2.md.
+
+**Fresh list (data from board/log.md, not framing), ceilings in S:**
+1. Offline calibration table for transformer rows: class-conditional temperature + PPMd exponent, fitted offline on
+   enwik9 and shipped as a few hundred bytes (classes: grammar state x confidence x position). Ceiling = tf-alone gain
+   x pass-through; falsifier: CPU engine replay, fit on one document sample, evaluate on others. **CLAIMED.**
+2. Larger offline-trained frozen final-stage networks (BITLSTM returns ~535 KB for ~45 KB of weights): 0.1-0.5 MB?;
+   needs the BITLSTM training pipeline + an L1 run (borders on 06).
+3. BITLSTM weights at int8: <= 10-15 KB; one L1 run.
+4. Dictionary re-optimised for the transformer (spelled letters are 11.5 % of bytes, 13.7 % of bits): unknown,
+   needs retraining (borders on 08's word units).
+5. Distillation from a large teacher into the int4 student: needs GPU, borders on 04.
+**Round 2 result:** item 1 (calibration table) negative, job 18374458: best global (T, a) is the identity, per-class
+tables lose out of sample. Slot 11 has four closed families; see docs/notes/11-round2.md.
