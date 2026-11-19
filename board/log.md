@@ -869,3 +869,8 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   CPU). Matched to the train-a recovery run; decision at its epoch-32 eval (1.367305): pays if gap < +0.0445.
   Equivalent cheaper decision: slot 05's full-package p768 arm — if |ΔCE(p768)| < ~0.023 bits/token, the real slope
   is below β* and the sharing arm is worth running.
+
+## 2026-11-19T17:30Z — slot 08 — tying pilot, epoch 8 (interim): t2 − u2 = +0.0697 bits/token, above T2 break-even +0.064
+* Full package, all 487,298,491 positions, bf16, same aligned-average start state (eval0 7.885): **t2 (tied) 1.59434,
+  u2 (untied) 1.52464 at epoch 8 of 28** (jobs 18364376 / 18364378). Our parent: 1.3477. The gap is already past the
+  break-even and is expected to grow as u2 uses its extra capacity. Final verdict at epoch 28 (~20:00Z).
