@@ -1101,3 +1101,36 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   online n-gram prior (an input of every row) and the token/predecessor embeddings do not already give; the value
   of unique bytes found by the tying arm lives in the layers' computation, not in context lookup. The 2^18 arm is
   NOT scripted (rule: only if h16 passed). Family closed.
+
+## 2026-11-20T02:05Z — slot 09 — F6 order sensitivity (final, 10 % prefix)
+* Shuffle runs 18365230 (B=64 over 20,000 ordered units) and 18365231 (B=8000, first 8,000 units), both to
+  49,605,930; compared page by page with control 18364229 (job 18373946, `runs/e09/cmp_18373946.out`).
+* Local shuffle (64-page blocks): **+0.160 % ± 0.045 %** final cost on 7,478 common pages (29.9 M stream bytes;
+  equal mean offsets); tf alone +0.08 %, fxcm +0.24 %, PPMd +0.02 %.
+* Global shuffle (8,000 pages): **+1.49 % ± 0.32 %** at |offset diff| < 3 MB (1,213 pages), +1.39 % from the weighted
+  fit over 6,168 common pages; tf alone +0.8 %, fxcm +3.0 %. The interim +3.0 % (at 35 MB) was too high.
+* Reading: the leader's similarity order is worth ~1.4 % of article cost vs a random order inside a ~30 MB window
+  (~1 MB of S if it held for all article zones, extrapolated); fine order inside ~300 KB is worth only ~0.16 %.
+  Whether a *better* computable order exists is measured by the alt-order runs 18367840 (greedy) / 18367841 (window).
+
+## 2026-11-19T23:28Z — slot 11 (fresh explorer) — exact next-byte constraints (canonical-token masking): NEGATIVE, family closed
+* Claim: `board/slots/11-canonical-tokens.md`. Write-up: `docs/notes/11-canonical-tokens.md`. Code:
+  `exp/11-canonical-tokens` (worktree `$HP_WORK/wt/11`, `harness/explore11/`). Evidence: `$HP_WORK/runs/11/`.
+* Found after claiming: the leader's `Gram` automaton (`src/run_mode.h`, 43 mask classes: code-word grammar, case
+  flags, escapes, UTF-8, short-word rules) already skips every bit the stream format fixes; the transformer row
+  itself is not masked. `gram_mask.cpp` runs that class unmodified over the coder stream from token 0 of the C40
+  package (stream byte 13,023,914): 0 violations after the text-start zone (11,705 inside its first 1.21 M bytes).
+* **Grammar mask** (job **18373984**, CPU engine replay, 3 x 300 C40 documents, 4.40 M scored rows): transformer
+  forbidden mass 2.1-2.3e-4; gain on the bits the leader codes **0.000044-0.000064 bits/token (~3 KB of tf-alone CE)**;
+  PPMd prior: forbidden mass 2.0e-3, gain on its own coded bits 0.00032-0.00039 (<= 21 KB even if passed on in full).
+* **Whole-file successor sets** (valid constraints for enwik9, sent as side info; jobs 18374008/9 in-sample, **18374063**,
+  **18374106** whole file, 694,282 rows): tf-alone gain over the file vs table cost: k=1 3 KB vs ~5 KB; k=2 47 KB vs
+  194 KB (net -147 KB); k=3 599 KB vs 2.41 MB (net -1.81 MB); k=4 3.38 MB vs 11.8 MB (net -8.43 MB). Split by context
+  count, the table costs 2.5-4x the gain in every bucket of every order; best subset +0.1 KB. Gains are tf-alone upper
+  bounds (the mixer passes on less).
+* Side facts: (B) 16-bit coder probability costs <= 2.2e-5 bits/coded bit => <= 11 KB total (computed; floor stage
+  already 32-bit for skipped bits). (G, weak) slot 09 dump: final-vs-transformer gain is 2.7-6.3 % per 2 MB window from
+  15 to 49.6 MB with no upward trend => CPU-model learning regret is small, warm start not worth pursuing. Where bits go
+  (job 18374027, `runs/11/line_costs.tsv`): code-word bytes 36.7 % of bytes / 65.6 % of bits, spelled letters 11.5 / 13.7 %,
+  spaces 20.6 / 3.4 %; prose lines 59.6 / 67.6 %, list lines 24 / 21 %, URL lines 6.6 / 7.4 %.
+* CPU used: ~4 core-hours. Plateau: three attempts in the family without a positive (grammar, order-1, order-k tables).

@@ -75,6 +75,9 @@
 <circle cx="674.1" cy="402.9" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>10-xdoc-carry: -1,800 KB (extrapolated)</title></circle>
 <circle cx="686.3" cy="212.0" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"><title>qat20-l2x: +11 KB (measured)</title></circle>
 <text x="695.3" y="216.0" font-size="11" text-anchor="start" fill="#f0efec">QAT 20 ep, size term x2</text>
+<circle cx="716.2" cy="212.9" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>11-gram-mask: +3 KB (extrapolated)</title></circle>
+<text x="725.2" y="216.9" font-size="11" text-anchor="start" fill="#f0efec">grammar-masked transformer (≈0)</text>
+<circle cx="723.2" cy="228.7" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>11-succ-k2: -147 KB (extrapolated)</title></circle>
 <path d="M210.5,413.0 L220.5,413.0 L215.5,420.0 Z" fill="#d95926"/>
 <text x="224.5" y="419.0" font-size="10.5" fill="#c3c2b7">12 more, down to −274 MB</text>
 <path d="M487.3,413.0 L497.3,413.0 L492.3,420.0 Z" fill="#199e70"/>

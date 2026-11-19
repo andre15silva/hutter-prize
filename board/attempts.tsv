@@ -51,3 +51,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-19T20:35Z	explore	10-xdoc-carry	-1800	extrapolated	
 2026-11-19T21:21Z	qat	qat20-l2x	11	measured	QAT 20 ep, size term x2
 2026-11-20T00:05Z	explore	08-hnm-h16	-2006	measured	hashed n-gram memory (negative)
+2026-11-19T23:28Z	explore	11-gram-mask	3	extrapolated	grammar-masked transformer (≈0)
+2026-11-19T23:28Z	explore	11-succ-k2	-147	extrapolated	
