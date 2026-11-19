@@ -7,7 +7,7 @@
 # Variables (env file):
 #   ARM, TAG, PKGROOT   as slot 05 (TAG c40 | full)
 #   PATTERN     mlp_weight_sharing_pattern, comma list of 16 ints (e.g. 0,0,1,1,...,7,7 = adjacent pairs)
-#   SHARE_MODE  align (unit-aligned average of the group, default) | first (MLP of the group's first layer)
+#   SHARE_MODE  first (MLP of the group's first layer, default) | align (unit-aligned average: destroys the model)
 #   PARENT      start state (default: the de-quantized shipped weights warm_bf16.tch = the control's init)
 #   TEMPLATE    run configuration to copy. Matched arms: the control's own cfg.json (then only name/out/init and the
 #               sharing pattern differ: schedule, epochs, eval epochs, seed are the control's).
@@ -29,7 +29,7 @@ source "$HPG/share10/lib.sh"
 mkdir -p "$RUN/logs" "$A/init"
 T_END="$(hp_t_end)"; STOP_MARGIN="${STOP_MARGIN:-2400}"
 date -u +%FT%TZ; hostname; nvidia-smi; cat "$HPG/../VERSION" 2>/dev/null
-echo "arm $ARM pattern $PATTERN mode ${SHARE_MODE:-align} pkg $PKGROOT template $TEMPLATE; allocation ends $(date -u -d "@$T_END" +%FT%TZ)" | tee -a "$RUN/stages.txt"
+echo "arm $ARM pattern $PATTERN mode ${SHARE_MODE:-first} pkg $PKGROOT template $TEMPLATE; allocation ends $(date -u -d "@$T_END" +%FT%TZ)" | tee -a "$RUN/stages.txt"
 NGPU="${NGPU:-$(nvidia-smi -L 2>/dev/null | grep -c '^GPU')}"; [ "${NGPU:-0}" -ge 1 ] || NGPU=1
 LOCAL="/scratch/local/hp-10-$JOB"; mkdir -p "$LOCAL" 2>/dev/null || { LOCAL="/dev/shm/hp-10-$JOB"; mkdir -p "$LOCAL"; }
 trap 'rm -rf "$LOCAL"' EXIT
@@ -44,7 +44,7 @@ PATJSON="[$PATTERN]"
 INIT="$A/init/init.tch"
 if [ ! -s "$INIT" ]; then
   "$HP_PY" -I "$HPG/share10/mlp_share_init.py" "$PARENT" "$INIT.tmp" --pattern "$PATTERN" \
-    --mode "${SHARE_MODE:-align}" --meta "$A/init/share.json" 2>&1 | tee "$RUN/logs/init.log" && mv "$INIT.tmp" "$INIT"
+    --mode "${SHARE_MODE:-first}" --meta "$A/init/share.json" 2>&1 | tee "$RUN/logs/init.log" && mv "$INIT.tmp" "$INIT"
   [ -s "$INIT" ] || { echo "init failed" | tee -a "$RUN/stages.txt"; exit 6; }
 fi
 
