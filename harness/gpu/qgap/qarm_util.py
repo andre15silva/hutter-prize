@@ -59,7 +59,9 @@ def graft_scales(sdir, donor, out_json):
             elif sd[k].dim() == 2 and sd[k].is_floating_point():
                 # allowed: rows that are all zero in the donor and were lifted to |max| <= 1e-30 (mlp_lift, lift_subnormal)
                 diff = (sd[k] != dd[k]).any(1)
-                ok = (dd[k][diff] == 0).all() and (sd[k][diff].abs().amax() <= 1e-30)
+                # (rows that are zero or subnormal in the donor -- e.g. NP2 dead-dim marker rows -- and lifted to 1e-30
+                # by mlp_lift.py / rx7r's lift_subnormal)
+                ok = bool((dd[k][diff].abs().amax(1) < 1e-30).all()) and float(sd[k][diff].abs().amax()) <= 1.01e-30
                 assert ok, "weights differ between arm and donor beyond lifted zero rows: " + k
                 n_w_equal += 1
                 n_lifted += int(diff.sum())
