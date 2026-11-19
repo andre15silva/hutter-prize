@@ -69,3 +69,49 @@ which I modelled as 5 % of a row per wasted row.
   small logistic model on PPMd confidence, match class and word position, trained offline on the traces.
 * Plateau rule: three attempts (match drafter, PPMd drafter, agreement-aware confidence) plus the profile ceiling.
   I am leaving the family at this measured ceiling.
+
+---
+
+# Family 5 (after the plateau switch): weight-tied (looped) layers
+
+Code `exp/08-int-kernel@171d0d1`, `exp08/gpu/tie08/`: `tie08.py`, `rx7q_tie.py`, `arm08.sh`, `bind08.sh`,
+`arms/full-{t2,u2}.env`.
+
+**Idea.** The container is paid twice, but run time is paid once and is already at its limit. A layout in which
+pairs of layers share their large matrices keeps the compute and removes bytes. I deliberately do not assume that
+the shipped layers have anything in common.
+
+**Exact arithmetic** (slot 03's per-tensor byte table; proxy ΔS = 0.93·ΔCE·N/8 + 2·ΔC):
+
+| layout | params removed | container B removed | S removed | break-even ΔCE (bits/token) |
+|---|---:|---:|---:|---:|
+| T2M: MLPs of l and l+8 | 3,145,728 | 1,273,413 | 2.55 MB | 0.045 |
+| T2: all large matrices of l and l+8 | 4,521,984 | 1,813,786 | 3.63 MB | 0.064 |
+| T4: one 4-layer group, four times | 6,782,976 | 2,701,973 | 5.40 MB | 0.095 |
+
+**Shipped layers are unrelated.** After greedy unit matching, partner MLPs reach a mean cosine of 0.15–0.16. That is
+the level that greedy matching reaches on unrelated 192-d vectors; the mean |cos| of unmatched pairs is 0.058. The
+other matrices have cosines of ±0.03. A tied model therefore cannot be cut out of the shipped one: it has to be
+retrained, and its cost can only be measured by training.
+
+**What a tied model should cost (estimate, not measured).** Published layer-sharing results put a 2× shared model
+at roughly the quality of an untied model with 1.3–1.5× its unique parameters. That would be ~6.5 M here, against
+9.3 M. A Kaplan-like exponent of 0.07 gives about +0.03 bits/token for that, below T2's 0.064. On this in-sample,
+1000-epoch task, capacity is memorisation, so the true exponent is probably larger. Slot 05's C40 prune pilot cost
+6× its break-even, although C40 exaggerates. The sign is genuinely open.
+
+**Pilot (written, CPU-checked, not run).** There are two full-package arms on 4 GPUs. Both start from the same
+aligned-average T2 state and run 28 epochs of upstream's b1 schedule, with evaluations at 0, 8 and the end. The `t2`
+arm trains tied (`rx7q_tie.py`), and `u2` trains untied as the damage control. Total ≈ 19 GPU-h. The verdict is
+ΔCE(t2 − u2) at the end, against 0.064. If the gap is larger, that is a strong negative, because the gap only grows
+as the untied arm uses its capacity. If it is smaller, that is a weak positive, and the next step is a longer arm
+(≈ 60–100 epochs) plus QAT, since the int4 gap of a tied model may differ. Submit:
+```
+bash $HP_WORK/wt/08/exp08/gpu/tie08/bind08.sh tie08-t2 $HP_WORK/wt/08/exp08/gpu/tie08/arms/full-t2.env
+bash $HP_WORK/wt/08/exp08/gpu/tie08/bind08.sh tie08-u2 $HP_WORK/wt/08/exp08/gpu/tie08/arms/full-u2.env
+sbatch -A $HP_ACCOUNT --gpus=4 -t 03:30:00 -J hp-gpu-08-t2 --export=ALL,SLOT=tie08-t2 harness/slurm/gpu_slot.sbatch
+sbatch -A $HP_ACCOUNT --gpus=4 -t 03:30:00 -J hp-gpu-08-u2 --export=ALL,SLOT=tie08-u2 harness/slurm/gpu_slot.sbatch
+```
+**Engine side, if it ever passes.** The C++ engine can point two layers at one arena with no run-time change, and the
+container writer must store each tied tensor once. The L3 footprint halves, which may make the per-row matmuls
+somewhat faster.

@@ -755,3 +755,44 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   worth ~130-300 KB of S only if reinvested at 85-150 KB/h; compressor alone could save ~6 h (full batching). Not
   credited on the chart (frees time). Engineering cost is high: PPMd/match run-ahead with undo, pipelined coder.
   Weak points: Zen 3 curve not measured (target machine); PPMd overhead of mis-drafts modelled as 5 % of a row.
+
+## 2026-11-19T16:10Z — slot 09 — complementary-loss measurement: per-byte dump, 10 % L1 run submitted
+* Lead's request: share of the transformer's loss on rows the match model / text models already predict confidently.
+* Instrumentation: branch `exp/09-l1dump` (from `exp/02-l1-harness`, worktree `$HP_WORK/wt/09-dump`), commit 8f60a3c:
+  `compressor/src/l1_dump.h` + hooks under `#if L1_DUMP` (default 0). One 24-B record per stream byte: exact final
+  cost (from the coder's interval split), cost of the same coded bits under the transformer, fxcm-final and PPMd
+  expert probabilities (the stretched layer-0 inputs that also feed the Bayes term), transformer-live flag, match
+  channel byte+length. `l1run.sbatch` passes `L1_DUMP_PATH` (d9bcc3d).
+* Build 18363918 (`builds/09-dump`, defines `-DL1_HARNESS=1 -DL1_DUMP=1`, 10 min). Run **18364229** (2 cores,
+  STOP_PCT=10, tag `09-dump10`, ~10 h expected): `runs/09-dump10/09-dump/{l1_progress.tsv,l1_dump.bin}`.
+  Exactness check planned: `l1_compare.py` against `stream_rate.tsv` (the dump must not change coded bytes).
+
+## 2026-11-19T16:25Z — slot 08 — Zen 3 curve skipped; switch to family 5 (weight-tied / looped layers): CPU arithmetic + GPU pilot written
+* **Zen 3 C(n) curve: not measurable here.** `sinfo`: the CPU partition is node221-228 (EPYC 9534, Zen 4); the GPU
+  nodes are DGX A100 (EPYC 7742, Zen 2, by spec); the login node is EPYC 7502 (Zen 2). No Zen 3 host; skipped.
+* **Family 5 (plateau switch from speculative batching):** tie the large matrices of layer pairs so the container
+  stores them once while run time stays the same. Code `exp/08-int-kernel@171d0d1`, `exp08/gpu/tie08/`.
+* **Exact byte arithmetic** (`tie08.py bytes` on slot 03's `tensors.tsv`; ΔS = 0.93·ΔCE·N/8 + 2·ΔC):
+  T2M (MLPs of l and l+8 tied): -1,273,413 B container, -2.55 MB S, break-even **+0.045** bits/token;
+  T2 (all large matrices of l and l+8, 8-layer stack run twice): -1,813,786 B, -3.63 MB S, break-even **+0.064**;
+  T4 (one 4-layer group run four times): -2,701,973 B, -5.40 MB S, break-even **+0.095**.
+* **The shipped layers share nothing a tied model could keep** (`tie08.py sim`, exact): after greedy matching of MLP
+  units of layer l and l+8, the mean cosine of matched up rows/down columns is 0.151-0.163 for every pair. That is
+  about what greedy matching gives for unrelated random 192-d vectors (mean |cos| of unmatched pairs: 0.058). Cosines
+  of the q/k/v/o matrices between partners are -0.03..+0.03. So any tied model starts from a damaged state and has to
+  relearn: a short fine-tune cannot measure its converged cost.
+* **CPU check passed** (job 18364349, 4 cores, ~5 min, `runs/e08/hp08-tiechk-18364349.out`): build + `load_init` +
+  `tie_parameters` removes exactly 4,521,984 (T2) / 3,145,728 (T2M) / 6,782,976 (T4) parameters (9,285,596 ->
+  4,763,612 for T2), FastMuon/AdamW step keeps partners bit-identical, the saved state loads strictly into the untied
+  model (rx3a.py evaluates as is), and the resume path re-ties. Not tested: the compiled 4-GPU rx7q run (needs GPU).
+* **GPU pilot (lead to submit, about 19 GPU-h):** two full-package arms from the SAME aligned-average T2 start state,
+  28 epochs of upstream's b1 schedule, eval at 0, 8 and final: `t2` (tied) and `u2` (untied: the damage control).
+  The verdict is ΔCE(t2 - u2) at e28 against break-even 0.064. Above it is a strong negative: early in training the
+  untied arm has not used its extra capacity yet, so the gap understates the converged cost. Below it is a weak
+  positive that needs a longer arm.
+
+## 2026-11-19T17:00Z — lead — slot 08 tying pilot submitted
+* Submitted slot 08's weight-tying pilot as written (exp/08-int-kernel@171d0d1, `exp08/gpu/tie08/`): **18364376** arm t2 (layers
+  l and l+8 share all large matrices, 28 epochs b1 schedule from the averaged start) and **18364378** arm u2 (same start,
+  untied). 4 A100 each, `-t 05:00:00` instead of 3:30 so 28 epochs fit in one allocation (the arm resumes if not). Verdict:
+  CE(t2) − CE(u2) at epoch 28 vs the break-even +0.064 bits/token (T2 removes 1,813,786 container bytes ≈ 3.63 MB of S).
