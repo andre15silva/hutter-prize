@@ -1,3 +1,9 @@
+#ifndef L1_DUMP
+#define L1_DUMP 0
+#endif
+#if L1_DUMP
+#include "l1_dump.h"
+#endif
 #include "meld.h"
 #include <string>
 #include <ctime>
@@ -595,6 +601,9 @@ void Compress(unsigned long long input_bytes, FILE* is,
   bool l1_stopped = false;
   l1_harness::Begin(input_bytes, console_progress::Quiet());
 #endif
+#if L1_DUMP
+  l1dump::on = !console_progress::Quiet();
+#endif
   while (pos < input_bytes) {
     const size_t chunk = static_cast<size_t>(
         std::min<unsigned long long>(buffer_size, input_bytes - pos));
@@ -603,6 +612,9 @@ void Compress(unsigned long long input_bytes, FILE* is,
     for (size_t i = 0; i < got; ++i) {
       unsigned char c = static_cast<unsigned char>(buffer[i]);
       p->SemByteStart(sem_pb);
+#if L1_DUMP
+      l1dump::ByteStart();
+#endif
       sem_pb = c;
       const int zw = p->Tf1ZwangByte();
       if (zw >= 0) {
@@ -634,6 +646,9 @@ void Compress(unsigned long long input_bytes, FILE* is,
       }
       }
       AfterStreamByte(p, c);   // the readers of the stream, mirrored in Decompress()
+#if L1_DUMP
+      l1dump::ByteEnd(pos, c);
+#endif
 #if L1_HARNESS
       // the byte at pos is coded; same place as the progress tick below
       if (pos == l1_harness::next && l1_harness::At(pos, e.OutputSize())) {
@@ -655,6 +670,9 @@ void Compress(unsigned long long input_bytes, FILE* is,
 l1_stop:
 #endif
   e.Flush();
+#if L1_DUMP
+  l1dump::Close();
+#endif
 #if L1_HARNESS
   l1_harness::End(pos, e.OutputSize(), l1_stopped);
 #endif

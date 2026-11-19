@@ -1,3 +1,9 @@
+#ifndef L1_DUMP
+#define L1_DUMP 0
+#endif
+#if L1_DUMP
+#include "l1_dump.h"
+#endif
 #include "meld.h"
 #include "predictor.h"
 #include "attributes.h"
@@ -677,6 +683,12 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
     p = id_exclude::Hard(p, c0_hd, 31 - __builtin_clz(c0_hd));
   }
   }
+#if L1_DUMP
+  l1dump::s_tf = layers_[0].Inputs()[tf1_slot_index];
+  l1dump::s_pp = layers_[0].Inputs()[mxs_ppmd_ix_];
+  l1dump::s_fx = aux_fxcm_input;
+  l1dump::live = (manager_.tf1_gate_ctx1 == 0 && tf1_slot_->KtxLive()) ? 1 : 0;
+#endif
   if (byte_mixer_override >= 0) p = byte_mixer_override;
   bitl_override_ = (byte_mixer_override >= 0) ? 1 : 0;
   last_p16_ = (unsigned int)(1 + 65534 * p);
@@ -1797,6 +1809,9 @@ void Predictor::E2EGrad(int bit) {
         if (l > best_len) { best_len = l; best = tf1_match_base_ + q; }
       }
       tf1_engine_->SetMatch(match_models_[best].MatchByte(), (int)best_len);
+#if L1_DUMP
+      l1dump::mbyte = match_models_[best].MatchByte(); l1dump::mlen = (int)best_len;
+#endif
     }
     const float* tf1_row = tf1_engine_
         ? tf1_engine_->Step(byte_model_->BytePredict(), manager_.bit_context_)

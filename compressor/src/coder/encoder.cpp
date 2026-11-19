@@ -1,3 +1,9 @@
+#ifndef L1_DUMP
+#define L1_DUMP 0
+#endif
+#if L1_DUMP
+#include "../l1_dump.h"
+#endif
 #include "../invariants.h"
 #include "encoder.h"
 __attribute__((cold)) Encoder::Encoder(FILE* os, Predictor* p) : os_(os), x1_(0),
@@ -51,6 +57,9 @@ void Encoder::Encode(int bit) {
       p_->AdepthSkipped() ? 1 : 0,
       bb_bitl, p_->bb_z_, p_->bitl_m1raw_, bit_head::MetaOff() ? 1 : 0,
       (31 - __builtin_clz(p_->BbBitCtx() | 1u)) & 7)));
+#if L1_DUMP
+  l1dump::Bit(bit, ((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0));
+#endif
   if (bit) {
     x2_ = xmid;
   } else {
