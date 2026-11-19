@@ -202,6 +202,32 @@ void reorder() {
         }
       }
     }
+    // L1_ORDER_IN: page ids (one per line) that replace the order from the first ordered unit on; they must be a
+    // permutation of the ids standing there. L1_ORDER_OUT: write "index id" of the final order.
+    if (const char* fi = getenv("L1_ORDER_IN")) {
+      FILE* f = fopen(fi, "r");
+      if (!f) { fprintf(stderr, "\nL1_ORDER_IN: cannot open %s\n", fi); exit(1); }
+      std::unordered_map<int, int> where;   // page id -> index into vec
+      for (int i = n_rest; i < np; i++) where[vec[fin[(size_t)i]].id] = fin[(size_t)i];
+      std::vector<int> repl; int id;
+      while (fscanf(f, "%d", &id) == 1) {
+        auto it = where.find(id);
+        if (it == where.end()) { fprintf(stderr, "\nL1_ORDER_IN: id %d not in the ordered part\n", id); exit(1); }
+        repl.push_back(it->second);
+      }
+      fclose(f);
+      std::vector<int> a(fin.begin() + n_rest, fin.begin() + n_rest + (long)repl.size()), b(repl);
+      std::sort(a.begin(), a.end()); std::sort(b.begin(), b.end());
+      if (a != b) { fprintf(stderr, "\nL1_ORDER_IN: not a permutation of the first %zu ordered units\n", repl.size()); exit(1); }
+      for (size_t i = 0; i < repl.size(); i++) fin[(size_t)n_rest + i] = repl[i];
+      fprintf(stderr, "\nL1_ORDER_IN: %zu units replaced from index %d\n", repl.size(), n_rest);
+    }
+    if (const char* fo = getenv("L1_ORDER_OUT")) {
+      FILE* f = fopen(fo, "w");
+      for (int i = 0; i < np; i++) fprintf(f, "%d %d\n", i, vec[fin[(size_t)i]].id);
+      fclose(f);
+      fprintf(stderr, "\nL1_ORDER_OUT: %d pages, ordered part from %d\n", np, n_rest);
+    }
     for (int i = 0; i < np; i++) writeLines(vec[fin[(size_t)i]].start, vec[fin[(size_t)i]].end, out);
   }
 #else
