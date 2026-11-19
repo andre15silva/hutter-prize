@@ -525,3 +525,16 @@ slot-02 control to 0 B and 7 k instructions); bytes exact, time = Δinstructions
   would land near 1.376 vs 1.405 shipped: ≈ −0.029 bits/token ≈ −1.6 MB of S at equal container size (proxy, unmeasured).
 * Weights: `$HP_WORK/runs/l0-train-a/recovery/ende/{model.tch,opt.pt,state.json}`. Slot 04's four 5-epoch QAT arms
   (18347765–768) and H3 on this parent (18347925) are now released from their dependency.
+
+## 2026-11-19T04:35Z — slot 06 — BITLSTM online learning is a negative result; fxcm maps free 1.1–2.8 GB in text
+* BITLSTM online on top of the frozen sets, lr 5e-4 / 1.5e-3 (job 18348580, to 9.9 %): −15 KB / **+18 KB** projected
+  for +0.64 h. Per-window gain fades for every rate (lr 2e-4: −0.40 → −0.10 KB per 5 MB; 5e-4: gone by 9 %; 1.5e-3:
+  loss growing to +0.3 KB per window). Online steps pull the in-sample offline weights off their optimum. Drop it.
+* Memory probe (`L1_FXCM_LITE=2`, job 18353108, to 4.4 %): freeing the fxcm cmC2 maps + match hash at the first live
+  transformer row dropped process-tree RSS **10.20 → 7.40 GB** and it stayed at 7.47–7.48 GB for 30 min; one late
+  sample (~21 MB of stream) read 9.13 GB, unexplained (10-min sampler; the control is flat at 10.2 GB). So a text-only
+  fxcm frees **1.1–2.8 GB** — of the order of SEMCACHE's whole 2.2 GB, whose ring is full by 9 %. That is the one
+  memory-neutral route found to grow a high-rate component (needs SEMCACHE to allocate at the first live row; its gain
+  would appear only after the ring wraps, so it needs ≥ 20 % runs).
+* Notes updated (`docs/notes/06-cpu-alloc.md`); still running: 18353097 (SEMCACHE store below 0.90 / 0.85 to 20 %).
+  Slot core-h ~143 so far.
