@@ -1,0 +1,15 @@
+#!/bin/bash
+# Slot 10 launcher (copied from slot 05), bound to $HP_WORK/gpu-queue/@SLOT@.sh (harness/slurm/gpu_slot.sbatch).
+# Snapshots harness/ of the worktree of branch exp/10-shared-layers into the run directory and runs harness/gpu/@SCRIPT@
+# from the snapshot, so later edits of the worktree cannot change a running job. Per-slot settings (arm name, width,
+# package, epochs ...) come from $HP_WORK/gpu-queue/@SLOT@.env, copied next to the snapshot.
+set -euo pipefail
+SRC=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/10/harness
+SNAP=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/10-share/snap/@SLOT@-${SLURM_JOB_ID:-manual$$}
+mkdir -p "$SNAP/harness"
+cp -r "$SRC/gpu" "$SNAP/harness/"; cp "$SRC/env.sh" "$SNAP/harness/"
+( cd "$SRC" && git rev-parse HEAD && git status --short . ) > "$SNAP/harness/VERSION" 2>&1 || true
+ENVF=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/gpu-queue/@SLOT@.env
+if [ -s "$ENVF" ]; then cp "$ENVF" "$SNAP/slot.env"; set -a; source "$SNAP/slot.env"; set +a; fi
+export HPG="$SNAP/harness/gpu"
+exec bash "$HPG/@SCRIPT@"
