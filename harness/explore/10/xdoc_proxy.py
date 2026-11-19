@@ -73,12 +73,18 @@ def main():
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--score_bytes', type=int, default=2_000_000)
     ap.add_argument('--max_steps', type=int, default=0)
+    ap.add_argument('--shuffle_pages', type=int, default=0, help='seed>0: random page order (control for relatedness)')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
     torch.manual_seed(a.seed)
     with open(a.data, 'rb') as f:
         f.seek(a.offset)
         raw = f.read(a.bytes)
+    if a.shuffle_pages:
+        parts = raw.split(ANCHOR)
+        head, body = parts[0], parts[1:-1]      # keep the first and last fragments in place
+        rng = np.random.default_rng(a.shuffle_pages); rng.shuffle(body)
+        raw = ANCHOR.join([head] + body + [parts[-1]])
     tr = torch.from_numpy(np.frombuffer(raw, dtype=np.uint8).astype(np.int64))
     # page id per byte (a page starts behind an anchor) and position inside the page
     starts = [0]
