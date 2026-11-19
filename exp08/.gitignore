@@ -8,3 +8,4 @@ costsim
 out/*.dr
 out/*.rows
 out/full_ppmd_0.10.txt
+logs/
