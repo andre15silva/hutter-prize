@@ -1,7 +1,7 @@
 # Slot 06 — where CPU run time buys the most bytes (lever D)
 
 _Branch `exp/06-cpu-alloc` (from `exp/02-l1-harness`), worktree `$HP_WORK/wt/06-cpu-alloc`. State of
-2026-11-19 ~03Z. Every number names its job; all jobs on account `berzelius-2026-259`, partition
+2026-11-19 ~04:30Z. Every number names its job; all jobs on account `berzelius-2026-259`, partition
 berzelius-cpu._
 
 **In one paragraph.** On the CPU side the compressor is close to flat: every *marginal* change measured
@@ -61,6 +61,8 @@ Marginal rates (projection; time from instructions; "rate" = KB of S per CPU-hou
 | 06-ctl | 18347646 | 0 | 0 | 0 | 0 | 0 | — | 10,259,752 |
 | BITLSTM online, lr 3e-5 (bitl300) | 18347647 | −486 | −903 | +1.27 % | +0.64 | −15 KB | **23 KB/h** | 10,255,300 |
 | BITLSTM online, lr 2e-4 (bitl2000) | 18347647 | −843 | −1,330 | +1.27 % | +0.64 | −22 KB | **34 KB/h** | 10,254,484 |
+| BITLSTM online, lr 5e-4 (bitl5000) | 18348580 | −808 | −905 | +1.27 % | +0.64 | −15 KB | 23 KB/h | 10,257,524 |
+| BITLSTM online, lr 1.5e-3 (bitl15000) | 18348580 | −14 | +1,140 | +1.27 % | +0.64 | **+18 KB (worse)** | < 0 | 10,260,240 |
 | SEMCACHE lookup below 0.999 (semq999) | 18347648 | +11 | +121 | +0.60 % | +0.38 | **+2 KB (worse)** | < 0 | 10,259,140 |
 | SEMCACHE store below 0.90 (semsp900) | 18347648 | +145 | +314 | −0.05 % | −0.03 | +5 KB | (saves 0.03 h) | 10,256,904 |
 | SEMCACHE 6 probes/table + re-rank 256 (semdeep) | 18347649 | −143 | −1,575 | +0.78 % | +0.49 | −26 KB | **52 KB/h** | 10,258,008 |
@@ -84,7 +86,11 @@ nothing; semsp900 stores 16.76 M (−11 %).
   Δinstr grows from −9 % to −11.8 % of the cumulative count as the cheap metadata part is diluted.
 * semdeep: −0.20, −0.21, −0.26, −0.32, −0.32, −0.26 KB per window — steady.
 * bitl2000: −0.40, −0.26, −0.26, −0.21, −0.14, −0.10 KB per window — **the gain of online learning
-  fades**; the linear projection (−22 KB) is probably an over-estimate.
+  fades**; the linear projection (−22 KB) is probably an over-estimate. bitl5000: −0.39, −0.22, −0.19,
+  −0.12, −0.04, −0.01 (gone by 9 %); bitl15000: −0.07, +0.07, +0.19, +0.21, +0.35, +0.31 (harmful and
+  growing). Online steps pull the in-sample offline weights away from their optimum: a short-lived gain
+  at small rates, a loss at large ones. **BITLSTM online learning is a negative result** (≤ 35 KB/h,
+  probably ≤ 0 over the whole stream).
 * semsp900: +124, +80, +54, +50, +22, −1 B per window — **its cost goes to zero exactly where the ring
   starts to wrap** (~9 %); storing less may turn into a gain later (longer reach). Being measured to 20 %
   (job 18353097, section 6).
@@ -111,18 +117,20 @@ nothing; semsp900 stores 16.76 M (−11 %).
    instructions) is a warning that not every transformer hour is worth that much.
 4. Fast-weight head (161–166 KB/h, 3.3 h) sits at the threshold: keep unless the transformer's rate is
    clearly above ~170 KB/h.
-5. Memory: fxlite itself frees nothing (tables stay allocated). The fxcm context maps are the next-largest
-   allocation after PPMd/SEMCACHE (cmC2[0] alone 256 MiB by its `Init`); if they are freed at the latch,
-   the SEMCACHE ring — full by 9 % — could grow by that much, if SEMCACHE allocates lazily at the first
-   live row. Probe job 18353108 measures the freed RSS (section 6).
+5. Memory: fxlite itself frees nothing (tables stay allocated). **Freeing the fxcm cmC2 maps and match
+   hash at the latch (probe `L1_FXCM_LITE=2`, job 18353108, to 4.4 %) dropped the process-tree RSS from
+   10.20 GB to 7.40 GB (−2.80 GB) and it stayed at 7.47–7.48 GB for 30 min**; the last sample (~21 MB of
+   stream, just after the article start) read 9.13 GB — not explained (the sampler takes one point per
+   10 min; the control is flat at 10.20–10.26 GB all run), so the freeable amount is **between ~1.1 and
+   2.8 GB**. Compare: SEMCACHE's ring + index are 2.2 GB in all and the ring is full by 9 %. A text-only
+   fxcm could therefore roughly double SEMCACHE's memory if SEMCACHE allocated lazily at the first live
+   row (it only stores in text) — the one memory-neutral way found to grow a high-rate component.
 
 ## 6. Still running / how to read it
 
 | job | what | output | read with |
 |---|---|---|---|
-| 18348580 | BITLSTM online lr 5e-4 (bitl5000) and 1.5e-3 (bitl15000), to 10 % (builds 18348578/579) | `$HP_RUNS/06-r10-bitl2/` | `l1_ledger.py --ref $HP_RUNS/02-report/stream_rate.tsv --profile $HP_RUNS/02-report/prof5.tsv $HP_RUNS/06-r10-ctlfx/06-ctl "$HP_RUNS/06-r10-bitl2/06-bitl5000@BITLSTM" …` — interesting only if the rate exceeds ~150 KB/h, i.e. ΔS < −95 KB |
 | 18353097 | semsp900 and semsp850 to **20 %** (build 18353096), no control needed for bytes | `$HP_RUNS/06-r20-semsp/` | `l1_compare.py --ref $HP_RUNS/02-report/stream_rate.tsv <run> --at 10,12,14,16,18,20` — per-window Δ after the ring wraps: negative = storing less (longer reach) wins |
-| 18353108 | memory probe `L1_FXCM_LITE=2` to 4.5 % (build 18353107) | `$HP_RUNS/06-r4-fxfree/06-fxfree/rss.txt.series` | RSS drop after the latch (stderr `l1_fxcm_lite`) = memory a text-only fxcm could give to SEMCACHE |
 
 ## 7. Next experiments (judgement)
 
@@ -134,8 +142,11 @@ nothing; semsp900 stores 16.76 M (−11 %).
    metadata blocks from functions that lost their profile) and should drop the 531 dead columns from the
    layer-0 row rather than skip them; then one L2 run with round trip.
 3. SEMCACHE capacity, not search effort, is the open SEMCACHE lever: ring wraps at ~9 %. With fxcm's maps
-   freed in text, test a 2× ring (+1 GiB keys) to 20 %+ — the gain appears only after the first wrap.
-4. Do not pursue: more SEMCACHE lookups (q 0.999), more followers, BITLSTM online learning at ≤ 2e-4.
+   freed in text (1.1–2.8 GB, section 5), test SEMCACHE allocated at the first live row with a 2× ring
+   (+1 GiB keys, index scaled) to ≥ 20 % — its gain appears only after the first wrap, so a 10 % run
+   cannot see it. Read semsp900/850 at 20 % first: if storing less wins after the wrap, reach matters and
+   a bigger ring should pay.
+4. Do not pursue: more SEMCACHE lookups (q 0.999), more followers, BITLSTM online learning (any lr).
 
 ## 8. Jobs and core-hours (CPU, account 2026-259)
 
@@ -146,7 +157,7 @@ nothing; semsp900 stores 16.76 M (−11 %).
 | 18348333, 18348334 | builds fxskip, def2 (byte-identity re-check) | 2.2 |
 | 18347646 / 647 / 648 / 649 | round-1 runs to 10 % (4 cores each) | 20.0 + 26.3 + 20.4 + 29.4 = 96.1 |
 | 18348335 | fxskip to 6 % (2 cores) | 4.6 |
-| 18348578, 18348579 + 18348580 | BITLSTM lr round (running) | 2.3 + ~28 |
-| 18353096 + 18353097 | semsp 20 % (running) | ~1.2 + ~60 |
-| 18353107 + 18353108 | fxcm memory probe (queued) | ~1.2 + ~3 |
-| **total** | | **~113 used, ~227 with the running jobs** (budget 300) |
+| 18348578, 18348579 + 18348580 | BITLSTM lr round, to 10 % | 2.3 + 23.7 |
+| 18353107 + 18353108 | fxcm memory probe, to 4.4 % | 1.2 + 3.0 |
+| 18353096 + 18353097 | semsp900/850 to 20 % (running; 4 cores, ≤ 20 h) | 1.2 + ~60 |
+| **total** | | **~143 used, ~205 when 18353097 ends (≤ 223 at its time limit)** (budget 300) |
