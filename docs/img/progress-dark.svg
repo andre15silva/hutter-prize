@@ -55,7 +55,8 @@
 <text x="692.7" y="246.2" font-size="11" text-anchor="start" fill="#f0efec">retrained (QAT, 5 epochs)</text>
 <circle cx="690.7" cy="309.0" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"><title>qat5-ctl: -909 KB (measured)</title></circle>
 <circle cx="697.7" cy="312.9" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"><title>qat5-l0: -946 KB (measured)</title></circle>
-<circle cx="704.7" cy="392.4" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>qat5-h1q15: -1,700 KB (extrapolated)</title></circle>
+<circle cx="704.7" cy="392.1" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>qat5-h1q15: -1,697 KB (extrapolated)</title></circle>
+<text x="713.7" y="396.1" font-size="11" text-anchor="start" fill="#f0efec">±15 grid: not deployable, size estimated</text>
 <path d="M252.8,413.0 L262.8,413.0 L257.8,420.0 Z" fill="#d95926"/>
 <text x="266.8" y="419.0" font-size="10.5" fill="#c3c2b7">12 more, down to −274 MB</text>
 <path d="M606.7,413.0 L616.7,413.0 L611.7,420.0 Z" fill="#199e70"/>

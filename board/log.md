@@ -624,3 +624,38 @@ package and exact exported containers (CPU jobs 18347912–914). Proxy vs shippe
 * The ±15 grid buys a lot of CE (−0.030) but costs far more bytes; not competitive at this λ.
 * Next (lead decision): one **20-epoch** QAT arm at λ = 5.4e-9 (2×) from the same parent (~17 GPU-h) to measure
   how much of the gap longer QAT closes.
+
+## 2026-11-19T13:20Z — slot 04 — real-parent PTQ decomposition (H3); QAT-phase vs strict; long arm and shipped-start arm submitted
+* **H3 with our float parent** (train-a recovery `ende/model.tch`; C40, eval-only, half the documents; job 18347925,
+  1 A100, 0.43 GPU-h): bf16 1.24302, fp32 float 1.24265; **int8 activations only, shipped learned scales 1.27528
+  (+0.033)**; **int4 weights only (no retraining): per-row max scale 1.50959 (+0.267), MSE scale 1.43774 (+0.195)**;
+  ±15 grid (MSE) 1.29088 (+0.048); ±31 1.25445 (+0.012). ⇒ before QAT, weight quantisation is ~6× the activation part.
+  Upstream's activation-scale init rule (`scaled_mean`) is far off: calibrated/learned scale median 4.9× (0.08–7.4×);
+  shipped weights with calibrated instead of learned activation scales 1.8755 vs 1.2800 (s22, 1/8 of C40) — the init is
+  crude and QAT's learned scales fix it, not a bug in qeval.
+* **Clamp vs resolution at matched entropy (PTQ, real parent):** unclipped ±31 grid at the MSE 7-grid's step 1.40476 at
+  3.628 bits/w, at 1.25× step 1.53053 at 3.310; clipped MSE 7-grid 1.43774 at 3.594, at 1.25× step 1.53552 at 3.309.
+  Interpolated at 3.594 bits/w the unclipped grid is ≈ 0.019 better ⇒ **the ±7 clamp costs CE at fixed entropy for this
+  parent** (the C40-memorised pilot said the opposite; the real parent supersedes it). Consistent with h1q15's QAT CE.
+* **Full-package QAT-phase vs strict eval of the same model** (ctl arm): 1.398787 vs 1.398522 (−0.00027), as on C40.
+  Upstream's 1.40948 (QAT end) → 1.40507 (after its 16-epoch fp32 stage at lr 1e-7) is therefore NOT arithmetic; that
+  stage changed the model by 0.0044 or something else differs. Unresolved; worth one test before anyone pays 59 GPU-h for it.
+* 5-epoch arms (lead's summary at 13:10Z): C1 size proxy *rose* during ctl (4.259 → 4.322 MB), fell only under λ×3
+  (4.228 → 3.865 MB, still falling 20 KB/epoch at the end). Train bits/token per epoch, ctl: 1.490 1.452 1.440 1.424 1.407.
+* Submitted (lead's request): **18362610 l2x20** (4 A100, 20 QAT epochs, λ 5.4e-9, ±7, milestones every epoch, stall
+  guard), **18362611 shipcont** (1 A100, 5 epochs, λ 2.7e-9, from the shipped quantised state with its learned weight
+  and activation scales grafted), exports 18362616/617 (+ l2x20 milestones e5/e10/e15: 18362625–627), stride-8 strict
+  curve of l2x20 e5/e10/e15/e20 + shipped 18362619. Planned ≈ 18.7 + 5.5 + 0.65 GPU-h.
+* (slot 04 correction: the entry above was written at 13:03Z per `date -u`, not 13:20Z.)
+
+## 2026-11-19T13:45Z — slot 04 — h1q15 export; shipcont restarted
+* **h1q15 cannot be exported to NP2**: CPU job 18347915 ran upstream's chain to v5 (5,586,141 B, wide tensors in the raw
+  fallback) and the NP2 writer then stopped ("template name without a predecessor"). With the engine unable to run
+  |q| > 7 anyway, its size stays an estimate: 5,439,442 B (order-0 code entropy 5.363 MB × ctl's real/estimate ratio
+  1.01425) ⇒ proxy ≈ +1,697 KB vs shipped (CE −0.02988 bits/token = −1,693 KB; size +1,694,813 B ×2 = +3,390 KB).
+  ±15 buys CE but at ~1 MB of extra codes it loses badly at λ 2.7e-9; H1 would need its own (higher) λ to be compared at
+  matched bytes. `board/attempts.tsv` row qat5-h1q15 updated to −1697 (still "extrapolated": no deployable container).
+* shipcont first attempt 18362611 failed after init (0.16 GPU-h): `graft-scales` rejected rows that were subnormal NP2
+  marker values (9e-41) in strict.tch and lifted to 1e-30 by rx7r. Fixed (CPU-tested on the real state), resubmitted as
+  **18362897** (training since 13:33Z); its export 18362899 (old 18362617 cancelled). l2x20 (18362610) waits for 4 GPUs,
+  Slurm estimates a start at 19:39Z.
