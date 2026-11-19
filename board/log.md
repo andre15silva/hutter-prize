@@ -933,3 +933,26 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   **18365482 shipc-l3x** (λ 8.1e-9) from the same shipped start, exports 18365481 / 18365483: does shrinking from the
   shipped point pay? These are the first arms that could produce a deployable container better than shipped.
 * `board/attempts.tsv`: qat5-shipcont −200 (measured); chart regenerated.
+
+## 2026-11-19T19:00Z — slot 10 (fresh explorer) — family 7 (prose vs markup streams): negative (L1, measured)
+* L1 run job 18365096, build `10-tmplabst` (`exp/10-markup-gate@502b493`, `-DL1_HARNESS=1 -DL1_TMPL_ABSTAIN=1`):
+  inside `{{...}}` templates of page bodies the transformer is still fed (context intact) but its prediction is
+  masked (slot + fast-weight head neutral, own mixer zone rows), as the leader's unarmed title-mask zone does.
+  Compared per checkpoint with slot 02's exact control `runs/02-base10/a` (same stream, deterministic);
+  masked rows counted by `tmpl_prefix.py` (job 18365070). Script `harness/explore/10/abst_compare.py`
+  (`exp/10-shared-layers@3331a3c`); progress log `$HP_WORK/runs/10-tmplabst10/10-tmplabst/l1_progress.tsv`.
+* Before the first template the variant equals the control to ±1 B (checkpoint flush noise). Then:
+  | stream pos | masked rows | Δ coded bytes | bits per masked row |
+  |---:|---:|---:|---:|
+  | 22,047,080 | 37,127 | +2,338 | 0.504 |
+  | 24,051,360 | 137,104 | +6,529 | 0.381 |
+  | 25,153,714 | 232,771 | +9,120 | **0.313** |
+* Skipping a transformer row frees 175 µs = 0.033-0.058 bits at 85-150 KB/h. The transformer's marginal value on
+  template rows is 5-10x that (slowly falling as the new mixer rows adapt; it would have to fall another 5x).
+  Templates are the largest in-article markup class (20.0 M of 23.5 M template+table rows). Together with the exact
+  ceilings logged at 18:05Z (page-tail links <= 61 KB) ⇒ **family 7 dead**: routing markup past the transformer
+  loses more bytes than the freed time buys. (Unmeasured: tables and tags; same mechanism, smaller.)
+* The run continues to 10 % for the final number; it changes nothing above unless the rate falls below ~0.06.
+* (Correction: the entry above was written at 19:46Z, not 19:00Z. Its attempts row is −920 KB: 0.313 bits x 23.5 M
+  template+table rows / 8, with freed time not credited per the file's convention; with time credited at 150 KB/h,
+  about −750 KB.)

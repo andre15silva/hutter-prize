@@ -89,3 +89,60 @@ therefore has to retrain the shared MLPs; it cannot inherit them.
     weights, the C++ engine, which needs one pointer per layer).
 * If the slope turns out steep, this family is closed: the real model is capacity-bound, and unique parameters are
   what it pays for.
+
+## 4. Update (lead's hold on the GPU request)
+
+* The sharing arm stays a variation of slot 08's tying pilot, which uses averaged partners (eval0 7.885 bits/token).
+* The arm's init is now **copy-first**: each shared MLP is the first layer's MLP of its pair, unchanged.
+  * Set in `arms/full-adj.env` and `arms/c40-adj.env`, `SHARE_MODE=first`, `exp/10-shared-layers@d164bb0`.
+  * An aligned average is useless here: the partners' matched cosine is 0.16-0.18.
+  * Distillation is the untried alternative.
+
+## 5. Family 7: separate prose and markup streams (transformer skips markup) — dead
+
+**What the leader already does.**
+* Drops the XML wrapper and remaps the markup symbols (`{`→`P`, `|`→`Q`, `}`→`R`).
+* Re-encodes link syntax and tags.
+* Has a gate automaton (`src/tf1/tf1_gate.*`) with zones that can stop feeding the transformer or mask its
+  prediction. Only the metadata blocks are gated in the shipped build.
+* Article markup is fed and predicted by the transformer like prose.
+
+**Value of a skipped row.** 26.5 h / 544.0 M fed rows = 175 µs per row, i.e. 0.033-0.058 bits at 85-150 KB/h.
+
+**Ceilings** (exact counts; transformer assumed worthless on these rows):
+
+| class | where counted | rows | hours | ceiling |
+|---|---|---:|---:|---:|
+| all markup (templates 24.3 MB, tables 27.8 MB, link-only lines 42.2 MB, tags 15.3 MB raw) | raw page text (`markup_rows.py`) | ≤ 109.6 M (12.0 %) | ≤ 5.3 | ≤ 0.45-0.8 MB |
+| trailing link blocks (categories + interwiki; the context restarts behind them) | stream (`tail_links.py`) | 8,311,553 | 0.405 | ≤ 34-61 KB |
+| templates + table lines | stream (`stream_markup.py`) | 23,515,449 | 1.15 | ≤ 97-172 KB |
+| tags | raw bound (re-encoded in the stream) | – | – | ≤ 63-111 KB |
+
+**Marginal value of the transformer on template rows (L1, measured).**
+* Build `10-tmplabst` (`exp/10-markup-gate@502b493`, `-DL1_TMPL_ABSTAIN=1`): inside templates the transformer is still
+  fed (context intact) but its prediction is masked, as the leader's unarmed title-mask zone does.
+* Compared with slot 02's exact 10 % control: **+9,120 B on 232,771 masked rows = 0.313 bits/row** at stream offset
+  25.15 M (0.50 → 0.38 → 0.31 as the new mixer rows adapt). Job 18365096.
+* That is 5-10× the value of the freed time.
+* Skipping all template and table rows would cost about 920 KB for at most 172 KB of time. Tables and tags were not
+  measured separately.
+
+**Killed on paper.**
+* Program-code size: packed programs 350 KB in all, already CM-packed; the last packer generation gave 18.7 KB.
+  Realistic ceiling well under 100 KB.
+
+## 6. Where this leaves slot 10
+
+Four families are dead with measurements:
+* computable numbers (exact bound);
+* PRNG-frozen weights (CPU proxy, r = 0.89);
+* page-tail link gating (exact bound);
+* routing markup past the transformer (L1, 0.31 bits/row vs 0.06 break-even).
+
+One family is open: cross-layer sharing (r ≈ 1.18-1.19). Its sign at real scale hinges on the slope that slot 08's
+tying pilot and slot 05's p768 arm are measuring.
+
+Pattern across everything I measured: in this entry the transformer is worth far more per row and per parameter
+than the time or bytes it costs. Families that remove transformer work or unique parameters lose. What remains open
+are families that give the transformer more information per row (context, fed rows) or more rows per hour (a faster
+kernel: slot 08).
