@@ -8,7 +8,7 @@
 #SBATCH -J s10-share
 set -euo pipefail
 source /proj/assert-berzelius/users/x_andaf/hutter-prize/harness/env.sh
-OUT=$HP_WORK/runs/10-computable/share
+OUT=$HP_WORK/runs/10-computable/${OUTSUB:-share}
 mkdir -p $OUT
 export OMP_NUM_THREADS=4
 cd /proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/10/harness/explore/10
