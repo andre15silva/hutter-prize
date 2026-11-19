@@ -188,14 +188,9 @@ void reorder() {
     const long B = eb ? atol(eb) : 0, N = en ? atol(en) : 16384;
     unsigned long long st = es ? strtoull(es, nullptr, 10) : 9ULL;
     if (B > 1) {
-      int k0 = 0;
-      for (; k0 < np; k0++) {           // skip the leading redirect pages
-        const Accumulator& a = vec[fin[(size_t)k0]];
-        bool red = false;
-        for (int l = a.start; l <= a.end && !red; l++)
-          red = ord::IsRedirLine(line_buf + line_off[l], (size_t)(line_off[l + 1] - line_off[l]) - 1);
-        if (!red) break;
-      }
+      // the pages outside the coded order (the redirects) are written first, then the ordered units
+      int k0 = n_rest;
+      if (getenv("L1_SHUF_K0")) k0 = n_rest + atoi(getenv("L1_SHUF_K0"));
       const long k1 = std::min<long>((long)np, k0 + N);
       fprintf(stderr, "\nL1_SHUF: B=%ld pages %d..%ld of %d, seed %llu\n", B, k0, k1, np, st);
       for (long b0 = k0; b0 < k1; b0 += B) {
