@@ -47,3 +47,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-19T17:10Z	explore	10-prng-frozen	-710	extrapolated	<frozen random weights (CPU proxy)
 2026-11-19T19:08Z	qat	qat5-shipcont	-200	measured	QAT continued from shipped (5 ep)
 2026-11-19T19:46Z	explore	10-markup-abstain	-920	extrapolated	
+2026-11-19T20:30Z	explore	08-tie-t2	-1057	measured	weight-tied layers (T2, negative)

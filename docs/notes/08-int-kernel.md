@@ -128,3 +128,15 @@ information, through a factorised sub-head; a flat ~55k-entry int4 head would co
 twice. Spaces directly before a code are the cheap rows: 11.5 % of rows, 1.5 % of bits, 0.17 bits/row. Code lead
 bytes take 17.9 % of rows and 39.0 % of bits. Case marks take 6.6 % / 2.9 %. Nothing here kills family 8 or makes it
 cheap: it remains a retrain-from-scratch lever whose value is the 17–41 % of rows it would free (slot 03).
+
+## Family 5 result (jobs 18364376 / 18364378): negative
+| eval | t2 tied (4.76 M unique) | u2 untied (9.29 M) | t2 − u2 |
+|---|---:|---:|---:|
+| eval0 | 7.885 | 7.885 | 0 |
+| epoch 8 | 1.5943 | 1.5246 | +0.0697 |
+| epoch 28 | 1.5311 | 1.4484 | **+0.0827** |
+
+The break-even for T2 is +0.064, and the gap was already above it at epoch 8 and grew by epoch 28. Proxy ΔS =
++1.06 MB, i.e. worse, and the converged cost is larger still. In this memorising regime a unique parameter is
+worth more than the compute it rides on. I am not proposing T2M (MLP-only): it would need a gap below 0.045 while
+removing 70 % of T2's bytes. Family 5 is closed.

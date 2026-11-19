@@ -956,3 +956,23 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
 * (Correction: the entry above was written at 19:46Z, not 19:00Z. Its attempts row is −920 KB: 0.313 bits x 23.5 M
   template+table rows / 8, with freed time not credited per the file's convention; with time credited at 150 KB/h,
   about −750 KB.)
+
+## 2026-11-19T20:30Z — slot 08 — tying pilot result: T2 weight tying is NEGATIVE (gap +0.083 > break-even +0.064, growing)
+* Jobs 18364376 (t2, tied) / 18364378 (u2, untied), 4 A100 each, full package (487,298,491 positions), bf16,
+  same aligned-average T2 start state, 28 epochs of upstream's b1 schedule; code `exp/08-int-kernel@e5793a7`
+  (`exp08/gpu/tie08/`), results `$HP_WORK/runs/08-tie/full/{t2,u2}/` (copies `runs/e08/tie/`), `verdict.py`.
+
+  | eval | t2 (tied, 4.76 M unique params) | u2 (untied, 9.29 M) | t2 − u2 |
+  |---|---:|---:|---:|
+  | eval0 (start) | 7.88540 | 7.88540 | 0 |
+  | epoch 8 | 1.59434 | 1.52464 | +0.06970 |
+  | epoch 28 (final) | 1.53105 | 1.44836 | **+0.08269** |
+
+  Parent (de-quantized shipped, bf16): 1.3477. Break-even for T2 (−1,813,786 B of container): +0.064.
+* **Verdict: negative.** At epoch 28 the tied model is 0.0827 bits/token worse. Proxy ΔS = 0.93·0.0827·N/8 −
+  2·1,813,786 = **+1.06 MB (worse)**, and the gap grew between epoch 8 and 28 (+0.070 → +0.083) as the untied arm
+  used its capacity, so the converged cost is larger still. In this memorising regime unique parameters are worth
+  more than the compute they ride on. T2M (MLP-only, break-even +0.045) would need its gap to be < 55 % of T2's while
+  removing 70 % of T2's bytes: unlikely; not proposed. T4 is strictly worse. Family 5 closed.
+* Wall: t2 14,295 s train stage (~500 s/epoch), u2 ~15,600 s (~548 s/epoch); about 2 x 4 x 4.4 h ≈ 35 GPU-h of
+  allocation including staging and evaluations (lead-approved submission at -t 05:00:00).
