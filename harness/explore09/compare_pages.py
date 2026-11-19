@@ -51,3 +51,18 @@ for k, name in ((2, 'final'), (3, 'tf'), (4, 'fxcm'), (5, 'ppmd')):
 # position check: mean relative position of the common pages in each run
 pa = A[:, 0].mean(); pv = V[:, 0].mean()
 print(f'mean start offset of common pages: control {pa:,.0f}  variant {pv:,.0f}')
+# position control: pages whose start offset differs little between the runs (no history bias on average)
+doff = V[:, 0] - A[:, 0]
+for lim in (1e6, 3e6):
+    m = np.abs(doff) < lim
+    if m.sum() < 30:
+        continue
+    da, dv = A[m, 2].sum(), V[m, 2].sum(); diff = V[m, 2] - A[m, 2]
+    print(f'|offset diff| < {lim/1e6:.0f} MB: {m.sum()} pages, mean diff {doff[m].mean()/1e6:+.2f} MB, final delta '
+          f'{(dv-da)/da:+.3%} +- {diff.std(ddof=1)*np.sqrt(m.sum())/da:.3%}; tf {(V[m,3].sum()-A[m,3].sum())/A[m,3].sum():+.3%}')
+# linear model: relative delta per page vs offset difference
+r = (V[:, 2] - A[:, 2]) / np.maximum(A[:, 2], 1)
+w = A[:, 2]
+X = np.vstack([np.ones_like(doff), doff / 1e6]).T
+beta = np.linalg.lstsq(X * np.sqrt(w)[:, None], r * np.sqrt(w), rcond=None)[0]
+print(f'weighted fit: relative delta = {beta[0]:+.3%} at equal offset, {beta[1]:+.3%} per MB later in the variant')
