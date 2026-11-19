@@ -39,3 +39,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-19T13:10Z	qat	qat5-l3x	-275	measured	retrained (QAT, 5 epochs)
 2026-11-19T13:10Z	qat	qat5-h1q15	-1697	extrapolated	<±15 grid: not deployable, size estimated
 2026-11-19T15:18Z	explore	09-meta-typed	-100	measured	typed metadata model (negative)
+2026-11-19T15:45Z	explore	10-computable-numbers	0	measured	unit-conversion digits: ceiling <=26 KB (negative)
+2026-11-19T15:40Z	explore	08-specbatch	0	measured	speculative row batching (frees ~1.5-2 h, not credited)

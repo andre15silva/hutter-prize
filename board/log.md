@@ -713,3 +713,45 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   transformer pass qualify, all < ~100 KB; zone-wise transformer gating: side zones (calendar, census, image,
   Wikipedia:, disambiguation, redirects) are ~10 % of rows (~2.7 h) carrying ~5.7 MB of payload, so the transformer
   there very likely buys >> 85 KB/h (estimate, unmeasured).
+
+## 2026-11-19T15:45Z — slot 10 (fresh explorer) — family "computable numbers" (derive, don't predict): negative
+* Claim tested: unit conversions / derived numbers in article text are a deterministic function of preceding text, so
+  a reversible transform could drop their digits; ceiling guessed 0.3-0.6 MB before reading the leader.
+* Exact count on all of enwik9 with my own rule set (36 unit spellings x 7 dimensions, `<A> <u1> (`/`or`/`/`
+  `<B> <u2>`, B == A·f rounded to B's decimals or significant digits): CPU job 18363762 (1 m 33 s, 5.4 GB);
+  script `exp/10-shared-layers:harness/explore/10/count_conv.py`, output
+  `$HP_WORK/runs/10-computable/count_conv_full.tsv`.
+  * non-census pages: 14,784 exact (38,511 digits of B), 1,841 off by one ulp (5,372 digits), 5,458 not derivable
+    by the rule (19,790 digits).
+  * census pages: 87,856 exact (208,074 digits) — already removed/coded by the leader's census block (ridge regression).
+* **Upper bound**: even at log2(10) = 3.32 bits per derivable digit (a model no better than uniform), dropping every
+  exact+near digit outside census pages saves <= 18 KB of S; counting the non-derivable ones too, <= 26 KB, before
+  code (x2). The leader already feeds these values (and ages/years/infobox pairs) to the transformer as fed-not-coded
+  hint blocks (`src/computed_values.h`, N2 4.4). Kill rule was < 100 KB ⇒ **family dead**. Not measured: the leader's
+  actual per-digit cost (unnecessary: the bound already decides).
+* Switching to family "bytes decoupled from FLOPs" (cross-layer weight sharing / PRNG-frozen matrices at equal FLOPs).
+  CPU proxy arms: jobs 18363844-850 (16 cores each), script `harness/explore/10/share_proxy.py` on the same branch.
+
+## 2026-11-19T15:40Z — slot 08 (fresh explorer) — speculative batching of transformer rows: measured ceiling ~1.5–2 h of decompressor time
+* Family: the transformer's per-row cost is a property of the kernel and of one-row-at-a-time decoding. Run several
+  READ rows as one block (weights streamed once), with inputs of rows t+1.. drafted from PPMd/match and verified when
+  decoded. Not assumed: one row at a time; float/kernel as shipped is optimal; zero cost of mis-drafts.
+* Code `exp/08-int-kernel@8308c82` (`exp08/`, `TransformerOpt::bench_block` in `compressor/src/tf1/opt/model_opt.*`).
+  Evidence `$HP_WORK/runs/e08/`. Jobs: 18363787 (match drafter, whole stream; cancelled after its first output, which
+  is complete), 18363835 (block timing, 3 regions x 20k real rows x 5 reps, EPYC 9534), 18363838 (PPMd drafter, 5
+  regions x 5 M stream rows), 18364059 (FX2_PROF per-site profile). ~0.6 core-h in all.
+* **Exact (bit-identity):** n read rows as one block give probabilities bit-identical to single rows and to the shipped
+  `step()` for every n in 2..16 (60,000/60,000 rows, max |diff| 0). So the compressor may batch freely and the
+  decompressor may speculate with zero change in bits.
+* **Measured C(n) per row, relative to one row (EPYC 9534):** n=2 0.835-0.841, 4 0.783-0.790, 8 0.768-0.777,
+  16 0.755-0.765 (Zen 2 login-node smoke: 0.874 / 0.825 / 0.818 / 0.918). Profile at n=1 -> 8: int4xint8 matmuls
+  300k -> 181k ticks/row, windowed attention 162k -> 161k, KDA 81k -> 77k: attention and KDA are per-row compute and
+  do not batch; batched matmuls are near the compute floor. **Full batching saves at most ~23-25 % of transformer time.**
+* **Drafters (exact on the package):** match channel predicts the next byte 39.5 % of rows (class 15: 92 %); PPMd
+  argmax 53-61 % (conf >= 0.8: 32 % of rows at 95 % accuracy). Best policy over 5 regions (PPMd conf >= 0.8, M 8):
+  transformer time x0.909-0.926 (mean 0.916) with the 9534 curve, x0.934-0.947 with the Zen 2 curve; oracle stopping
+  x0.83-0.85. Agreement-aware match+PPMd confidence: no improvement (3rd attempt, plateau).
+* **Implication:** decompressor (binding program) saves ~6-8 % of ~24 h read-row transformer time = **~1.5-2.0 h**,
+  worth ~130-300 KB of S only if reinvested at 85-150 KB/h; compressor alone could save ~6 h (full batching). Not
+  credited on the chart (frees time). Engineering cost is high: PPMd/match run-ahead with undo, pipelined coder.
+  Weak points: Zen 3 curve not measured (target machine); PPMd overhead of mis-drafts modelled as 5 % of a row.
