@@ -1,0 +1,13 @@
+#!/bin/bash
+# Slot 08 launcher, bound to $HP_WORK/gpu-queue/@SLOT@.sh (harness/slurm/gpu_slot.sbatch). Snapshots exp08/ of the
+# worktree of branch exp/08-int-kernel into the run directory and runs gpu/hnm08/arm_hnm.sh from the snapshot.
+set -euo pipefail
+SRC=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/08/exp08
+SNAP=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/08-hnm/snap/@SLOT@-${SLURM_JOB_ID:-manual$$}
+mkdir -p "$SNAP"
+cp -r "$SRC/gpu" "$SNAP/"; cp "$SRC/env.sh" "$SNAP/"
+( cd "$SRC" && git rev-parse HEAD && git status --short . ) > "$SNAP/VERSION" 2>&1 || true
+ENVF=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/gpu-queue/@SLOT@.env
+if [ -s "$ENVF" ]; then cp "$ENVF" "$SNAP/slot.env"; set -a; source "$SNAP/slot.env"; set +a; fi
+export HPG="$SNAP/gpu"
+exec bash "$HPG/hnm08/arm_hnm.sh"
