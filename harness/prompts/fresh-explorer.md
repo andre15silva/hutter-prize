@@ -41,8 +41,16 @@ at the same time with this same text.
 * 05: a wider or deeper transformer (function-preserving growth). Pilots done, deferred.
 * 06: moving run time between the existing CPU context models (scale up or down, thresholds). Negative so far.
 * 07: test-time training of the transformer during coding (dynamic evaluation). Negative (≤ 15 KB/h).
-* Planned, not started: cross-document context for the transformer.
-All of these keep the leader's architecture and tune a part of it.
+Fresh explorers so far (one line per family, with the measured outcome):
+* 08: faster transformer inference by batching rows speculatively (bit-exact; frees only 1.5–2.0 h); weight-tied
+  layers (−1.06 MB); hashed n-gram lookup tables added to the transformer input (−2.0 MB); word-level units
+  (measured only). Retired.
+* 09: typed model of page metadata (−0.1 MB); other bot-written article families (< 60 KB); training the transformer
+  to complement the CPU models (≈ 0.05–0.2 MB, unmeasured); **article order** (active).
+* 10: computing derivable numbers (≤ 26 KB); seed-generated or shared weights, CPU proxies (negative); separate
+  markup streams / switching the transformer off on markup (−0.92 MB); cross-document context (negative, CPU proxy);
+  **dropping classes of inserted context rows** (active).
+Anything listed here is taken, including its close variants.
 
 ## What to do
 1. **Before reading anything else in the repo** beyond this prompt, `docs/rules.md` and `docs/protocol.md`
