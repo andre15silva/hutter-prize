@@ -305,6 +305,61 @@ def run_variant(raw, cache, v, device, ckpt_from):
     return out
 
 
+# ------------------------------------------------------------- capture
+def run_capture(raw, cache, out_path, fw_layers=(12, 13, 14, 15), topk=32):
+    """frozen pass; per scored position in stream order: the final AttnRes read before the last rms_norm (x, the
+    input of the engine's fast-weight head), the FW_TOPK largest relu^2 int8 codes of the MLPs of fw_layers (as the
+    engine's fw_topk: ties by ascending index), the target, the priors and log p(target) of the frozen head.
+    Input of fwsim.py (the coder's fast-weight head, replayed on CPU)."""
+    import arch
+    keep = arch.rms_norm
+    box = {}
+
+    def rn(t):
+        box["x"] = t
+        return keep(t)
+
+    arch.rms_norm = rn
+    caps = {}
+    hooks = []
+    for l in fw_layers:
+        mod = raw.blocks[l].mlp.down
+
+        def hk(m, args, outp, l=l):
+            a = args[0].detach().reshape(-1, args[0].shape[-1])
+            s = m.quantize_activation.scale.detach().float().reshape(-1)[0]
+            q = torch.clamp(torch.round(a.float() / s), -128, 127)
+            key = q * 2048 + (2047 - torch.arange(q.shape[1], device=q.device, dtype=q.dtype))
+            key = torch.where(q > 0, key, torch.full_like(key, -1.0))
+            v, i = torch.topk(key, topk, dim=1, sorted=False)
+            code = torch.where(v > 0, q.gather(1, i), torch.zeros_like(q.gather(1, i)))
+            caps[l] = (i.to(torch.int16), code.to(torch.uint8))
+        hooks.append(mod.register_forward_hook(hk))
+    X, I, C, Y, P, LP, DOC = [], [], [], [], [], [], []
+    with torch.no_grad():
+        for (mbh, lo, hi) in cache:
+            assert lo == 0
+            mb = to_dev(mbh, device=next(raw.parameters()).device)
+            l = losses(raw, mb, None)
+            mask = mb.loss_mask.flatten()
+            x = box["x"].reshape(-1, box["x"].shape[-1])
+            X.append(x[mask].float().cpu().numpy())
+            I.append(np.stack([caps[k][0][mask].cpu().numpy() for k in fw_layers], 1))
+            C.append(np.stack([caps[k][1][mask].cpu().numpy() for k in fw_layers], 1))
+            Y.append(mb.output_tokens.flatten()[mask].cpu().numpy().astype(np.uint8))
+            P.append(mb.priors.reshape(-1, mb.priors.shape[-1])[mask].cpu().numpy())
+            LP.append((-l[mask]).float().cpu().numpy())
+            cu = mb.cumulative_sequence_lengths.flatten()
+            docid = torch.searchsorted(cu, torch.arange(mask.numel(), device=cu.device), right=True)
+            DOC.append(docid[mask].cpu().numpy().astype(np.int32) + 1000000 * len(DOC))
+    for h in hooks:
+        h.remove()
+    arch.rms_norm = keep
+    np.savez(out_path, x=np.concatenate(X), idx=np.concatenate(I), code=np.concatenate(C), y=np.concatenate(Y),
+             prior=np.concatenate(P), lpy=np.concatenate(LP), doc=np.concatenate(DOC))
+    return int(sum(len(y) for y in Y))
+
+
 def main():
     cfgj = json.load(open(sys.argv[1]))
     dist.init_process_group(backend="nccl")
@@ -365,6 +420,12 @@ def main():
                     print("WARNING: dyneval's loss path differs from rx3a's forward", flush=True)
             for v in todo:
                 t0 = time.time()
+                if v.get("capture"):
+                    n = run_capture(raw, cache, os.path.join(so, v["name"] + ".capture.npz"))
+                    json.dump({"name": v["name"], "variant": v, "meta": meta, "n_rows": n, "wall_s": time.time() - t0},
+                              open(os.path.join(so, v["name"] + ".json"), "w"), indent=1)
+                    print("CAPTURE", n, "rows", time.time() - t0, "s", flush=True)
+                    continue
                 r = run_variant(raw, cache, v, device, ckpt_from)
                 tot_n, tot_s = float(r["nats"].sum()), int(r["scored"].sum())
                 res = {"name": v["name"], "variant": v, "meta": meta, "bits_per_tok": tot_n / tot_s / LN2,

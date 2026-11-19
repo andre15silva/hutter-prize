@@ -265,6 +265,10 @@
    "native": [
     "^logit_mixing_head\\.weight$"
    ]
+  },
+  {
+   "name": "capture",
+   "capture": true
   }
  ]
 }
