@@ -33,7 +33,11 @@ weights and short comparative runs rather than full retraining from scratch.
 
 ## Budget and usage log
 
-Self-imposed cap until the project owner sets one: **150 GPU-h per week** across both accounts.
+Budget set by the project owner (2026-11-19): **about 750 GPU-h per week** across both accounts, a soft limit
+(it replaces the self-imposed 150 GPU-h/week of 2026-11-18). CPU-partition jobs count at 1/16 GPU-h per core-hour.
+Both accounts are shared allocations (`projinfo`: 2026-259 has 2000 h/month shared with other users, 2026-167 has
+2500 h/month); `berzelius-2026-259` has the higher queue priority right now, so jobs default to it and spill over to
+2026-167 when 259's queue slows down.
 
 | date | job id | what | account | GPU-h |
 |---|---|---|---|---:|
