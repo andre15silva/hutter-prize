@@ -474,6 +474,13 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
   if (!fxcmv1::g_l1_lite && manager_.bit_context_ == 1 && tf1_slot_->KtxLive()) {
     fxcmv1::g_l1_lite = true;
     fprintf(stderr, "l1_fxcm_lite: parse-only from here on\n");
+#if L1_FXCM_LITE == 2
+    // memory probe: the parse-only model never reads the cmC2 maps and the
+    // match-model hash again; free them (RSS shows what a text-only
+    // allocation could hand to other components)
+    fxcm_model_.FreeMemory();
+    fprintf(stderr, "l1_fxcm_lite: cmC2 maps and match hash freed\n");
+#endif
   }
 #endif
   fxcm_model_.PredictHalf();
