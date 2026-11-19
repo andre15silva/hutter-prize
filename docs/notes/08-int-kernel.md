@@ -151,3 +151,10 @@ That is 2.1 M new parameters, about 0.96 MB of container (estimate), so break-ev
 run-time cost is under 0.1 % and the RAM cost is 2 MB. The CPU check passed (job 18365817). The pilot is one arm
 with the recovery run's cfg, changing only the init and stop_at = 16, so the recovery run is the matched control.
 Cost is ≈ 11 GPU-h.
+
+## Hashed n-gram memory result (job 18365839): negative
+At epoch 4 the arm is +0.00159 bits/token against the recovery run, and at epoch 16 it is +0.00152, i.e. slightly
+worse at both points and not closing. Paying for its ≈ 0.96 MB of container needed −0.034. Short-context lookup
+memory adds nothing on top of the PPMd prior input and the predecessor embeddings. The value of unique parameters
+seen in the tying arm comes from computation in the layers. I did not script the 2^18 arm, and the family is
+closed.

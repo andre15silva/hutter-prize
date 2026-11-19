@@ -1069,3 +1069,35 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   (mean consecutive cosine 0.269 vs the leader's 0.147) and an 8-page-window variant (0.223). Leader's order exported
   with job 18367591 (`runs/e09/order_leader.txt`). L1 runs to 10 % with `L1_ORDER_IN` submitted (tags 09-ord-greedy,
   09-ord-window).
+
+## 2026-11-19T23:40Z — slot 10 — template-abstain L1 final (10 %); family 4 runs submitted
+* Job 18365096 complete: at 49,605,930 (10 %) **+47,825 B on 1,407,525 masked template rows = 0.272 bits/row**
+  (levelled at 0.26-0.27 from 30 MB on; break-even 0.033-0.058). Family 7 verdict final. Instruction delta of this
+  fed-everything variant vs control `02-abl10-sem/ctl`: +7.9e9 (≈ +0.001 h) ⇒ the instruction-based time estimate is
+  not disturbed by build differences (calibration for the drop runs).
+* Family 4 (inserted context rows): switch `L1_DROP_FED` (`exp/10-markup-gate@31502b7`; a site's block is taken from
+  its automaton as usual but not fed): 1 pre block, 2 post block (synonyms, heading reminders, census/computed
+  values), 4 link-context prefix, 8 page rows. Builds 18366005-008; one 10 % run of all four, job 18366098 (8 cores).
+  Value of freed time from user-instruction deltas x control seconds/instruction, at 85-150 KB/h. Without retraining
+  the byte cost includes the distribution shift, so a class whose drop is net positive anyway is a gain outright.
+* #2 (SEMCACHE as a transformer input) ranked down on paper: SEMCACHE's whole post-hoc value is +63.6 KB per 10 %
+  (slot 02, `02-abl10-sem/02-nosem`) ≈ 0.6 MB; an input channel could only add what the mixers miss (guess
+  0.1-0.3 MB) and needs a rebuilt package + full retraining.
+
+## 2026-11-20T00:05Z — slot 08 — hashed n-gram memory pilot (18365839): NEGATIVE, no gain at all
+* Arm h16 (K 65,536 x D 16, 3-gram + 5-gram tables, zero projection; 2,103,296 new parameters ≈ 0.96 MB container,
+  estimate), the recovery run's own cfg, stopped after epoch 16; full package, all 487,298,491 positions, bf16.
+  Code `exp/08-int-kernel@02eb970`; result `$HP_WORK/runs/08-hnm/full/h16/` (copy `runs/e08/hnm/`). Job 02:23:33.
+  Checks: params 11,388,892 = 9,285,596 + 2,103,296; projection moved after epoch 1 (max |w| 0.0041); train loss
+  matched the recovery run step for step to +0.0003 nats over the first 700 steps (same batches).
+
+  | eval | h16 | recovery (control) | Δ |
+  |---|---:|---:|---:|
+  | epoch 4 | 1.407892 | 1.406303 | **+0.00159** |
+  | epoch 16 | 1.387915 | 1.386391 | **+0.00152** |
+
+* Needed −0.034 bits/token to pay for its bytes; it is slightly *worse* (+0.0015) at both points, and not closing
+  between epoch 4 and 16. Proxy ΔS ≈ +2.0 MB (worse). Reading: short-context memory adds nothing that PPMd's
+  online n-gram prior (an input of every row) and the token/predecessor embeddings do not already give; the value
+  of unique bytes found by the tying arm lives in the layers' computation, not in context lookup. The 2^18 arm is
+  NOT scripted (rule: only if h16 passed). Family closed.
