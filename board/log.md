@@ -695,3 +695,21 @@ than 4-GPU; 2026-167 estimated 3 days); account 2026-259.
 | 18363793–796 | CPU NP2 exports of l1x20, l3x20, l2x40, p2l2x20 (afterok) | – | – | exact container bytes |
 New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continuation of shipcont if its result
 (18362897, ~19:00Z) shows the shipped point is not converged.
+
+## 2026-11-19T15:23Z — slot 09 (fresh explorer) — switch to F7b (non-census bot-template families): negative
+* Claim: enwik9 may hold bot-written article families other than the US census pages that a census-style
+  template/value split could code much cheaper. **Falsified (exact count).**
+* `exp/09-metadata-relational@e7a4f8b`, `harness/explore09/bot_families.py`; CPU job 18363823 (28 s, 2 cores);
+  output `$HP_WORK/runs/e09/bot_18363823.out`. 161,084 non-redirect pages >= 200 B (904 MB); 36,389 census-like
+  pages excluded.
+* Opening-skeleton clusters (digits/links/capitalised words masked): only 5 clusters >= 100 pages (3,683 pages,
+  5.5 MB raw): calendar/year pages (already the leader's calendar block, 0.74 bits/B) and 1,678 county-map image pages
+  (1.46 MB raw, in the image zone the leader codes at 0.54 bits/B, ~0.1 MB payload for the whole zone). Heading+template
+  clusters (>= 1000 pages: 7,918 pages) are generic ("external links", "see also"), not bot text. Ceiling of a new
+  template transform < ~60 KB; dropped.
+* Killed on paper (no job): floor/precision of the coder (leader codes p32 with a floor stage; residual <= ~10 KB over
+  3.6e9 bits at 2.2e-5 bit); "paid once" refits (comp9 fits a parameter group from enwik9 and ships it only in the
+  archive): one forward pass over the stream costs 26.5 h vs ~5 h spare in comp9, so only groups that need no
+  transformer pass qualify, all < ~100 KB; zone-wise transformer gating: side zones (calendar, census, image,
+  Wikipedia:, disambiguation, redirects) are ~10 % of rows (~2.7 h) carrying ~5.7 MB of payload, so the transformer
+  there very likely buys >> 85 KB/h (estimate, unmeasured).

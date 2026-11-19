@@ -22,3 +22,7 @@ the metadata (or a per-byte cost dump). Dead if (b) - (a) < ~100 KB over the ful
 * F7 new reversible markup transforms (tables, entities, numbers/dates, interwiki links).
 * F8 tokenizer with fewer tokens per byte (time freed for the transformer).
 * F9 a neural sequence class with cheaper per-token CPU cost at larger size.
+
+**Status 2026-11-19T15:25Z.** F1 negative (typed model 1.219 MB vs the leader's block at 1.07–1.12 MB); switched to F7b
+(non-census bot families), negative (ceiling < ~60 KB). F2/F3/F4/F5 killed or owned elsewhere (08 kernel, 10 numbers);
+see docs/notes/09-metadata-relational.md.
