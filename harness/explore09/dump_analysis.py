@@ -56,3 +56,13 @@ c9 = oth < -np.log2(0.9)
 print(f'\nrows with CPU p>0.9: final {fin[c9].sum()/8/1e3:,.1f} KB, tf-alone {tf[c9].sum()/8/1e3:,.1f} KB, '
       f'oth {oth[c9].sum()/8/1e3:,.1f} KB; other rows: final {fin[~c9].sum()/8/1e3:,.1f} KB, tf {tf[~c9].sum()/8/1e3:,.1f} KB, '
       f'oth {oth[~c9].sum()/8/1e3:,.1f} KB')
+
+# training-effort proxy: the L1 norm of the CE gradient w.r.t. the logits of a row is 2 * (1 - p_true)
+g = 1.0 - np.exp2(-tf)
+for thr_p in (0.99, 0.9, 0.7, 0.5):
+    m = oth < -np.log2(thr_p)
+    print(f'gradient share of rows with max(p_fx,p_pp) > {thr_p}: {g[m].sum()/g.sum():.1%}  (loss share {tf[m].sum()/T:.1%})')
+m = match_ok & (a['ml'] >= 32)
+print(f'gradient share of rows with match right, len >= 32: {g[m].sum()/g.sum():.1%}')
+print(f'conversion: 0.01 b/tok = 0.57 MB of S; tf loss on rows with CPU p > 0.9 = {tf[c9].sum()/N:.4f} b/tok '
+      f'= {tf[c9].sum()/N/0.01*0.57:.2f} MB if it were all recoverable elsewhere (loose bound)')
