@@ -551,3 +551,22 @@ of positions, within-document pieces) on two 2M-row slices: A19 (doc 3847 = stre
 (doc 39019, stream 150 M). Jobs 18353671 / 18353672 (1 A100 each, ≤ 2.5 h; queue estimate ~11:00Z).
 Note: the coder already has an online-adapted part — the fast-weight head (NLMS on a float delta of the last 4 MLP
 down projections, feeding a second head; `model_opt.cpp` fw_*) — so a head-level effect here is not automatically additive.
+
+## 2026-11-19T08:10Z — slot 07 — round 1: online adaptation of the float side parameters buys < 0.001 bits/token
+Jobs 18353671 (A19) / 18353672 (B150), 0.51 + 0.51 GPU-h. Slices of 2 M rows in stream order (A19: docs 3847–4195 =
+stream 19.0 M, 1,918,387 scored; B150: from doc 39019 = stream 150 M, 1,905,542 scored); shipped strict weights;
+score each chunk (≤ 16384 rows of whole documents), then one Adam step on it. Frozen: A19 1.394890, B150 1.631684.
+dyneval's loss path = rx3a's forward to 0.0 relative on the first chunk of each slice. ΔCE (bits/token), A19 / B150:
+* per-row **gains** of all 155 quantised sites (37,648 params): lr 1e-4 −0.00033 / −0.00026; lr 1e-3 **−0.00079** / −0.00038
+* float **unembedding delta** (V×D): lr 1e-4 −0.00037 / −0.00029; lr 1e-3 −0.00002 / +0.00036
+* LoRA r4 on top-4 MLP-down + attn-out: −0.00023 / −0.00013; top-4-layer gains+biases+float params lr 1e-4 −0.00017 / −0.00014
+* **worse than frozen**: per-row biases (+0.00016…+0.012), KDA/AttnRes/plm float params (+0.00001…+0.011), the
+  combination of everything (+0.0003…+0.026), head-only (logit bias + unembedding gains + plm head: +0.00002…+0.23),
+  chunks of 4096 rows (+0.0015/+0.0019), within-document pieces (+0.0005/+0.0011), gradient on 1/8 of the positions
+  (+0.0032/+0.0034 — the cost-feasible rule is the worst).
+* Reading: the model codes data it was trained on for hundreds of epochs; there is almost no systematic local drift
+  for a few float parameters to follow. Best measured ΔS ≈ −20…−45 KB (projection over the full stream) for
+  1.4–95 CPU-h (projection) ⇒ ≤ 16 KB/h, far below the ~85 KB/h of the fxcm-in-text hours. Negative result so far.
+* Running: round 2 (18354139: 8 M-row slice from A19 with udelta/gains at lower lr and a 1/16 gradient;
+  18354140: B150 lr 3e-5…3e-4, decay, SGD, all at 1e-5); CPU replay of the coder's fast-weight head on both
+  captures (18354154/155) to see how much of the udelta/gain effect survives next to it.
