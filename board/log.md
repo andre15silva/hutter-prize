@@ -874,3 +874,62 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
 * Full package, all 487,298,491 positions, bf16, same aligned-average start state (eval0 7.885): **t2 (tied) 1.59434,
   u2 (untied) 1.52464 at epoch 8 of 28** (jobs 18364376 / 18364378). Our parent: 1.3477. The gap is already past the
   break-even and is expected to grow as u2 uses its extra capacity. Final verdict at epoch 28 (~20:00Z).
+
+## 2026-11-19T18:05Z — slot 10 (fresh explorer) — lead's GPU hold handled; switch to family 7 (prose vs markup streams)
+* Sharing arm (held behind slot 08's pilot): `arms/full-adj.env` / `c40-adj.env` now use SHARE_MODE=first (copy the
+  first partner of each pair; the aligned average would destroy the MLPs, as 08's averaged eval0 7.885 showed).
+  `exp/10-shared-layers@d164bb0`; the copy-first init was produced on CPU (same keys, strict load as before).
+* Family 7 = route markup past the transformer (separate streams) to free transformer hours. What the leader already
+  does: XML wrapper dropped; markup symbols remapped ('{'->'P', '|'->'Q', '}'->'R'); link syntax and tags re-encoded;
+  a gate automaton (`tf1_gate`) can stop feeding / mask the transformer per zone, but in the shipped build only the
+  metadata blocks are gated. Article markup is fed and predicted by the transformer like prose.
+* Ceilings (exact counts; value of a freed transformer row = 26.5 h / 544.0 M rows = 175 µs = 0.033-0.058 bits at
+  85-150 KB/h; ceiling = all rows skipped AND the transformer contributing nothing on them):
+  * raw page text (job 18365027, `markup_rows.py ... raw`, `$HP_WORK/runs/10-computable/markup_raw_full.tsv`):
+    markup 109.6 MB of 909.6 MB (12.0 %): templates 24.3 MB, tables 27.8 MB, link-only lines 42.2 MB, tags 15.3 MB
+    ⇒ <= 5.3 h, <= 454-801 KB (upper bound: stream rows < raw bytes).
+  * coder stream, trailing link block of each page (categories + interwiki; the transformer context restarts behind
+    it, so no prose context is lost): job 18365046 (`tail_links.py`): 8,311,553 rows (403,734 lines on 63,911 pages;
+    interwiki 7.13 M rows) ⇒ 0.405 h ⇒ **<= 34-61 KB: dead** (kill line 100 KB).
+  * coder stream, templates (PP..RR, nesting) + table lines: job 18365051 (`stream_markup.py`): 20,025,697 +
+    3,489,752 rows (4.8 % of text rows) ⇒ 1.15 h ⇒ <= 97-172 KB (infobox lines are inside templates).
+  * tags are re-encoded in the stream (no '<'); raw bound <= 63-111 KB.
+  ⇒ whole family <= ~0.35 MB even if the transformer were worthless on markup. Decisive number: the transformer's
+  marginal bits on markup rows vs the 0.033-0.058 break-even. Measuring it now: L1 build `10-tmplabst`
+  (`exp/10-markup-gate@502b493`, `-DL1_TMPL_ABSTAIN=1`: inside templates the transformer is fed but masked, as the
+  unarmed title-mask zone does), 10 % prefix vs slot 02's exact control `runs/02-base10` (8,305,426 B at 49,605,930).
+* 18:35Z slot 09: run 18364229 at 4.0 %: `l1_compare.py` 40 of 40 window ends EXACT vs stream_rate.tsv (the dump
+  build codes identically); the dump's summed final costs = 3,366,677.4 B vs coder output 3,366,677 B at stream
+  byte 19,992,693 (the per-byte final cost is exact).
+* 19:45Z slot 09, next family F6 (article order) started in parallel: order-sensitivity falsifier. Switch `L1_SHUF`
+  (exp/09-l1dump@e638ed0, build 18365123 `builds/09-shuf`, also dumps): shuffles the leader's order inside blocks
+  of B pages from the first non-redirect page on. Runs to 10 %: **18365179** (B=64, N=20000, tag `09-shuf-b64`) and
+  **18365180** (B=8000, N=8000, tag `09-shuf-b8000`), seed 9. Comparison per page (pages matched by content hash,
+  separator `  L/\xdf\x98N\n`) against the control dump 18364229: `harness/explore09/compare_pages.py`.
+  Falsifier: if destroying the local similarity order costs < ~0.2 % on common pages, a better order is worth < ~100 KB.
+* 20:00Z slot 09: cancelled my runs 18365179/18365180 after ~10 min: the shuffle started at order index 1,170 (first
+  page my redirect test called non-redirect) which lies inside the group of pages outside the coded order (redirects,
+  written first). Fixed to start at the first ordered unit (exp/09-l1dump, rebuild 18365189 `builds/09-shuf2`).
+* 20:20Z slot 09, PRELIMINARY (control 18364229 at 23.0 MB; 4.11 M article bytes 18.93–23.04 MB, transformer live on
+  99.6 %; early easy articles, final 0.981 b/tok, tf alone 1.037, fxcm 1.349, PPMd 1.966): rows where fxcm or PPMd
+  already give p > 0.9 to the true byte are 58 % of rows but carry **1.9 %** of the transformer's loss (0.020 b/tok);
+  p > 0.7: 66 % / 5.0 %; match channel right with length >= 32: 34 % / 1.9 %. 9.8 % of rows (tf cost > 4 bits) carry
+  57 % of its loss. Where the better CPU expert beats the transformer by > 1 bit (5.8 % of rows) lie 29 % of its loss.
+  Weak until the 10 % prefix is complete (`harness/explore09/dump_analysis.py`).
+
+## 2026-11-19T19:08Z — slot 04 — shipcont: upstream's QAT continued from the shipped point does not improve it
+* **Job 18362897** (1 A100, 5.57 h; export CPU 18362899): 5 QAT epochs, λ 2.7e-9, ±7, ctl's schedule (cosine_exact
+  1→0.025 from lr 5e-4), starting from the shipped quantised state (strict.tch codes and its learned weight + activation
+  scales grafted). **Strict 1.403667 bits/token (−0.001405 vs shipped), container 3,884,548 B (+139,919 B) ⇒ proxy
+  ΔS = +200 KB (worse)**. QAT-phase eval 1.403932.
+* Curve (train bits/token, C1 size proxy): e1 1.4535 / 4.148 MB, e2 1.4478 / 4.133, e3 1.4356 / 4.077, e4 1.4209 / 4.048,
+  e5 1.4090 / 4.045. The full-LR restart knocks the model ~0.05 bits/token off the shipped point; cooling brings it back
+  to slightly *better* CE at more bytes.
+* Reading: along upstream's own λ the shipped point is converged; moving to more bytes costs about 1.0e-8 bits/token per
+  byte of CE gain vs the proxy's break-even 3.5e-8 per byte, i.e. the shipped point sits where **more bytes do not pay and
+  fewer bytes might**. At matched bytes shipcont is ≈ 0.0044 bits/token better than our 5-epoch frontier (ctl/l3x
+  interpolated at 3.885 MB: 1.40807): the shipped lineage's 96 QAT epochs are worth that much over our 5.
+* Follow-up (from the reserve, 1 A100 each, 5 epochs, ~5.6 GPU-h each): **18365480 shipc-l2x** (λ 5.4e-9) and
+  **18365482 shipc-l3x** (λ 8.1e-9) from the same shipped start, exports 18365481 / 18365483: does shrinking from the
+  shipped point pay? These are the first arms that could produce a deployable container better than shipped.
+* `board/attempts.tsv`: qat5-shipcont −200 (measured); chart regenerated.
