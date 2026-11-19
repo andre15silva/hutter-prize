@@ -570,3 +570,34 @@ dyneval's loss path = rx3a's forward to 0.0 relative on the first chunk of each 
 * Running: round 2 (18354139: 8 M-row slice from A19 with udelta/gains at lower lr and a 1/16 gradient;
   18354140: B150 lr 3e-5…3e-4, decay, SGD, all at 1e-5); CPU replay of the coder's fast-weight head on both
   captures (18354154/155) to see how much of the udelta/gain effect survives next to it.
+
+## 2026-11-19T08:45Z — slot 07 — round 2: gains grow with stream length but stay ~0.001; the cheap rules give nothing; udelta is redundant with the fast-weight head
+* **8 M rows from A19** (job 18354139, 0.50 GPU-h; frozen 1.314609): per-row gains of all sites Adam 3e-4 **−0.00123**
+  (1st/2nd half −0.00090/−0.00157), 1e-4 −0.00069; unembedding delta 1e-4 −0.00059, 3e-5 −0.00032; LoRA r4 top-4 3e-4
+  −0.00040; **gains with the gradient on 1/16 of the positions (lr 3e-5) −0.00005** (the only rule cheap enough to run).
+* **B150 sweep** (job 18354140, 0.30 GPU-h): gains 3e-5 −0.00017, 3e-4 −0.00053, 1e-3 with decay 1e-2 −0.00070,
+  SGD (lr 1, clip 1) −0.00020; everything at 1e-5 −0.00020; udelta 3e-4 −0.00033, 3e-5 −0.00014; LoRA 3e-4 −0.00012.
+* **Next to the coder's fast-weight head** (CPU replay of `fw_apply/fw_head/fw_update` on the frozen model's captured
+  inputs, jobs 18354154/155, 2 cores, 5 min each; best static linear mix; first 20 % of each slice excluded as warm-up):
+  the replayed head alone 1.4329 vs main 1.4267, mix 1.4217 (A19; B150 1.6519 / 1.6428 / 1.6378) — the head is worth
+  ≈ −0.005 bits/token in this proxy, consistent with its ~0.48 MB. **udelta's gain mostly disappears next to it:**
+  A19 −0.00044 alone → −0.00011 mixed, B150 −0.00032 → −0.00008. Gains on all sites keep theirs (−0.0010 → −0.0011,
+  −0.0004 → −0.0008), but this proxy (a) keeps the fast-weight head on the frozen model's x, and (b) has a diversity
+  floor: **the frozen model re-run in 4096-row chunks "gains" −0.00014 in the mix** — per-row log p differs by up to
+  1.4 nats between packings (median 0, 90th pct 0.03; totals equal to 2.6e-5 bits/token), i.e. the GPU strict path is
+  numerically noisy per row (TF32/KDA kernels × int8 activation rounding). Mixed numbers below ~2e-4 are noise.
+* Running: 18354521, 32 M rows from A19 (≈ stream 19–50 M): gains 3e-4 every row vs 1/16 of rows, udelta, frozen.
+
+## 2026-11-19T10:00Z — slot 07 — verdict: test-time training of the transformer does not pay (≤ 15 KB/h); negative result
+* **32 M rows from A19** (stream ≈ 19–50 M, 29,986,865 scored; job 18354521, 1.23 GPU-h; frozen 1.426510): gains of all
+  sites, Adam 3e-4, full gradient every chunk **−0.00192** (per eighth: −0.0008, −0.0016, −0.0020, −0.0020, −0.0020,
+  −0.0022, −0.0023, −0.0025 — settles after ~10 M rows, creeps up slowly); its CPU-affordable form (gradient on 1/16 of
+  the rows, Adam 1e-4) −0.00035 (last eighth −0.0006; at 3e-4 +0.00015); unembedding delta −0.00093 (plateau −0.0011).
+* Exchange rate (projection; late-window ΔCE as full-stream value; CPU cost model in the notes §3): gains with full
+  backward −140 KB for 47–95 CPU-h (1.5–3 KB/h); 1/16 gradient −35…−45 KB for 3–6 h (6–15 KB/h); udelta −62 KB alone for
+  1.4–2.7 h, but ~75 % of it is already captured by the coder's fast-weight head (CPU replay) ⇒ 6–12 KB/h. **Nothing
+  approaches the ~85 KB/h of the fxcm-in-text hours.** Even at zero CPU cost the ceiling seen is ~0.14 MB.
+* Most likely cause: in-sample coding — the model was trained for hundreds of epochs on exactly this stream, so there is
+  little drift for online updates to follow. Dynamic evaluation's known gains are on held-out text.
+* Implication for the ~18 h pool (slot 06): not test-time training. Slot 07 GPU use 3.05 GPU-h (of 15). Notes
+  `docs/notes/07-dyneval.md`; code/results `exp/07-dyneval` (`harness/gpu/dyneval/`, `results/07/`).
