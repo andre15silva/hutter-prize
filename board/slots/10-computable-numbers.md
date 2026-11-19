@@ -27,3 +27,7 @@ is < ~100 KB.
 * Article reordering by similarity (permutation cost vs gain).
 * Stream separation: transformer only on prose, cheap specialised models on markup/tables.
 * Shrinking comp9 via K(W | enwik9) (weights predictable from data statistics; expected ~0).
+
+**2026-11-19 update.** Computable numbers: dead (non-census conversion digits <= 18-26 KB of S even at 3.32
+bits/digit; the leader already feeds them as hints). Switched to "bytes decoupled from FLOPs" (cross-layer weight
+sharing, PRNG-frozen weights) — see `docs/notes/10-computable-numbers.md` and branch `exp/10-shared-layers`.

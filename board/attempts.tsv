@@ -3,6 +3,8 @@
 #   85 KB per extra CPU-hour (what freeing an hour costs: slot 06, fxcm parse-only); changes that free time are not credited.
 # basis: measured = full data (all 487,298,491 transformer positions, exact container bytes);
 #   extrapolated = measured on a slice/prefix (C40 probe, 10 % coder prefix, GPU slices) and projected to the full stream.
+# label: usually empty. At most one label per group and cluster of points, under ~35 characters; a leading "<" puts it
+#   left of the dot. Render the chart and look at it before committing (labels are not collision-checked).
 # Evidence for every row: board/scoreboard.tsv and board/log.md.
 time_utc	group	id	saved_kb	basis	label
 2026-11-18T15:35Z	posthoc	c13-bf16-m5	-8.8	extrapolated	weights rounded (bf16)
@@ -38,6 +40,8 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-19T13:10Z	qat	qat5-l0	-946	measured
 2026-11-19T13:10Z	qat	qat5-l3x	-275	measured	retrained (QAT, 5 epochs)
 2026-11-19T13:10Z	qat	qat5-h1q15	-1697	extrapolated	<±15 grid: not deployable, size estimated
-2026-11-19T15:18Z	explore	09-meta-typed	-100	measured	typed metadata model (negative)
-2026-11-19T15:45Z	explore	10-computable-numbers	0	measured	unit-conversion digits: ceiling <=26 KB (negative)
-2026-11-19T15:40Z	explore	08-specbatch	0	measured	speculative row batching (frees ~1.5-2 h, not credited)
+2026-11-19T15:18Z	explore	09-meta-typed	-100	measured	fresh explorers, first tests
+2026-11-19T15:45Z	explore	10-computable-numbers	0	measured	
+2026-11-19T15:40Z	explore	08-specbatch	0	measured	
+2026-11-19T17:10Z	explore	10-share-cycle	-3802	extrapolated	
+2026-11-19T17:10Z	explore	10-prng-frozen	-710	extrapolated	<frozen random weights (CPU proxy)

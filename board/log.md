@@ -834,3 +834,38 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   draft is whichever of match/PPMd the table rates higher. Read-row transformer time x0.9239 / 0.9210 / 0.9054 / 0.9067
   vs x0.9261 / 0.9240 / 0.9087 / 0.9098 for plain PPMd conf >= 0.8. A 0.2-0.3 % gain; oracle stopping stays at ~x0.84.
   The family stays at ~1.5-2.0 h of decompressor time.
+
+## 2026-11-19T17:10Z — slot 10 (fresh explorer) — "bytes decoupled from FLOPs": weight sharing / PRNG-frozen weights (CPU proxy)
+* (Correction to my previous entry: its header time "15:45Z" should read 15:25Z.)
+* Question: at equal FLOPs, can the transformer ship fewer bytes (cross-layer weight sharing; zero-byte PRNG-frozen
+  matrices; shared + per-layer LoRA) and lose less CE than the bytes are worth (x2)? Not on any main-line slot.
+* CPU proxy `exp/10-shared-layers@af410d0:harness/explore/10/share_proxy.py` (+ `share_analyse.py`): byte-level
+  pre-norm transformers d 128, 4 heads, MLP 512 ReLU², ctx 256, AdamW, trained on enwik9[300M:+8M], scored in-sample
+  (as the real model is) and on the next 1 MB. Untied arms A (8 layers, two seeds), A6 (6), B (4) give the curve
+  L(ln N); sharing arms are placed on it: r = N_eff / N_shipped. Jobs 18363853-859 (3 epochs, 4 cores each) and
+  18364638-642 (1 MB slice, 30 epochs: memorisation regime). ~32 core-hours. Results `$HP_WORK/runs/10-computable/share{,_mem}/`.
+  | arm | shipped params | bpc in-sample (3 ep) | r | bpc in-sample (30 ep, 1 MB) | r |
+  |---|---:|---:|---:|---:|---:|
+  | A 8 untied (seed 0 / 1) | 1,673,344 | 1.8047 / 1.8127 | – | 1.2919 | – |
+  | A6 6 untied | 1,279,616 | 1.8883 | – | 1.4359 | – |
+  | B 4 untied | 885,888 | 2.0272 | – | 1.6236 | – |
+  | C 8 layers, 4 blocks in a cycle | 886,912 | 1.9627 | **1.19** | 1.5388 | **1.18** |
+  | D = C + per-layer rank-8 LoRA | 1,017,984 | 1.9300 | 1.14 | – | – |
+  | E 8 untied, MLP-up PRNG-frozen | 1,149,056 | 1.9754 | **0.89** | – | – |
+* Findings: (1) PRNG-frozen weights are worth less than nothing per shipped byte (r < 1: worse than just removing those
+  parameters, and they still cost FLOPs) ⇒ **dead**. (2) LoRA deltas on shared blocks are worth less than their
+  bytes (r drops 1.19 → 1.14). (3) Cycle sharing makes each shipped parameter worth ~1.18-1.19 untied ones, the same
+  in both regimes (seed spread 0.008 bpc ⇒ r ± ~0.025).
+* Conversion (weak, the decisive unknown is the real model's slope β = −dCE/dln N at equal FLOPs): halving unique
+  block parameters saves ~1.83 MB container = 3.66 MB of S and costs β·ln(2/r)·56.65 MB. Break-even
+  **β* ≈ 0.123 bits/token per ln N (relative 0.088)**. Kaplan-like β (0.076 relative) ⇒ ≈ +0.5 MB of S saved;
+  the proxies' own slopes (relative 0.18 at 3 epochs, 0.36 at 30 epochs) ⇒ −3.8 MB / −11.5 MB. Slot 05's C40
+  pilot (relative ≈ 0.6) points the steep way. **My estimate: probably negative at real scale; not settled.**
+* Shipped model: adjacent MLPs share almost nothing (mean cosine of greedily matched hidden units 0.16-0.18,
+  ≈ random) ⇒ a sharing arm cannot inherit trained MLPs; it must retrain them.
+* GPU script written and CPU-tested (not submitted): `exp/10-shared-layers:harness/gpu/share10/arm.sh` with
+  `arms/full-adj.env` (MLPs shared by adjacent pairs, 9,285,596 → 6,139,868 params, −2.52 MB of S at 3.2 bits/param;
+  upstream's own `mlp_weight_sharing_pattern` override; init strict-loads into rx3.build_model + arch.install on
+  CPU). Matched to the train-a recovery run; decision at its epoch-32 eval (1.367305): pays if gap < +0.0445.
+  Equivalent cheaper decision: slot 05's full-package p768 arm — if |ΔCE(p768)| < ~0.023 bits/token, the real slope
+  is below β* and the sharing arm is worth running.
