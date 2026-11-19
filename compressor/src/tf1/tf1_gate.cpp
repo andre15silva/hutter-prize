@@ -50,6 +50,9 @@ COLD_SIZE_ATTR CoderGate::CoderGate(const Params& p)
 }
 
 COLD_SIZE_ATTR CoderGate::~CoderGate() {
+#if defined(L1_TMPL_ABSTAIN) && L1_TMPL_ABSTAIN
+  fprintf(stderr, "L1_TMPL_ABSTAIN masked_tokens %llu of %llu\n", l1_masked_, st_.tokens);
+#endif
 }
 
 void CoderGate::SetZone(int z) {
@@ -65,6 +68,28 @@ void CoderGate::Observe(unsigned char token) {
   ++st_.tokens;
   if (zone_ != kZoneNone) {}
   G1Observe(token);
+#if defined(L1_TMPL_ABSTAIN) && L1_TMPL_ABSTAIN
+  // Slot 10 L1 measurement (project addition, default off): inside wiki templates of the page body
+  // ({{ ... }}, remapped to PP ... RR by the dictionary stage) the transformer abstains: the token is still fed
+  // (context intact), only its prediction is masked, as in the (unarmed) title-mask zone.
+  {
+    static const unsigned char kP = (unsigned char)transformer::kByteToIndex[0x50];
+    static const unsigned char kR = (unsigned char)transformer::kByteToIndex[0x52];
+    if (mf_raus_ && st_state_ == kBody) {
+      if (token == kP && l1_prev_ == kP) { ++l1_depth_; l1_prev_ = 0xff; }
+      else if (token == kR && l1_prev_ == kR) { if (l1_depth_ > 0) --l1_depth_; l1_prev_ = 0xff; }
+      else l1_prev_ = token;
+      if (l1_depth_ > 0 && zone_ == kZoneNone) {
+        zone_ = kZoneTitelmask;
+        ctx.zone = (unsigned int)kZoneTitelmask;
+        ctx.masked = 1u;
+        ++l1_masked_;
+      }
+    } else {
+      l1_depth_ = 0; l1_prev_ = 0xff;
+    }
+  }
+#endif
 }
 
 void CoderGate::G1Observe(unsigned char token) {

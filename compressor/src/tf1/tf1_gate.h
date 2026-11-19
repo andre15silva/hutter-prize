@@ -127,6 +127,11 @@ class CoderGate {
   bool mb_nach_;
   Stats st_;
   FILE* dump_ = nullptr;   // one byte per token: the zone id
+#if defined(L1_TMPL_ABSTAIN) && L1_TMPL_ABSTAIN
+  int l1_depth_ = 0;
+  unsigned char l1_prev_ = 0xff;
+  unsigned long long l1_masked_ = 0;
+#endif
   std::vector<unsigned char> dbuf_;
 };
 
