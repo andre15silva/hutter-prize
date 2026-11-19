@@ -40,6 +40,23 @@ static_assert(300 >= 0 && 300 <= 10000,
 // 1e-6 (together with the 1e-6 clamp of the mixer inputs a lower floor there
 // cost rate).
 
+// Slot 10 L1 measurement (project addition, default 0 = off): bit mask of inserted-row sites whose blocks are taken
+// from their automata as usual but NOT fed to the transformer: 1 pre block (rows before the title), 2 post block
+// (synonyms, heading reminders, census/computed values ...), 4 link-context prefix (z3), 8 page pre block at the
+// separator (page rows).  Rows dropped per site are counted and printed at exit.
+#ifndef L1_DROP_FED
+#define L1_DROP_FED 0
+#endif
+#if L1_DROP_FED
+#include <stdio.h>
+namespace { struct L1DropCount { unsigned long long n[4] = {0, 0, 0, 0};
+  ~L1DropCount() { fprintf(stderr, "L1_DROP_FED=%d dropped rows: pre %llu post %llu z3 %llu page %llu\n",
+                           (int)L1_DROP_FED, n[0], n[1], n[2], n[3]); } } g_l1drop; }
+#define L1_DROPPED(k, cnt) (g_l1drop.n[k] += (unsigned long long)(cnt))
+#else
+#define L1_DROPPED(k, cnt) ((void)0)
+#endif
+
 namespace transformer {
 
 int g_b2i[256];
@@ -604,6 +621,7 @@ const float* Tf1Engine::Step(const std::valarray<float>& ppmd,
         }
         bool feed_pre = true;
         feed_pre = gate_feed;
+        if (feed_pre && (L1_DROP_FED & 1)) { L1_DROPPED(0, pn); feed_pre = false; }
         if (feed_pre) {
           const uint16_t* p0 = s.prompt->Prior0();
           for (int i = 0; i < pn; ++i) {
@@ -640,7 +658,8 @@ const float* Tf1Engine::Step(const std::valarray<float>& ppmd,
     {
       const unsigned char* ptoks = nullptr;
       int pn = 0;
-      if (s.prompt->TakePost(&ptoks, &pn)) {
+      if (s.prompt->TakePost(&ptoks, &pn) && (L1_DROP_FED & 2)) { L1_DROPPED(1, pn); pn = 0; }
+      if (pn > 0) {
         // A post block belongs behind the token of this step, a pre block
         // before the token of the next one, so if both occur in one cycle the
         // post block would have to go first; this code feeds them the other
@@ -679,7 +698,8 @@ const float* Tf1Engine::Step(const std::valarray<float>& ppmd,
     {
       const unsigned char* ptoks = nullptr;
       int pn = 0;
-      if (s.z3->TakePrefix(&ptoks, &pn)) {
+      if (s.z3->TakePrefix(&ptoks, &pn) && (L1_DROP_FED & 4)) { L1_DROPPED(2, pn); pn = 0; }
+      if (pn > 0) {
         const uint16_t* p0 = s.z3->Prior0();
         for (int i = 0; i < pn; ++i) {
           const uint16_t* pz = (i + 1 == pn) ? s.half.data() : p0;
@@ -700,6 +720,7 @@ const float* Tf1Engine::Step(const std::valarray<float>& ppmd,
     if (s.prompt->TakeSeitenVorblock(&vt, &vn, &mv, &mb)) {
       bool vfeed = true;
       if (s.gate) vfeed = s.gate->Feeds();
+      if (vfeed && (L1_DROP_FED & 8)) { L1_DROPPED(3, vn); vfeed = false; }
       if (vfeed) {
         const uint16_t* p0 = s.prompt->Prior0();
         for (int i = 0; i < vn; ++i) {
