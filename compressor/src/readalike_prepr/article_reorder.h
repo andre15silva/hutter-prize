@@ -18,6 +18,10 @@
 #include "order_codec.h"
 
 #define NUM_OF_ARTICLES 243425
+#ifndef L1_SHUF
+#define L1_SHUF 0
+#endif
+#include <algorithm>
 
 struct Accumulator {
   int id;
@@ -172,10 +176,45 @@ void reorder() {
 
   FILE* out = fopen(".main_reordered", "wb");
   const int n_rest = np - n_front;
+#if L1_SHUF
+  // Slot 09 experiment (project addition): shuffle the order inside blocks of L1_SHUF_B pages, over
+  // L1_SHUF_N pages from the first non-redirect page of the order on (seed L1_SHUF_SEED). Off unless
+  // built with -DL1_SHUF=1 and L1_SHUF_B > 1. Compressor-side only; the coded stream is not decodable
+  // in this form (the order residual is not adjusted), it is for L1 cost comparisons.
+  {
+    std::vector<int> fin((size_t)np);
+    for (int i = 0; i < np; i++) fin[(size_t)i] = positions[i < n_rest ? n_front + i : i - n_rest];
+    const char* eb = getenv("L1_SHUF_B"); const char* en = getenv("L1_SHUF_N"); const char* es = getenv("L1_SHUF_SEED");
+    const long B = eb ? atol(eb) : 0, N = en ? atol(en) : 16384;
+    unsigned long long st = es ? strtoull(es, nullptr, 10) : 9ULL;
+    if (B > 1) {
+      int k0 = 0;
+      for (; k0 < np; k0++) {           // skip the leading redirect pages
+        const Accumulator& a = vec[fin[(size_t)k0]];
+        bool red = false;
+        for (int l = a.start; l <= a.end && !red; l++)
+          red = ord::IsRedirLine(line_buf + line_off[l], (size_t)(line_off[l + 1] - line_off[l]) - 1);
+        if (!red) break;
+      }
+      const long k1 = std::min<long>((long)np, k0 + N);
+      fprintf(stderr, "\nL1_SHUF: B=%ld pages %d..%ld of %d, seed %llu\n", B, k0, k1, np, st);
+      for (long b0 = k0; b0 < k1; b0 += B) {
+        const long b1 = std::min<long>(k1, b0 + B);
+        for (long i = b1 - 1; i > b0; i--) {
+          st ^= st << 13; st ^= st >> 7; st ^= st << 17;
+          const long j = b0 + (long)(st % (unsigned long long)(i - b0 + 1));
+          std::swap(fin[(size_t)i], fin[(size_t)j]);
+        }
+      }
+    }
+    for (int i = 0; i < np; i++) writeLines(vec[fin[(size_t)i]].start, vec[fin[(size_t)i]].end, out);
+  }
+#else
   for(int i = 0; i < np; i++) {
     int pos = positions[i < n_rest ? n_front + i : i - n_rest];
     writeLines(vec[pos].start, vec[pos].end, out);
   }
+#endif
   fclose(out);
   free(positions);
   freeLines();
