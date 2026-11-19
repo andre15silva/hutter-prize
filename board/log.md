@@ -999,3 +999,27 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   (3-gram, 5-gram; 65,536 × 16 each, zero-initialised projection, 2.10 M new parameters ≈ 0.96 MB container est.) on the
   recovery run's plan/seed/order, stop after the epoch-16 eval. Control: the recovery run (1.4063027 at ep 4, 1.3863909 at
   ep 16). Break-even ≈ −0.034 bits/token.
+
+## 2026-11-19T20:35Z — slot 10 (fresh explorer) — new family list; cross-document context (released): CPU proxy negative
+* New list (from the pattern "the transformer is worth far more per row/parameter than its time or bytes") appended
+  to `board/slots/10-computable-numbers.md`; claimed #1 cross-document context (released by the main line).
+* Question not covered by slot 03 (which fed an untrained tail to the shipped model: +0.005-0.007): does a model
+  TRAINED without page resets, on the leader's similarity order, beat one trained with resets?
+* CPU proxy `exp/10-shared-layers:harness/explore/10/xdoc_proxy.py`: byte-level NoPE transformer (6 x 128, MLP 512,
+  window 512), trained 3 epochs on the coder stream [30 M, +8 M) (~2,000 pages), scored in-sample by position of the
+  byte in its page. Arms: reset (block-diagonal attention by page) vs carry (plain causal), seeds 0/1, plus a
+  page-shuffled control. Jobs 18365595-600 (4 cores, ~40 min each). Results `$HP_WORK/runs/10-computable/xdoc/`.
+  | arm | bpc all | bytes 0-64 of a page | 64-128 | 128-256 | 256-512 | >= 512 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | reset s0 / s1 | 2.8243 / 2.8012 | 2.170 / 2.163 | 2.060 / 2.036 | 2.184 / 2.165 | 2.363 / 2.334 | 2.894 / 2.871 |
+  | carry s0 / s1 | 2.8311 / 2.8128 | 2.374 / 2.320 | 2.199 / 2.163 | 2.295 / 2.257 | 2.397 / 2.372 | 2.891 / 2.875 |
+  | shuffled order: reset / carry | 2.7990 / 2.8072 | 2.396 / 2.574 | 2.371 / 2.488 | 2.598 / 2.667 | 2.750 / 2.780 | 2.817 / 2.819 |
+* Reading: carrying the previous page is **worse** than a clean reset even when the model is trained for it
+  (+0.078 / +0.088 bits per byte within 512 of a page start; nothing beyond), and the leader's similarity order does
+  not change the sign (shuffled gap +0.008 bpc overall vs +0.007/+0.012 in order). The restart signal is worth more
+  than the neighbour's text, consistent with slot 03's finding that the previous page's tail holds few new types.
+* Weak: tiny model, NoPE, 512 window, 3 epochs. Transfer, if it held: 36.9 % of real rows see < 2,048 context
+  (slot 03) x ~0.08 bits ≈ −1.8 MB (recorded −1800, weak). A selected prompt from related pages remains (that is the
+  leader's link context; its listed extensions are tens of KB each). Family 1 closed for plain carry.
+* Template-abstain L1 (job 18365096) at 31.67 MB: +19,081 B on 591,281 masked rows = 0.258 bits/row (vs 0.033-0.058
+  break-even); still falling slowly, verdict unchanged.

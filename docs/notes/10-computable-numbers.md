@@ -146,3 +146,33 @@ Pattern across everything I measured: in this entry the transformer is worth far
 than the time or bytes it costs. Families that remove transformer work or unique parameters lose. What remains open
 are families that give the transformer more information per row (context, fed rows) or more rows per hour (a faster
 kernel: slot 08).
+
+## 7. Cross-document context (released by the main line) — plain carry: negative (CPU proxy)
+
+**Question.** Slot 03 showed that feeding the previous page's tail to the shipped model, which was never trained for
+it, is worse. Is it still worse for a model *trained* without page resets, on the leader's similarity order?
+
+**Proxy** (`xdoc_proxy.py`, jobs 18365595-600).
+* Byte-level NoPE transformer, 6 × 128, window 512, 3 epochs on 8 MB of the coder stream (~2,000 pages).
+* Scored in-sample, by position in the page.
+
+**Result.** Carry is worse than reset.
+* Overall: +0.007 / +0.012 bpc (two seeds).
+* The whole loss sits within 512 bytes of a page start: +0.08 bits/byte (+0.16-0.20 in the first 64 bytes).
+* A page-shuffled control gives the same gap (+0.008), so the similarity order adds nothing measurable.
+* A clean restart is worth more than the neighbour's text.
+
+**Caveats (weak).** Tiny model, NoPE, 512 window, 3 epochs; a 2,048-window RoPE model might use the neighbour better.
+
+**Open.** A *selected* prompt from related pages, not a plain tail. The leader already does this as link context; its
+own listed extensions (lower-case links: +9.3 % link-context tokens, 5,025 pages newly covered) are each about tens
+of KB.
+
+**Next on my list.**
+* Inserted-row reallocation, ≤ 0.4 MB. L1 ablation per inserted class: if dropping a class costs less than its
+  hours even with the distribution shift included, it is a gain without retraining.
+* A semantic-retrieval input channel. Needs a package with SEMCACHE features and retraining (GPU); first falsifier is
+  the complementarity of SEMCACHE and the transformer on dumped rows.
+
+**Template-abstain L1 (§5), updated.** At 31.67 MB of stream: +19,081 B on 591,281 masked rows = 0.258 bits/row, still
+4.5-8× break-even.
