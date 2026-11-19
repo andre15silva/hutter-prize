@@ -146,8 +146,12 @@ def main():
         cap = {k: v[: a.rows] for k, v in cap.items()}
     sd = torch.load(a.state, map_location="cpu", weights_only=True)
     t0 = time.time()
-    lp_fw = replay(cap, sd, int(a.t0))
-    np.save(a.out.replace(".json", ".lpfw.npy"), lp_fw)
+    cached = a.out.replace(".json", ".lpfw.npy")
+    if os.path.exists(cached) and not a.rows:
+        lp_fw = np.load(cached)            # replay done before: only the mixing analysis is redone
+    else:
+        lp_fw = replay(cap, sd, int(a.t0))
+        np.save(cached, lp_fw)
     n = len(lp_fw)
     w0 = int(a.warm * n)
     lp_main = cap["lpy"].astype(np.float64)
