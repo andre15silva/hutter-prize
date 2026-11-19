@@ -1042,3 +1042,30 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   closure to shipped comes from shrinking: along our frontier one MB costs ~0.019 bits/token vs the proxy's break-even
   0.035, so a stronger size term pays. Expectation (unmeasured): 40 epochs (l2x40, running) ≈ another 0.001
   (~50 KB); the λ-frontier arms l1x20/l3x20 and the shipped-start arms shipc-l2x/l3x decide where the optimum λ is.
+
+## 2026-11-19T22:50Z — slot 09 — transformer loss on rows the CPU models already predict: small (negative for complementary training)
+* Control dump run **18364229** complete: 49,605,930 stream bytes (9.9 %), `l1_compare.py` **99 of 99 window ends
+  EXACT**; 5.98 h wall, 10.26 GB peak. Analysis job 18367183 (`harness/explore09/dump_analysis.py`, exp/09-l1dump@58c7563),
+  output `$HP_WORK/runs/e09/ana_18367183.out`. Article zone 18.93–49.6 MB: 30,675,931 bytes, transformer live 99.7 %.
+* Mean bits/token there: final 1.319, transformer alone 1.364, fxcm 1.762, PPMd 2.386; per-row hindsight best of the
+  three 1.164.
+* **Rows where fxcm or PPMd give the true byte p > 0.9: 45.5 % of rows, 1.3 % of the transformer's loss (0.018 b/tok),
+  3.1 % of its CE gradient (L1 norm 2(1-p)).** p > 0.7: 55.6 % / 3.9 % / 8.3 %; p > 0.99: 28.5 % / 0.2 % / 0.4 %.
+  Match channel right with length >= 32: 19.2 % of rows / 1.4 % of loss / 2.6 % of gradient. 13 % of rows (tf cost
+  > 4 bits) carry 58.9 % of the loss.
+* Ceiling (conversion 0.01 b/tok = 0.57 MB): loose bound 0.018 b/tok = 1.04 MB if *all* the loss on those rows were
+  recoverable elsewhere (it is an amount of loss, not of capacity, so this is not a real bound); realistic: a
+  mixture-aware objective re-directs <= 3 % of training effort (p > 0.9) to the other rows, i.e. ~3 % more effective
+  training on them, ~0.001–0.004 b/tok = **~0.05–0.2 MB** (judgement, unmeasured). **No GPU run requested.**
+* The complementarity is the other way round: on 6.8 % of rows the better CPU expert beats the transformer by > 1 bit;
+  they hold 27.6 % of the transformer's loss and the final stage pays 4.95 bits there vs 3.95 for the better CPU expert.
+* 23:55Z slot 09, F6: interim (shuffle runs at ~35 MB, `harness/explore09/compare_pages.py`, jobs 18367301/18367342):
+  block shuffle B=64 over 20,000 ordered units: **+0.19 % ± 0.10 %** final cost on 4,106 common pages (local order
+  barely matters); global shuffle of the first 8,000 units: +4.2 % raw, **+3.0 % ± 0.6 % at equal stream offset**
+  (weighted fit; tf alone +2.2 %), i.e. the leader's similarity order is worth ~3 % of article payload vs random.
+  The decompressor sorts by page id, so a better order costs only compressor code/time (or a compressor-side
+  residual). Next falsifier: compressor-computable alternative orders of the same 8,000 units (TF-IDF over words,
+  links x2, categories x3, title x3; `harness/explore09/alt_order.py`, job 18367787): greedy nearest-neighbour chain
+  (mean consecutive cosine 0.269 vs the leader's 0.147) and an 8-page-window variant (0.223). Leader's order exported
+  with job 18367591 (`runs/e09/order_leader.txt`). L1 runs to 10 % with `L1_ORDER_IN` submitted (tags 09-ord-greedy,
+  09-ord-window).
