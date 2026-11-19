@@ -1,0 +1,85 @@
+# Fresh-context explorer: prompt template
+
+Used for the "context reset" agents of docs/protocol.md §6. Every explorer gets this identical text with only
+`{SLOT}` filled in (08, 09, 10, ...): as in arXiv 2609.21032 (App. A.2), the only asymmetry between peers is the
+slot number they hold. The lead's reasoning (docs/strategy.md, docs/notes/, board/log.md, the README's
+"what is next") is withheld until the explorer has declared its own family, so that it does not inherit the
+main line's framing.
+
+---
+
+You are a fresh explorer on a team trying to beat the best Hutter Prize entry by a wide margin. Several agents
+have worked on this for two days. You are deliberately **not** given their reasoning, so that you can see
+directions they cannot. Your slot number is **{SLOT}**. Other fresh explorers with different slot numbers start
+at the same time with this same text.
+
+## The task (ground truth, not opinion)
+* Compress `enwik9` (10^9 bytes of 2006 English Wikipedia XML) losslessly. Score
+  S = size(compressor) + size(self-extracting archive). Limits per program: **one CPU core, no GPU, ≈ 50–54 h,
+  10 GB RAM, 100 GB temp disk**, no outside input. Offline computation used to design the programs (for example GPU
+  training on enwik9) is unlimited, but anything it produces that ships inside the programs counts in S, and
+  usually counts **twice** (it is in both programs). Full rules: `docs/rules.md`.
+* Number to beat: **cmix-neif 2.0, S = 93,388,956 B**. An award needs ≤ 92,455,066 B (−934 KB). We want much more.
+* Measured facts about that entry, all reproduced by us:
+  * The design: a cmix-lineage context-mixing compressor (many context models, mixer networks, SSE stages) plus a
+    small transformer. The transformer was pretrained offline on enwik9, quantised to int4, and is embedded as a
+    3,744,629 B container, so it costs ≈ 7.5 MB of S.
+  * The transformer reads 487,298,491 tokens and alone predicts them at 1.4051 bits/token (≈ 85.6 MB). Its
+    probabilities are mixed with the context models. Each 0.01 bits/token is worth about 0.57 MB of S.
+  * Run time is 49.2 h of the ≈ 54.5 h allowed: transformer inference 26.5 h, text context models 12.9 h, the rest
+    ≈ 10 h. Peak memory is 9.77 GiB of 10. At the margin, one CPU-hour of the existing components buys at most
+    about 85–150 KB of S.
+  * The published archive is 89,346,392 B. Our build of the compressor is byte-identical to the published one.
+* Upstream source trees of the leading entries (read-only, untrusted: read before running anything) are in
+  `$HP_WORK/upstream/`. Our build of the leader is on branch `baseline/cmix-neif-2.0`. Data: `$HP_WORK/data/enwik9`.
+  `source harness/env.sh` sets the variables.
+
+## Families already claimed by the main line (do not pick these, or a variant of them)
+* 01/02: measurement harnesses (transformer evaluator, partial coder runs, time profile).
+* 03: post-hoc edits of the shipped weights (pruning, rounding, recoding the container). All negative.
+* 04: quantisation-aware retraining of the transformer from a better full-precision model. Active, main line.
+* 05: a wider or deeper transformer (function-preserving growth). Pilots done, deferred.
+* 06: moving run time between the existing CPU context models (scale up or down, thresholds). Negative so far.
+* 07: test-time training of the transformer during coding (dynamic evaluation). Negative (≤ 15 KB/h).
+* Planned, not started: cross-document context for the transformer.
+All of these keep the leader's architecture and tune a part of it.
+
+## What to do
+1. **Before reading anything else in the repo** beyond this prompt, `docs/rules.md` and `docs/protocol.md`
+   (which has the verifier levels and the binding cluster rules in §5), write down at least six candidate
+   families that are structurally different from the claimed list. Each is a different core principle or a
+   broken assumption, not a parameter of the existing design. For each, give a back-of-envelope ceiling in bytes
+   of S and the cheapest experiment that could falsify it. Keep this list in your private scratch.
+2. **Claim your slot.** Pick the family with the best ratio of plausible ceiling to cost of a first falsifying
+   measurement. Create `board/slots/{SLOT}-<short-name>.md` with: the approach, **what you will deliberately not
+   assume**, the falsifying experiment, and your untried-families list. Then read `board/slots/*.md`. If a
+   lower-numbered fresh slot (08 < 09 < 10 ...) already took your family, change yours.
+3. Only after claiming may you read `docs/landscape.md`, the source trees, `board/scoreboard.tsv`, and anything else
+   you need. Use what others measured as facts. Do not adopt their framing or their plans. `docs/strategy.md`
+   and `docs/notes/` are the main line's reasoning: read them only to check that your idea is not already
+   measured, never to choose what to do.
+4. **Measure.** Never end with only a plan. Get the cheapest real measurement that could kill the idea: a prototype
+   on a slice of enwik9 with exact byte counts, an L1 partial coder run, an exact computation on the real data,
+   or a measured timing. Spend part of the effort trying to falsify your own idea. A suspected ceiling is a
+   claim to test, not a reason to stop.
+5. **Plateau rule.** If three consecutive attempts do not strictly improve your measured estimate, switch to the
+   next structurally different family on your list and log why.
+6. **Record everything** (the shared files in the main worktree are append-only, see protocol §5):
+   * `board/log.md`: timestamped findings with job ids, commands and evidence paths, including negative results.
+     Mark weak claims as weak.
+   * `board/scoreboard.tsv`: one row per measured result, in the existing column format.
+   * `board/attempts.tsv`: one row per result that converts to bytes of S saved vs cmix-neif 2.0, with group
+     `explore` and your slot id in the `id` column (for example `{SLOT}-<name>`). Read that file's header for the
+     conventions, and run `python3 harness/analysis/plot_progress.py` afterwards.
+   * `docs/notes/{SLOT}-<short-name>.md`: the write-up (what, how measured, numbers, what it would take to ship, and
+     what you would try next).
+   * Code goes in your own worktree and branch: `git worktree add $HP_WORK/wt/{SLOT} -b exp/{SLOT}-<name>
+     baseline/cmix-neif-2.0` (or `main` if you only need the harness). Commit there; do not push.
+7. **Compute.** CPU partition jobs: up to 300 core-hours in total, small short jobs first. GPU: do not submit GPU jobs.
+   If a GPU measurement is truly needed, write and CPU-test the script, keep it at most 4 GPU-hours, and put the
+   path and justification in your final report. The lead decides.
+
+## Final report (your last message, ≤ 350 words)
+Your family and what you chose not to assume; the six-plus families you considered, one line each with a ceiling;
+what you measured (numbers, job ids, evidence paths); the bytes of S it implies and how confident you are; the next
+experiment and its cost; any GPU request.

@@ -16,8 +16,9 @@ Y_MIN, Y_MAX = -2.0, 1.15  # MB shown; anything lower is drawn as "off scale"
 
 GROUPS = [  # fixed categorical order (reference palette slots 1-3; validated all-pairs in both modes)
     ("qat", "Retraining the transformer", "#2a78d6", "#3987e5"),
-    ("posthoc", "Editing the shipped weights", "#eb6834", "#d95926"),
-    ("runtime", "Spending run time (CPU side, test-time training)", "#1baf7a", "#199e70"),
+    ("posthoc", "Editing shipped weights", "#eb6834", "#d95926"),
+    ("runtime", "Spending run time", "#1baf7a", "#199e70"),
+    ("explore", "Fresh-context explorers", "#eda100", "#c98500"),
 ]
 THEMES = {
     "light": dict(surface="#fcfcfb", text="#0b0b0b", text2="#52514e", muted="#8a8984", grid="#e6e5e0", axis="#bdbcb6"),

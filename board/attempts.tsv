@@ -37,4 +37,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-19T13:10Z	qat	qat5-ctl	-909	measured
 2026-11-19T13:10Z	qat	qat5-l0	-946	measured
 2026-11-19T13:10Z	qat	qat5-l3x	-275	measured	retrained (QAT, 5 epochs)
-2026-11-19T13:10Z	qat	qat5-h1q15	-1697	extrapolated	±15 grid: not deployable, size estimated
+2026-11-19T13:10Z	qat	qat5-h1q15	-1697	extrapolated	<±15 grid: not deployable, size estimated

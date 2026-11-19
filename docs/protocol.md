@@ -76,3 +76,21 @@ decisions; that calibration is recorded in `docs/proxies.md`.
   lead's and other agents' jobs), and never delete anything under `$HP_WORK` that you did not create.
 * **Honest reporting.** State what was measured, how, and what was not verified. A number without
   the command and job id that produced it does not go on the scoreboard.
+
+## 6. Context resets: fresh explorers
+
+The paper's model of herding (§3.4): k communicating agents that converge behave like g < k independent searches, and
+"sharing progress helps only to the extent that independent search survives after sharing". After two days every
+active slot here tunes one part of the same architecture. To restore independent search we periodically start
+**fresh explorers**: new agents with a clean context that get the task, the verifier and the measured facts, but not the
+main line's reasoning. The prompt is `harness/prompts/fresh-explorer.md`. Its rules follow the paper's prompt (App. A.2):
+
+* identical text for every explorer; the slot number is the only asymmetry, and a lower slot wins a collision;
+* list six or more structurally different families **before** reading the main line's material, then claim one
+  and write down **what it will deliberately not assume**;
+* claimed families are shown as one-line declarations (like the paper's `slots/*/approach`), never with their
+  reasoning; `docs/strategy.md`, `docs/notes/` and `board/log.md` may be read only after claiming, to check facts;
+* measure before reporting, try to falsify the idea, and switch family after three attempts without improvement.
+
+Their results go on the progress chart as the group `explore`. A reset round is due whenever every active slot is
+a variant of the same family, or when the main line has plateaued (rule 3 of §3) for a day.
