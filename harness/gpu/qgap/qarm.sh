@@ -17,6 +17,7 @@
 #   QMAX_START      grid that sets the initial weight scales (default QMAX). QMAX 15 + QMAX_START 7 = the control's
 #                   start (step max|row|/7) with a wider clamp: the H1 arm.
 #   LAMBDA          C1 price (upstream 2.7e-9 mean nats per weight bit); 0 = no size term
+#   INIT_SCALES_FROM  optional quantised state (.tch) whose nonzero quantizer scales replace the init's (shipped start)
 #   EPOCHS          plan length; SCALE_STEPS (default 256: upstream); STRICT (1: strict fp32 eval of the final model)
 #   NGPU, STOP_MARGIN (s before the allocation end at which rx7r is asked to stop at the next epoch end)
 set -x
@@ -69,6 +70,11 @@ if [ ! -s "$A/init/state0/state.json" ]; then
     $U graft-scales "$A/train/state" "$A/init/donor/state" "$A/init/graft.json" 2>&1 | tee "$RUN/logs/graft.log"
     [ -s "$A/init/graft.json" ] || { echo "graft failed" | tee -a "$RUN/stages.txt"; exit 6; }
   fi
+  if [ -n "${INIT_SCALES_FROM:-}" ]; then
+    # start from a quantised state's own scales (e.g. the shipped strict.tch: learned weight and activation scales)
+    $U graft-scales "$A/train/state" "$INIT_SCALES_FROM" "$A/init/graft_from.json" 2>&1 | tee "$RUN/logs/graft_from.log"
+    [ -s "$A/init/graft_from.json" ] || { echo "graft from $INIT_SCALES_FROM failed" | tee -a "$RUN/stages.txt"; exit 6; }
+  fi
   rm -rf "$A/init/state0.tmp"; cp -r "$A/train/state" "$A/init/state0.tmp" && mv "$A/init/state0.tmp" "$A/init/state0"
   grep -h "PROBE\|INIT_ONLY\|scale init\|rate_term\|mixed precision\|lift" "$RUN/logs/init.log" | tail -n 12
 fi
@@ -79,7 +85,21 @@ rm -f "$A/train/STOP"
 for attempt in 1 2 3; do
   grep -q '"tag": "final"' "$A/train/result.json" 2>/dev/null && break
   [ "$(hp_left)" -gt $(( STOP_MARGIN / 2 + 600 )) ] || break
+  SG=""
+  if [ "$NGPU" -gt 1 ]; then
+    # stall guard (train-a lost a job to an idle rank 0): if some GPU reads 0 % while another reads >= 50 % for
+    # IDLE_MIN minutes, kill this arm's trainer; the loop resumes from the last saved epoch
+    ( n=0; csv="$RUN/logs/train-$attempt.gpu.csv"; sleep 600
+      while sleep 10; do
+        if tail -n "$NGPU" "$csv" 2>/dev/null | awk -F', *' '$3==0{i++} $3>=50{b++} END{exit !(i>0 && b>0)}'; then n=$((n+1)); else n=0; fi
+        if [ "$n" -ge $(( ${IDLE_MIN:-12} * 6 )) ]; then
+          echo "STALL GUARD: lopsided GPU use for ${IDLE_MIN:-12} min, killing train-$attempt $(date -u +%FT%TZ)" | tee -a "$RUN/stages.txt"
+          pkill -USR1 -f "rx7r.py $A/cfg.json"; sleep 30; pkill -KILL -f "rx7r.py $A/cfg.json"; n=0
+        fi
+      done ) & SG=$!
+  fi
   hp_stage "train-$attempt" "$(( $(hp_left) - 600 ))s" bash "$HPG/trun.sh" "$NGPU" rx7r.py "$A/cfg.json"
+  [ -n "$SG" ] && kill "$SG" 2>/dev/null
   grep -h "^EPOCH\|^EVAL\|^STOP\|^RESUMED\|PROBE\|rank check\|Error\|error" "$RUN/logs/train-$attempt.log" | tail -n 30
   [ -e "$A/train/STOP" ] && break
 done
