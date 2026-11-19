@@ -1,0 +1,270 @@
+{
+ "slices": [
+  {
+   "name": "A19",
+   "row_start": 23676465,
+   "rows": 2000000
+  }
+ ],
+ "chunk_rows": 16384,
+ "check": true,
+ "variants": [
+  {
+   "name": "frozen",
+   "frozen": true
+  },
+  {
+   "name": "head-a0.001",
+   "opt": "adam",
+   "lr": 0.001,
+   "lbias": true,
+   "gain": [
+    "^unembedding$"
+   ],
+   "native": [
+    "^logit_mixing_head\\.weight$"
+   ]
+  },
+  {
+   "name": "head-a0.01",
+   "opt": "adam",
+   "lr": 0.01,
+   "lbias": true,
+   "gain": [
+    "^unembedding$"
+   ],
+   "native": [
+    "^logit_mixing_head\\.weight$"
+   ]
+  },
+  {
+   "name": "head-a0.1",
+   "opt": "adam",
+   "lr": 0.1,
+   "lbias": true,
+   "gain": [
+    "^unembedding$"
+   ],
+   "native": [
+    "^logit_mixing_head\\.weight$"
+   ]
+  },
+  {
+   "name": "udelta-a0.0001",
+   "opt": "adam",
+   "lr": 0.0001,
+   "udelta": true
+  },
+  {
+   "name": "udelta-a0.001",
+   "opt": "adam",
+   "lr": 0.001,
+   "udelta": true
+  },
+  {
+   "name": "gainall-a0.0001",
+   "opt": "adam",
+   "lr": 0.0001,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "gainall-a0.001",
+   "opt": "adam",
+   "lr": 0.001,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "biasall-a0.0001",
+   "opt": "adam",
+   "lr": 0.0001,
+   "bias": [
+    "."
+   ]
+  },
+  {
+   "name": "biasall-a0.001",
+   "opt": "adam",
+   "lr": 0.001,
+   "bias": [
+    "."
+   ]
+  },
+  {
+   "name": "native-a0.0001",
+   "opt": "adam",
+   "lr": 0.0001,
+   "native": [
+    "attention\\.(dt_bias|log_baseline_decay_rate|(query|key|value)_convolution\\.weight|beta_projection\\.weight|output_fused_norm_gate\\.weight)$",
+    "\\.q_(mix|mlp|final)\\.w$",
+    "^logit_mixing_head\\.weight$"
+   ]
+  },
+  {
+   "name": "native-a0.001",
+   "opt": "adam",
+   "lr": 0.001,
+   "native": [
+    "attention\\.(dt_bias|log_baseline_decay_rate|(query|key|value)_convolution\\.weight|beta_projection\\.weight|output_fused_norm_gate\\.weight)$",
+    "\\.q_(mix|mlp|final)\\.w$",
+    "^logit_mixing_head\\.weight$"
+   ]
+  },
+  {
+   "name": "lora4top-a1e-3",
+   "opt": "adam",
+   "lr": 0.001,
+   "lora": [
+    {
+     "re": "^blocks\\.1[2-5]\\.(mlp\\.down|attention\\.output_projection)$",
+     "r": 4
+    }
+   ]
+  },
+  {
+   "name": "all-a0.0001",
+   "opt": "adam",
+   "lr": 0.0001,
+   "gain": [
+    "."
+   ],
+   "bias": [
+    "."
+   ],
+   "native": [
+    "attention\\.(dt_bias|log_baseline_decay_rate|(query|key|value)_convolution\\.weight|beta_projection\\.weight|output_fused_norm_gate\\.weight)$",
+    "\\.q_(mix|mlp|final)\\.w$",
+    "^logit_mixing_head\\.weight$"
+   ],
+   "lbias": true
+  },
+  {
+   "name": "all-a0.001",
+   "opt": "adam",
+   "lr": 0.001,
+   "gain": [
+    "."
+   ],
+   "bias": [
+    "."
+   ],
+   "native": [
+    "attention\\.(dt_bias|log_baseline_decay_rate|(query|key|value)_convolution\\.weight|beta_projection\\.weight|output_fused_norm_gate\\.weight)$",
+    "\\.q_(mix|mlp|final)\\.w$",
+    "^logit_mixing_head\\.weight$"
+   ],
+   "lbias": true
+  },
+  {
+   "name": "top4-a0.0001",
+   "opt": "adam",
+   "lr": 0.0001,
+   "gain": [
+    "^blocks\\.1[2-5]\\.",
+    "^unembedding$"
+   ],
+   "bias": [
+    "^blocks\\.1[2-5]\\.",
+    "^unembedding$"
+   ],
+   "native": [
+    "^blocks\\.1[2-5]\\..*(dt_bias|decay_rate|convolution\\.weight|beta_projection\\.weight|norm_gate\\.weight|q_(mix|mlp|final)\\.w)$",
+    "^logit_mixing_head\\.weight$"
+   ],
+   "lbias": true
+  },
+  {
+   "name": "top4-a0.001",
+   "opt": "adam",
+   "lr": 0.001,
+   "gain": [
+    "^blocks\\.1[2-5]\\.",
+    "^unembedding$"
+   ],
+   "bias": [
+    "^blocks\\.1[2-5]\\.",
+    "^unembedding$"
+   ],
+   "native": [
+    "^blocks\\.1[2-5]\\..*(dt_bias|decay_rate|convolution\\.weight|beta_projection\\.weight|norm_gate\\.weight|q_(mix|mlp|final)\\.w)$",
+    "^logit_mixing_head\\.weight$"
+   ],
+   "lbias": true
+  },
+  {
+   "name": "all-a1e-4-g8",
+   "opt": "adam",
+   "lr": 0.0001,
+   "grad_every": 8,
+   "gain": [
+    "."
+   ],
+   "bias": [
+    "."
+   ],
+   "native": [
+    "attention\\.(dt_bias|log_baseline_decay_rate|(query|key|value)_convolution\\.weight|beta_projection\\.weight|output_fused_norm_gate\\.weight)$",
+    "\\.q_(mix|mlp|final)\\.w$",
+    "^logit_mixing_head\\.weight$"
+   ],
+   "lbias": true
+  },
+  {
+   "name": "all-a1e-4-split",
+   "opt": "adam",
+   "lr": 0.0001,
+   "split": true,
+   "gain": [
+    "."
+   ],
+   "bias": [
+    "."
+   ],
+   "native": [
+    "attention\\.(dt_bias|log_baseline_decay_rate|(query|key|value)_convolution\\.weight|beta_projection\\.weight|output_fused_norm_gate\\.weight)$",
+    "\\.q_(mix|mlp|final)\\.w$",
+    "^logit_mixing_head\\.weight$"
+   ],
+   "lbias": true
+  },
+  {
+   "name": "frozen-k4096",
+   "frozen": true,
+   "chunk_rows": 4096
+  },
+  {
+   "name": "all-a1e-4-k4096",
+   "opt": "adam",
+   "lr": 0.0001,
+   "chunk_rows": 4096,
+   "gain": [
+    "."
+   ],
+   "bias": [
+    "."
+   ],
+   "native": [
+    "attention\\.(dt_bias|log_baseline_decay_rate|(query|key|value)_convolution\\.weight|beta_projection\\.weight|output_fused_norm_gate\\.weight)$",
+    "\\.q_(mix|mlp|final)\\.w$",
+    "^logit_mixing_head\\.weight$"
+   ],
+   "lbias": true
+  },
+  {
+   "name": "head-a1e-2-k4096",
+   "opt": "adam",
+   "lr": 0.01,
+   "chunk_rows": 4096,
+   "lbias": true,
+   "gain": [
+    "^unembedding$"
+   ],
+   "native": [
+    "^logit_mixing_head\\.weight$"
+   ]
+  }
+ ]
+}
