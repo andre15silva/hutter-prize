@@ -8,5 +8,5 @@ for s in tf1/weights_io tf1/weights_io_compressed tf1/kernels tf1/opt/arena_buil
   clang++-18 $FL -c $C/src/$s.cpp -o $OBJ/$(basename $s).o &
 done
 wait
-clang++-18 $FL -c bench_block.cpp -o $OBJ/bench_block.o
+clang++-18 $FL -c ${MAIN:-bench_block}.cpp -o $OBJ/${MAIN:-bench_block}.o
 clang++-18 -fuse-ld=lld-18 -no-pie $OBJ/*.o -o ${OUT:-bench_block} 2>&1 | head -40
