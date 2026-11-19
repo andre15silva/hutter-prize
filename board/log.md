@@ -1023,3 +1023,22 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   leader's link context; its listed extensions are tens of KB each). Family 1 closed for plain carry.
 * Template-abstain L1 (job 18365096) at 31.67 MB: +19,081 B on 591,281 masked rows = 0.258 bits/row (vs 0.033-0.058
   break-even); still falling slowly, verdict unchanged.
+
+## 2026-11-19T21:21Z — slot 04 — l2x20 (20 QAT epochs, λ ×2) ties the shipped weights at the proxy
+* **Job 18362610** (4 A100, 5.44 h ≈ 21.7 GPU-h; 909 s per epoch on 4 GPUs = 1.01 GPU-h/epoch vs 0.85 on 1 GPU):
+  **strict 1.413412 bits/token, container 3,502,704 B (CPU export 18362616) ⇒ proxy ΔS = −11 KB vs shipped**
+  (CE +0.008340 = +472 KB, size −241,925 B ×2 = −484 KB). Tie within the proxy's accuracy; the first trained weights
+  not worse than shipped. To tie at 3,502,704 B the CE had to be ≤ 1.41361.
+* Milestones (stride-8 strict, job 18362619, offset to the full eval −0.0103 taken from e20; exports 18362625–627):
+  e5 1.4417 / 3,898,438 B (+2,380 KB), e10 1.4307 / 3,670,934 B (+1,303 KB), e15 1.4206 / 3,567,161 B (+523 KB),
+  e20 1.4134 / 3,502,704 B (−11 KB). Mid-schedule milestones are not converged points (LR still high); they show the
+  schedule, not a convergence curve.
+* Per epoch (train bits/token, C1 proxy MB): 1 1.4928/4.239, 2 1.4602/4.248, 4 1.4538/4.117, 6 1.4458/3.932,
+  8 1.4418/3.876, 10 1.4331/3.845, 12 1.4314/3.815, 14 1.4280/3.790, 16 1.4218/3.769, 18 1.4191/3.762, 20 1.4146/3.763.
+  The size proxy flattened from epoch ~17 (λ ×2 equilibrium); training loss still fell 0.002–0.003/epoch at the end
+  (that is mostly the cosine cooling).
+* Against the 5-epoch frontier (ctl/l3x line, slope 0.0191 bits/token per MB): at 3.503 MB it predicts 1.4154, so 20
+  epochs bought ≈ 0.002 bits/token (≈ 110 KB of S) at matched bytes, i.e. ~55 KB per doubling of length. Most of the
+  closure to shipped comes from shrinking: along our frontier one MB costs ~0.019 bits/token vs the proxy's break-even
+  0.035, so a stronger size term pays. Expectation (unmeasured): 40 epochs (l2x40, running) ≈ another 0.001
+  (~50 KB); the λ-frontier arms l1x20/l3x20 and the shipped-start arms shipc-l2x/l3x decide where the optimum λ is.
