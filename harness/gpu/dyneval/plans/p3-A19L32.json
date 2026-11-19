@@ -1,0 +1,49 @@
+{
+ "slices": [
+  {
+   "name": "A19L32",
+   "row_start": 23676465,
+   "rows": 32000000
+  }
+ ],
+ "chunk_rows": 16384,
+ "check": true,
+ "variants": [
+  {
+   "name": "frozen",
+   "frozen": true
+  },
+  {
+   "name": "gainall-a3e-4",
+   "opt": "adam",
+   "lr": 0.0003,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "gainall-a1e-4-g16",
+   "opt": "adam",
+   "lr": 0.0001,
+   "grad_every": 16,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "gainall-a3e-4-g16",
+   "opt": "adam",
+   "lr": 0.0003,
+   "grad_every": 16,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "udelta-a1e-4",
+   "opt": "adam",
+   "lr": 0.0001,
+   "udelta": true
+  }
+ ]
+}
