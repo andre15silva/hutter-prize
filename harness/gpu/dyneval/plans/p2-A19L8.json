@@ -1,0 +1,65 @@
+{
+ "slices": [
+  {
+   "name": "A19L8",
+   "row_start": 23676465,
+   "rows": 8000000
+  }
+ ],
+ "chunk_rows": 16384,
+ "check": true,
+ "variants": [
+  {
+   "name": "frozen",
+   "frozen": true
+  },
+  {
+   "name": "udelta-a1e-4",
+   "opt": "adam",
+   "lr": 0.0001,
+   "udelta": true
+  },
+  {
+   "name": "udelta-a3e-5",
+   "opt": "adam",
+   "lr": 3e-05,
+   "udelta": true
+  },
+  {
+   "name": "gainall-a3e-4",
+   "opt": "adam",
+   "lr": 0.0003,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "gainall-a1e-4",
+   "opt": "adam",
+   "lr": 0.0001,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "gainall-a3e-5-g16",
+   "opt": "adam",
+   "lr": 3e-05,
+   "grad_every": 16,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "lora4top-a3e-4",
+   "opt": "adam",
+   "lr": 0.0003,
+   "lora": [
+    {
+     "re": "^blocks\\.1[2-5]\\.(mlp\\.down|attention\\.output_projection)$",
+     "r": 4
+    }
+   ]
+  }
+ ]
+}

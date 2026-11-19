@@ -1,0 +1,87 @@
+{
+ "slices": [
+  {
+   "name": "B150",
+   "row_start": 163926263,
+   "rows": 2000000
+  }
+ ],
+ "chunk_rows": 16384,
+ "check": true,
+ "variants": [
+  {
+   "name": "gainall-a3e-5",
+   "opt": "adam",
+   "lr": 3e-05,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "gainall-a3e-4",
+   "opt": "adam",
+   "lr": 0.0003,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "gainall-a1e-3-d1e-2",
+   "opt": "adam",
+   "lr": 0.001,
+   "decay": 0.01,
+   "gain": [
+    "."
+   ]
+  },
+  {
+   "name": "udelta-a3e-5",
+   "opt": "adam",
+   "lr": 3e-05,
+   "udelta": true
+  },
+  {
+   "name": "udelta-a3e-4",
+   "opt": "adam",
+   "lr": 0.0003,
+   "udelta": true
+  },
+  {
+   "name": "all-a1e-5",
+   "opt": "adam",
+   "lr": 1e-05,
+   "gain": [
+    "."
+   ],
+   "bias": [
+    "."
+   ],
+   "lbias": true,
+   "native": [
+    "attention\\.(dt_bias|log_baseline_decay_rate|(query|key|value)_convolution\\.weight|beta_projection\\.weight|output_fused_norm_gate\\.weight)$",
+    "\\.q_(mix|mlp|final)\\.w$",
+    "^logit_mixing_head\\.weight$"
+   ]
+  },
+  {
+   "name": "lora4top-a3e-4",
+   "opt": "adam",
+   "lr": 0.0003,
+   "lora": [
+    {
+     "re": "^blocks\\.1[2-5]\\.(mlp\\.down|attention\\.output_projection)$",
+     "r": 4
+    }
+   ]
+  },
+  {
+   "name": "gainall-sgd1",
+   "opt": "sgd",
+   "lr": 1.0,
+   "clip": 1.0,
+   "gain": [
+    "."
+   ]
+  }
+ ]
+}
