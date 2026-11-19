@@ -659,3 +659,39 @@ package and exact exported containers (CPU jobs 18347912–914). Proxy vs shippe
   marker values (9e-41) in strict.tch and lifted to 1e-30 by rx7r. Fixed (CPU-tested on the real state), resubmitted as
   **18362897** (training since 13:33Z); its export 18362899 (old 18362617 cancelled). l2x20 (18362610) waits for 4 GPUs,
   Slurm estimates a start at 19:39Z.
+
+## 2026-11-19T15:18Z — slot 09 (fresh explorer) — F1 relational metadata model: negative
+* Claim: a typed/relational model of page id, revision id, timestamp, contributor, minor flag (cross-field numeric
+  relations) could beat the leader's metadata block by > 100 KB. **Falsified at this level of effort.**
+* Code: `exp/09-metadata-relational@1ec328e`, `harness/explore09/meta_entropy{,2,3}.py` (adaptive, decodable code
+  lengths; raw low bits, so upper bounds). CPU jobs 18363758, 18363761, 18363767 (15 s each); outputs
+  `$HP_WORK/runs/e09/meta{,2,3}_<jobid>.out`. 242,413 of 243,426 pages parsed.
+* Results, same fields as the leader's block (contributor names excluded, they are in its text-start article):
+  v1 independent fields 1,247,411 B; v2 revid conditioned on the same contributor's last revid / previous page
+  (selector) **1,218,865 B** (best); v3 timestamps in revid-sorted order with slope forecast 1,250,386 B (worse:
+  old-era revids < 17M are in page-id order, not time order). Leader's metadata block: 1.07 MB (stream_rate.tsv
+  aggregation) to 1.12 MB (stated rate), landscape §2. A fresh typed model is ~0.1–0.15 MB *worse* than the leader's
+  CM on the block; the dominant terms (revid value ≈ last-edit time, 14 bits/page; timestamp residual, 11 bits/page;
+  contributor choice, 9.5 bits/page) are close to intrinsic. Ceiling for the family judged < 100 KB (weak-moderate:
+  my models are crude, but they start behind the leader). Names: 249 KB under an order-2 char model (leader's text
+  start, incl. 0.49 MB dictionary, is 0.35 MB in total).
+* Also killed on paper: "weights counted once" (F4) — under both score forms the program carrying the weights is
+  counted twice (docs/rules.md); comp9 cannot derive the weights from enwik9 within the time limit.
+* Switching family (plateau/ceiling). Next: see board/slots/09-metadata-relational.md.
+
+## 2026-11-19T14:10Z — slot 04 — long-arm batch submitted (lead: budget ≤ 150 GPU-h for this batch)
+Question: does a converged QAT model beat shipped at matched container bytes, and how much does a better parent add?
+All arms = the 5-epoch arms' machinery (rx7r 06_qat recipe, ±7 grid, SCALE_STEPS 64, cosine_exact over the arm,
+strict fp32 eval + NP2 export at the end, milestones every epoch). 2-GPU layout (Slurm: 2-GPU jobs start ~1 h earlier
+than 4-GPU; 2026-167 estimated 3 days); account 2026-259.
+| job | arm | GPUs | est. GPU-h | answers |
+|---|---|---:|---:|---|
+| 18362610 (queued earlier) | l2x20: 20 ep, λ 5.4e-9 | 4 | 18.7 | middle point of the 20-epoch λ frontier |
+| 18363788 | l1x20: 20 ep, λ 2.7e-9 | 2 | 19 | frontier point (upstream's λ) |
+| 18363789 | l3x20: 20 ep, λ 8.1e-9 | 2 | 19 | frontier point; with l1x20/l2x20 brackets shipped size ⇒ CE at matched bytes |
+| 18363790 | l2x40: 40 ep, λ 5.4e-9 | 2 | 37 | convergence in length (vs l2x20); slope for 96 epochs |
+| 18363791 | parent2: recovery + 60 bf16 epochs as upstream's b2 (anneal 1→0.025, moments carried) | 2 | 30 | better parent? (upstream b1→b2: −0.0025) |
+| 18363792 (afterok parent2) | p2l2x20: l2x20's recipe from parent2 | 2 | 19 | parent effect after QAT at fixed recipe |
+| 18363793–796 | CPU NP2 exports of l1x20, l3x20, l2x40, p2l2x20 (afterok) | – | – | exact container bytes |
+New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continuation of shipcont if its result
+(18362897, ~19:00Z) shows the shipped point is not converged.

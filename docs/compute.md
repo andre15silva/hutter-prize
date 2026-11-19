@@ -58,3 +58,10 @@ Both accounts are shared allocations (`projinfo`: 2026-259 has 2000 h/month shar
 
 Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; the same jobs under
 `berzelius-2026-167` were estimated to wait 6–20 hours (fair-share priority), so new jobs default to 259.
+| 2026-11-19 | 18347610, 18347627/628, 18347925 | slot 04: H3 evals (C40), arm validation, real-parent PTQ decomposition (1 A100 each) | 2026-259 | 1.9 |
+| 2026-11-19 | 18347765–768 | slot 04: 5-epoch QAT arms ctl / l0 / l3x / h1q15 (1 A100 each, ~5.5 h) | 2026-259 | 22.1 |
+| 2026-11-19 | 18362611 (failed after init), 18362897 | slot 04: shipcont, 5 QAT epochs from the shipped quantised state (1 A100) | 2026-259 | 0.16 + ~5.5 (running) |
+| 2026-11-19 | 18362610 | slot 04: l2x20, 20 QAT epochs λ 5.4e-9 (4 A100, queued) | 2026-259 | ~18.7 (est.) |
+| 2026-11-19 | 18362619 | slot 04: stride-8 strict curve of l2x20 milestones (1 A100, after l2x20) | 2026-259 | ~0.65 (est.) |
+| 2026-11-19 | 18363788–792 | slot 04 long batch: l1x20, l3x20, l2x40, parent2 (60 bf16 ep), p2l2x20 (2 A100 each, queued) | 2026-259 | ~124 (est.) |
+| 2026-11-18/19 | 1834761x/23/85/773, 18347912–915, 18362616/625–627/899, 18363793–796 | slot 04: CPU NP2 exports (2–4 cores, ~10 min each) | 2026-259 | < 0.5 |
