@@ -140,3 +140,14 @@ The break-even for T2 is +0.064, and the gap was already above it at epoch 8 and
 +1.06 MB, i.e. worse, and the converged cost is larger still. In this memorising regime a unique parameter is
 worth more than the compute it rides on. I am not proposing T2M (MLP-only): it would need a gap below 0.045 while
 removing 70 % of T2's bytes. Family 5 is closed.
+
+---
+
+# Next family: hashed n-gram memory (unique parameters at ~zero compute), pilot scripted
+
+`exp/08-int-kernel@02eb970`, `exp08/gpu/hnm08/`. Two hashed tables on the input row: a 3-gram table and a 5-gram
+table, K = 2^16 × D = 16 each. A zero-initialised 32→192 projection keeps the start state function-preserving.
+That is 2.1 M new parameters, about 0.96 MB of container (estimate), so break-even is ≈ −0.034 bits/token. The
+run-time cost is under 0.1 % and the RAM cost is 2 MB. The CPU check passed (job 18365817). The pilot is one arm
+with the recovery run's cfg, changing only the init and stop_at = 16, so the recovery run is the matched control.
+Cost is ≈ 11 GPU-h.

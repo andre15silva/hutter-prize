@@ -976,3 +976,26 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   removing 70 % of T2's bytes: unlikely; not proposed. T4 is strictly worse. Family 5 closed.
 * Wall: t2 14,295 s train stage (~500 s/epoch), u2 ~15,600 s (~548 s/epoch); about 2 x 4 x 4.4 h ≈ 35 GPU-h of
   allocation including staging and evaluations (lead-approved submission at -t 05:00:00).
+
+## 2026-11-19T20:55Z — slot 08 — next family: hashed n-gram memory (unique parameters at ~zero compute); pilot scripted
+* Ranking: tying showed 1.81 MB of layer parameters worth 0.083 bits/token (≈ 4.7 MB of S) in this regime, so
+  unique bytes may be under-bought where they cost no run time. Lookup tables cost no time: two table reads and a
+  32x192 int4 projection per row (~6k of ~8.6M MACs, < 0.1 % of transformer time); RAM 2 MB unpacked for K=2^16.
+  The only price is container bytes (paid twice).
+* Design (`exp/08-int-kernel@02eb970`, `exp08/gpu/hnm08/`): two hashed tables on the input row, H3 over (tok, prev1,
+  prev2) and H5 over (tok, prev1..prev4), K = 65,536 rows x D = 16 each, one 32->192 projection initialised to
+  zero (function-preserving). prev3/prev4 come from the packed prev2 field of rows t-1/t-2, masked at document
+  starts. 2,103,296 new parameters ≈ 0.84 MB int4 + ≈ 0.12 MB row scales ≈ **0.96 MB container (estimate) ->
+  break-even ≈ +0.034 bits/token gain** (proxy 0.93·N/8 per bit/token).
+* CPU check passed (job 18365817, `runs/e08/hp08-hnmchk-18365817.out`): the start state's embedding output is
+  bit-identical to the parent's; predecessors p1..p4 exact across a document boundary; the new tensors land in
+  AdamW; gradients reach the zero projection and a step moves it; the init file loads strictly.
+* **GPU pilot for the lead (≈ 11 GPU-h):** one arm, recovery run's own cfg (60-epoch b1 plan, seed, loader, evals)
+  with only init + stop_at=16 changed, so the recovery run IS the matched control (e4 1.4063027, e16 1.3863909).
+  Verdict: ΔCE(e16) vs the recovery run, against -0.034; bits per added container byte.
+
+## 2026-11-19T20:45Z — lead — slot 08 hashed n-gram memory pilot submitted
+* **18365839** (4 A100, `-t 04:00:00`): arm h16 of `exp/08-int-kernel@02eb970` `exp08/gpu/hnm08/` — two hashed tables
+  (3-gram, 5-gram; 65,536 × 16 each, zero-initialised projection, 2.10 M new parameters ≈ 0.96 MB container est.) on the
+  recovery run's plan/seed/order, stop after the epoch-16 eval. Control: the recovery run (1.4063027 at ep 4, 1.3863909 at
+  ep 16). Break-even ≈ −0.034 bits/token.

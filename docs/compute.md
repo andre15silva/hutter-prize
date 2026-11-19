@@ -67,3 +67,5 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-18/19 | 1834761x/23/85/773, 18347912–915, 18362616/625–627/899, 18363793–796 | slot 04: CPU NP2 exports (2–4 cores, ~10 min each) | 2026-259 | < 0.5 |
 | 2026-11-19 | 18364376, 18364378 | slot 08 weight-tying pilot (arms t2, u2; 4 A100 each, ≤ 5 h) | 2026-259 | ≤ 40 |
 | 2026-11-19 | 18365480, 18365482 | slot 04: shipc-l2x / shipc-l3x, 5 QAT epochs from the shipped state at λ ×2 / ×3 (1 A100 each) | 2026-259 | ~11 (est.) |
+| 2026-11-19 | 18365839 | slot 08 hashed n-gram memory pilot (4 A100, ≤ 4 h) | 2026-259 | ≤ 16 |
+| 2026-11-19 | 18364376, 18364378 | (actual) slot 08 tying pilot used | 2026-259 | ~35 |
