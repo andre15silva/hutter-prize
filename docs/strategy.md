@@ -95,3 +95,26 @@ Consequences (judgement):
   once the recovery run's curve shows how many epochs a fine-tune needs.
 * The reverse direction is equally informative and cheaper at inference: remove MLP units by Fisher
   saliency *and fine-tune* (the post-hoc row-removal candidates c09–c12 give the no-training end).
+
+## Update 2026-11-19 morning — the parent exists; time is cheaper than bytes
+
+Measured since the last update (evidence: `board/log.md`, notes 04–06):
+
+1. **Our full-precision parent reaches 1.3477 bits/token** after 60 bf16 epochs (~36 GPU-h) from the de-quantized
+   shipped weights. Upstream quantised an *un-cooled* model at 1.3774 (slot 04, from upstream's records), so
+   about half of the 0.060 "quantisation gap" was the starting point, not quantisation. Projection, unmeasured:
+   QAT from our parent at upstream's QAT loss would give ≈ −0.029 bits/token ≈ **−1.6 MB of S** — on its own enough
+   for the 1 % threshold. Slot 04's four matched QAT arms measure this.
+2. **The activation quantisation costs nothing** on the shipped weights (turning it off makes them worse); the
+   wide-grid idea (H1) looks weak and would need engine work.
+3. **CPU side (slot 06): nothing pays for more time at the margin** (best 52 KB/h). But **fxcm in article text is
+   cheap to remove: −13 h for +1.06 MB (82–85 KB/h)**, and frees 1–3 GB of RAM. With the ~5 h slack, **~18 h of run
+   time can be bought for the transformer at ~85 KB/h**.
+4. **Weights are expensive** (slot 05): +256 MLP units cost ~1.27 MB of S in bytes before any time cost.
+
+Consequences (judgement):
+* The best use of freed time is transformer compute that adds **no weight bytes**: online adaptation during coding
+  (dynamic evaluation; slot 07, started), layer re-use (cycle-shared / repeated layers), or more attention context.
+* Memory freed by fxcm can go to a larger SEMCACHE ring (slot 06's follow-up; its gain only shows after the ring wraps).
+* Order: (1) QAT arms → best deployable weights; (2) slot 07's ΔCE-per-hour for test-time training; (3) if (2) beats
+  ~85 KB/h, an fxcm-lite + adaptation build measured with L1, then L2/L3.
