@@ -52,7 +52,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 |---|---|---|
 | Full decompression of the published archive (~2 days, 1 core) | confirms the baseline round-trips here; calibrates our CPU nodes against the contest time limit | running since 2026-11-18 (job 18344295) |
 | Full compression with our build (~2 days, 1 core) | must reproduce the 89,346,392-byte archive | running since 2026-11-18 (job 18344421) |
-| Quantisation-aware fine-tunes from our full-precision parent (4 matched 5-epoch arms) | turn the better parent into better *shipped* weights; compare size-penalty strengths and grid widths at measured container size | queued, results ~2026-11-19 midday |
+| Quantisation-aware retraining, long runs: 20 epochs at three size-penalty strengths, one 40-epoch run, and a better parent (+60 epochs) with a QAT run from it | the 5-epoch runs stopped while still improving; these answer whether a converged run beats the shipped weights at the same container size | ~124 GPU-h submitted 2026-11-19, results 2026-11-20 |
+| Fresh explorers (slots 08–10): new agents started without the main line's reasoning, each on a structurally different idea ([protocol §6](docs/protocol.md)) | the active lines had all converged on tuning one design | 08 faster transformer kernel (freed hours), 09 page metadata model (first test negative), 10 computing derivable numbers instead of predicting them |
 | Slot 02: partial-run harness, time profile, bytes bought per CPU-hour | tells us which parts of the compressor are worth their run time | final ledger being written |
 | Slot 04: the quantisation gap (shipped model 1.4051 vs full precision ~1.345 bits/token, ≈ 3.7 MB) | biggest single lever; first: where the gap lives (weights or activations) | agent working |
 | Slot 05: is a bigger or smaller transformer worth its run time? | measured prices; small-data pilots done, full-data test deferred | pilots done; see below |
