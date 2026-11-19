@@ -115,3 +115,16 @@ sbatch -A $HP_ACCOUNT --gpus=4 -t 03:30:00 -J hp-gpu-08-u2 --export=ALL,SLOT=tie
 **Engine side, if it ever passes.** The C++ engine can point two layers at one arena with no run-time change, and the
 container writer must store each tied tensor once. The L3 footprint halves, which may make the per-row matmuls
 somewhat faster.
+
+---
+
+# Family 8 (word-level units): bits by row class (CPU, exact engine)
+
+`exp/08-int-kernel@c0143c5` (`exp08/bench_bits.cpp`, `exp08/rowclass.py`), job 18364403. The run uses the shipped
+engine on 5 regions × 100,000 real fed rows with true priors, 407,155 scored stream rows. The bits are the
+transformer's alone. Code continuation bytes are 14.4 % of rows but carry **19.8 % of the bits (1.76 bits/row)**,
+because the lead byte only selects a block of codes. So a one-row-per-code model must still predict that
+information, through a factorised sub-head; a flat ~55k-entry int4 head would cost ≈ 5 MB of container, paid
+twice. Spaces directly before a code are the cheap rows: 11.5 % of rows, 1.5 % of bits, 0.17 bits/row. Code lead
+bytes take 17.9 % of rows and 39.0 % of bits. Case marks take 6.6 % / 2.9 %. Nothing here kills family 8 or makes it
+cheap: it remains a retrain-from-scratch lever whose value is the 17–41 % of rows it would free (slot 03).

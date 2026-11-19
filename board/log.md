@@ -796,3 +796,41 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   l and l+8 share all large matrices, 28 epochs b1 schedule from the averaged start) and **18364378** arm u2 (same start,
   untied). 4 A100 each, `-t 05:00:00` instead of 3:30 so 28 epochs fit in one allocation (the arm resumes if not). Verdict:
   CE(t2) − CE(u2) at epoch 28 vs the break-even +0.064 bits/token (T2 removes 1,813,786 container bytes ≈ 3.63 MB of S).
+
+## 2026-11-19T16:55Z — slot 08 — family 8 (word-level units): where the transformer's bits sit by row class (CPU, exact engine)
+* Shipped engine (`TransformerOpt`, blocks of 8 read rows, bit-identical to the coder's rows), real fed rows with
+  true PPMd priors and side channels; 5 regions x 100,000 fed rows (10/30/50/70/90 % of the dump), 407,155 scored
+  stream rows; job 18364403 (4 cores, < 1 min of engine time); `exp/08-int-kernel@` (bench_bits.cpp, rowclass.py);
+  `runs/e08/hp08-bits-18364403.out`. Token -> byte mapping checked against the coder stream (100 %).
+  Classes of the predicted byte follow slot 03 section 4.1. Transformer-alone bits, not coder bits:
+
+  | target class | rows | bits | bits/row |
+  |---|---:|---:|---:|
+  | dictionary-code lead byte | 17.9 % | 39.0 % | 2.79 |
+  | **code continuation byte (2nd/3rd)** | **14.4 %** | **19.8 %** | **1.76** |
+  | space directly before a code | 11.5 % | 1.5 % | 0.17 |
+  | case mark (0x40 / 0x07) | 6.6 % | 2.9 % | 0.57 |
+  | escape + escaped byte | 2.3 % | 1.2 % | 0.70 |
+  | other bytes | 47.4 % | 35.6 % | 0.96 |
+* Reading: the rows a word-level unit would remove are **not** low-information. The continuation bytes carry a fifth
+  of all bits (the lead byte only selects a block of codes), so a one-row-per-code model must predict a ~55k-entry
+  vocabulary, or a factorised sub-head inside the row. A flat 55k softmax is ruled out: an int4 head of
+  54,857 x 192 is about 5 MB of container, counted twice. Spaces before codes are the cheap rows: 11.5 % of rows
+  at 0.17 bits/row, 1.5 % of bits. That is data for slot 09's question: these are rows where the transformer is
+  nearly certain; whether the context models are too is not measured. Family 8 stays a retrain-from-scratch lever;
+  nothing here kills it, and nothing makes it cheap.
+
+## 2026-11-19T16:12Z — slot 08 — tying pilot running (18364376 t2, 18364378 u2): early checks OK
+* Both arms: staging 137/156 s, eval0 of the shared aligned-average T2 start state **7.885 bits/token** (identical
+  for both arms, as designed; the averaged layers are effectively destroyed, as the similarity measurement predicted).
+* t2: `tie08: layout T2, 72 tensors shared, 4521984 parameters removed, 4763612 unique parameters now`; rx7q reports
+  params 4,763,612 (u2: 9,285,596); compile's dynamo warnings are the same as in slot 05's control arms. t2 runs at
+  1.24 optimizer steps/s (≈ 440 s/epoch, 28 epochs ≈ 3.4 h), train loss 1.69 at epoch 0.26. Correction to the
+  16:55Z entry: the row-class code is at `exp/08-int-kernel@c0143c5`.
+
+## 2026-11-19T16:25Z — slot 08 — speculative batching, learned stopping signal: +0.3 % only (negative)
+* `exp/08-int-kernel@99f73cc` (`exp08/stoptable.py`), job 18364617; `runs/e08/hp08-stoptab-18364617.out`. P(draft correct |
+  PPMd-confidence bucket x match class x match==PPMd) counted on region 0.05, applied to 0.25/0.45/0.65/0.85; the
+  draft is whichever of match/PPMd the table rates higher. Read-row transformer time x0.9239 / 0.9210 / 0.9054 / 0.9067
+  vs x0.9261 / 0.9240 / 0.9087 / 0.9098 for plain PPMd conf >= 0.8. A 0.2-0.3 % gain; oracle stopping stays at ~x0.84.
+  The family stays at ~1.5-2.0 h of decompressor time.
