@@ -10,7 +10,8 @@ codes; the shipped codes show the workaround (|q| = 1 and 3 almost empty: weight
 step of 2s in the bulk). A post-training screen on our parent (slot 04, ptq-a) found that allocating the step per
 tensor by Fisher information beats per-row MSE steps by 0.07 bits/token at 3.5 bits/weight. With this term the
 scales see the price of bits, so QAT can make that allocation itself. Same setup/state_dict as c1_rate_v2 (topology,
-pools, tau); `rate_term.scale_grad` (default true) switches the new part.
+pools, tau); `rate_term.scale_grad` (default true) switches the new part; `rate_term.scale_grad_lsq_norm` (default
+true) applies fakequant's LSQ gradient scale 1/sqrt(numel*qmax) to it, as to the task gradient of the scale.
 """
 import torch
 
@@ -44,6 +45,12 @@ def add_grad(raw_model, lam, step, *, grad_normalizer=None):
             s = spec.scale.detach().reshape(-1).to(torch.bfloat16).to(gradient.dtype)
             s = torch.where(s == 0, torch.ones_like(s), s)
             gs = -(gradient * spec.weight.detach().to(gradient.dtype)).sum(1) / s   # rows excluded by the topology have g = 0
+            # the LSQ normalisation fakequant applies to the task gradient of the same scale (FusedRowQuant.backward:
+            # / sqrt(numel(W) * qmax_row)); without it the size term outweighs the task term on the scales by ~10^3
+            # (arms sg025/sg05/sg1 collapsed to 0.3-0.4 MB of codes within one epoch, 2026-11-20)
+            if rc.get('scale_grad_lsq_norm', True):
+                q = spec.qmax.reshape(-1).to(gradient.device, gradient.dtype)
+                gs = gs / torch.sqrt(spec.weight.numel() * q)
             gs = gs.reshape(spec.scale.shape).to(spec.scale.dtype) * coefficient
             sg_norm += float(gs.square().sum())
             if spec.scale.grad is None:
