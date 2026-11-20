@@ -79,3 +79,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T09:00Z	explore	17-doc-steering-mid	-3	extrapolated	
 2026-11-20T09:00Z	explore	17-cm-screen	0	extrapolated	
 2026-11-20T10:43Z	qat	qat40-l2x	-54	measured
+2026-11-20T11:40Z	explore	15-prefetch	0	extrapolated	
+2026-11-20T11:40Z	explore	15-no-pgo	-220	extrapolated	

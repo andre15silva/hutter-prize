@@ -1475,3 +1475,18 @@ Float 1.24302. At matched rate (interpolated):
 * Resubmitted as **18378916 sgn1** (λ 2.7e-9) and **18378918 sgn2** (λ 5.4e-9), 20 epochs, 2 A100 each, paired with
   l1x20 / l2x20; exports 18378917 / 919. The C40 mechanics check (18375434) had shown the strength but not the collapse
   (64 steps); the PTQ result that motivates the change is unaffected.
+
+## 2026-11-20T11:40Z — slot 15 (fresh) — bit-exact CPU-side speed-up (prefetch, PGO): NEGATIVE, family closed
+* Claim: `board/slots/15-cm-speed.md`. Branch `exp/15-cm-speed@b9ac9db` (from `exp/02-l1-harness`), switches `S15_PF14`,
+  `S15_PEND`, `S15_FWPF` (default build unchanged). Write-up: `docs/notes/15-cm-speed.md`.
+* Line-level attribution of slot 02's `02-prof5` samples (articles): the stalls are the first bucket read in `EKMC6::get<1>`
+  (3.4 % of cycles, CPI 1.5), `get<0>` (1.2 %), and the dW column gather in `fw_apply` (2.9 %, CPI 2.1). The prefetch ceiling is ~1.5-2 h.
+* Builds 18375856-60 (+ debug ELFs 18378423-26, deterministic: same image sha). L1 runs to 5 % with perf, all **byte-identical
+  (4,005,223 B)**: job 18376041 (ctl×2, all×2, pf14, fwpf, pend; node221) and replication 18378450 (ctl×3, pf14×3; node224).
+  The first pf14 run showed −13 % fxcm context-map cycles; this **did not replicate** (+2.5…+9 %, CPU s +0.9/+1.7/+3.1 % slower in
+  pairs). pend and fwpf: no change in their components. Instruction overhead: +0.41 / +0.45 / +0.06 %.
+* PGO: the package's profiling step (`./cmix -c prof_input/input`) fails with E256 in our build (jobs 18376049, 18379084 with the
+  original input, 18379085): the profile it writes is empty. As a by-product this measures the value of the shipped profile.
+  Without it (job 18378427): instructions +1.78 %, CPU s +5…+6.5 %, coded bytes +171 at 5 % (output depends on the profile), comp9 −9,102 B. Weak (2 pairs).
+* Noise floor on these shared Zen 4 nodes: ±3-6 % CPU s between identical runs in one job, so ≤ 2 % effects cannot be resolved without ≥ 4 pairs.
+* ~141 core-h (account 2026-259). Results charted: `15-prefetch` 0 (frees no time); `15-no-pgo` −220 (time charged at 85 KB/h).

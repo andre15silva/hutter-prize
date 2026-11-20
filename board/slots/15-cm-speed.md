@@ -17,3 +17,8 @@ byte-identical archive. If the combined speedup on the non-transformer part is <
 **Untried families (my list).** B memory efficiency of CM hash tables (2x-memory L1 ceiling); C explicit
 near-duplicate article coding; D recurrent/linear-attention student replacing attention; E compression-tuned
 tokenizer; (A int kernels and F hidden-state contexts appear taken by 08/14).
+
+**Status 2026-11-20T11:40Z: negative, closed.** Prefetching (bit-2/5 buckets one bit early, the pending-update buckets,
+the fast-weight column gather) is byte-identical but not faster beyond ±3-6 % noise (jobs 18376041, 18378450, 18378427).
+The package's PGO recipe fails (E256) in our environment, so no fresh profile could be made; the shipped profile is worth ~5 % of run time.
+Details: docs/notes/15-cm-speed.md.

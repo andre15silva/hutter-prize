@@ -65,7 +65,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 17: per-document side information optimised by the encoder (steering vector, output bias, temperature) at the
   transformer's head or mid-network (≈ 0 after paying for the code; −0.005 % at best); automated screen of new CPU
   context models on a per-byte dump (≤ 0.002 %, screen too weak to decide) — **per-bit screen** (active).
-* 15: **bit-exact speedups of the CPU context-model code** (build flags, prefetch, layout) (active).
+* 15: bit-exact speedups of the CPU context-model code (prefetch: none measurable, ±3–6 % node noise; the shipped PGO
+  profile is worth ~5 %, a fresh one could not be built). Retired.
 Anything listed here is taken, including its close variants.
 
 ## What to do
