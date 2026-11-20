@@ -28,6 +28,10 @@
 #include "word_recency.h"
 #include "simd_scan.h"
 #include "invariants.h"
+#if L1_FXCM_GATE
+#include "l1_gate.h"
+#include "models/fxcmv1.h"
+#endif
 #include "huge_pages.h"
 #include "mixer_lr.h"
 #include "mixer_decay.h"
@@ -602,6 +606,9 @@ void Compress(unsigned long long input_bytes, FILE* is,
     if (got == 0) break;
     for (size_t i = 0; i < got; ++i) {
       unsigned char c = static_cast<unsigned char>(buffer[i]);
+#if L1_FXCM_GATE
+      fxcmv1::g_l1_lite = l1gate::At(pos);   // slot 21: per-document fxcm gate (byte boundary)
+#endif
       p->SemByteStart(sem_pb);
       sem_pb = c;
       const int zw = p->Tf1ZwangByte();
@@ -655,6 +662,9 @@ void Compress(unsigned long long input_bytes, FILE* is,
 l1_stop:
 #endif
   e.Flush();
+#if L1_FXCM_GATE
+  fprintf(stderr, "l1_gate: %llu stream bytes coded parse-only\n", l1gate::n_gated);
+#endif
 #if L1_HARNESS
   l1_harness::End(pos, e.OutputSize(), l1_stopped);
 #endif
@@ -688,6 +698,9 @@ void Decompress(unsigned long long output_length, FILE* is,
   int sem_pb = 0;   // the previous stream byte (0 before the first)
   for(unsigned long long pos = 0; pos < output_length; ++pos) {
     int byte = 1;
+#if L1_FXCM_GATE
+    fxcmv1::g_l1_lite = l1gate::At(pos);   // slot 21: the decoder mirrors the per-document gate
+#endif
     p->SemByteStart(sem_pb);
     const int zw = p->Tf1ZwangByte();
     if (zw >= 0) {

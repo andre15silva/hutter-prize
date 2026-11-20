@@ -468,9 +468,10 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
   mixer_1_[mix_select::kIa].E2ESetErr(e);
 }
  float Predictor::Predict() {
-#if L1_FXCM_LITE
+#if L1_FXCM_LITE && !L1_FXCM_GATE
   // L1 knob (slot 06): the fxcm text model goes to parse-only mode at the
   // start of the first byte with a live transformer row and stays there.
+  // (slot 21's L1_FXCM_GATE sets the flag per stream byte in the runner instead.)
   if (!fxcmv1::g_l1_lite && manager_.bit_context_ == 1 && tf1_slot_->KtxLive()) {
     fxcmv1::g_l1_lite = true;
     fprintf(stderr, "l1_fxcm_lite: parse-only from here on\n");
