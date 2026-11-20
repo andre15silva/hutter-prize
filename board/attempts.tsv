@@ -84,3 +84,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T15:45Z	explore	17-cm-bitscreen	0	extrapolated	
 2026-11-20T18:30Z	explore	20-win-shrink	-60	extrapolated	
 2026-11-20T18:30Z	explore	20-win-extend	-223	extrapolated	
+2026-11-20T16:22Z	qat	qat20-p2l2x	33	measured	better parent + QAT 20 ep

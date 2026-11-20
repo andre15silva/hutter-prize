@@ -1541,3 +1541,32 @@ Float 1.24302. At matched rate (interpolated):
   for the lead: `$HP_WORK/wt/20/harness/slot20/gpu/full-s20-win1024.env` (slot 05's arm.sh, recovery cfg with only
   window_size changed; CPU dry run OK, job 18381766). ≈ 11 GPU-h to the epoch-16 eval; pre-registered: ΔCE(e16) vs
   1.386391 < 0.0039 → continue; > 0.0068 → dead.
+
+## 2026-11-20T15:37Z — slot 20 — GPU arm s20-win1024 (job 18382148, submitted by lead): watcher setup; correction
+* Correction: my previous entry and the two attempts rows are stamped 18:30Z; the real time was ≈ 15:30Z.
+* Watcher: `watch.py` reads `<ref>/train/log.jsonl`; the recovery run keeps `log.jsonl` at its top level. Shim (mine,
+  no change to watch.py): `$HP_WORK/runs/20-reach/ref-recovery/train/log.jsonl` -> recovery/log.jsonl. Self-replay
+  `watch.py check ref-recovery --ref ref-recovery --max-step 2000 --out-dir runs/20-reach/ref-selftest`: state ok,
+  126 records, loss-ref 0.0. The arm will be checked with `--ref $HP_WORK/runs/20-reach/ref-recovery`.
+* Timing risk: the control took ≈ 523 s/epoch on 4 A100 (evals at e4/e16 included); 16 epochs ≈ 2.3 h + staging +
+  eval0 + compile vs 3.25 h − STOP_MARGIN 40 min. The e16 eval may not fit; arm.sh resumes in a new job if needed.
+
+## 2026-11-20T16:17Z — slot 20 — attention skip threshold (relevance-limited reach): negative; family plateau
+* Job 18382157 (2 c, pinned serial, ABAB-style order): the engine's own `skip_threshold` (positions with
+  score − max < −thr leave the softmax; exp and V row skipped) on all four window layers, same row screen.
+  thr 13 / 10: 1.385997 (identical); 8: +0.00006; 6: +0.050; 4: +0.30; 3: +0.44 bits/token.
+  Time: 284.8–302.1 s for every threshold incl. exact (two exact runs 284.8 / 296.6): **no measurable saving** — the QK
+  scan is unchanged and the kept set stays dense where bits survive. Dead. Evidence: runs/20-reach/skip_18382157.txt.
+* Plateau rule: four attempts in the reach family (shrink, extend, mixed per layer, skip) without a credited gain.
+  The family stays open only through the GPU arm s20-win1024 (job 18382148, running, watcher state ok at step 896:
+  train loss +0.0062 nats vs recovery at the same step, alarm mode).
+
+## 2026-11-20T16:22Z — slot 04 — p2l2x20: the better parent survives QAT only partly (−33 KB vs shipped, best so far)
+* **Job 18363792** (2 A100, 9.7 h = 19.5 GPU-h; export 18363796): l2x20's recipe (20 QAT epochs, λ 5.4e-9, ±7) from
+  parent2 (bf16 1.344953 instead of 1.347660). **Strict 1.413714 bits/token, container 3,483,102 B ⇒ proxy −33 KB vs
+  shipped** (l2x20: −11 KB).
+* Parent effect at matched bytes (recovery-parent 20-epoch frontier, quadratic through l1x20/l2x20/l3x20, at 3,483,102 B:
+  1.41425): **−0.00053 bits/token ≈ −30 KB**. Of the 0.0027 bits/token the parent gained in bf16, about 20 % survives
+  QAT, and the effect is at the size of run-to-run noise (~0.0005). Expected gain if all the λ points were rerun from
+  parent2: the frontier optimum moves from ≈ −20 KB to ≈ −50 KB (estimate, not measured).
+* Curve (train bits/token / C1 MB): e4 1.4557/4.200, e8 1.4416/3.886, e12 1.4314/3.817, e16 1.4220/3.763, e20 1.4149/3.759.
