@@ -1570,3 +1570,27 @@ Float 1.24302. At matched rate (interpolated):
   QAT, and the effect is at the size of run-to-run noise (~0.0005). Expected gain if all the λ points were rerun from
   parent2: the frontier optimum moves from ≈ −20 KB to ≈ −50 KB (estimate, not measured).
 * Curve (train bits/token / C1 MB): e4 1.4557/4.200, e8 1.4416/3.886, e12 1.4314/3.817, e16 1.4220/3.763, e20 1.4149/3.759.
+
+## 2026-11-20T16:38Z — slot 20 — s20-win1024 (job 18382148): epoch-4 evaluation
+* Full-package bf16 in-sample CE at e4: **1.413204** vs control (recovery) e4 1.406303 → ΔCE **+0.0069** bits/token
+  (start state at window 2048: 1.408913, eval0). Untrained damage on the CPU screen was +0.0183, so 4 epochs already
+  recovered ≈ 60 %. Watcher (alarm mode, ref shim): ok, train loss − ref 0.0062 nats at step 896 → 0.0049 at 2179.
+* Pre-registered verdict applies at e16 (< 0.0039 continue, > 0.0068 dead); no action now. Evidence:
+  runs/05-growth/full/s20-win1024/train/result.json, watch/status.json.
+
+## 2026-11-21T00:30Z — slot 19 (fresh) — multi-stream decoding: split cost measured, NEGATIVE (family dead)
+* L1 runs to 10 % complete: B=4 job 18379154 (node227, 3.9 h), B=8 job 18379155 (node228, 5.4 h), build `09-ord`
+  with `L1_ORDER_IN=runs/e19/order_ilv{4,8}.txt`. Compared with control 18364229 by exact region cost, job 18386298
+  (`runs/e19/cmp_18386298.out`, `exp/19-multistream@916fa6b harness/explore19/region_cost.py`). Pages are matched by
+  sequence and hash, because the metadata block's length depends on the order. Pages before and after the region
+  agree to within ±160 B.
+* Region = 6,400 units, 30.6 MB of stream, control final 5,034,024 B. **B=4: final +34,782 B (+0.691 %)**, tf +0.49 %,
+  fxcm +1.25 %, PPMd +0.28 %. **B=8: +43,661 B (+0.867 %)**, tf +0.56 %, fxcm +1.66 %, PPMd +0.34 %. On matched pages
+  only: +24,172 ± 2,835 B and +29,246 ± 2,627 B. The rest comes from history-dependent page bytes (comment index,
+  link-text marks), which make the region 5.8 / 8.4 KB longer.
+* Extrapolated to 76.4 MB of article payload, the split costs −530 KB / −660 KB of S, against a gross 0.36–1.1 MB of
+  freed time. Net about −0.2 to +0.5 MB, central ≈ 0, for weeks of engineering (per-stream PPMd text areas and
+  per-stream state in every model). Above the +0.5 % kill line, so the family is dead. The loss is the CPU models'
+  locality (fxcm), the same thing the leader's article order buys.
+  Write-up: `docs/notes/19-multistream.md`. Chart rows 19-multistream-b4/b8 carry the split cost only (freed time is
+  not credited).

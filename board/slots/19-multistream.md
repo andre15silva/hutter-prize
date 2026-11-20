@@ -25,3 +25,7 @@ compression cost of splitting into B segments (exact, on enwik9 with the transfo
 7. Interwiki-link block model: 0.2-0.5 MB.
 8. Compressor-only teacher-forced batched inference funding data-derived weights in comp9 (variant of 12).
 9. Reversible text transforms before the tokenizer: 0.1-0.3 MB; retrain needed.
+
+**Result (2026-11-21).** Measured split cost +0.69 % (B=4) and +0.87 % (B=8) of article cost on L1 (jobs 18379154/155).
+That is −530 / −660 KB of S against a gross bound of 0.36–1.1 MB of freed time. Dead at the kill line; slot retired.
+See `docs/notes/19-multistream.md`.

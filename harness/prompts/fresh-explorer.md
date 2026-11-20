@@ -68,6 +68,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   ≤ 0.05 % even after a ×4 sensitivity correction, ≤ ~40 KB before CPU cost). Retired.
 * 15: bit-exact speedups of the CPU context-model code (prefetch: none measurable, ±3–6 % node noise; the shipped PGO
   profile is worth ~5 %, a fresh one could not be built). Retired.
+* 19: decoding several interleaved streams in lockstep so the transformer runs batched (split cost −530..−660 KB
+  against 0.36–1.1 MB of freed time: net ≈ 0). Retired.
 * 20: **reach of the softmax-attention layers** (window changes without retraining all cost bytes: shrink −60 KB,
   extend −223 KB; a retrained window-1024 run is on GPU) (active).
 Anything listed here is taken, including its close variants.
