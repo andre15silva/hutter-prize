@@ -1450,3 +1450,28 @@ Float 1.24302. At matched rate (interpolated):
   (job 18378564): fxcm recovers only 0.31 % (true CPU-stack value 3.3 %) => the screen sees ~1/10 of mixing value,
   so this is a WEAK negative. Decisive version needs per-bit final probabilities in the dump (proposal in
   `docs/notes/17-doc-steering.md`). ~1 core-h.
+
+## 2026-11-20T10:43Z — slot 04 — l2x40: doubling QAT length from 20 to 40 epochs buys nothing
+* **Job 18363790** (2 A100, 19.1 h = 38.3 GPU-h; export 18363795): 40 epochs, λ 5.4e-9, ±7 from our recovery parent.
+  **Strict 1.417104 bits/token, container 3,430,685 B ⇒ proxy +54 KB vs shipped** (l2x20, same λ: −11 KB).
+* At matched bytes the 20-epoch frontier (quadratic through l1x20/l2x20/l3x20) gives 1.41662 at 3,430,685 B: the 40-epoch
+  model is **0.0005 bits/token worse**, i.e. no gain from length (within run-to-run noise). The extra epochs only let the
+  size term shrink the container further along the same frontier (C1 proxy 3.811 MB at e20 → 3.713 MB at e40).
+* Curve (train bits/token / C1 MB): e4 1.4559/4.114, e8 1.4496/3.900, e16 1.4432/3.840, e24 1.4285/3.785,
+  e32 1.4240/3.722, e40 1.4188/3.713.
+* ⇒ for upstream's quantiser the QAT length is converged by ~20 epochs; the 0.0005 bits/token residual vs shipped at
+  matched bytes is not a training-length effect. Running: p2l2x20 (parent effect), sg025/sg05/sg1 (rate-aware scales).
+
+## 2026-11-20T11:05Z — slot 04 — NEGATIVE: rate-aware scales without LSQ normalisation collapse; fixed and resubmitted
+* sg025 / sg05 / sg1 (18375678 / 680 / 682, λ 6.75e-10 / 1.35e-9 / 2.7e-9) **collapsed in the first epoch**: C1 proxy
+  4.2 → 0.9 → 0.4 MB, train loss 1.96–2.02 bits/token at epoch 1 and ≈ 2.05–2.21 thereafter (l1x20: 1.49, 4.26 MB).
+  Cancelled by me at epochs 16–17 (≈ 47 GPU-h spent; I should have checked epoch 1 — a watcher on the first epoch now
+  runs for every new arm). Exports 18375679/681/683 cancelled.
+* Cause: fakequant scales the task gradient of each row scale by 1/sqrt(numel(W)·qmax) (LSQ; ≈ 1/1,170 for an MLP
+  matrix) and AdamW is per-parameter scale-invariant, so only the RATIO of task to size gradient on a scale matters;
+  my size gradient on the scales was not scaled, so it outweighed the task gradient ~10^3×, and the steps grew until
+  almost every code was zero. Fix: the same 1/sqrt(numel·qmax) on the size gradient of the scale
+  (`rate_term.scale_grad_lsq_norm`, default on; unit-checked).
+* Resubmitted as **18378916 sgn1** (λ 2.7e-9) and **18378918 sgn2** (λ 5.4e-9), 20 epochs, 2 A100 each, paired with
+  l1x20 / l2x20; exports 18378917 / 919. The C40 mechanics check (18375434) had shown the strength but not the collapse
+  (64 steps); the PTQ result that motivates the change is unaffected.

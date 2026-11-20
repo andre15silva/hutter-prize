@@ -77,3 +77,7 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-20 | 18375678, 18375680, 18375682 | slot 04 rate-aware-scale QAT arms sg025 / sg05 / sg1 (20 ep, 2 A100 each, queued) | 2026-259 | ~58 (est.) |
 | 2026-11-20 | 18375302 | slot 04 NP2 K-cap writer test (CPU) | 2026-259 | < 0.1 |
 | 2026-11-20 | 18377699 | slot 17 per-document steering inside the network (layers 7, 11; 1 A100, ≤ 3 h) | 2026-259 | ≤ 3 |
+| 2026-11-20 | 18375678/680/682 | slot 04 sg025/sg05/sg1 — collapsed (unnormalised scale gradient), cancelled at epoch 16–17 | 2026-259 | 47.3 (wasted) |
+| 2026-11-20 | 18378916, 18378918 | slot 04 sgn1 / sgn2: rate-aware scales with LSQ normalisation (20 ep, 2 A100 each) | 2026-259 | ~39 (est.) |
+| 2026-11-20 | 18363790 | slot 04 l2x40 actual (2 A100 × 19.1 h) | 2026-259 | 38.3 |
+| 2026-11-20 | 18363791 | slot 04 parent2 actual (2 A100 × 15.1 h) | 2026-259 | 30.2 |
