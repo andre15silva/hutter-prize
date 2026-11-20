@@ -1331,3 +1331,18 @@ Float 1.24302. At matched rate (interpolated):
   irrelevant at this CE). Recovery grows ~log-linearly (c07 ×0.20: 34 % → 52 % for 3× rows); reaching 89 % would need
   far more than one core's spare time. Slot 09's "weights counted once" kill now holds for fine-tuning too.
   Ship-once family closed (tiers 1-2 ≈ 0, tier 3 negative). GPU used ≈ 1 A100-h.
+
+## 2026-11-20T03:58Z — slot 14 (fresh) — kNN-state memory collides with SEMCACHE; whole-string link/title/template models dead (exact, on slot 09's dump)
+* Claim switched before measuring: a kNN memory over transformer states = the leader's SEMCACHE (README §4.1). New family: whole-string
+  models of link targets / page titles over the set of known titles (`board/slots/14-title-dictionary.md`).
+* Method: on `runs/09-dump10/09-dump/l1_dump.bin` (exact final cost per stream byte, first 49.6 M bytes; region behind the metadata
+  blocks, 36.6 M bytes, 5.79 MB coded), string-level Bayesian mixture cost -log2(w 2^-a + (1-w) 2^-b) with causal w; b = exact coder
+  bits of span + terminator. Scripts `exp/14-title-dictionary@c72c150` `exp14/`, outputs `runs/14/`.
+* Link targets (703k) + titles (78.8k): global popularity model: saving -1.8 / -0.2 KB (job 18375853); + co-citation and recent-page
+  candidates: -1.0 / -0.2 KB (job 18375864); oracle per-string pick <= 9.2 / 0.6 KB. Coder pays 6.7 bits per seen target vs 14.8 for the
+  best string model. Template parameter names cost 0.38 bits each in the leader (46.6k names, 2.2 KB; job 18375881). **Dead**:
+  achievable ~ -10..-20 KB whole file, oracle <= ~100 KB.
+* Side bounds (same dump): no cold-start excess at page starts (bytes 0-64 of long pages 0.77 bpc vs 1.3-1.5 later; job 18375795) ->
+  per-article latent side info has nothing visible to remove (weak: composition confound). Long repeats: match length >= 128 bytes are
+  6.8 % of bytes, 1.5 % of bits (job 18375897) -> nothing for a long-match model.
+* Write-up: docs/notes/14-title-dictionary.md. ~0.1 core-h.
