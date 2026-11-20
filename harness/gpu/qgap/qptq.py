@@ -14,6 +14,8 @@ Schemes (all per-row; codes are integers on a grid with step d_r, clamped to [-Q
   urow   d_r = m * s_mse_r (per-row MSE-optimal step of the +-7 grid, scaled by m); Q = 7 (deployable) or 31 (no clamp)
   frow   d_r = c / sqrt(mean Fisher of row r)          (high-rate optimum of a Fisher-weighted squared error)
   ften   d_r = c / sqrt(mean Fisher of the tensor)
+  ften7nc  ften, but d_r >= max|w_r| / Q (no clipping; deployable at Q = 7)
+  ftrow  d_r = c * s_mse_r / (mean Fisher of the tensor / global mean)^(a/2)   (tensor allocation on the row shape)
   fmix   d_r = c * sqrt(s_mse_r) / (mean Fisher_r)^(1/4) (geometric mean of urow and frow)
   ecsq   per tensor, a Fisher-weighted entropy-constrained Lloyd codebook of K levels on w / rms_r (non-uniform levels;
          needs a LUT in the engine); lam = rate price
@@ -195,6 +197,14 @@ def main():
                     deq, sym = grid_quant(w, p["c"] / (Fr[n] / Fall).clamp_min(1e-12).sqrt() * smse_ref, Q)
                 elif scheme == "ften":
                     deq, sym = grid_quant(w, torch.full_like(smse[n], p["c"] * smse_ref / math.sqrt(max(float(Ft[n]) / Fall, 1e-12))), Q)
+                elif scheme == "ften7nc":
+                    # per-tensor Fisher step, but never below max|row|/Q: no clipping on the +-Q grid (deployable at Q=7)
+                    st = torch.full_like(smse[n], p["c"] * smse_ref / math.sqrt(max(float(Ft[n]) / Fall, 1e-12)))
+                    st = torch.maximum(st, w.abs().amax(1) / Q)
+                    deq, sym = grid_quant(w, st, Q)
+                elif scheme == "ftrow":
+                    # row-relative MSE step times a per-tensor Fisher factor (tensor allocation on top of row shape)
+                    deq, sym = grid_quant(w, p["c"] * smse[n] / math.sqrt(max(float(Ft[n]) / Fall, 1e-12)) ** p.get("a", 1.0), Q)
                 elif scheme == "fmix":
                     st = p["c"] * (smse[n] * smse_ref).sqrt() / ((Fr[n] / Fall).clamp_min(1e-12)) ** 0.25
                     deq, sym = grid_quant(w, st, Q)
