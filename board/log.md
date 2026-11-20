@@ -1313,3 +1313,21 @@ Float 1.24302. At matched rate (interpolated):
   transformer-hour source measured so far if a better use of hours exists (e.g. slot 05's growth arms at > 1 MB/h on
   C40). With a model retrained without it the cost can only be lower (the measured cost includes the shift).
 * Not measured: alias rows (separate stepping path), later stream zones (census rows sit behind 10 %).
+
+## 2026-11-20T02:38Z — slot 12 — tier 3 (compressor-side fine-tune of a cheaper shipped model): NEGATIVE (measured, L0 C40)
+* GPU job **18375392** (1 A100, ~1 h wall; lead-submitted), `exp/12-ship-once@7fbfd85:harness/explore/12/gpu/ftrec.sh`,
+  report `$HP_RUNS/e12/ftrec/report.txt`. Constant-LR QAT (λ 2.7e-9, ±7, scales grafted from the start state),
+  optimizer batch 262,144 positions; strict C40 eval at 0 / 38 / 114 steps (≈ 0 / 10 / 30 M rows; 30 M = the upper
+  end of what one core can train in comp9's ~11 spare hours).
+* Start points reproduce slot 03's screen (c05 1.300447 vs 1.300437, c07 1.375622 exact). Control (shipped, ×0.05):
+  1.279962 → 1.280848 → 1.279960 (flat: the fine-tune itself costs nothing).
+  | arm | dCE @10 M | @30 M | recovered @30 M | needed |
+  |---|---:|---:|---:|---:|
+  | c05 snap7-37 %, LR ×0.05 | +0.0164 | +0.0145 | 29 % | 91 % (≤ 0.0018) |
+  | c07 snap7-full, LR ×0.05 | +0.0711 | +0.0625 | 35 % | 89 % (≤ 0.0109) |
+  | c07 snap7-full, LR ×0.20 | +0.0629 | +0.0455 | **52 %** | 89 % |
+* Kill criterion met (no arm ≥ 89 %). Best net (c07 ×0.20): −617 KB comp9 + 0.93·0.0455·N/8 ≈ +2.58 MB payload ⇒
+  **≈ +1.96 MB worse**; c05: ≈ +0.72 MB worse (C40 ΔCE applied to the full stream; W' container bytes not exported,
+  irrelevant at this CE). Recovery grows ~log-linearly (c07 ×0.20: 34 % → 52 % for 3× rows); reaching 89 % would need
+  far more than one core's spare time. Slot 09's "weights counted once" kill now holds for fine-tuning too.
+  Ship-once family closed (tiers 1-2 ≈ 0, tier 3 negative). GPU used ≈ 1 A100-h.

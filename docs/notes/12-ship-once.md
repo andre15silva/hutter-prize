@@ -87,3 +87,14 @@ set-up. Three slices of 5 M symbols each; jobs 18375449 and 18375497.
 Huffman +1.4 to 2.0 %, a semantic Ward-clustered tree +0.11 to 0.34 %, and the size-balanced clustered tree
 (−17 % decisions) +0.33 to 0.62 %. The time-for-bits trade is at best neutral. The proxy also leaves out the Gram
 automaton, which favours the byte tree. Family closed after three attempts.
+
+## Tier 3 result (GPU job 18375392): NEGATIVE
+| arm | C40 bits/token: 0 / ~10 M / ~30 M rows | recovered at 30 M | needed |
+|---|---|---:|---:|
+| shipped control, LR ×0.05 | 1.279962 / 1.280848 / 1.279960 | — | — |
+| c05, LR ×0.05 | 1.300447 / 1.296410 / 1.294477 | 29 % | 91 % |
+| c07, LR ×0.05 | 1.375622 / 1.351035 / 1.342469 | 35 % | 89 % |
+| c07, LR ×0.20 | 1.375622 / 1.342866 / 1.325459 | 52 % | 89 % |
+
+The fine-tune is harmless on the shipped point, but on a one-core budget it recovers at most about half the damage.
+The best arm is net about 1.96 MB worse in S. The ship-once family is closed.
