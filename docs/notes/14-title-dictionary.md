@@ -78,3 +78,49 @@ the string-mixture bound. It takes minutes, and it kills ideas cheaply.
   whole training stream and GPU retraining, so it is not CPU-falsifiable. Unclaimed.
 * An intra-page reordering (categories and interwiki first) is unclaimed. It is ~0 for a perfect model, so I did not
   test it. A CPU proxy cannot resolve the <0.1 % it might be worth.
+
+## 6. Family 2: retrieval as a trained input of the transformer (CPU proxy) — negative
+
+**Question.** SEMCACHE's neighbours are mixed in after the transformer today. Does a model *trained* with the
+neighbour information as an input beat post-hoc interpolation of the same neighbours? (This is the leader's own open
+item in README §6.)
+
+**Proxy.** `exp/14-title-dictionary@2fa9085`, `exp14/retr_proxy.py`, jobs 18376012 (seed 0) and 18376013 (seed 1),
+16 cores, 2.0 h each.
+* Data: coder stream bytes 30 M to 46 M (articles zone).
+* Model: byte-level NoPE transformer, 6 × 128, MLP 512, window 512, attention reset at page anchors, 3 epochs.
+* Scoring: in-sample, on the last 4 MB, so the kNN memory holds the 12 MB before it.
+* Neighbours, as in SEMCACHE: a key is the final normed hidden state. Entries are stored where max p < 0.95 and
+  looked up where max p < 0.99, at least 1,024 bytes back. Search uses 8 SimHash tables × 14 bits, 24 bucket-mates
+  per table, and keeps the top 32 by cosine.
+* Input feature at row t: the "followed" neighbours, i.e. the lookups at t-1 and t-2 that are consistent with the
+  bytes already seen, and the byte that came next after them. It is given as a top-8 distribution plus log mass,
+  through a linear layer into the embedding. It is known before row t runs, so there is no circularity.
+* Post-hoc mix of direct and followed neighbours: p = (1-l)·p_model + l·q, with l = l0·M/(M+k). The grid over
+  (tau, l0, k) is tuned per arm on the scored bytes, which is optimistic for every arm alike.
+
+| arm | seed 0 bpc | seed 1 bpc |
+|---|---:|---:|
+| A: M0 alone | 2.6257 | 2.5950 |
+| A + post-hoc kNN (SEMCACHE analogue) | **2.4628** | **2.4433** |
+| B: M1 trained with the feature (keys from M0), alone | 2.5119 | 2.5109 |
+| B + post-hoc kNN | **2.4452** | **2.4450** |
+| Bs: M1 with its own keys (deployable form, one refresh), + post-hoc | 2.6199 | 2.6197 |
+
+**Reading.**
+* The trained input absorbs about 70 % of the post-hoc gain. Post-hoc on top of it then ends where post-hoc alone
+  ends.
+* B minus A after mixing: -0.0176 bpc at seed 0, +0.0017 at seed 1. The mean is -0.008, which is ~5 % of the kNN gain
+  (0.157 bpc). The seed noise of A after mixing is 0.02, so this is within noise. My kill line was 25 %.
+* The deployable form is clearly worse (+0.17 bpc). It uses keys from the consuming model, because a second retriever
+  model would double inference. Features from refreshed keys no longer match what the model was trained on.
+  Iterated refresh training might close that gap. Even the matched-key ideal is worth ≤ ~5 % of SEMCACHE's 730 KB
+  (≈ 0-40 KB) if the proxy transfers.
+* Weak points:
+  * The proxy model is far weaker than the real one (2.5 vs ~1.4 bits per stream byte), and its kNN gain is far
+    larger (6 % vs 0.9 %).
+  * The memory is 12 MB, against hundreds of MB in the real run.
+  * Only one feature design was tested; the transformer could, for example, attend over neighbour continuations.
+
+**Verdict.** Dead in the proxy. No GPU script is justified, because the ceiling sits at the noise floor and the
+deployable form is negative.

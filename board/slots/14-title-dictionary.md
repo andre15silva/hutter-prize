@@ -72,3 +72,7 @@ retriever's keys must come from the same model that consumes them.
 in-sample scoring): A = baseline + post-hoc kNN interpolation (SEMCACHE-like), B = model trained with the
 followed-neighbour input (+ the same post-hoc interpolation). Dead if B - A gains less than ~25 % of A's own kNN gain.
 (2) Only if (1) passes: a GPU fine-tune of the shipped model with the input, written and CPU-tested here.
+
+**Status 2026-11-20T06:25Z (family 2): negative.** CPU proxy, jobs 18376012/18376013: the trained retrieval input nets
+~5 % of the post-hoc kNN gain (within seed noise). The deployable self-keyed form is +0.17 bpc worse. No GPU request.
+docs/notes/14-title-dictionary.md §6.

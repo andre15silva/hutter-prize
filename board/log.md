@@ -1390,3 +1390,15 @@ Float 1.24302. At matched rate (interpolated):
   greedy −435 KB, window −336 KB of S. Ceiling of order search *with* retraining judged ≤ ~0.2–0.3 % of article
   cost (~0.15–0.25 MB, from the CPU-model gains and the 0.16 % local-shuffle effect); not worth a retrain now.
   Plateau: F1 (3 attempts), F7b, complementary loss (measured small), F6 (2 orders) all without improvement.
+
+## 2026-11-20T06:25Z — slot 14 (fresh) — family 2, SEMCACHE-style retrieval as a TRAINED transformer input: negative (CPU proxy)
+* Proxy `exp/14-title-dictionary@2fa9085` `exp14/retr_proxy.py`, jobs **18376012** (seed 0), **18376013** (seed 1), 16 cores x 2.0 h each
+  (~64 core-h); outputs `runs/14/rp-main/`, `runs/14/rp-seed1/`, logs `runs/14/rp-*-1837601[23].out`.
+  6x128 NoPE byte transformer, window 512, page reset, 3 epochs on coder stream [30M, 46M), scored in-sample on the last 4 MB;
+  SEMCACHE-like kNN (final normed state keys, store maxp<0.95, lookup <0.99, >=1024 B back, 8x14-bit SimHash, top 32).
+  Feature at row t = "followed" neighbours from lookups at t-1/t-2 consistent with seen bytes (no circularity), top-8 + log mass.
+* bpc (seed 0 / seed 1): M0 2.6257/2.5950; M0 + post-hoc kNN **2.4628/2.4433**; M1 (trained with input, M0 keys) 2.5119/2.5109;
+  M1 + post-hoc **2.4452/2.4450**; deployable self-keyed M1 (one refresh) + post-hoc 2.6199/2.6197.
+* Trained input absorbs ~70 % of the post-hoc gain but adds only ~5 % of it net (mean -0.008 bpc vs kNN gain 0.157; seed noise 0.02).
+  Self-keyed form +0.17 bpc worse. Ceiling at real scale <= ~5 % of SEMCACHE's 730 KB. Dead; no GPU request. Weak: proxy model much
+  weaker, 12 MB memory. Notes: docs/notes/14-title-dictionary.md §6.

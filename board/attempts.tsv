@@ -72,3 +72,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T04:30Z	explore	13-early-exit	-115	extrapolated	
 2026-11-20T08:10Z	explore	09-order-greedy	-435	extrapolated	alt. article order (TF-IDF chain)
 2026-11-20T08:10Z	explore	09-order-window	-336	extrapolated
+2026-11-20T06:25Z	explore	14-retr-input	0	extrapolated	
