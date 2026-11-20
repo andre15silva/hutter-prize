@@ -13,7 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace fx2 { namespace opt { extern int g_win_l[4]; extern long long g_attn_n[4]; } }
+namespace fx2 { namespace opt { extern int g_win_l[4]; extern long long g_attn_n[4]; extern float g_skip_thr; } }
 using namespace fx2::opt;
 
 struct Row {
@@ -32,6 +32,7 @@ int main(int argc, char** argv) {
       g_win_l[i] = w[i];
     }
   }
+  if (const char* e = std::getenv("TF_SKIP")) g_skip_thr = std::strtof(e, nullptr);
   FILE* f = std::fopen(argv[2], "rb");
   char magic[8];
   if (!f || std::fread(magic, 1, 8, f) != 8 || std::memcmp(magic, "HP03ROW1", 8)) { std::fprintf(stderr, "bad fixture\n"); return 2; }
@@ -65,6 +66,6 @@ int main(int argc, char** argv) {
   std::printf("RESULT wins=%d,%d,%d,%d docs=%ld rows=%ld scored=%ld bits_per_token=%.6f", g_win_l[0], g_win_l[1], g_win_l[2], g_win_l[3], docs, rows, tc, tc ? tb / tc : 0.0);
   const char* nm[NB] = {"p0_255", "p256_511", "p512_1023", "p1024_2047", "p2048_4095", "p4096_up"};
   for (int c = 0; c < NB; c++) std::printf(" %s=%ld:%.6f", nm[c], cnt[c], cnt[c] ? bits[c] / cnt[c] : 0.0);
-  std::printf(" attn_n=%lld,%lld,%lld,%lld secs=%.1f\n", g_attn_n[0], g_attn_n[1], g_attn_n[2], g_attn_n[3], secs);
+  std::printf(" skip=%g attn_n=%lld,%lld,%lld,%lld secs=%.1f\n", g_skip_thr, g_attn_n[0], g_attn_n[1], g_attn_n[2], g_attn_n[3], secs);
   return 0;
 }

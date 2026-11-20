@@ -16,5 +16,10 @@ s = s.replace(old, new)
 anchor = "namespace opt {\n\nnamespace {\nconstexpr int V = 208"
 assert s.count(anchor) == 1, "namespace anchor"
 s = s.replace(anchor, anchor.replace("namespace {\n", "int g_win_l[4] = {ATTN_WIN, ATTN_WIN, ATTN_WIN, ATTN_WIN};\nlong long g_attn_n[4] = {0, 0, 0, 0};\n\nnamespace {\n"))
+# attention skip threshold (runtime, 0 = exact as shipped)
+assert s.count("pre, 0.0f);") == 4, "skip anchor"
+s = s.replace("pre, 0.0f);", "pre, g_skip_thr);")
+s = s.replace("long long g_attn_n[4] = {0, 0, 0, 0};\n", "long long g_attn_n[4] = {0, 0, 0, 0};\nfloat g_skip_thr = 0.0f;\n", 1)
+assert "float g_skip_thr" in s
 open(p, "w").write(s)
 print("patched", p)
