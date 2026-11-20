@@ -1747,3 +1747,30 @@ Float 1.24302. At matched rate (interpolated):
   5.3 h unused). Break-even: the folded stream may cost at most +0.5..1.1 % more payload.
 * Bits side: CPU proxy jobs 18387648-51 (small causal transformer trained in-sample on the same 8 M-row article slice,
   orig vs fold, 2 seeds each; total bits compared). Pending.
+
+## 2026-11-20T20:40Z — slot 23 — PTQ screen 18387641 (C40, 1 A100, 9 min): mixed result, D4 narrowly passes on top of the step allocation; E8 out; D4 retraining arm prepared
+* `runs/23/c40-ptq23-a/ptq.jsonl` (recovery parent, weights only, eval stride 2). The urow control reproduces slot 04's
+  ptq-a exactly (1.538 / 1.734 / 1.8611). Δ bits/token is measured against the reference at equal bits/weight, interpolated:
+  | scheme | ≈3.37 | ≈3.11–3.18 | ≈2.86–2.91 |
+  |---|---:|---:|---:|
+  | d4row vs urow | −0.015 | −0.093 | **+0.040** |
+  | e8row (\|y\|≤10) vs urow | – | −0.091 / −0.111 | −0.037 |
+  | D4 + ftrow a=0.5 vs ftrow | −0.022 (3.24) | – | −0.041 (2.91) |
+  | E8 + ftrow vs ftrow | +0.256 (3.17) | – | +0.041 (2.89) |
+* Reading: the PTQ bits/token follow the 6–10 % Fisher-error reduction on average, but each point carries noise of the same
+  size as the effect (D4 ranges from −0.09 to +0.04). E8 fails on top of the step allocation: the ±10 box clips the fine
+  steps that ftrow gives to sensitive tensors. Kill line: E8 alone passes, but nothing on top of ftrow → **E8 dropped**.
+  D4 + ftrow gives −0.022 / −0.041 (mean −0.032, at the 0.03 line) → **D4 narrowly passes**. Weak.
+* D4 kept inside ±7 (job 18387674): it still saves 0.059 bit/weight at ≤ 3.0 bits/weight, 0.050 at 3.2 (vs 0.060 with ±8). With ±7
+  the kernels, C1 grids and NP2 range stay as they are; only the container must use each 4-group's parity.
+* **Arm prepared (not submitted)**, branch `exp/23-vector-weights@af09a68`, `harness/gpu/qgap23/`:
+  * `lattice_fq.py` (D4 fake quantisation with an LSQ straight-through estimator) and `rx7r_lat.py` (upstream rx7r
+    with `fakequant.install` wrapped).
+  * `bake_lat.py` (weights baked onto the lattice for the strict eval, plus the parity-aware code rate) and `qarm23.sh`
+    (a copy of slot 04's qarm.sh).
+  * Envs `envs/full-lat-l2x20.env` (C1 v2, λ 5.4e-9, control and watch reference l2x20) and `envs/full-lat-sgn.env`
+    (c1_rate_v2s, λ 2.7e-9, reference sgn1).
+  * CPU test on the real QAT model: all 155 weight quantizers installed; the forward equals s·D4 and backward runs.
+  * Pre-registered: loss within ±0.02 nats of the reference at steps 64/256/E1; hard early gate at ref + 0.05 nats
+    (WATCH_EARLY_LOSS); graceful STOP if loss > ref + 0.03 at the end of epochs 1–3; success = dS_proxy_est < −100 KB vs
+    the control. 2 A100 × ~10 h ≈ 20 GPU-h. Which env to use waits on slot 04's sgn strict results.
