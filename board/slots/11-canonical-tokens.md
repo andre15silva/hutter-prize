@@ -48,3 +48,6 @@ See docs/notes/11-round2.md.
 5. Distillation from a large teacher into the int4 student: needs GPU, borders on 04.
 **Round 2 result:** item 1 (calibration table) negative, job 18374458: best global (T, a) is the identity, per-class
 tables lose out of sample. Slot 11 has four closed families; see docs/notes/11-round2.md.
+**Round 3 (lead's request): larger offline-trained final-stage nets — negative.** Width priced out by its quadratic
+time (48 cells: net 0..+2 KB worse); a 4x wider transformer sketch overfits; byte-level re-mixing of the experts
+-133 B on 5.4 MB; int8 weights <= 3 KB. See docs/notes/11-final-stage.md.

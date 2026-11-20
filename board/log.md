@@ -1402,3 +1402,17 @@ Float 1.24302. At matched rate (interpolated):
 * Trained input absorbs ~70 % of the post-hoc gain but adds only ~5 % of it net (mean -0.008 bpc vs kNN gain 0.157; seed noise 0.02).
   Self-keyed form +0.17 bpc worse. Ceiling at real scale <= ~5 % of SEMCACHE's 730 KB. Dead; no GPU request. Weak: proxy model much
   weaker, 12 MB memory. Notes: docs/notes/14-title-dictionary.md §6.
+
+## 2026-11-20T05:08Z — slot 11 — round 3: larger offline-trained final-stage nets (BITLSTM and kin): NEGATIVE, family closed
+* Write-up `docs/notes/11-final-stage.md`; code `exp/11-canonical-tokens` (`harness/explore11/{bitl_bench.cpp,byte_mix.cpp,bitl/}`);
+  evidence `$HP_WORK/runs/11/{trace,train}`, `bitl_bench-18375025.out`, `bytemix-18376878.out`.
+* **Time price (job 18375025, entry's AVX2 kernels, Zen 4):** 32 cells 591 ns/bit = 0.28 h over 1.694 G bits; 48 cells
+  1,022 ns (+0.20 h ≈ 17-21 KB at 85 KB/h); 64 cells 1,629 ns (+0.49 h). With upstream's measured 48-cell gain
+  (-28 KB training, -11 KB after weights) the net is 0 to +2 KB worse; 64 cells clearly worse.
+* **Slice falsifier (trace 18375024 to 95.0 M records with a 128-wide transformer sketch; store 18376866; CPU trainings
+  18376867-70, 51.2 M train bits, held-out 12.8 M bits, base 643,380 B):** held-out Δ: 32 cells/sketch 32 -4,702 B,
+  no sketch -4,690, sketch 128 -4,564 (worse, overfits), 48 cells -4,727 (+25 B ≈ 3 KB full-zone). Shipped set
+  replayed (18376871): -5,807 held-out; k4/k3/k2 on 64 M bits -30,645/-28,758/-27,115 ⇒ int8/fewer bits <= ~3 KB.
+* **Slot 09's hindsight rows, causal test (job 18376878):** fixed-share/Bayes byte mixture of {final, tf, fxcm, PPMd}
+  from the exact per-byte dump (27 settings): best -133 B on 5,405,593 B (-0.002 %). Not exploitable.
+* CPU this round ~50 core-hours; slot 11 total ~75 core-hours.

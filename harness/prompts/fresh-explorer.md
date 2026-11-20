@@ -53,7 +53,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   dropping classes of inserted context rows (link context frees ~2.5 h for ~+180 KB; all others worse). Retired.
 * 11: masking the transformer with next-byte grammar / canonical-token constraints (≈ 3 KB); compiler flags and packer
   for the program bytes (≤ 3 KB); per-window coder settings sent as side info (≤ 16 KB); per-class recalibration of
-  the transformer (negative, already calibrated); **larger offline-trained final-stage mixing networks** (active).
+  the transformer (negative, already calibrated); larger offline-trained final-stage mixing networks (wider BITLSTM
+  loses on run time; richer inputs overfit; causal re-mixing of the expert outputs −0.002 %). Retired.
 * 12: shipping derived tables once (compressor rebuilds them: 0, already done; statistic-derived embeddings ≤ 76 KB);
   a different binary decomposition of the coder alphabet (−215 KB); the compressor fine-tunes a smaller shipped
   transformer on its input in spare CPU time (recovers ≤ 52 % of the damage, needs 89 %; −0.7 to −2.0 MB). Retired.

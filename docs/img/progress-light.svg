@@ -102,6 +102,9 @@
 <circle cx="750.6" cy="259.1" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>09-order-greedy: -435 KB (extrapolated)</title></circle>
 <text x="759.6" y="263.1" font-size="11" text-anchor="start" fill="#0b0b0b">alt. article order (TF-IDF chain)</text>
 <circle cx="723.2" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>14-retr-input: +0 KB (extrapolated)</title></circle>
+<circle cx="702.3" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-bytemix: +0 KB (extrapolated)</title></circle>
+<circle cx="709.3" cy="214.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-bitl-48: -10 KB (extrapolated)</title></circle>
+<text x="718.3" y="218.3" font-size="11" text-anchor="start" fill="#0b0b0b">bigger offline BITLSTM (negative)</text>
 <path d="M189.5,413.0 L199.5,413.0 L194.5,420.0 Z" fill="#eb6834"/>
 <text x="203.5" y="419.0" font-size="10.5" fill="#52514e">12 more, down to −274 MB</text>
 <path d="M427.8,413.0 L437.8,413.0 L432.8,420.0 Z" fill="#1baf7a"/>
