@@ -29,8 +29,7 @@
 #include "simd_scan.h"
 #include "invariants.h"
 #if L1_FXCM_GATE
-#include "l1_gate.h"
-#include "models/fxcmv1.h"
+#include "l1_gate.h"   // fxcmv1.h comes in through predictor.h
 #endif
 #include "huge_pages.h"
 #include "mixer_lr.h"
