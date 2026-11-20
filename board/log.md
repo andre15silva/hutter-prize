@@ -1295,3 +1295,21 @@ Float 1.24302. At matched rate (interpolated):
 * **Arms (20 epochs, 2 A100 each, recovery parent, ±7, otherwise as l1x20/l2x20/l3x20; ≈ 19.5 GPU-h each):**
   **18375678 sg025** (λ 6.75e-10), **18375680 sg05** (λ 1.35e-9), **18375682 sg1** (λ 2.7e-9); exports 18375679/681/683
   (with the K-capped NP2 writer). Compared with the uniform-λ frontier at 20 epochs (best −11 KB, fitted −20 KB).
+
+## 2026-11-20 — slot 10 — family 4 (inserted context rows, L1 per class): every class earns its time; link context is marginal
+* Job 18366098 (4 builds x 10 %, `exp/10-markup-gate@31502b7`, `-DL1_DROP_FED=1|2|4|8`), vs control
+  `runs/02-abl10-sem/ctl` (same 8,305,426 B; instruction counters). Time = user-instruction delta x control s/instr
+  (calibrated: a fed-everything variant differs by +0.001 h). Script `harness/explore/10/drop_compare.py`
+  (`exp/10-shared-layers`). Logs `$HP_WORK/runs/10-drop10/10-drop*/l1_progress.tsv`. Without retraining (shift included).
+  | dropped site | Δ bytes @10 % | freed h @10 % | net @85 / @150 KB/h | price of its hours, articles 24.8-49.6 MB |
+  |---|---:|---:|---:|---:|
+  | 1 pre block | 0 | 0.000 | 0 / 0 | never fires in this stream form |
+  | 2 post block (synonyms, heading reminders, computed values ...) | +21,805 | 0.061 | −16.6 / −12.6 KB | ≈ 360 KB/h |
+  | 4 link-context prefix | +11,839 | 0.132 | −0.6 / +8.0 KB | **≈ 88 KB/h** |
+  | 8 page rows | +95,717 | 0.312 | −69.2 / −48.9 KB | > 300 KB/h (early jump in the redirect block) |
+* Reading: every inserted class pays for its transformer time; no class can be dropped for a clear gain. The link
+  context is exactly at the margin (88 KB of bytes per hour of its rows, the low end of 85-150): dropping it frees
+  ≈ 2.5 h over the full stream (extrapolated from the article zone) for ≈ +180 KB, i.e. it is the cheapest
+  transformer-hour source measured so far if a better use of hours exists (e.g. slot 05's growth arms at > 1 MB/h on
+  C40). With a model retrained without it the cost can only be lower (the measured cost includes the shift).
+* Not measured: alias rows (separate stepping path), later stream zones (census rows sit behind 10 %).

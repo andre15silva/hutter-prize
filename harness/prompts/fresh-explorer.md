@@ -49,10 +49,14 @@ Fresh explorers so far (one line per family, with the measured outcome):
   to complement the CPU models (≈ 0.05–0.2 MB, unmeasured); **article order** (active).
 * 10: computing derivable numbers (≤ 26 KB); seed-generated or shared weights, CPU proxies (negative); separate
   markup streams / switching the transformer off on markup (−0.92 MB); cross-document context (negative, CPU proxy);
-  **dropping classes of inserted context rows** (active).
+  dropping classes of inserted context rows (link context frees ~2.5 h for ~+180 KB; all others worse). Retired.
 * 11: masking the transformer with next-byte grammar / canonical-token constraints (≈ 3 KB); compiler flags and packer
   for the program bytes (≤ 3 KB); per-window coder settings sent as side info (≤ 16 KB); per-class recalibration of
   the transformer (negative, already calibrated); **larger offline-trained final-stage mixing networks** (active).
+* 12: shipping derived tables once (compressor rebuilds them: 0, already done; statistic-derived embeddings ≤ 76 KB);
+  a different binary decomposition of the coder alphabet (−215 KB); **the compressor fine-tunes a smaller shipped
+  transformer on its input** (GPU test running).
+* 13: finite precision between models and coder (< 10 KB); **early exit / conditional depth in the transformer** (active).
 Anything listed here is taken, including its close variants.
 
 ## What to do

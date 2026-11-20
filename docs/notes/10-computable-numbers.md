@@ -176,3 +176,53 @@ of KB.
 
 **Template-abstain L1 (§5), updated.** At 31.67 MB of stream: +19,081 B on 591,281 masked rows = 0.258 bits/row, still
 4.5-8× break-even.
+
+## 8. Family 4: inserted context rows, L1 per class — every class earns its time; link context is marginal
+
+**Setup.**
+* Switch `L1_DROP_FED` (`exp/10-markup-gate@31502b7`): a site's block is taken from its automaton as usual but not
+  fed. Sites: 1 pre block, 2 post block, 4 link-context prefix, 8 page rows.
+* One 10 % run of all four (job 18366098) against slot 02's control `02-abl10-sem/ctl`.
+* Time: user-instruction deltas × the control's seconds per instruction. A fed-everything variant differs by
+  +0.001 h, so the estimate is calibrated.
+
+| dropped | Δ bytes @10 % | freed h | net @85 / @150 KB/h | what its hours buy (articles zone) |
+|---|---:|---:|---:|---:|
+| pre block | 0 | 0 | 0 | never fires |
+| post block (synonyms, heading reminders, computed values) | +21,805 | 0.061 | −16.6 / −12.6 KB | ≈ 360 KB/h |
+| link context | +11,839 | 0.132 | −0.6 / +8.0 KB | **≈ 88 KB/h** |
+| page rows | +95,717 | 0.312 | −69 / −49 KB | > 300 KB/h |
+
+**Reading.**
+* No class can be dropped for a clear gain.
+* Link context sits exactly at the margin. It is the cheapest source of transformer hours measured so far: about
+  2.5 h over the full stream for about +180 KB, and less after retraining, since the measured cost includes the
+  distribution shift.
+* It is a candidate funding source if a use above about 90 KB/h is confirmed, for example slot 05's growth arms.
+
+**Template-abstain final (§5).** At 10 %: +47,825 B on 1,407,525 rows = 0.272 bits/row.
+
+## 9. State of my list (2026-11-20)
+
+| # | family | status |
+|---|---|---|
+| 1 | cross-document carry | dead (CPU proxy) |
+| 2 | SEMCACHE as a transformer input | ranked down: SEMCACHE's whole post-hoc value ≈ 0.6 MB; needs a package rebuild + full retraining |
+| 3 | CPU-expert hints as transformer inputs | left to slot 09 |
+| 4 | inserted-row reallocation | done: no gain; link context is the marginal hour source |
+| 5 | summary-first page order | chain-rule-limited, < 0.2 MB, not run |
+| 6 | per-document topic row | < 0.1 MB, not run |
+| 7 | wider attention window | dead on paper |
+
+Across seven families measured in this slot, every one that removes transformer rows, inputs or unique parameters
+loses. Families that add information to the transformer without rows (cross-document carry) also lose. The
+remaining levers are those of the main line: transformer capacity per byte (QAT, slot 04), capacity per hour
+(slot 08's kernels) and growth funded by hours (slot 05). This slot's contribution there is a measured price list
+of transformer hours:
+
+| hour source | price |
+|---|---:|
+| link context | ≈ 88 KB/h |
+| post block | ≈ 360 KB/h |
+| page rows | > 300 KB/h |
+| template rows (mask) | 0.27 bits/row ≈ 5× their time |

@@ -62,3 +62,6 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T01:17Z	qat	qat5-shipc-l3x	-122	measured
 2026-11-20T01:37Z	explore	12-ship-once-tier1	0	measured
 2026-11-20T01:49Z	explore	12-bintree-clus	-215	extrapolated
+2026-11-20T02:36Z	explore	10-drop-post	-350	extrapolated	
+2026-11-20T02:36Z	explore	10-drop-linkctx	-180	extrapolated	
+2026-11-20T02:36Z	explore	10-drop-pagerows	-750	extrapolated	
