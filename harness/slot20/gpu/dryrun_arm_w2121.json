@@ -1,0 +1,83 @@
+{
+ "overrides": {
+  "n_key_value_heads": 1,
+  "value_embedding_pattern": [
+   null,
+   null,
+   null,
+   0,
+   null,
+   null,
+   null,
+   1,
+   null,
+   null,
+   null,
+   2,
+   null,
+   null,
+   null,
+   3
+  ],
+  "d_mlp": 1024,
+  "skip_connections": false,
+  "token_embedding_connections": false,
+  "prior_logit_mixing": true,
+  "window_size": 1024,
+  "window_size_multipliers": [
+   null,
+   null,
+   null,
+   2,
+   null,
+   null,
+   null,
+   1,
+   null,
+   null,
+   null,
+   2,
+   null,
+   null,
+   null,
+   1
+  ]
+ },
+ "arch": {
+  "attnres": {
+   "mode": "replace",
+   "block": 2,
+   "impl": "fused"
+  }
+ },
+ "seed": 1,
+ "ve_sentinel": "clamp",
+ "fastmuon": true,
+ "name": "g05_s20-w2121",
+ "out": "/tmp/x/train",
+ "phase": "bf16",
+ "epochs": 60,
+ "lr": 0.0005,
+ "init": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/train/state/neif2-shipped/warm_bf16.tch",
+ "init_strict": true,
+ "state_every": 1,
+ "keep_every": 10,
+ "eval_every": 0,
+ "eval_epochs": [
+  4,
+  16,
+  32,
+  48
+ ],
+ "compile": true,
+ "rewarm": {
+  "start": 0.1,
+  "peak": 1.0,
+  "frac": 0.02,
+  "final": 0.025
+ },
+ "_hp_edit": {
+  "template": "recovery_w2121.json",
+  "statements": "c[\"name\"]=\"g05_s20-w2121\"; c[\"out\"]=\"/tmp/x/train\"; c[\"overrides\"][\"d_mlp\"]=1024; c[\"keep_every\"]=10; c[\"state_every\"]=1; c.pop(\"stop_step\", None); "
+ }
+}
