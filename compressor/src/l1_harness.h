@@ -178,5 +178,44 @@ __attribute__((noinline, cold)) inline void End(unsigned long long pos,
   }
 }
 
+// ---- decoder side (slot 04 loader test) -----------------------------------
+// L1_DECODE=1 (read in main()): the image started without arguments takes the
+// decompressor path (argc == 1, archive9 in the working directory) although
+// it is the unpacked compressor image.
+// L1_DSTOP=<pos>: Decompress() decodes the stream bytes 0..pos only (the
+// bytes a compression run stopped with L1_STOP=<pos> has coded), writes them
+// to its temporary output (.input_decomp.cmix.temp), appends one line
+//   pos_end  in_bytes  cpu_s  wall_s  mono_s  d  user_s  sys_s  instr_u  cycles_u
+// to L1_DLOG (default ./l1_decode.tsv) and ends with exit code 0, before any
+// inverse transform.
+inline bool decode_ = false;
+
+__attribute__((noinline, cold)) inline unsigned long long DecBegin(unsigned long long n) {
+  const unsigned long long s = EnvU("L1_DSTOP", ~0ULL);
+  if (s == ~0ULL) return n;
+  decode_ = true;
+  fd_ins_ = OpenCounter(PERF_COUNT_HW_INSTRUCTIONS);
+  fd_cyc_ = OpenCounter(PERF_COUNT_HW_CPU_CYCLES);
+  cpu0_ = Clock(CLOCK_PROCESS_CPUTIME_ID);
+  wall0_ = Clock(CLOCK_MONOTONIC);
+  Usage(&user0_, &sys0_);
+  return s + 1 < n ? s + 1 : n;
+}
+
+__attribute__((noinline, cold)) inline void DecEnd(unsigned long long n, FILE* is, FILE* os) {
+  if (!decode_) return;
+  const char* path = getenv("L1_DLOG");
+  log_ = fopen(path && *path ? path : "l1_decode.tsv", "w");
+  if (log_) {
+    fprintf(log_, "# l1_harness decode stop=%llu\n", n - 1);
+    Line(n - 1, (unsigned long long)ftell(is), 'd');
+    fclose(log_);
+    log_ = nullptr;
+  }
+  fflush(os);
+  fflush(nullptr);
+  exit(0);
+}
+
 }  // namespace l1_harness
 #endif  // L1_HARNESS_H_
