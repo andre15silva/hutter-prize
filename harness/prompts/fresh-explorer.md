@@ -95,7 +95,7 @@ Anything listed here is taken, including its close variants.
    * Code goes in your own worktree and branch: `git worktree add $HP_WORK/wt/{SLOT} -b exp/{SLOT}-<name>
      baseline/cmix-neif-2.0` (or `main` if you only need the harness). Commit there; do not push.
 7. **Compute.** CPU partition jobs: up to 300 core-hours in total, small short jobs first. GPU: do not submit GPU jobs.
-   If a GPU measurement is needed, write and CPU-test the script (at most 20 GPU-hours) and put its path and
+   If a GPU measurement is needed, write and CPU-test the script (at most 40 GPU-hours) and put its path and
    justification in your final report; the lead submits it.
 
 ## Final report (your last message, ≤ 350 words)
