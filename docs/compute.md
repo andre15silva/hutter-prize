@@ -76,3 +76,4 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-20 | 18375299, 18375408, 18375434 | slot 04 PTQ quantiser screens a/b (C40) + c1_rate_v2s C40 check (1 A100) | 2026-259 | 0.85 |
 | 2026-11-20 | 18375678, 18375680, 18375682 | slot 04 rate-aware-scale QAT arms sg025 / sg05 / sg1 (20 ep, 2 A100 each, queued) | 2026-259 | ~58 (est.) |
 | 2026-11-20 | 18375302 | slot 04 NP2 K-cap writer test (CPU) | 2026-259 | < 0.1 |
+| 2026-11-20 | 18377699 | slot 17 per-document steering inside the network (layers 7, 11; 1 A100, ≤ 3 h) | 2026-259 | ≤ 3 |

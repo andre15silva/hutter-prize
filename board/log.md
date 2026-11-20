@@ -1416,3 +1416,19 @@ Float 1.24302. At matched rate (interpolated):
 * **Slot 09's hindsight rows, causal test (job 18376878):** fixed-share/Bayes byte mixture of {final, tf, fxcm, PPMd}
   from the exact per-byte dump (27 settings): best -133 B on 5,405,593 B (-0.002 %). Not exploitable.
 * CPU this round ~50 core-hours; slot 11 total ~75 core-hours.
+
+## 2026-11-20T05:45Z — slot 17 (fresh) — per-document encoder-optimised side information: dead at the head
+* Claim `board/slots/17-doc-steering.md`; branch `exp/17-doc-steering` @8e59898 (worktree `$HP_WORK/wt/17`), code
+  `harness/explore17/steer_head.py`, note `docs/notes/17-doc-steering.md`.
+* Method: slot 07's frozen-strict captures (A19 349 docs / 1.92 M rows, B150 332 docs / 1.91 M rows); head replayed
+  in float (matches strict bits to 2.5e-5); per-document L-BFGS optimum of temperature, prior-mix offset, logit bias
+  (208), final-state steering (192); two-part code (quantised, empirical-entropy cost); low rank cross-fitted
+  (basis from even docs, coded on odd docs).
+* Jobs 18376973 (test), 18376985/18376986 (full), 18377573/18377574 (low rank, no offset). ~4 core-h.
+  Outputs `$HP_WORK/runs/17-steer/head-*.json`.
+* Result: in-sample oracle gain per document = noise floor (logit bias 150.7/151.1 bits vs k/2 nats = 150.1; z 141/144
+  vs 138.5; temperature 1.0-1.1 vs 0.72). Every two-part code is net negative (best: rank-1, -0.002 % of bits).
+  Also: the first 16-512 rows of a document are cheaper than its steady state (0.6-1.1 vs 1.44 bits/token A19), so
+  the in-sample model already knows which document it is in. **~0 KB of S (measured, strong for the head).**
+* Not run: mid-network steering (GPU script `harness/explore17/steer_mid.sbatch`, ≤ 3 GPU-h, untested on GPU); prior small.
+* Plateau rule: 3 attempts (scalar, full, low-rank) without improvement -> family closed at the head.
