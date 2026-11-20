@@ -1432,3 +1432,9 @@ Float 1.24302. At matched rate (interpolated):
   the in-sample model already knows which document it is in. **~0 KB of S (measured, strong for the head).**
 * Not run: mid-network steering (GPU script `harness/explore17/steer_mid.sbatch`, ≤ 3 GPU-h, untested on GPU); prior small.
 * Plateau rule: 3 attempts (scalar, full, low-rank) without improvement -> family closed at the head.
+
+## 2026-11-20T06:30Z — slot 04 — parent2 matches upstream's cooled model
+* **Job 18363791** (2 A100, 15.1 h = 30.2 GPU-h): recovery parent + 60 bf16 epochs as upstream's b2 (cosine 1.0 → 0.025,
+  moments carried). **bf16 1.344953 bits/token** on the full package (upstream b2 1.344967, our recovery 1.3477):
+  −0.0028, i.e. we now have a full-precision model as good as upstream's best bf16 one. p2l2x20 (18363792, l2x20's QAT
+  recipe from parent2) started 06:27Z; the gap it closes vs l2x20 (−11 KB) is the parent effect after QAT.
