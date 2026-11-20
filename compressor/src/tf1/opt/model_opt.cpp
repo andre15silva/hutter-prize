@@ -915,6 +915,15 @@ struct TransformerOptImpl : ZRow {
   // accumulators in registers; a column with a pending dW step gets it first.
   __attribute__((noinline)) void fw_apply(int b, int nnz, float s) {
     const uint16_t* const lst = fw_topk(nnz);
+#if S15_FWPF
+    {  // slot 15: the nnz columns are gathered from ~0.8 MB; request them all now
+      const char* const base = reinterpret_cast<const char*>(fw_dW + size_t(b) * DMLP * D);
+      for (int k = 0; k < nnz; k++) {
+        const char* c = base + size_t(lst[k]) * D * sizeof(float);
+        for (int o = 0; o < int(D * sizeof(float)); o += 64) __builtin_prefetch(c + o, 1, 3);
+      }
+    }
+#endif
     float* const h = fw_h[b];
     for (int k = 0; k < nnz; k++) h[k] = float(q768[lst[k]]) * s;
     float* const dWb = fw_dW + size_t(b) * DMLP * D;

@@ -1472,6 +1472,21 @@ struct ContextMap3 {
             __builtin_prefetch(a+64, 1, 1);
         }
     }
+#if S15_PF14
+    // slot 15: one bit early - both candidate buckets of the bit-2/5 lookup
+    inline void pf14() {
+        const U32 b=2*x.c0;
+        for (int i=0; i<cn; ++i) {
+            if ((cxtMask>>(cn-i))&1) continue;
+            const char* a=(const char*)&t[(cxt[i]+b)&tmask];
+            const char* a2=(const char*)&t[(cxt[i]+b+1)&tmask];
+            __builtin_prefetch(a, 1, 1);
+            __builtin_prefetch(a+64, 1, 1);
+            __builtin_prefetch(a2, 1, 1);
+            __builtin_prefetch(a2+64, 1, 1);
+        }
+    }
+#endif
     inline int mix3(const int s, int i) {
         const int live = -(int)(s!=0);   // zero-state masking as in cmix-obias (D. Freelan, GPL-3)
         const int p1 = (int)(ts[s]>>20);
@@ -1662,6 +1677,16 @@ struct ContextMap4 {
             __builtin_prefetch(&t[(cxt[i]+x.c0)&tmask], 1, 1);
         }
     }
+#if S15_PF14
+    inline void pf14() {
+        const U32 b=2*x.c0;
+        for (int i=0; i<cn; ++i) {
+            if ((cxtMask>>(cn-i))&1) continue;
+            __builtin_prefetch(&t[(cxt[i]+b)&tmask], 1, 1);
+            __builtin_prefetch(&t[(cxt[i]+b+1)&tmask], 1, 1);
+        }
+    }
+#endif
     inline int mix3(const int s) {
         const int live = -(int)(s!=0);   // zero-state masking as in cmix-obias (D. Freelan, GPL-3)
         if (skip2==1) x.mxInputs1.add(st9[s] & live);
@@ -5968,6 +5993,16 @@ GLUE_ATTR void update() {
     x.bposshift=7-x.bpos;
     x.c0shift_bpos=(x.c0<<1)^(256>>(x.bposshift));
     x.cmBitState=getStateByteLocation(x.bpos,x.c0);
+#if S15_PF14
+    if (x.bpos==1 || x.bpos==4) {
+        for (int i=0;i<6;i++) cmC[i].pf14();
+        for (int i=0;i<1+8;i++) cmcr[i].pf14();
+        for (int i=0;i<4;i++) cmcr2[i].pf14();
+        for (int i=0;i<21;i++) cmC2[i].pf14();
+        for (int i=0;i<9;i++) cmC4[i].pf14();
+        for (int i=0;i<9;i++) cmCR[i].pf14();
+    }
+#endif
     if (x.bpos==2 || x.bpos==5) {
         for (int i=0;i<6;i++) cmC[i].pf25();
         for (int i=0;i<1+8;i++) cmcr[i].pf25();
