@@ -86,6 +86,7 @@ inline void Ende() { g_an = false; }
 inline bool Laeuft() { return g_an; }
 }  // namespace timestamp_skip
 #include "tf1/tf1_config.h"
+#include "tf1/weights_id.h"
 
 namespace tf_copy_end {
 // the end mark follows the row at which the rest counter of the prompt class
@@ -153,7 +154,7 @@ inline void SetBlobForm() { BlobForm() = true; }
 // is read from the environment.
 inline const char* WeightsPath() { return "weights-poc8m_w2048_tf2t3_pruned_v5k_np2.c5"; }
 inline unsigned long long WeightsFingerprint() {
-  return 0xaec368ac6a568632ULL;
+  return FX_WEIGHTS_FNV;
 }
 inline bool Mute() { return false; }
 

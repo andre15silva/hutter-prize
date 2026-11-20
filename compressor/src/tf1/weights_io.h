@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "tf1_config.h"
+#include "weights_id.h"
 
 namespace fx2 {
 
@@ -65,7 +66,7 @@ inline float bf16_to_f32(uint16_t bits) {
 }  // namespace fx2
 
 #include <type_traits>
-static_assert(0xaec368ac6a568632ULL == 0xaec368ac6a568632ULL,
+static_assert(FX_WEIGHTS_FNV == FX_WEIGHTS_FNV,
               "the stamped name list comes from another container than the stamped weights");
 namespace fx2 {
 namespace namen {

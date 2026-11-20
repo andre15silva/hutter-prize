@@ -701,6 +701,11 @@ void Decompress(unsigned long long output_length, FILE* is,
                 FILE* os, Predictor* p) {
   Decoder d(is, p);
   unsigned long long percent = 1 + (output_length / 10000);
+#if L1_HARNESS
+  // progress ticks keep the full length, as in Compress()
+  const unsigned long long l1_full_length = output_length;
+  output_length = l1_harness::DecBegin(output_length);
+#endif
   unsigned long long prog_left = 1;
   ClearOutput();
   int sem_pb = 0;   // the previous stream byte (0 before the first)
@@ -746,6 +751,9 @@ void Decompress(unsigned long long output_length, FILE* is,
       console_progress::Tick(pos, output_length);
     }
   }
+#if L1_HARNESS
+  if (output_length < l1_full_length) l1_harness::DecEnd(output_length, is, os);
+#endif
   run_mode::gram.Report("decompress");
   if (!MetablockInert()) {
     metablock::mk.Report("decompress");
@@ -954,7 +962,11 @@ bool RunDecompression(const std::string& input_path,
 namespace ppmd_page { extern int hilfs; }
 int main(int argc, char** argv) {
   console_progress::Begin();
-  if (argc == 1 && no_args::IsCompressor()) {
+  if (argc == 1 && no_args::IsCompressor()
+#if L1_HARNESS
+      && !getenv("L1_DECODE")   // slot 04 loader test: decode ./archive9 instead
+#endif
+      ) {
     argc = 4;
     argv = (char**)no_args::kArgVector.argv;
   }
