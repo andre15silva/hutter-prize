@@ -58,7 +58,7 @@ void Encoder::Encode(int bit) {
       bb_bitl, p_->bb_z_, p_->bitl_m1raw_, bit_head::MetaOff() ? 1 : 0,
       (31 - __builtin_clz(p_->BbBitCtx() | 1u)) & 7)));
 #if L1_DUMP
-  l1dump::Bit(bit, ((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0));
+  l1dump::Bit(bit, ((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0), p_->BbBitCtx());
 #endif
   if (bit) {
     x2_ = xmid;

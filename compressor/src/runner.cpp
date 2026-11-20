@@ -613,7 +613,7 @@ void Compress(unsigned long long input_bytes, FILE* is,
       unsigned char c = static_cast<unsigned char>(buffer[i]);
       p->SemByteStart(sem_pb);
 #if L1_DUMP
-      l1dump::ByteStart();
+      l1dump::ByteStart(pos);
 #endif
       sem_pb = c;
       const int zw = p->Tf1ZwangByte();
