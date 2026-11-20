@@ -3,3 +3,4 @@ logs/*.err
 *.sif
 __pycache__/
 .build/
+slurm-*.out

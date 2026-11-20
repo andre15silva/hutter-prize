@@ -33,7 +33,11 @@ weights and short comparative runs rather than full retraining from scratch.
 
 ## Budget and usage log
 
-Self-imposed cap until the project owner sets one: **150 GPU-h per week** across both accounts.
+Budget set by the project owner (2026-11-19): **about 750 GPU-h per week** across both accounts, a soft limit
+(it replaces the self-imposed 150 GPU-h/week of 2026-11-18). CPU-partition jobs count at 1/16 GPU-h per core-hour.
+Both accounts are shared allocations (`projinfo`: 2026-259 has 2000 h/month shared with other users, 2026-167 has
+2500 h/month); `berzelius-2026-259` has the higher queue priority right now, so jobs default to it and spill over to
+2026-167 when 259's queue slows down.
 
 | date | job id | what | account | GPU-h |
 |---|---|---|---|---:|
@@ -49,7 +53,31 @@ Self-imposed cap until the project owner sets one: **150 GPU-h per week** across
 | 2026-11-18 | 18345877 | train-a, first attempt: rank 0 stalled in the acceptance eval, cancelled after ~1 h | 2026-259 | 4.2 |
 | 2026-11-18 | 18347127, 18347148 | stall debugging: 4-GPU strict evals on C40 and on the full package (both passed) | 2026-259 | ~1.3 |
 | 2026-11-18 | slot 05 jobs | C40 width pilots (w1280, w1536, p768, control, graft; 1 A100 each) | 2026-259 | 9.7 |
-| 2026-11-18 | 18347541 | train-a, second attempt: 60-epoch bf16 recovery run (4 A100, ~9 h expected) | 2026-259 | ~36 |
+| 2026-11-18 | 18347541 | train-a, second attempt: 60-epoch bf16 recovery run (4 A100, 9.0 h, complete) | 2026-259 | 36.1 |
+| 2026-11-18/19 | slot 04 jobs | H3 evals, C40 arm validation, 4 full-package QAT arms (1 A100 each, queued) | 2026-259 | ~26 (est.) |
 
 Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; the same jobs under
 `berzelius-2026-167` were estimated to wait 6–20 hours (fair-share priority), so new jobs default to 259.
+| 2026-11-19 | 18347610, 18347627/628, 18347925 | slot 04: H3 evals (C40), arm validation, real-parent PTQ decomposition (1 A100 each) | 2026-259 | 1.9 |
+| 2026-11-19 | 18347765–768 | slot 04: 5-epoch QAT arms ctl / l0 / l3x / h1q15 (1 A100 each, ~5.5 h) | 2026-259 | 22.1 |
+| 2026-11-19 | 18362611 (failed after init), 18362897 | slot 04: shipcont, 5 QAT epochs from the shipped quantised state (1 A100) | 2026-259 | 0.16 + ~5.5 (running) |
+| 2026-11-19 | 18362610 | slot 04: l2x20, 20 QAT epochs λ 5.4e-9 (4 A100, queued) | 2026-259 | ~18.7 (est.) |
+| 2026-11-19 | 18362619 | slot 04: stride-8 strict curve of l2x20 milestones (1 A100, after l2x20) | 2026-259 | ~0.65 (est.) |
+| 2026-11-19 | 18363788–792 | slot 04 long batch: l1x20, l3x20, l2x40, parent2 (60 bf16 ep), p2l2x20 (2 A100 each, queued) | 2026-259 | ~124 (est.) |
+| 2026-11-18/19 | 1834761x/23/85/773, 18347912–915, 18362616/625–627/899, 18363793–796 | slot 04: CPU NP2 exports (2–4 cores, ~10 min each) | 2026-259 | < 0.5 |
+| 2026-11-19 | 18364376, 18364378 | slot 08 weight-tying pilot (arms t2, u2; 4 A100 each, ≤ 5 h) | 2026-259 | ≤ 40 |
+| 2026-11-19 | 18365480, 18365482 | slot 04: shipc-l2x / shipc-l3x, 5 QAT epochs from the shipped state at λ ×2 / ×3 (1 A100 each) | 2026-259 | ~11 (est.) |
+| 2026-11-19 | 18365839 | slot 08 hashed n-gram memory pilot (4 A100, ≤ 4 h) | 2026-259 | ≤ 16 |
+| 2026-11-19 | 18364376, 18364378 | (actual) slot 08 tying pilot used | 2026-259 | ~35 |
+| 2026-11-20 | 18375392 | slot 12 fine-tune recovery test (ship-once tier 3; 4 arms, 1 A100, ≤ 5 h) | 2026-259 | ≤ 5 |
+| 2026-11-20 | 18363788–791 (+792 queued) | slot 04 long batch actuals: l1x20 19.5, l3x20 19.5 (2 A100 × 9.7 h); l2x40, parent2 running | 2026-259 | 39 + running |
+| 2026-11-20 | 18362610 | slot 04 l2x20 actual (4 A100 × 5.44 h) | 2026-259 | 21.8 |
+| 2026-11-20 | 18365480, 18365482 | slot 04 shipc-l2x / shipc-l3x actuals (1 A100 × 5.5 h) | 2026-259 | 11.1 |
+| 2026-11-20 | 18375299, 18375408, 18375434 | slot 04 PTQ quantiser screens a/b (C40) + c1_rate_v2s C40 check (1 A100) | 2026-259 | 0.85 |
+| 2026-11-20 | 18375678, 18375680, 18375682 | slot 04 rate-aware-scale QAT arms sg025 / sg05 / sg1 (20 ep, 2 A100 each, queued) | 2026-259 | ~58 (est.) |
+| 2026-11-20 | 18375302 | slot 04 NP2 K-cap writer test (CPU) | 2026-259 | < 0.1 |
+| 2026-11-20 | 18377699 | slot 17 per-document steering inside the network (layers 7, 11; 1 A100, ≤ 3 h) | 2026-259 | ≤ 3 |
+| 2026-11-20 | 18375678/680/682 | slot 04 sg025/sg05/sg1 — collapsed (unnormalised scale gradient), cancelled at epoch 16–17 | 2026-259 | 47.3 (wasted) |
+| 2026-11-20 | 18378916, 18378918 | slot 04 sgn1 / sgn2: rate-aware scales with LSQ normalisation (20 ep, 2 A100 each) | 2026-259 | ~39 (est.) |
+| 2026-11-20 | 18363790 | slot 04 l2x40 actual (2 A100 × 19.1 h) | 2026-259 | 38.3 |
+| 2026-11-20 | 18363791 | slot 04 parent2 actual (2 A100 × 15.1 h) | 2026-259 | 30.2 |

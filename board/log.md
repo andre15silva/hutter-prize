@@ -419,3 +419,1090 @@ graft pilot. Slot total 9.7 GPU-h (of 12).
 * Slot 05's full-package arms (w1280 + p768, ≈ 62 GPU-h) are **deferred**: with this week's self-cap (150 GPU-h) the
   quantisation gap (lever A) has priority, and slot 05's own estimate is that growth won't reach break-even. Revisit
   when the parent and the first QAT-arm results exist; p768 alone (≈ 30 GPU-h) is the cheaper half if one is run.
+
+## 2026-11-18T19:30Z — slot 06 — claimed: CPU-time allocation (lever D); knobs built, first L1 round submitted
+Slot file `board/slots/06-cpu-time-allocation.md`; branch `exp/06-cpu-alloc` (from `exp/02-l1-harness`), worktree
+`$HP_WORK/wt/06-cpu-alloc`. All knobs are compile-time and default off; **the default build of b1b71d9 is byte-identical
+to the published comp9** (sha256 976bf2d3…, build job 18347588).
+* Knobs (commits b1b71d9, 4defb14): `L1_BITL_ONLINE=1` + `L1_BITL_LR_E7` (the frozen BITLSTM slot weights keep learning
+  online with the head's own buffered-TBPTT Adam path; optimiser state re-allocated, reset at each slot switch);
+  `L1_SEM_FLIP/PRE/G/WTMAX` (SEMCACHE probes per table, re-rank depth, follower generations, follow length);
+  `L1_SEM_STATS` (counts of live bytes, lookups, stores at exit); `L1_FXCM_LITE=1` (fxcm text model **parse-only** —
+  word decoding and the conversion/census/ISBN rule state kept, no context maps/mixers/APMs — from the first byte with a
+  live transformer row on: a real removal of fxcm from the text, with its real time).
+* All variants are memory-neutral by construction (BITLSTM online: +~2 MB of buffers/moments; SEMCACHE knobs: no table
+  change); peak RSS is recorded per run.
+* Builds (8 cores, ~10 min each): 18347588 06-def, 18347589 06-ctl, 18347590 06-bitl300, 18347591 06-bitl2000,
+  18347592 06-semq999, 18347593 06-semsp900, 18347594 06-semdeep (FLIP 5, PRE 256), 18347595 06-semfol (G 7, WTMAX 48),
+  18347609 06-fxlite.
+* Runs to 10 % (4 cores = 2 runs per job): 18347646 06-ctl + 06-fxlite, 18347647 bitl300 + bitl2000 (lr 3e-5 / 2e-4),
+  18347648 semq999 (lookup below 0.999) + semsp900 (store below 0.90), 18347649 semdeep + semfol. Results in
+  `$HP_RUNS/06-r10-*`.
+* Method note: user-space instruction counts of the same binary reproduce to 4 ppm across jobs and nodes (four 02-l1v2/
+  02-ctl controls at 4.9 %: 50,240.53…50,240.74 G), so time deltas are taken against the slot-02 controls as well as
+  06-ctl; one control per round is kept for the cycle sanity check.
+
+## 2026-11-18T19:12Z — lead — train-a (18347541, node053) past stage 1; recovery run started
+* Acceptance reused from 18347148 (PASS). **bf16 evaluation of the de-quantized shipped weights on the full package:
+  1.4089133 bits/token** (n 487,298,491, 260 s on 4 GPUs) — 0.0038 *worse* than the deployed int4/int8 form
+  (1.4050719): the shipped weights are adapted to their quantisation, so the bf16 start point of the recovery run sits
+  above the strict number. 60-epoch bf16 recovery started (curve evals at 4, 16, 32, 48, final).
+
+## 2026-11-18T19:58Z — slot 04 — quantisation gap: H3 on the shipped weights; QAT arms built, validated and queued
+Branch `exp/04-qgap` (worktree `$HP_WORK/wt/04-qgap`, head 4a18db8), code `harness/gpu/qgap/`. Notes: `docs/notes/04-quantisation-gap.md`.
+* **New tools.** `qeval.py`: upstream's model and evaluation (rx3a) with switchable weight/activation quantizers
+  (regex), float-parent PTQ (per-row max or MSE scales, any grid 7/15/31, step multiplier, activation calibration with
+  upstream's scaled_mean rule or transfer of learned scales) and order-0 code entropy. `qarm.sh`: one matched QAT arm =
+  upstream's 06_qat (rx7r, fakequant, C1 size term, init_opt moments) changed only in lambda / grid / length;
+  the wide-grid arm gets the control's start scales grafted (`qarm_util.py graft-scales`) so it differs only in the
+  clamp. `export/tch_to_container.sh`: QAT/fp32 checkpoint -> NP2 container with upstream's export chain on CPU,
+  **byte-identical to the shipped container from strict.tch** (CPU jobs 18347614/623 failed on manifest and CPU rope
+  tables, fixed; 18347685 identical, ~11 min).
+* **H3, shipped weights, C40 (job 18347610, 1 A100, 0.84 GPU-h; strict reproduces 1.2799615374130344 exactly):**
+  strict int4/int8 fp32 1.279962 | weight quantizers off 1.279962 (weights are on the grid) | **activation quantizers
+  off 1.282969 (+0.0030)** | QAT-phase numerics (bf16, int4/int8) 1.280236 (+0.00027) | bf16 no quantizers 1.283245.
+  One activation group off at a time (half the documents): every group <= +0.0017 and none helps (attention q/k/v/o
+  projections +0.0017, embedding/prior/unembedding +0.0014, mlp down +0.0002, mlp up −0.0001, gates −0.00002, qkv −0.00006).
+  ⇒ **On the deployed model, int8 activations cost nothing; the model is co-adapted to them.** The gap is not in
+  activation quantisation.
+* **Pilot float parent (slot 05's C40-memorised control, not representative):** PTQ of weights is catastrophic
+  (fp32 float 0.526 → int4 max-scale 2.184, MSE scale 1.899, ±15 grid 1.094, ±31 grid 0.709); at matched code entropy
+  the clipped MSE 7-grid beats the unclipped wide grid (3.67 bits/w: 1.899 vs ≈1.94 interpolated), i.e. no PTQ support
+  for H1. Activation scales from upstream's scaled_mean init are far from the learned ones: shipped weights with
+  calibrated instead of learned activation scales 1.8188 vs 1.2800 (cause not yet verified; diagnostic queued).
+* **Shipped code distribution is odd**: |q| = 1 holds 0.24 % of codes, |q| = 3 6 %, while ±2 and ±4 hold 47 %; 9.7 % sit at
+  the clamp ±7 (451 k at −7 vs 212 k at −6): a pile-up at the clamp (H1's premise) and an effectively coarser grid in
+  the bulk (the size term's work). Order-0 entropy 3.2007 bits/weight.
+* **Engine (read-only analysis):** |q| > 7 is not deployable without a new container encoding (the NP2 writer silently
+  falls back to raw bytes, +3.2 KB for one wide row; the reader has no such path) and kernel changes (16-bit accumulation
+  of the d_in=192 dense sites wraps at |w| ≥ 15; sparse mlp.down stores nibbles). Estimated cost +15–25 % on dense
+  sites for ±15, +35–45 % on the sparse ones; an outlier side-list would be cheaper. H1 is only worth building if a
+  QAT arm shows a large gain at matched bytes.
+* **Order-0 entropy is not a usable byte estimate**: C40 validation QAT model 4.136 MB estimated vs 4,093,099 B real,
+  shipped 3.692 MB vs 3,744,629 B (opposite signs) ⇒ arms are scored with real exports.
+* Validation of the arm machinery on C40 (mechanics only): 18347627 ctl, 18347628 grid-15 arm (0.31 + 0.33 GPU-h);
+  export of the QAT checkpoint works (CPU 18347773).
+* **Queued after train-a (afterany:18347541), 1 A100 each, 5 QAT epochs from the recovery parent, ~6 GPU-h each:**
+  18347765 ctl (λ 2.7e-9, ±7), 18347766 l0 (λ 0), 18347767 l3x (λ 8.1e-9), 18347768 h1q15 (±15, control's start scales);
+  CPU exports 18347912–915 (afterok); 18347925 real-parent PTQ decomposition on C40 (eval-only, ~0.5 GPU-h).
+  Slot GPU use so far 1.48 GPU-h.
+
+## 2026-11-18T23:20Z — lead — recovery run (18347541) curve so far
+Full-package bf16 evaluations (487,298,491 positions): start 1.4089133 → **epoch 4: 1.4063027 → epoch 16: 1.3863909**
+bits/token (lr multiplier still 0.58 at epoch 28; cosine to 0.025 at epoch 60). ~510 s/epoch on 4 A100, no stall;
+expected end ≈ 04:15Z. For reference, upstream: cooled fp model 1.3450, the un-cooled model they quantised 1.3774
+(slot 04). Slot 04's four QAT arms start from this run's final weights.
+
+## 2026-11-19T03:10Z — slot 06 — round 1 (10 %): no CPU-side scale-up beats ~50 KB/h; fxcm-in-text = 12.4–13 h for +1.04 MB
+Notes `docs/notes/06-cpu-alloc.md`. Runs to 9.9 % (30.57 MB of articles), control 06-ctl (job 18347646; reproduces the
+slot-02 control to 0 B and 7 k instructions); bytes exact, time = Δinstructions × profile c/i, ΔS = **projection**
+(F_bytes 16.3; early articles only; late zones untested). Peak RSS of every variant within ±8 MB of the control.
+* **Scaling up the high-average components buys little at the margin:** BITLSTM online learning on top of the frozen
+  sets −15 / −22 KB for +0.64 h (lr 3e-5 / 2e-4; **23 / 34 KB/h**, gain per window fading) (18347647); SEMCACHE 6 probes
+  + re-rank 256 −26 KB for +0.49 h (**52 KB/h**), 7 follower generations −1.4 KB (~50 KB/h) (18347649); SEMCACHE
+  lookups up to p 0.999 (+24 % lookups) **+2 KB, worse**, +0.38 h (18347648). Negative results: don't pursue these.
+* **fxcm text model parse-only after the metadata blocks** (`L1_FXCM_LITE`, 18347646): **+1.02–1.06 MB for −12.4 h**
+  (instructions; cycles in the same job −13.05 h) = **82–85 KB/h**, steady at ~10 KB per 5 MB window. With the
+  layer-0 bank skipping the zeroed columns (`L1_MIX_SKIP`, 18348335, to 5.9 %): same bytes (±171 B), −0.58 h more.
+  On the less contended node of slot 02's 10 % profile fxcm's share is lower (~9.5 h). Matches slot 02's fxn2 bound.
+* Reverse direction, slot 02 final ledger (02-report): lookup band 0.95–0.99 93–96 KB/h, tau 7→6 98–101 KB/h,
+  fast-weight head 161–166, BITLSTM 786–813, SEMCACHE 512–530 (averages). No CPU-only reallocation is a win at equal
+  time; the CPU side is flat at ~25–165 KB/h at the margin.
+* **SEMCACHE ring is full at ~9 %**: 18.76 M stores > 16.78 M ring entries at 9.9 % (`L1_SEM_STATS`); storing less
+  (sp 0.90) costs +5 KB at 10 % but its per-window cost falls to 0 exactly where the ring wraps — 20 % run 18353097.
+* Implication: the ~5 h slack + ~13 h from fxcm-in-text (~18 h) pay only if the transformer's marginal rate on the real
+  stream beats ~60–85 KB/h; nothing on the CPU side does. Hand-off to slot 05's full-package arms.
+* Running: 18348580 (BITLSTM lr 5e-4 / 1.5e-3, 10 %), 18353097 (semsp900/850 to 20 %), 18353108 (fxcm memory probe:
+  free the cmC2 maps at the latch; by their `Init` sizes they hold ≥ 2.4 GiB). Core-h used ~113 (with running ~227 of 300).
+
+## 2026-11-19T04:00Z — lead — our full-precision parent: 1.34766 bits/token (job 18347541 complete)
+* 60-epoch bf16 recovery from the de-quantized shipped weights, full package, 4 A100, 9.0 h wall (≈ 36 GPU-h incl.
+  staging and evals). Curve (bf16, 487,298,491 positions): 1.40891 (start) → 1.40630 (4) → 1.38639 (16) → 1.36731
+  (32) → 1.35147 (48) → **1.34766 (60, final)**. No stall.
+* Upstream's cooled full-precision model: 1.3450 (after ~600+ epochs of their chain); the un-cooled model they
+  actually quantised: 1.3774. **We are 0.0027 from their best fp model and 0.030 below the model behind the shipped
+  weights.** If QAT from this parent loses no more than upstream's QAT did from theirs (≈ 0.028), the deployed model
+  would land near 1.376 vs 1.405 shipped: ≈ −0.029 bits/token ≈ −1.6 MB of S at equal container size (proxy, unmeasured).
+* Weights: `$HP_WORK/runs/l0-train-a/recovery/ende/{model.tch,opt.pt,state.json}`. Slot 04's four 5-epoch QAT arms
+  (18347765–768) and H3 on this parent (18347925) are now released from their dependency.
+
+## 2026-11-19T04:35Z — slot 06 — BITLSTM online learning is a negative result; fxcm maps free 1.1–2.8 GB in text
+* BITLSTM online on top of the frozen sets, lr 5e-4 / 1.5e-3 (job 18348580, to 9.9 %): −15 KB / **+18 KB** projected
+  for +0.64 h. Per-window gain fades for every rate (lr 2e-4: −0.40 → −0.10 KB per 5 MB; 5e-4: gone by 9 %; 1.5e-3:
+  loss growing to +0.3 KB per window). Online steps pull the in-sample offline weights off their optimum. Drop it.
+* Memory probe (`L1_FXCM_LITE=2`, job 18353108, to 4.4 %): freeing the fxcm cmC2 maps + match hash at the first live
+  transformer row dropped process-tree RSS **10.20 → 7.40 GB** and it stayed at 7.47–7.48 GB for 30 min; one late
+  sample (~21 MB of stream) read 9.13 GB, unexplained (10-min sampler; the control is flat at 10.2 GB). So a text-only
+  fxcm frees **1.1–2.8 GB** — of the order of SEMCACHE's whole 2.2 GB, whose ring is full by 9 %. That is the one
+  memory-neutral route found to grow a high-rate component (needs SEMCACHE to allocate at the first live row; its gain
+  would appear only after the ring wraps, so it needs ≥ 20 % runs).
+* Notes updated (`docs/notes/06-cpu-alloc.md`); still running: 18353097 (SEMCACHE store below 0.90 / 0.85 to 20 %).
+  Slot core-h ~143 so far.
+
+## 2026-11-19T04:35Z — slot 07 — claimed: test-time training (dynamic evaluation) of the transformer
+Slot file `board/slots/07-dyneval.md`; branch `exp/07-dyneval` (worktree `$HP_WORK/wt/07-dyneval`), code
+`harness/gpu/dyneval/` (fb92dff). `dyneval.py`: shipped strict weights (int4/int8, fp32, = upstream's strict eval) frozen;
+a slice of the full package in stream order is cut into chunks of whole documents (≤ K rows); each chunk is scored with
+the current parameters, then one optimizer step on its loss (score-then-update = exactly what an online coder sees).
+Adapted: float side parameters only — per-row gains/biases of the quantised sites (= engine's folded fp32 row scales),
+KDA float params (dt_bias, decay, conv, beta, norm gain), AttnRes queries, prior-mixing head, logit bias, unembedding
+float delta, LoRA r4 on the top 4 layers. Pilot sweep (22 variants, Adam lr 1e-4…1e-1, K 16384/4096, gradient on 1/8
+of positions, within-document pieces) on two 2M-row slices: A19 (doc 3847 = stream 19.0 M, first article text) and B150
+(doc 39019, stream 150 M). Jobs 18353671 / 18353672 (1 A100 each, ≤ 2.5 h; queue estimate ~11:00Z).
+Note: the coder already has an online-adapted part — the fast-weight head (NLMS on a float delta of the last 4 MLP
+down projections, feeding a second head; `model_opt.cpp` fw_*) — so a head-level effect here is not automatically additive.
+
+## 2026-11-19T08:10Z — slot 07 — round 1: online adaptation of the float side parameters buys < 0.001 bits/token
+Jobs 18353671 (A19) / 18353672 (B150), 0.51 + 0.51 GPU-h. Slices of 2 M rows in stream order (A19: docs 3847–4195 =
+stream 19.0 M, 1,918,387 scored; B150: from doc 39019 = stream 150 M, 1,905,542 scored); shipped strict weights;
+score each chunk (≤ 16384 rows of whole documents), then one Adam step on it. Frozen: A19 1.394890, B150 1.631684.
+dyneval's loss path = rx3a's forward to 0.0 relative on the first chunk of each slice. ΔCE (bits/token), A19 / B150:
+* per-row **gains** of all 155 quantised sites (37,648 params): lr 1e-4 −0.00033 / −0.00026; lr 1e-3 **−0.00079** / −0.00038
+* float **unembedding delta** (V×D): lr 1e-4 −0.00037 / −0.00029; lr 1e-3 −0.00002 / +0.00036
+* LoRA r4 on top-4 MLP-down + attn-out: −0.00023 / −0.00013; top-4-layer gains+biases+float params lr 1e-4 −0.00017 / −0.00014
+* **worse than frozen**: per-row biases (+0.00016…+0.012), KDA/AttnRes/plm float params (+0.00001…+0.011), the
+  combination of everything (+0.0003…+0.026), head-only (logit bias + unembedding gains + plm head: +0.00002…+0.23),
+  chunks of 4096 rows (+0.0015/+0.0019), within-document pieces (+0.0005/+0.0011), gradient on 1/8 of the positions
+  (+0.0032/+0.0034 — the cost-feasible rule is the worst).
+* Reading: the model codes data it was trained on for hundreds of epochs; there is almost no systematic local drift
+  for a few float parameters to follow. Best measured ΔS ≈ −20…−45 KB (projection over the full stream) for
+  1.4–95 CPU-h (projection) ⇒ ≤ 16 KB/h, far below the ~85 KB/h of the fxcm-in-text hours. Negative result so far.
+* Running: round 2 (18354139: 8 M-row slice from A19 with udelta/gains at lower lr and a 1/16 gradient;
+  18354140: B150 lr 3e-5…3e-4, decay, SGD, all at 1e-5); CPU replay of the coder's fast-weight head on both
+  captures (18354154/155) to see how much of the udelta/gain effect survives next to it.
+
+## 2026-11-19T08:45Z — slot 07 — round 2: gains grow with stream length but stay ~0.001; the cheap rules give nothing; udelta is redundant with the fast-weight head
+* **8 M rows from A19** (job 18354139, 0.50 GPU-h; frozen 1.314609): per-row gains of all sites Adam 3e-4 **−0.00123**
+  (1st/2nd half −0.00090/−0.00157), 1e-4 −0.00069; unembedding delta 1e-4 −0.00059, 3e-5 −0.00032; LoRA r4 top-4 3e-4
+  −0.00040; **gains with the gradient on 1/16 of the positions (lr 3e-5) −0.00005** (the only rule cheap enough to run).
+* **B150 sweep** (job 18354140, 0.30 GPU-h): gains 3e-5 −0.00017, 3e-4 −0.00053, 1e-3 with decay 1e-2 −0.00070,
+  SGD (lr 1, clip 1) −0.00020; everything at 1e-5 −0.00020; udelta 3e-4 −0.00033, 3e-5 −0.00014; LoRA 3e-4 −0.00012.
+* **Next to the coder's fast-weight head** (CPU replay of `fw_apply/fw_head/fw_update` on the frozen model's captured
+  inputs, jobs 18354154/155, 2 cores, 5 min each; best static linear mix; first 20 % of each slice excluded as warm-up):
+  the replayed head alone 1.4329 vs main 1.4267, mix 1.4217 (A19; B150 1.6519 / 1.6428 / 1.6378) — the head is worth
+  ≈ −0.005 bits/token in this proxy, consistent with its ~0.48 MB. **udelta's gain mostly disappears next to it:**
+  A19 −0.00044 alone → −0.00011 mixed, B150 −0.00032 → −0.00008. Gains on all sites keep theirs (−0.0010 → −0.0011,
+  −0.0004 → −0.0008), but this proxy (a) keeps the fast-weight head on the frozen model's x, and (b) has a diversity
+  floor: **the frozen model re-run in 4096-row chunks "gains" −0.00014 in the mix** — per-row log p differs by up to
+  1.4 nats between packings (median 0, 90th pct 0.03; totals equal to 2.6e-5 bits/token), i.e. the GPU strict path is
+  numerically noisy per row (TF32/KDA kernels × int8 activation rounding). Mixed numbers below ~2e-4 are noise.
+* Running: 18354521, 32 M rows from A19 (≈ stream 19–50 M): gains 3e-4 every row vs 1/16 of rows, udelta, frozen.
+
+## 2026-11-19T10:00Z — slot 07 — verdict: test-time training of the transformer does not pay (≤ 15 KB/h); negative result
+* **32 M rows from A19** (stream ≈ 19–50 M, 29,986,865 scored; job 18354521, 1.23 GPU-h; frozen 1.426510): gains of all
+  sites, Adam 3e-4, full gradient every chunk **−0.00192** (per eighth: −0.0008, −0.0016, −0.0020, −0.0020, −0.0020,
+  −0.0022, −0.0023, −0.0025 — settles after ~10 M rows, creeps up slowly); its CPU-affordable form (gradient on 1/16 of
+  the rows, Adam 1e-4) −0.00035 (last eighth −0.0006; at 3e-4 +0.00015); unembedding delta −0.00093 (plateau −0.0011).
+* Exchange rate (projection; late-window ΔCE as full-stream value; CPU cost model in the notes §3): gains with full
+  backward −140 KB for 47–95 CPU-h (1.5–3 KB/h); 1/16 gradient −35…−45 KB for 3–6 h (6–15 KB/h); udelta −62 KB alone for
+  1.4–2.7 h, but ~75 % of it is already captured by the coder's fast-weight head (CPU replay) ⇒ 6–12 KB/h. **Nothing
+  approaches the ~85 KB/h of the fxcm-in-text hours.** Even at zero CPU cost the ceiling seen is ~0.14 MB.
+* Most likely cause: in-sample coding — the model was trained for hundreds of epochs on exactly this stream, so there is
+  little drift for online updates to follow. Dynamic evaluation's known gains are on held-out text.
+* Implication for the ~18 h pool (slot 06): not test-time training. Slot 07 GPU use 3.05 GPU-h (of 15). Notes
+  `docs/notes/07-dyneval.md`; code/results `exp/07-dyneval` (`harness/gpu/dyneval/`, `results/07/`).
+
+## 2026-11-19T13:10Z — lead — slot 04 full-package QAT arms: none beats the shipped weights after 5 epochs
+Jobs 18347765–768 (1 A100 each, 5 QAT epochs from our 1.34766 parent, ~5.5 h). Strict deployed evaluation on the full
+package and exact exported containers (CPU jobs 18347912–914). Proxy vs shipped (1.4050719, 3,744,629 B):
+
+| arm | λ, grid | strict bits/tok | container B | net proxy ΔS |
+|---|---|---:|---:|---:|
+| ctl | 2.7e-9, ±7 | 1.398522 | 4,384,454 | +909 KB |
+| l0 | 0, ±7 | 1.397971 | 4,418,612 | +946 KB |
+| l3x | 8.1e-9, ±7 | 1.411670 | 3,695,461 | +275 KB |
+| h1q15 | 2.7e-9, ±15 | 1.375187 | ~5.44 MB (est.; export running) | ≈ +1.7 MB |
+
+* Interpolating ctl↔l3x: at the shipped container size our 5-epoch QAT is ≈ 0.0056 bits/tok *worse* than upstream's
+  (≈ +0.32 MB). The 0.030 fp advantage of our parent did not survive 5 QAT epochs (QAT cost here ≈ 0.064 at matched
+  bytes vs ≈ 0.028 upstream after 96 QAT + 16 fp32 epochs).
+* **The arms are under-trained, not converged**: train loss fell ~0.006 nats/epoch until the cosine ran out, and l3x's
+  size estimate was still dropping (4.23 → 3.87 MB). The cooled parent starts with much higher weight entropy
+  (≈ 4.17 MB at QAT start vs 3.69 shipped); at λ = 2.7e-9 the size term does not even stop it growing (ctl 4.17 → 4.32).
+* Frontier slope between l3x and ctl: −0.019 bits/tok per MB of container, below the break-even 0.035 (one container
+  byte costs two of S) ⇒ at this training length smaller containers are better at the margin.
+* The ±15 grid buys a lot of CE (−0.030) but costs far more bytes; not competitive at this λ.
+* Next (lead decision): one **20-epoch** QAT arm at λ = 5.4e-9 (2×) from the same parent (~17 GPU-h) to measure
+  how much of the gap longer QAT closes.
+
+## 2026-11-19T13:20Z — slot 04 — real-parent PTQ decomposition (H3); QAT-phase vs strict; long arm and shipped-start arm submitted
+* **H3 with our float parent** (train-a recovery `ende/model.tch`; C40, eval-only, half the documents; job 18347925,
+  1 A100, 0.43 GPU-h): bf16 1.24302, fp32 float 1.24265; **int8 activations only, shipped learned scales 1.27528
+  (+0.033)**; **int4 weights only (no retraining): per-row max scale 1.50959 (+0.267), MSE scale 1.43774 (+0.195)**;
+  ±15 grid (MSE) 1.29088 (+0.048); ±31 1.25445 (+0.012). ⇒ before QAT, weight quantisation is ~6× the activation part.
+  Upstream's activation-scale init rule (`scaled_mean`) is far off: calibrated/learned scale median 4.9× (0.08–7.4×);
+  shipped weights with calibrated instead of learned activation scales 1.8755 vs 1.2800 (s22, 1/8 of C40) — the init is
+  crude and QAT's learned scales fix it, not a bug in qeval.
+* **Clamp vs resolution at matched entropy (PTQ, real parent):** unclipped ±31 grid at the MSE 7-grid's step 1.40476 at
+  3.628 bits/w, at 1.25× step 1.53053 at 3.310; clipped MSE 7-grid 1.43774 at 3.594, at 1.25× step 1.53552 at 3.309.
+  Interpolated at 3.594 bits/w the unclipped grid is ≈ 0.019 better ⇒ **the ±7 clamp costs CE at fixed entropy for this
+  parent** (the C40-memorised pilot said the opposite; the real parent supersedes it). Consistent with h1q15's QAT CE.
+* **Full-package QAT-phase vs strict eval of the same model** (ctl arm): 1.398787 vs 1.398522 (−0.00027), as on C40.
+  Upstream's 1.40948 (QAT end) → 1.40507 (after its 16-epoch fp32 stage at lr 1e-7) is therefore NOT arithmetic; that
+  stage changed the model by 0.0044 or something else differs. Unresolved; worth one test before anyone pays 59 GPU-h for it.
+* 5-epoch arms (lead's summary at 13:10Z): C1 size proxy *rose* during ctl (4.259 → 4.322 MB), fell only under λ×3
+  (4.228 → 3.865 MB, still falling 20 KB/epoch at the end). Train bits/token per epoch, ctl: 1.490 1.452 1.440 1.424 1.407.
+* Submitted (lead's request): **18362610 l2x20** (4 A100, 20 QAT epochs, λ 5.4e-9, ±7, milestones every epoch, stall
+  guard), **18362611 shipcont** (1 A100, 5 epochs, λ 2.7e-9, from the shipped quantised state with its learned weight
+  and activation scales grafted), exports 18362616/617 (+ l2x20 milestones e5/e10/e15: 18362625–627), stride-8 strict
+  curve of l2x20 e5/e10/e15/e20 + shipped 18362619. Planned ≈ 18.7 + 5.5 + 0.65 GPU-h.
+* (slot 04 correction: the entry above was written at 13:03Z per `date -u`, not 13:20Z.)
+
+## 2026-11-19T13:45Z — slot 04 — h1q15 export; shipcont restarted
+* **h1q15 cannot be exported to NP2**: CPU job 18347915 ran upstream's chain to v5 (5,586,141 B, wide tensors in the raw
+  fallback) and the NP2 writer then stopped ("template name without a predecessor"). With the engine unable to run
+  |q| > 7 anyway, its size stays an estimate: 5,439,442 B (order-0 code entropy 5.363 MB × ctl's real/estimate ratio
+  1.01425) ⇒ proxy ≈ +1,697 KB vs shipped (CE −0.02988 bits/token = −1,693 KB; size +1,694,813 B ×2 = +3,390 KB).
+  ±15 buys CE but at ~1 MB of extra codes it loses badly at λ 2.7e-9; H1 would need its own (higher) λ to be compared at
+  matched bytes. `board/attempts.tsv` row qat5-h1q15 updated to −1697 (still "extrapolated": no deployable container).
+* shipcont first attempt 18362611 failed after init (0.16 GPU-h): `graft-scales` rejected rows that were subnormal NP2
+  marker values (9e-41) in strict.tch and lifted to 1e-30 by rx7r. Fixed (CPU-tested on the real state), resubmitted as
+  **18362897** (training since 13:33Z); its export 18362899 (old 18362617 cancelled). l2x20 (18362610) waits for 4 GPUs,
+  Slurm estimates a start at 19:39Z.
+
+## 2026-11-19T15:18Z — slot 09 (fresh explorer) — F1 relational metadata model: negative
+* Claim: a typed/relational model of page id, revision id, timestamp, contributor, minor flag (cross-field numeric
+  relations) could beat the leader's metadata block by > 100 KB. **Falsified at this level of effort.**
+* Code: `exp/09-metadata-relational@1ec328e`, `harness/explore09/meta_entropy{,2,3}.py` (adaptive, decodable code
+  lengths; raw low bits, so upper bounds). CPU jobs 18363758, 18363761, 18363767 (15 s each); outputs
+  `$HP_WORK/runs/e09/meta{,2,3}_<jobid>.out`. 242,413 of 243,426 pages parsed.
+* Results, same fields as the leader's block (contributor names excluded, they are in its text-start article):
+  v1 independent fields 1,247,411 B; v2 revid conditioned on the same contributor's last revid / previous page
+  (selector) **1,218,865 B** (best); v3 timestamps in revid-sorted order with slope forecast 1,250,386 B (worse:
+  old-era revids < 17M are in page-id order, not time order). Leader's metadata block: 1.07 MB (stream_rate.tsv
+  aggregation) to 1.12 MB (stated rate), landscape §2. A fresh typed model is ~0.1–0.15 MB *worse* than the leader's
+  CM on the block; the dominant terms (revid value ≈ last-edit time, 14 bits/page; timestamp residual, 11 bits/page;
+  contributor choice, 9.5 bits/page) are close to intrinsic. Ceiling for the family judged < 100 KB (weak-moderate:
+  my models are crude, but they start behind the leader). Names: 249 KB under an order-2 char model (leader's text
+  start, incl. 0.49 MB dictionary, is 0.35 MB in total).
+* Also killed on paper: "weights counted once" (F4) — under both score forms the program carrying the weights is
+  counted twice (docs/rules.md); comp9 cannot derive the weights from enwik9 within the time limit.
+* Switching family (plateau/ceiling). Next: see board/slots/09-metadata-relational.md.
+
+## 2026-11-19T14:10Z — slot 04 — long-arm batch submitted (lead: budget ≤ 150 GPU-h for this batch)
+Question: does a converged QAT model beat shipped at matched container bytes, and how much does a better parent add?
+All arms = the 5-epoch arms' machinery (rx7r 06_qat recipe, ±7 grid, SCALE_STEPS 64, cosine_exact over the arm,
+strict fp32 eval + NP2 export at the end, milestones every epoch). 2-GPU layout (Slurm: 2-GPU jobs start ~1 h earlier
+than 4-GPU; 2026-167 estimated 3 days); account 2026-259.
+| job | arm | GPUs | est. GPU-h | answers |
+|---|---|---:|---:|---|
+| 18362610 (queued earlier) | l2x20: 20 ep, λ 5.4e-9 | 4 | 18.7 | middle point of the 20-epoch λ frontier |
+| 18363788 | l1x20: 20 ep, λ 2.7e-9 | 2 | 19 | frontier point (upstream's λ) |
+| 18363789 | l3x20: 20 ep, λ 8.1e-9 | 2 | 19 | frontier point; with l1x20/l2x20 brackets shipped size ⇒ CE at matched bytes |
+| 18363790 | l2x40: 40 ep, λ 5.4e-9 | 2 | 37 | convergence in length (vs l2x20); slope for 96 epochs |
+| 18363791 | parent2: recovery + 60 bf16 epochs as upstream's b2 (anneal 1→0.025, moments carried) | 2 | 30 | better parent? (upstream b1→b2: −0.0025) |
+| 18363792 (afterok parent2) | p2l2x20: l2x20's recipe from parent2 | 2 | 19 | parent effect after QAT at fixed recipe |
+| 18363793–796 | CPU NP2 exports of l1x20, l3x20, l2x40, p2l2x20 (afterok) | – | – | exact container bytes |
+New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continuation of shipcont if its result
+(18362897, ~19:00Z) shows the shipped point is not converged.
+
+## 2026-11-19T15:23Z — slot 09 (fresh explorer) — switch to F7b (non-census bot-template families): negative
+* Claim: enwik9 may hold bot-written article families other than the US census pages that a census-style
+  template/value split could code much cheaper. **Falsified (exact count).**
+* `exp/09-metadata-relational@e7a4f8b`, `harness/explore09/bot_families.py`; CPU job 18363823 (28 s, 2 cores);
+  output `$HP_WORK/runs/e09/bot_18363823.out`. 161,084 non-redirect pages >= 200 B (904 MB); 36,389 census-like
+  pages excluded.
+* Opening-skeleton clusters (digits/links/capitalised words masked): only 5 clusters >= 100 pages (3,683 pages,
+  5.5 MB raw): calendar/year pages (already the leader's calendar block, 0.74 bits/B) and 1,678 county-map image pages
+  (1.46 MB raw, in the image zone the leader codes at 0.54 bits/B, ~0.1 MB payload for the whole zone). Heading+template
+  clusters (>= 1000 pages: 7,918 pages) are generic ("external links", "see also"), not bot text. Ceiling of a new
+  template transform < ~60 KB; dropped.
+* Killed on paper (no job): floor/precision of the coder (leader codes p32 with a floor stage; residual <= ~10 KB over
+  3.6e9 bits at 2.2e-5 bit); "paid once" refits (comp9 fits a parameter group from enwik9 and ships it only in the
+  archive): one forward pass over the stream costs 26.5 h vs ~5 h spare in comp9, so only groups that need no
+  transformer pass qualify, all < ~100 KB; zone-wise transformer gating: side zones (calendar, census, image,
+  Wikipedia:, disambiguation, redirects) are ~10 % of rows (~2.7 h) carrying ~5.7 MB of payload, so the transformer
+  there very likely buys >> 85 KB/h (estimate, unmeasured).
+
+## 2026-11-19T15:45Z — slot 10 (fresh explorer) — family "computable numbers" (derive, don't predict): negative
+* Claim tested: unit conversions / derived numbers in article text are a deterministic function of preceding text, so
+  a reversible transform could drop their digits; ceiling guessed 0.3-0.6 MB before reading the leader.
+* Exact count on all of enwik9 with my own rule set (36 unit spellings x 7 dimensions, `<A> <u1> (`/`or`/`/`
+  `<B> <u2>`, B == A·f rounded to B's decimals or significant digits): CPU job 18363762 (1 m 33 s, 5.4 GB);
+  script `exp/10-shared-layers:harness/explore/10/count_conv.py`, output
+  `$HP_WORK/runs/10-computable/count_conv_full.tsv`.
+  * non-census pages: 14,784 exact (38,511 digits of B), 1,841 off by one ulp (5,372 digits), 5,458 not derivable
+    by the rule (19,790 digits).
+  * census pages: 87,856 exact (208,074 digits) — already removed/coded by the leader's census block (ridge regression).
+* **Upper bound**: even at log2(10) = 3.32 bits per derivable digit (a model no better than uniform), dropping every
+  exact+near digit outside census pages saves <= 18 KB of S; counting the non-derivable ones too, <= 26 KB, before
+  code (x2). The leader already feeds these values (and ages/years/infobox pairs) to the transformer as fed-not-coded
+  hint blocks (`src/computed_values.h`, N2 4.4). Kill rule was < 100 KB ⇒ **family dead**. Not measured: the leader's
+  actual per-digit cost (unnecessary: the bound already decides).
+* Switching to family "bytes decoupled from FLOPs" (cross-layer weight sharing / PRNG-frozen matrices at equal FLOPs).
+  CPU proxy arms: jobs 18363844-850 (16 cores each), script `harness/explore/10/share_proxy.py` on the same branch.
+
+## 2026-11-19T15:40Z — slot 08 (fresh explorer) — speculative batching of transformer rows: measured ceiling ~1.5–2 h of decompressor time
+* Family: the transformer's per-row cost is a property of the kernel and of one-row-at-a-time decoding. Run several
+  READ rows as one block (weights streamed once), with inputs of rows t+1.. drafted from PPMd/match and verified when
+  decoded. Not assumed: one row at a time; float/kernel as shipped is optimal; zero cost of mis-drafts.
+* Code `exp/08-int-kernel@8308c82` (`exp08/`, `TransformerOpt::bench_block` in `compressor/src/tf1/opt/model_opt.*`).
+  Evidence `$HP_WORK/runs/e08/`. Jobs: 18363787 (match drafter, whole stream; cancelled after its first output, which
+  is complete), 18363835 (block timing, 3 regions x 20k real rows x 5 reps, EPYC 9534), 18363838 (PPMd drafter, 5
+  regions x 5 M stream rows), 18364059 (FX2_PROF per-site profile). ~0.6 core-h in all.
+* **Exact (bit-identity):** n read rows as one block give probabilities bit-identical to single rows and to the shipped
+  `step()` for every n in 2..16 (60,000/60,000 rows, max |diff| 0). So the compressor may batch freely and the
+  decompressor may speculate with zero change in bits.
+* **Measured C(n) per row, relative to one row (EPYC 9534):** n=2 0.835-0.841, 4 0.783-0.790, 8 0.768-0.777,
+  16 0.755-0.765 (Zen 2 login-node smoke: 0.874 / 0.825 / 0.818 / 0.918). Profile at n=1 -> 8: int4xint8 matmuls
+  300k -> 181k ticks/row, windowed attention 162k -> 161k, KDA 81k -> 77k: attention and KDA are per-row compute and
+  do not batch; batched matmuls are near the compute floor. **Full batching saves at most ~23-25 % of transformer time.**
+* **Drafters (exact on the package):** match channel predicts the next byte 39.5 % of rows (class 15: 92 %); PPMd
+  argmax 53-61 % (conf >= 0.8: 32 % of rows at 95 % accuracy). Best policy over 5 regions (PPMd conf >= 0.8, M 8):
+  transformer time x0.909-0.926 (mean 0.916) with the 9534 curve, x0.934-0.947 with the Zen 2 curve; oracle stopping
+  x0.83-0.85. Agreement-aware match+PPMd confidence: no improvement (3rd attempt, plateau).
+* **Implication:** decompressor (binding program) saves ~6-8 % of ~24 h read-row transformer time = **~1.5-2.0 h**,
+  worth ~130-300 KB of S only if reinvested at 85-150 KB/h; compressor alone could save ~6 h (full batching). Not
+  credited on the chart (frees time). Engineering cost is high: PPMd/match run-ahead with undo, pipelined coder.
+  Weak points: Zen 3 curve not measured (target machine); PPMd overhead of mis-drafts modelled as 5 % of a row.
+
+## 2026-11-19T16:10Z — slot 09 — complementary-loss measurement: per-byte dump, 10 % L1 run submitted
+* Lead's request: share of the transformer's loss on rows the match model / text models already predict confidently.
+* Instrumentation: branch `exp/09-l1dump` (from `exp/02-l1-harness`, worktree `$HP_WORK/wt/09-dump`), commit 8f60a3c:
+  `compressor/src/l1_dump.h` + hooks under `#if L1_DUMP` (default 0). One 24-B record per stream byte: exact final
+  cost (from the coder's interval split), cost of the same coded bits under the transformer, fxcm-final and PPMd
+  expert probabilities (the stretched layer-0 inputs that also feed the Bayes term), transformer-live flag, match
+  channel byte+length. `l1run.sbatch` passes `L1_DUMP_PATH` (d9bcc3d).
+* Build 18363918 (`builds/09-dump`, defines `-DL1_HARNESS=1 -DL1_DUMP=1`, 10 min). Run **18364229** (2 cores,
+  STOP_PCT=10, tag `09-dump10`, ~10 h expected): `runs/09-dump10/09-dump/{l1_progress.tsv,l1_dump.bin}`.
+  Exactness check planned: `l1_compare.py` against `stream_rate.tsv` (the dump must not change coded bytes).
+
+## 2026-11-19T16:25Z — slot 08 — Zen 3 curve skipped; switch to family 5 (weight-tied / looped layers): CPU arithmetic + GPU pilot written
+* **Zen 3 C(n) curve: not measurable here.** `sinfo`: the CPU partition is node221-228 (EPYC 9534, Zen 4); the GPU
+  nodes are DGX A100 (EPYC 7742, Zen 2, by spec); the login node is EPYC 7502 (Zen 2). No Zen 3 host; skipped.
+* **Family 5 (plateau switch from speculative batching):** tie the large matrices of layer pairs so the container
+  stores them once while run time stays the same. Code `exp/08-int-kernel@171d0d1`, `exp08/gpu/tie08/`.
+* **Exact byte arithmetic** (`tie08.py bytes` on slot 03's `tensors.tsv`; ΔS = 0.93·ΔCE·N/8 + 2·ΔC):
+  T2M (MLPs of l and l+8 tied): -1,273,413 B container, -2.55 MB S, break-even **+0.045** bits/token;
+  T2 (all large matrices of l and l+8, 8-layer stack run twice): -1,813,786 B, -3.63 MB S, break-even **+0.064**;
+  T4 (one 4-layer group run four times): -2,701,973 B, -5.40 MB S, break-even **+0.095**.
+* **The shipped layers share nothing a tied model could keep** (`tie08.py sim`, exact): after greedy matching of MLP
+  units of layer l and l+8, the mean cosine of matched up rows/down columns is 0.151-0.163 for every pair. That is
+  about what greedy matching gives for unrelated random 192-d vectors (mean |cos| of unmatched pairs: 0.058). Cosines
+  of the q/k/v/o matrices between partners are -0.03..+0.03. So any tied model starts from a damaged state and has to
+  relearn: a short fine-tune cannot measure its converged cost.
+* **CPU check passed** (job 18364349, 4 cores, ~5 min, `runs/e08/hp08-tiechk-18364349.out`): build + `load_init` +
+  `tie_parameters` removes exactly 4,521,984 (T2) / 3,145,728 (T2M) / 6,782,976 (T4) parameters (9,285,596 ->
+  4,763,612 for T2), FastMuon/AdamW step keeps partners bit-identical, the saved state loads strictly into the untied
+  model (rx3a.py evaluates as is), and the resume path re-ties. Not tested: the compiled 4-GPU rx7q run (needs GPU).
+* **GPU pilot (lead to submit, about 19 GPU-h):** two full-package arms from the SAME aligned-average T2 start state,
+  28 epochs of upstream's b1 schedule, eval at 0, 8 and final: `t2` (tied) and `u2` (untied: the damage control).
+  The verdict is ΔCE(t2 - u2) at e28 against break-even 0.064. Above it is a strong negative: early in training the
+  untied arm has not used its extra capacity yet, so the gap understates the converged cost. Below it is a weak
+  positive that needs a longer arm.
+
+## 2026-11-19T17:00Z — lead — slot 08 tying pilot submitted
+* Submitted slot 08's weight-tying pilot as written (exp/08-int-kernel@171d0d1, `exp08/gpu/tie08/`): **18364376** arm t2 (layers
+  l and l+8 share all large matrices, 28 epochs b1 schedule from the averaged start) and **18364378** arm u2 (same start,
+  untied). 4 A100 each, `-t 05:00:00` instead of 3:30 so 28 epochs fit in one allocation (the arm resumes if not). Verdict:
+  CE(t2) − CE(u2) at epoch 28 vs the break-even +0.064 bits/token (T2 removes 1,813,786 container bytes ≈ 3.63 MB of S).
+
+## 2026-11-19T16:55Z — slot 08 — family 8 (word-level units): where the transformer's bits sit by row class (CPU, exact engine)
+* Shipped engine (`TransformerOpt`, blocks of 8 read rows, bit-identical to the coder's rows), real fed rows with
+  true PPMd priors and side channels; 5 regions x 100,000 fed rows (10/30/50/70/90 % of the dump), 407,155 scored
+  stream rows; job 18364403 (4 cores, < 1 min of engine time); `exp/08-int-kernel@` (bench_bits.cpp, rowclass.py);
+  `runs/e08/hp08-bits-18364403.out`. Token -> byte mapping checked against the coder stream (100 %).
+  Classes of the predicted byte follow slot 03 section 4.1. Transformer-alone bits, not coder bits:
+
+  | target class | rows | bits | bits/row |
+  |---|---:|---:|---:|
+  | dictionary-code lead byte | 17.9 % | 39.0 % | 2.79 |
+  | **code continuation byte (2nd/3rd)** | **14.4 %** | **19.8 %** | **1.76** |
+  | space directly before a code | 11.5 % | 1.5 % | 0.17 |
+  | case mark (0x40 / 0x07) | 6.6 % | 2.9 % | 0.57 |
+  | escape + escaped byte | 2.3 % | 1.2 % | 0.70 |
+  | other bytes | 47.4 % | 35.6 % | 0.96 |
+* Reading: the rows a word-level unit would remove are **not** low-information. The continuation bytes carry a fifth
+  of all bits (the lead byte only selects a block of codes), so a one-row-per-code model must predict a ~55k-entry
+  vocabulary, or a factorised sub-head inside the row. A flat 55k softmax is ruled out: an int4 head of
+  54,857 x 192 is about 5 MB of container, counted twice. Spaces before codes are the cheap rows: 11.5 % of rows
+  at 0.17 bits/row, 1.5 % of bits. That is data for slot 09's question: these are rows where the transformer is
+  nearly certain; whether the context models are too is not measured. Family 8 stays a retrain-from-scratch lever;
+  nothing here kills it, and nothing makes it cheap.
+
+## 2026-11-19T16:12Z — slot 08 — tying pilot running (18364376 t2, 18364378 u2): early checks OK
+* Both arms: staging 137/156 s, eval0 of the shared aligned-average T2 start state **7.885 bits/token** (identical
+  for both arms, as designed; the averaged layers are effectively destroyed, as the similarity measurement predicted).
+* t2: `tie08: layout T2, 72 tensors shared, 4521984 parameters removed, 4763612 unique parameters now`; rx7q reports
+  params 4,763,612 (u2: 9,285,596); compile's dynamo warnings are the same as in slot 05's control arms. t2 runs at
+  1.24 optimizer steps/s (≈ 440 s/epoch, 28 epochs ≈ 3.4 h), train loss 1.69 at epoch 0.26. Correction to the
+  16:55Z entry: the row-class code is at `exp/08-int-kernel@c0143c5`.
+
+## 2026-11-19T16:25Z — slot 08 — speculative batching, learned stopping signal: +0.3 % only (negative)
+* `exp/08-int-kernel@99f73cc` (`exp08/stoptable.py`), job 18364617; `runs/e08/hp08-stoptab-18364617.out`. P(draft correct |
+  PPMd-confidence bucket x match class x match==PPMd) counted on region 0.05, applied to 0.25/0.45/0.65/0.85; the
+  draft is whichever of match/PPMd the table rates higher. Read-row transformer time x0.9239 / 0.9210 / 0.9054 / 0.9067
+  vs x0.9261 / 0.9240 / 0.9087 / 0.9098 for plain PPMd conf >= 0.8. A 0.2-0.3 % gain; oracle stopping stays at ~x0.84.
+  The family stays at ~1.5-2.0 h of decompressor time.
+
+## 2026-11-19T17:10Z — slot 10 (fresh explorer) — "bytes decoupled from FLOPs": weight sharing / PRNG-frozen weights (CPU proxy)
+* (Correction to my previous entry: its header time "15:45Z" should read 15:25Z.)
+* Question: at equal FLOPs, can the transformer ship fewer bytes (cross-layer weight sharing; zero-byte PRNG-frozen
+  matrices; shared + per-layer LoRA) and lose less CE than the bytes are worth (x2)? Not on any main-line slot.
+* CPU proxy `exp/10-shared-layers@af410d0:harness/explore/10/share_proxy.py` (+ `share_analyse.py`): byte-level
+  pre-norm transformers d 128, 4 heads, MLP 512 ReLU², ctx 256, AdamW, trained on enwik9[300M:+8M], scored in-sample
+  (as the real model is) and on the next 1 MB. Untied arms A (8 layers, two seeds), A6 (6), B (4) give the curve
+  L(ln N); sharing arms are placed on it: r = N_eff / N_shipped. Jobs 18363853-859 (3 epochs, 4 cores each) and
+  18364638-642 (1 MB slice, 30 epochs: memorisation regime). ~32 core-hours. Results `$HP_WORK/runs/10-computable/share{,_mem}/`.
+  | arm | shipped params | bpc in-sample (3 ep) | r | bpc in-sample (30 ep, 1 MB) | r |
+  |---|---:|---:|---:|---:|---:|
+  | A 8 untied (seed 0 / 1) | 1,673,344 | 1.8047 / 1.8127 | – | 1.2919 | – |
+  | A6 6 untied | 1,279,616 | 1.8883 | – | 1.4359 | – |
+  | B 4 untied | 885,888 | 2.0272 | – | 1.6236 | – |
+  | C 8 layers, 4 blocks in a cycle | 886,912 | 1.9627 | **1.19** | 1.5388 | **1.18** |
+  | D = C + per-layer rank-8 LoRA | 1,017,984 | 1.9300 | 1.14 | – | – |
+  | E 8 untied, MLP-up PRNG-frozen | 1,149,056 | 1.9754 | **0.89** | – | – |
+* Findings: (1) PRNG-frozen weights are worth less than nothing per shipped byte (r < 1: worse than just removing those
+  parameters, and they still cost FLOPs) ⇒ **dead**. (2) LoRA deltas on shared blocks are worth less than their
+  bytes (r drops 1.19 → 1.14). (3) Cycle sharing makes each shipped parameter worth ~1.18-1.19 untied ones, the same
+  in both regimes (seed spread 0.008 bpc ⇒ r ± ~0.025).
+* Conversion (weak, the decisive unknown is the real model's slope β = −dCE/dln N at equal FLOPs): halving unique
+  block parameters saves ~1.83 MB container = 3.66 MB of S and costs β·ln(2/r)·56.65 MB. Break-even
+  **β* ≈ 0.123 bits/token per ln N (relative 0.088)**. Kaplan-like β (0.076 relative) ⇒ ≈ +0.5 MB of S saved;
+  the proxies' own slopes (relative 0.18 at 3 epochs, 0.36 at 30 epochs) ⇒ −3.8 MB / −11.5 MB. Slot 05's C40
+  pilot (relative ≈ 0.6) points the steep way. **My estimate: probably negative at real scale; not settled.**
+* Shipped model: adjacent MLPs share almost nothing (mean cosine of greedily matched hidden units 0.16-0.18,
+  ≈ random) ⇒ a sharing arm cannot inherit trained MLPs; it must retrain them.
+* GPU script written and CPU-tested (not submitted): `exp/10-shared-layers:harness/gpu/share10/arm.sh` with
+  `arms/full-adj.env` (MLPs shared by adjacent pairs, 9,285,596 → 6,139,868 params, −2.52 MB of S at 3.2 bits/param;
+  upstream's own `mlp_weight_sharing_pattern` override; init strict-loads into rx3.build_model + arch.install on
+  CPU). Matched to the train-a recovery run; decision at its epoch-32 eval (1.367305): pays if gap < +0.0445.
+  Equivalent cheaper decision: slot 05's full-package p768 arm — if |ΔCE(p768)| < ~0.023 bits/token, the real slope
+  is below β* and the sharing arm is worth running.
+
+## 2026-11-19T17:30Z — slot 08 — tying pilot, epoch 8 (interim): t2 − u2 = +0.0697 bits/token, above T2 break-even +0.064
+* Full package, all 487,298,491 positions, bf16, same aligned-average start state (eval0 7.885): **t2 (tied) 1.59434,
+  u2 (untied) 1.52464 at epoch 8 of 28** (jobs 18364376 / 18364378). Our parent: 1.3477. The gap is already past the
+  break-even and is expected to grow as u2 uses its extra capacity. Final verdict at epoch 28 (~20:00Z).
+
+## 2026-11-19T18:05Z — slot 10 (fresh explorer) — lead's GPU hold handled; switch to family 7 (prose vs markup streams)
+* Sharing arm (held behind slot 08's pilot): `arms/full-adj.env` / `c40-adj.env` now use SHARE_MODE=first (copy the
+  first partner of each pair; the aligned average would destroy the MLPs, as 08's averaged eval0 7.885 showed).
+  `exp/10-shared-layers@d164bb0`; the copy-first init was produced on CPU (same keys, strict load as before).
+* Family 7 = route markup past the transformer (separate streams) to free transformer hours. What the leader already
+  does: XML wrapper dropped; markup symbols remapped ('{'->'P', '|'->'Q', '}'->'R'); link syntax and tags re-encoded;
+  a gate automaton (`tf1_gate`) can stop feeding / mask the transformer per zone, but in the shipped build only the
+  metadata blocks are gated. Article markup is fed and predicted by the transformer like prose.
+* Ceilings (exact counts; value of a freed transformer row = 26.5 h / 544.0 M rows = 175 µs = 0.033-0.058 bits at
+  85-150 KB/h; ceiling = all rows skipped AND the transformer contributing nothing on them):
+  * raw page text (job 18365027, `markup_rows.py ... raw`, `$HP_WORK/runs/10-computable/markup_raw_full.tsv`):
+    markup 109.6 MB of 909.6 MB (12.0 %): templates 24.3 MB, tables 27.8 MB, link-only lines 42.2 MB, tags 15.3 MB
+    ⇒ <= 5.3 h, <= 454-801 KB (upper bound: stream rows < raw bytes).
+  * coder stream, trailing link block of each page (categories + interwiki; the transformer context restarts behind
+    it, so no prose context is lost): job 18365046 (`tail_links.py`): 8,311,553 rows (403,734 lines on 63,911 pages;
+    interwiki 7.13 M rows) ⇒ 0.405 h ⇒ **<= 34-61 KB: dead** (kill line 100 KB).
+  * coder stream, templates (PP..RR, nesting) + table lines: job 18365051 (`stream_markup.py`): 20,025,697 +
+    3,489,752 rows (4.8 % of text rows) ⇒ 1.15 h ⇒ <= 97-172 KB (infobox lines are inside templates).
+  * tags are re-encoded in the stream (no '<'); raw bound <= 63-111 KB.
+  ⇒ whole family <= ~0.35 MB even if the transformer were worthless on markup. Decisive number: the transformer's
+  marginal bits on markup rows vs the 0.033-0.058 break-even. Measuring it now: L1 build `10-tmplabst`
+  (`exp/10-markup-gate@502b493`, `-DL1_TMPL_ABSTAIN=1`: inside templates the transformer is fed but masked, as the
+  unarmed title-mask zone does), 10 % prefix vs slot 02's exact control `runs/02-base10` (8,305,426 B at 49,605,930).
+* 18:35Z slot 09: run 18364229 at 4.0 %: `l1_compare.py` 40 of 40 window ends EXACT vs stream_rate.tsv (the dump
+  build codes identically); the dump's summed final costs = 3,366,677.4 B vs coder output 3,366,677 B at stream
+  byte 19,992,693 (the per-byte final cost is exact).
+* 19:45Z slot 09, next family F6 (article order) started in parallel: order-sensitivity falsifier. Switch `L1_SHUF`
+  (exp/09-l1dump@e638ed0, build 18365123 `builds/09-shuf`, also dumps): shuffles the leader's order inside blocks
+  of B pages from the first non-redirect page on. Runs to 10 %: **18365179** (B=64, N=20000, tag `09-shuf-b64`) and
+  **18365180** (B=8000, N=8000, tag `09-shuf-b8000`), seed 9. Comparison per page (pages matched by content hash,
+  separator `  L/\xdf\x98N\n`) against the control dump 18364229: `harness/explore09/compare_pages.py`.
+  Falsifier: if destroying the local similarity order costs < ~0.2 % on common pages, a better order is worth < ~100 KB.
+* 20:00Z slot 09: cancelled my runs 18365179/18365180 after ~10 min: the shuffle started at order index 1,170 (first
+  page my redirect test called non-redirect) which lies inside the group of pages outside the coded order (redirects,
+  written first). Fixed to start at the first ordered unit (exp/09-l1dump, rebuild 18365189 `builds/09-shuf2`).
+* 20:20Z slot 09, PRELIMINARY (control 18364229 at 23.0 MB; 4.11 M article bytes 18.93–23.04 MB, transformer live on
+  99.6 %; early easy articles, final 0.981 b/tok, tf alone 1.037, fxcm 1.349, PPMd 1.966): rows where fxcm or PPMd
+  already give p > 0.9 to the true byte are 58 % of rows but carry **1.9 %** of the transformer's loss (0.020 b/tok);
+  p > 0.7: 66 % / 5.0 %; match channel right with length >= 32: 34 % / 1.9 %. 9.8 % of rows (tf cost > 4 bits) carry
+  57 % of its loss. Where the better CPU expert beats the transformer by > 1 bit (5.8 % of rows) lie 29 % of its loss.
+  Weak until the 10 % prefix is complete (`harness/explore09/dump_analysis.py`).
+
+## 2026-11-19T19:08Z — slot 04 — shipcont: upstream's QAT continued from the shipped point does not improve it
+* **Job 18362897** (1 A100, 5.57 h; export CPU 18362899): 5 QAT epochs, λ 2.7e-9, ±7, ctl's schedule (cosine_exact
+  1→0.025 from lr 5e-4), starting from the shipped quantised state (strict.tch codes and its learned weight + activation
+  scales grafted). **Strict 1.403667 bits/token (−0.001405 vs shipped), container 3,884,548 B (+139,919 B) ⇒ proxy
+  ΔS = +200 KB (worse)**. QAT-phase eval 1.403932.
+* Curve (train bits/token, C1 size proxy): e1 1.4535 / 4.148 MB, e2 1.4478 / 4.133, e3 1.4356 / 4.077, e4 1.4209 / 4.048,
+  e5 1.4090 / 4.045. The full-LR restart knocks the model ~0.05 bits/token off the shipped point; cooling brings it back
+  to slightly *better* CE at more bytes.
+* Reading: along upstream's own λ the shipped point is converged; moving to more bytes costs about 1.0e-8 bits/token per
+  byte of CE gain vs the proxy's break-even 3.5e-8 per byte, i.e. the shipped point sits where **more bytes do not pay and
+  fewer bytes might**. At matched bytes shipcont is ≈ 0.0044 bits/token better than our 5-epoch frontier (ctl/l3x
+  interpolated at 3.885 MB: 1.40807): the shipped lineage's 96 QAT epochs are worth that much over our 5.
+* Follow-up (from the reserve, 1 A100 each, 5 epochs, ~5.6 GPU-h each): **18365480 shipc-l2x** (λ 5.4e-9) and
+  **18365482 shipc-l3x** (λ 8.1e-9) from the same shipped start, exports 18365481 / 18365483: does shrinking from the
+  shipped point pay? These are the first arms that could produce a deployable container better than shipped.
+* `board/attempts.tsv`: qat5-shipcont −200 (measured); chart regenerated.
+
+## 2026-11-19T19:00Z — slot 10 (fresh explorer) — family 7 (prose vs markup streams): negative (L1, measured)
+* L1 run job 18365096, build `10-tmplabst` (`exp/10-markup-gate@502b493`, `-DL1_HARNESS=1 -DL1_TMPL_ABSTAIN=1`):
+  inside `{{...}}` templates of page bodies the transformer is still fed (context intact) but its prediction is
+  masked (slot + fast-weight head neutral, own mixer zone rows), as the leader's unarmed title-mask zone does.
+  Compared per checkpoint with slot 02's exact control `runs/02-base10/a` (same stream, deterministic);
+  masked rows counted by `tmpl_prefix.py` (job 18365070). Script `harness/explore/10/abst_compare.py`
+  (`exp/10-shared-layers@3331a3c`); progress log `$HP_WORK/runs/10-tmplabst10/10-tmplabst/l1_progress.tsv`.
+* Before the first template the variant equals the control to ±1 B (checkpoint flush noise). Then:
+  | stream pos | masked rows | Δ coded bytes | bits per masked row |
+  |---:|---:|---:|---:|
+  | 22,047,080 | 37,127 | +2,338 | 0.504 |
+  | 24,051,360 | 137,104 | +6,529 | 0.381 |
+  | 25,153,714 | 232,771 | +9,120 | **0.313** |
+* Skipping a transformer row frees 175 µs = 0.033-0.058 bits at 85-150 KB/h. The transformer's marginal value on
+  template rows is 5-10x that (slowly falling as the new mixer rows adapt; it would have to fall another 5x).
+  Templates are the largest in-article markup class (20.0 M of 23.5 M template+table rows). Together with the exact
+  ceilings logged at 18:05Z (page-tail links <= 61 KB) ⇒ **family 7 dead**: routing markup past the transformer
+  loses more bytes than the freed time buys. (Unmeasured: tables and tags; same mechanism, smaller.)
+* The run continues to 10 % for the final number; it changes nothing above unless the rate falls below ~0.06.
+* (Correction: the entry above was written at 19:46Z, not 19:00Z. Its attempts row is −920 KB: 0.313 bits x 23.5 M
+  template+table rows / 8, with freed time not credited per the file's convention; with time credited at 150 KB/h,
+  about −750 KB.)
+
+## 2026-11-19T20:30Z — slot 08 — tying pilot result: T2 weight tying is NEGATIVE (gap +0.083 > break-even +0.064, growing)
+* Jobs 18364376 (t2, tied) / 18364378 (u2, untied), 4 A100 each, full package (487,298,491 positions), bf16,
+  same aligned-average T2 start state, 28 epochs of upstream's b1 schedule; code `exp/08-int-kernel@e5793a7`
+  (`exp08/gpu/tie08/`), results `$HP_WORK/runs/08-tie/full/{t2,u2}/` (copies `runs/e08/tie/`), `verdict.py`.
+
+  | eval | t2 (tied, 4.76 M unique params) | u2 (untied, 9.29 M) | t2 − u2 |
+  |---|---:|---:|---:|
+  | eval0 (start) | 7.88540 | 7.88540 | 0 |
+  | epoch 8 | 1.59434 | 1.52464 | +0.06970 |
+  | epoch 28 (final) | 1.53105 | 1.44836 | **+0.08269** |
+
+  Parent (de-quantized shipped, bf16): 1.3477. Break-even for T2 (−1,813,786 B of container): +0.064.
+* **Verdict: negative.** At epoch 28 the tied model is 0.0827 bits/token worse. Proxy ΔS = 0.93·0.0827·N/8 −
+  2·1,813,786 = **+1.06 MB (worse)**, and the gap grew between epoch 8 and 28 (+0.070 → +0.083) as the untied arm
+  used its capacity, so the converged cost is larger still. In this memorising regime unique parameters are worth
+  more than the compute they ride on. T2M (MLP-only, break-even +0.045) would need its gap to be < 55 % of T2's while
+  removing 70 % of T2's bytes: unlikely; not proposed. T4 is strictly worse. Family 5 closed.
+* Wall: t2 14,295 s train stage (~500 s/epoch), u2 ~15,600 s (~548 s/epoch); about 2 x 4 x 4.4 h ≈ 35 GPU-h of
+  allocation including staging and evaluations (lead-approved submission at -t 05:00:00).
+
+## 2026-11-19T20:55Z — slot 08 — next family: hashed n-gram memory (unique parameters at ~zero compute); pilot scripted
+* Ranking: tying showed 1.81 MB of layer parameters worth 0.083 bits/token (≈ 4.7 MB of S) in this regime, so
+  unique bytes may be under-bought where they cost no run time. Lookup tables cost no time: two table reads and a
+  32x192 int4 projection per row (~6k of ~8.6M MACs, < 0.1 % of transformer time); RAM 2 MB unpacked for K=2^16.
+  The only price is container bytes (paid twice).
+* Design (`exp/08-int-kernel@02eb970`, `exp08/gpu/hnm08/`): two hashed tables on the input row, H3 over (tok, prev1,
+  prev2) and H5 over (tok, prev1..prev4), K = 65,536 rows x D = 16 each, one 32->192 projection initialised to
+  zero (function-preserving). prev3/prev4 come from the packed prev2 field of rows t-1/t-2, masked at document
+  starts. 2,103,296 new parameters ≈ 0.84 MB int4 + ≈ 0.12 MB row scales ≈ **0.96 MB container (estimate) ->
+  break-even ≈ +0.034 bits/token gain** (proxy 0.93·N/8 per bit/token).
+* CPU check passed (job 18365817, `runs/e08/hp08-hnmchk-18365817.out`): the start state's embedding output is
+  bit-identical to the parent's; predecessors p1..p4 exact across a document boundary; the new tensors land in
+  AdamW; gradients reach the zero projection and a step moves it; the init file loads strictly.
+* **GPU pilot for the lead (≈ 11 GPU-h):** one arm, recovery run's own cfg (60-epoch b1 plan, seed, loader, evals)
+  with only init + stop_at=16 changed, so the recovery run IS the matched control (e4 1.4063027, e16 1.3863909).
+  Verdict: ΔCE(e16) vs the recovery run, against -0.034; bits per added container byte.
+
+## 2026-11-19T20:45Z — lead — slot 08 hashed n-gram memory pilot submitted
+* **18365839** (4 A100, `-t 04:00:00`): arm h16 of `exp/08-int-kernel@02eb970` `exp08/gpu/hnm08/` — two hashed tables
+  (3-gram, 5-gram; 65,536 × 16 each, zero-initialised projection, 2.10 M new parameters ≈ 0.96 MB container est.) on the
+  recovery run's plan/seed/order, stop after the epoch-16 eval. Control: the recovery run (1.4063027 at ep 4, 1.3863909 at
+  ep 16). Break-even ≈ −0.034 bits/token.
+
+## 2026-11-19T20:35Z — slot 10 (fresh explorer) — new family list; cross-document context (released): CPU proxy negative
+* New list (from the pattern "the transformer is worth far more per row/parameter than its time or bytes") appended
+  to `board/slots/10-computable-numbers.md`; claimed #1 cross-document context (released by the main line).
+* Question not covered by slot 03 (which fed an untrained tail to the shipped model: +0.005-0.007): does a model
+  TRAINED without page resets, on the leader's similarity order, beat one trained with resets?
+* CPU proxy `exp/10-shared-layers:harness/explore/10/xdoc_proxy.py`: byte-level NoPE transformer (6 x 128, MLP 512,
+  window 512), trained 3 epochs on the coder stream [30 M, +8 M) (~2,000 pages), scored in-sample by position of the
+  byte in its page. Arms: reset (block-diagonal attention by page) vs carry (plain causal), seeds 0/1, plus a
+  page-shuffled control. Jobs 18365595-600 (4 cores, ~40 min each). Results `$HP_WORK/runs/10-computable/xdoc/`.
+  | arm | bpc all | bytes 0-64 of a page | 64-128 | 128-256 | 256-512 | >= 512 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | reset s0 / s1 | 2.8243 / 2.8012 | 2.170 / 2.163 | 2.060 / 2.036 | 2.184 / 2.165 | 2.363 / 2.334 | 2.894 / 2.871 |
+  | carry s0 / s1 | 2.8311 / 2.8128 | 2.374 / 2.320 | 2.199 / 2.163 | 2.295 / 2.257 | 2.397 / 2.372 | 2.891 / 2.875 |
+  | shuffled order: reset / carry | 2.7990 / 2.8072 | 2.396 / 2.574 | 2.371 / 2.488 | 2.598 / 2.667 | 2.750 / 2.780 | 2.817 / 2.819 |
+* Reading: carrying the previous page is **worse** than a clean reset even when the model is trained for it
+  (+0.078 / +0.088 bits per byte within 512 of a page start; nothing beyond), and the leader's similarity order does
+  not change the sign (shuffled gap +0.008 bpc overall vs +0.007/+0.012 in order). The restart signal is worth more
+  than the neighbour's text, consistent with slot 03's finding that the previous page's tail holds few new types.
+* Weak: tiny model, NoPE, 512 window, 3 epochs. Transfer, if it held: 36.9 % of real rows see < 2,048 context
+  (slot 03) x ~0.08 bits ≈ −1.8 MB (recorded −1800, weak). A selected prompt from related pages remains (that is the
+  leader's link context; its listed extensions are tens of KB each). Family 1 closed for plain carry.
+* Template-abstain L1 (job 18365096) at 31.67 MB: +19,081 B on 591,281 masked rows = 0.258 bits/row (vs 0.033-0.058
+  break-even); still falling slowly, verdict unchanged.
+
+## 2026-11-19T21:21Z — slot 04 — l2x20 (20 QAT epochs, λ ×2) ties the shipped weights at the proxy
+* **Job 18362610** (4 A100, 5.44 h ≈ 21.7 GPU-h; 909 s per epoch on 4 GPUs = 1.01 GPU-h/epoch vs 0.85 on 1 GPU):
+  **strict 1.413412 bits/token, container 3,502,704 B (CPU export 18362616) ⇒ proxy ΔS = −11 KB vs shipped**
+  (CE +0.008340 = +472 KB, size −241,925 B ×2 = −484 KB). Tie within the proxy's accuracy; the first trained weights
+  not worse than shipped. To tie at 3,502,704 B the CE had to be ≤ 1.41361.
+* Milestones (stride-8 strict, job 18362619, offset to the full eval −0.0103 taken from e20; exports 18362625–627):
+  e5 1.4417 / 3,898,438 B (+2,380 KB), e10 1.4307 / 3,670,934 B (+1,303 KB), e15 1.4206 / 3,567,161 B (+523 KB),
+  e20 1.4134 / 3,502,704 B (−11 KB). Mid-schedule milestones are not converged points (LR still high); they show the
+  schedule, not a convergence curve.
+* Per epoch (train bits/token, C1 proxy MB): 1 1.4928/4.239, 2 1.4602/4.248, 4 1.4538/4.117, 6 1.4458/3.932,
+  8 1.4418/3.876, 10 1.4331/3.845, 12 1.4314/3.815, 14 1.4280/3.790, 16 1.4218/3.769, 18 1.4191/3.762, 20 1.4146/3.763.
+  The size proxy flattened from epoch ~17 (λ ×2 equilibrium); training loss still fell 0.002–0.003/epoch at the end
+  (that is mostly the cosine cooling).
+* Against the 5-epoch frontier (ctl/l3x line, slope 0.0191 bits/token per MB): at 3.503 MB it predicts 1.4154, so 20
+  epochs bought ≈ 0.002 bits/token (≈ 110 KB of S) at matched bytes, i.e. ~55 KB per doubling of length. Most of the
+  closure to shipped comes from shrinking: along our frontier one MB costs ~0.019 bits/token vs the proxy's break-even
+  0.035, so a stronger size term pays. Expectation (unmeasured): 40 epochs (l2x40, running) ≈ another 0.001
+  (~50 KB); the λ-frontier arms l1x20/l3x20 and the shipped-start arms shipc-l2x/l3x decide where the optimum λ is.
+
+## 2026-11-19T22:50Z — slot 09 — transformer loss on rows the CPU models already predict: small (negative for complementary training)
+* Control dump run **18364229** complete: 49,605,930 stream bytes (9.9 %), `l1_compare.py` **99 of 99 window ends
+  EXACT**; 5.98 h wall, 10.26 GB peak. Analysis job 18367183 (`harness/explore09/dump_analysis.py`, exp/09-l1dump@58c7563),
+  output `$HP_WORK/runs/e09/ana_18367183.out`. Article zone 18.93–49.6 MB: 30,675,931 bytes, transformer live 99.7 %.
+* Mean bits/token there: final 1.319, transformer alone 1.364, fxcm 1.762, PPMd 2.386; per-row hindsight best of the
+  three 1.164.
+* **Rows where fxcm or PPMd give the true byte p > 0.9: 45.5 % of rows, 1.3 % of the transformer's loss (0.018 b/tok),
+  3.1 % of its CE gradient (L1 norm 2(1-p)).** p > 0.7: 55.6 % / 3.9 % / 8.3 %; p > 0.99: 28.5 % / 0.2 % / 0.4 %.
+  Match channel right with length >= 32: 19.2 % of rows / 1.4 % of loss / 2.6 % of gradient. 13 % of rows (tf cost
+  > 4 bits) carry 58.9 % of the loss.
+* Ceiling (conversion 0.01 b/tok = 0.57 MB): loose bound 0.018 b/tok = 1.04 MB if *all* the loss on those rows were
+  recoverable elsewhere (it is an amount of loss, not of capacity, so this is not a real bound); realistic: a
+  mixture-aware objective re-directs <= 3 % of training effort (p > 0.9) to the other rows, i.e. ~3 % more effective
+  training on them, ~0.001–0.004 b/tok = **~0.05–0.2 MB** (judgement, unmeasured). **No GPU run requested.**
+* The complementarity is the other way round: on 6.8 % of rows the better CPU expert beats the transformer by > 1 bit;
+  they hold 27.6 % of the transformer's loss and the final stage pays 4.95 bits there vs 3.95 for the better CPU expert.
+* 23:55Z slot 09, F6: interim (shuffle runs at ~35 MB, `harness/explore09/compare_pages.py`, jobs 18367301/18367342):
+  block shuffle B=64 over 20,000 ordered units: **+0.19 % ± 0.10 %** final cost on 4,106 common pages (local order
+  barely matters); global shuffle of the first 8,000 units: +4.2 % raw, **+3.0 % ± 0.6 % at equal stream offset**
+  (weighted fit; tf alone +2.2 %), i.e. the leader's similarity order is worth ~3 % of article payload vs random.
+  The decompressor sorts by page id, so a better order costs only compressor code/time (or a compressor-side
+  residual). Next falsifier: compressor-computable alternative orders of the same 8,000 units (TF-IDF over words,
+  links x2, categories x3, title x3; `harness/explore09/alt_order.py`, job 18367787): greedy nearest-neighbour chain
+  (mean consecutive cosine 0.269 vs the leader's 0.147) and an 8-page-window variant (0.223). Leader's order exported
+  with job 18367591 (`runs/e09/order_leader.txt`). L1 runs to 10 % with `L1_ORDER_IN` submitted (tags 09-ord-greedy,
+  09-ord-window).
+
+## 2026-11-19T23:40Z — slot 10 — template-abstain L1 final (10 %); family 4 runs submitted
+* Job 18365096 complete: at 49,605,930 (10 %) **+47,825 B on 1,407,525 masked template rows = 0.272 bits/row**
+  (levelled at 0.26-0.27 from 30 MB on; break-even 0.033-0.058). Family 7 verdict final. Instruction delta of this
+  fed-everything variant vs control `02-abl10-sem/ctl`: +7.9e9 (≈ +0.001 h) ⇒ the instruction-based time estimate is
+  not disturbed by build differences (calibration for the drop runs).
+* Family 4 (inserted context rows): switch `L1_DROP_FED` (`exp/10-markup-gate@31502b7`; a site's block is taken from
+  its automaton as usual but not fed): 1 pre block, 2 post block (synonyms, heading reminders, census/computed
+  values), 4 link-context prefix, 8 page rows. Builds 18366005-008; one 10 % run of all four, job 18366098 (8 cores).
+  Value of freed time from user-instruction deltas x control seconds/instruction, at 85-150 KB/h. Without retraining
+  the byte cost includes the distribution shift, so a class whose drop is net positive anyway is a gain outright.
+* #2 (SEMCACHE as a transformer input) ranked down on paper: SEMCACHE's whole post-hoc value is +63.6 KB per 10 %
+  (slot 02, `02-abl10-sem/02-nosem`) ≈ 0.6 MB; an input channel could only add what the mixers miss (guess
+  0.1-0.3 MB) and needs a rebuilt package + full retraining.
+
+## 2026-11-20T00:05Z — slot 08 — hashed n-gram memory pilot (18365839): NEGATIVE, no gain at all
+* Arm h16 (K 65,536 x D 16, 3-gram + 5-gram tables, zero projection; 2,103,296 new parameters ≈ 0.96 MB container,
+  estimate), the recovery run's own cfg, stopped after epoch 16; full package, all 487,298,491 positions, bf16.
+  Code `exp/08-int-kernel@02eb970`; result `$HP_WORK/runs/08-hnm/full/h16/` (copy `runs/e08/hnm/`). Job 02:23:33.
+  Checks: params 11,388,892 = 9,285,596 + 2,103,296; projection moved after epoch 1 (max |w| 0.0041); train loss
+  matched the recovery run step for step to +0.0003 nats over the first 700 steps (same batches).
+
+  | eval | h16 | recovery (control) | Δ |
+  |---|---:|---:|---:|
+  | epoch 4 | 1.407892 | 1.406303 | **+0.00159** |
+  | epoch 16 | 1.387915 | 1.386391 | **+0.00152** |
+
+* Needed −0.034 bits/token to pay for its bytes; it is slightly *worse* (+0.0015) at both points, and not closing
+  between epoch 4 and 16. Proxy ΔS ≈ +2.0 MB (worse). Reading: short-context memory adds nothing that PPMd's
+  online n-gram prior (an input of every row) and the token/predecessor embeddings do not already give; the value
+  of unique bytes found by the tying arm lives in the layers' computation, not in context lookup. The 2^18 arm is
+  NOT scripted (rule: only if h16 passed). Family closed.
+
+## 2026-11-20T02:05Z — slot 09 — F6 order sensitivity (final, 10 % prefix)
+* Shuffle runs 18365230 (B=64 over 20,000 ordered units) and 18365231 (B=8000, first 8,000 units), both to
+  49,605,930; compared page by page with control 18364229 (job 18373946, `runs/e09/cmp_18373946.out`).
+* Local shuffle (64-page blocks): **+0.160 % ± 0.045 %** final cost on 7,478 common pages (29.9 M stream bytes;
+  equal mean offsets); tf alone +0.08 %, fxcm +0.24 %, PPMd +0.02 %.
+* Global shuffle (8,000 pages): **+1.49 % ± 0.32 %** at |offset diff| < 3 MB (1,213 pages), +1.39 % from the weighted
+  fit over 6,168 common pages; tf alone +0.8 %, fxcm +3.0 %. The interim +3.0 % (at 35 MB) was too high.
+* Reading: the leader's similarity order is worth ~1.4 % of article cost vs a random order inside a ~30 MB window
+  (~1 MB of S if it held for all article zones, extrapolated); fine order inside ~300 KB is worth only ~0.16 %.
+  Whether a *better* computable order exists is measured by the alt-order runs 18367840 (greedy) / 18367841 (window).
+
+## 2026-11-19T23:28Z — slot 11 (fresh explorer) — exact next-byte constraints (canonical-token masking): NEGATIVE, family closed
+* Claim: `board/slots/11-canonical-tokens.md`. Write-up: `docs/notes/11-canonical-tokens.md`. Code:
+  `exp/11-canonical-tokens` (worktree `$HP_WORK/wt/11`, `harness/explore11/`). Evidence: `$HP_WORK/runs/11/`.
+* Found after claiming: the leader's `Gram` automaton (`src/run_mode.h`, 43 mask classes: code-word grammar, case
+  flags, escapes, UTF-8, short-word rules) already skips every bit the stream format fixes; the transformer row
+  itself is not masked. `gram_mask.cpp` runs that class unmodified over the coder stream from token 0 of the C40
+  package (stream byte 13,023,914): 0 violations after the text-start zone (11,705 inside its first 1.21 M bytes).
+* **Grammar mask** (job **18373984**, CPU engine replay, 3 x 300 C40 documents, 4.40 M scored rows): transformer
+  forbidden mass 2.1-2.3e-4; gain on the bits the leader codes **0.000044-0.000064 bits/token (~3 KB of tf-alone CE)**;
+  PPMd prior: forbidden mass 2.0e-3, gain on its own coded bits 0.00032-0.00039 (<= 21 KB even if passed on in full).
+* **Whole-file successor sets** (valid constraints for enwik9, sent as side info; jobs 18374008/9 in-sample, **18374063**,
+  **18374106** whole file, 694,282 rows): tf-alone gain over the file vs table cost: k=1 3 KB vs ~5 KB; k=2 47 KB vs
+  194 KB (net -147 KB); k=3 599 KB vs 2.41 MB (net -1.81 MB); k=4 3.38 MB vs 11.8 MB (net -8.43 MB). Split by context
+  count, the table costs 2.5-4x the gain in every bucket of every order; best subset +0.1 KB. Gains are tf-alone upper
+  bounds (the mixer passes on less).
+* Side facts: (B) 16-bit coder probability costs <= 2.2e-5 bits/coded bit => <= 11 KB total (computed; floor stage
+  already 32-bit for skipped bits). (G, weak) slot 09 dump: final-vs-transformer gain is 2.7-6.3 % per 2 MB window from
+  15 to 49.6 MB with no upward trend => CPU-model learning regret is small, warm start not worth pursuing. Where bits go
+  (job 18374027, `runs/11/line_costs.tsv`): code-word bytes 36.7 % of bytes / 65.6 % of bits, spelled letters 11.5 / 13.7 %,
+  spaces 20.6 / 3.4 %; prose lines 59.6 / 67.6 %, list lines 24 / 21 %, URL lines 6.6 / 7.4 %.
+* CPU used: ~4 core-hours. Plateau: three attempts in the family without a positive (grammar, order-1, order-k tables).
+
+## 2026-11-19T23:54Z — slot 11 — round 2: program bytes (C), per-window settings (D), calibration table (E): all NEGATIVE
+* Write-up `docs/notes/11-round2.md`; code `exp/11-canonical-tokens` (`harness/explore11/`) and `exp/11-progsize`
+  (makefile variants); evidence `$HP_WORK/runs/11/{pak,d}`, builds `$HP_WORK/builds/11-c-*`.
+* **C, exact bytes.** Programs in S = 211,438 (comp9 program: stub 7,919 + stream 203,519 for the 619,918 B image) +
+  183,885 (decompressor: stub + stream cut at Nd 538,880) = 395,323. Packer vs paq8px (HEAD c84f576, jobs 18374208,
+  18374429) on the identical packer input: decompressor part 175,966 (entry) vs 179,265 (paq8px -12L) vs 181,453 (-9)
+  vs 264,700 (xz --x86 9e); whole image 203,519 vs 206,173 (-12L). Rebuilds with the full recipe (jobs 18374236-40;
+  base reproduces the published sha256 976bf2d3…): fast group -O2 **-2,940 B**, fast group -Os -9,472, every group -Os
+  -16,375 (not runnable in time), minsize on 359 profile-cold functions **+190 B**. Only -O2 is a candidate (speed and
+  coded-byte identity unverified; fast-math group). BITLSTM weights (49,158 B bf16, ~22.7 KB packed per copy) are the
+  one remaining table worth a look (int8: <= 10-15 KB, needs L1).
+* **D, no new runs:** 19 existing 10 % L1 runs on the identical stream (`l1_progress.tsv`, 50,107-byte steps):
+  per-window oracle over all settings -3,762 B (50 KB windows, side info 526 B) / -3,024 B (1 MB windows) vs the
+  best single setting (bitl2000) -2,173 B ⇒ per-window choice adds ~1.1-1.6 KB per 10 % ⇒ <= ~16 KB (extrapolated,
+  optimistic: ignores state divergence). `runs/11/d/oracle_windows.txt`.
+* **E (fresh-list pick: offline calibration table, class-conditional temperature + PPMd exponent on the transformer
+  row), job 18374458**, 3 x 300 C40 documents, 4.40 M rows: best global (T, a) = (1.00, 0.00) in every sample;
+  per-class tables fitted on another sample are **worse** by 0.00005-0.00032 bits/token; in-sample oracle
+  -0.0006..-0.0007 (~40 KB). The transformer is calibrated. Closed.
+* CPU this round: ~6 core-hours (5 builds x 8 cores x 7 min, paq8px, calibration replay).
+
+## 2026-11-20T01:17Z — slot 04 — 20-epoch λ frontier and λ sweep from the shipped point: still a tie, no win
+Proxy ΔS vs shipped (negative = better), strict bits/token, container bytes (CPU NP2 exports):
+| arm | job | strict | container | ΔS |
+|---|---|---:|---:|---:|
+| l1x20 (20 ep, λ 2.7e-9, our parent) | 18363788 (2 A100, 9.7 h) / exp 18363793 | 1.402242 | 3,985,818 | +322 KB |
+| l2x20 (20 ep, λ 5.4e-9) | 18362610 | 1.413412 | 3,502,704 | −11 KB |
+| l3x20 (20 ep, λ 8.1e-9) | 18363789 (2 A100, 9.7 h) / exp 18363794 FAILED | 1.426297 | ≈3,252,440 (est.) | ≈ +218 KB |
+| shipcont (5 ep from shipped, λ 2.7e-9) | 18362897 | 1.403667 | 3,884,548 | +200 KB |
+| shipc-l2x (5 ep from shipped, λ 5.4e-9) | 18365480 / 18365481 | 1.406676 | 3,724,695 | +51 KB |
+| shipc-l3x (5 ep from shipped, λ 8.1e-9) | 18365482 / 18365483 | 1.411132 | 3,634,005 | +122 KB |
+* **20-epoch frontier from our parent:** quadratic fit of ΔS in log λ ⇒ optimum λ ≈ 4.9e-9, ΔS ≈ −20 KB (in size:
+  ≈ 3.59 MB, −27 KB). CE at the shipped size (quadratic in C through the three points) 1.40556 = **0.0005 bits/token
+  (≈ 28 KB) behind shipped at matched bytes** (linear chord l1x20–l2x20 would say 0.0028). At 5 epochs the gap was 0.0056.
+  20 QAT epochs from our parent reach shipped quality; they do not beat it by a margin that matters.
+* **Restarting QAT from the shipped point never pays** (+200 / +51 / +122 KB for λ ×1/×2/×3): the full-LR restart
+  costs ≈ 0.05 bits/token at first, and 5 epochs of cooling only get back to the shipped frontier. Shipped is a
+  converged point of its own lineage; the best direction from it is a little smaller (λ ×2: +51 KB, close to neutral).
+* **NP2 writer limit found:** l3x20's export stops in upstream's NP2 writer ("stream B too short for K"): the bits-back
+  neuron permutation needs at least K bytes in the stream after the last permuted tensor, and with a strong size term that
+  stream gets too short. Its size is estimated from v5 (NP2 is v5 − 22.0…23.2 KB in all 8 exported arms). A container
+  at that λ would need the writer fixed (or fewer permutation groups) before it can ship.
+* Curves (train bits/token / C1 MB): l1x20 e5 1.4516/4.296, e10 1.4327/4.276, e15 1.4174/4.168, e20 1.4041/4.145;
+  l3x20 e5 1.4521/3.780, e10 1.4412/3.682, e15 1.4331/3.579, e20 1.4271/3.572 (size proxy flat from e16 in both).
+* Still running: l2x40 (18363790, 40 ep, λ 5.4e-9, ~13:00Z), parent2 (18363791, ~06:00Z) → p2l2x20 (18363792).
+
+## 2026-11-20T02:30Z — slot 13 (fresh explorer) — family "precision floors in the probability path": NEGATIVE (measured)
+* Claim: finite resolution between models and coder (16-bit p, carry-less 32-bit range coder, clamps) loses bytes on
+  near-deterministic bits. Leader already codes p32 through a floor stage (`src/floor_stage.h`) and SEMCACHE end stage.
+* Exact simulation of the leader's coder (`floor_stage::Mid` split + byte renormalisation, carry-less) on synthetic
+  streams of 1e8 bits with known p (mixtures of near-certain bits eps 1e-3..1e-5 and mid-range bits):
+  `exp/13-precision-floor:harness/explore13/coder_sim.c` (login node, seconds). Coder overhead over the quantised ideal
+  **1e-6 .. 4e-6 relative** (< 0.4 KB on 85 MB); 16-bit quantisation costs 0.0001-0.03 % (<= ~10 KB, agrees with
+  slot 11's paper bound). Family dead (< 20 KB threshold); switched to the next family on my list after one attempt.
+* Next (slot 13): zero-shot early exit / conditional depth on confident rows (CPU engine replay), job 18375317.
+
+## 2026-11-20T02:35Z — slot 04 — NP2 writer K-limit fixed (writer side only); l3x20 exported
+* Cause: NP2 hides K = capacity of the neuron-permutation groups (20,349 B for this geometry) in the head of stream B
+  (the tensors after the last permuted one); when a strong size term shrinks B below K + 2 the writer dies. The header
+  stores K and the C++ reader (`weights_io_compressed.cpp` LoadId, ~478–525) takes the K low bytes of the carried
+  number it rebuilds from the permutation, so a writer that caps K at len(B) − 2 needs no reader change.
+* `harness/gpu/qgap/export/np2_kfix.py` (wraps upstream's `np2_container.py`, caps K) — CPU job 18375302:
+  **on the shipped weights byte-identical to the shipped container** (sha 729694cb…); on l3x20 (B = 20,210 B) it writes
+  3,252,482 B with K = 20,208 and reads back bit-identically with the Python reader. `tch_to_container.sh` now uses it.
+  The estimate in the earlier entry (3,252,440 B) was 42 B off. l3x20: proxy **+218 KB, measured**; attempts row set to
+  measured. **Not yet verified with the C++ engine's loader** (needed before any such container ships).
+
+## 2026-11-20T01:37Z — slot 12 (fresh explorer) — family "ship-once" (comp9 derives from its input what archive9 carries)
+* Claim: comp9 has enwik9 as input; anything it can compute from enwik9 in its spare time need not be inside comp9
+  (paid once in archive9, not twice). Slot 09 killed "weights counted once" on paper for *training from scratch*; this
+  tests the cheaper forms.
+* Tier 1 (tables that are statistics of enwik9): **0, exact.** Already exploited by the leader: dictionary derived at
+  run time + 47,166 B hints, order residual 40,694 B compressor-only, byte alphabet (no vocabulary table). What is
+  counted twice is container, program, BITLSTM; none is a statistic (landscape §1.1, §2).
+* Tier 2 (input/output tables as closed-form statistics): ceiling **≤ 76,255 B** = token emb 18,166 + head 18,890 + prior
+  emb 17,491 + value emb 21,708 (slot 03 per-tensor table), before any quality loss; judged a few KB. Not pursued.
+* Tier 3 (comp9 ships a cheaper W0, fine-tunes on enwik9 into W' carried only by archive9): budget measured. One-core
+  training throughput of a model of this geometry (8.9 M params, fp32 PyTorch, int4 STE), CPU job **18375314** (EPYC
+  9534, pinned): 757 rows/s matmul+attention-bound, 116 rows/s with naive Python KDA; evidence
+  `$HP_RUNS/e12/bench-18375314.out`, code `exp/12-ship-once@7fbfd85:harness/explore/12/cpu_train_bench.py`. With comp9's
+  5.3 h spare + ~6 h from full batching (slot 08 ×0.76) the compressor can train ≈ 15–30 M rows = **3–5 % of one epoch**.
+  Recovery needed: ≥ 89–91 % of the snap7 damage (c05: +0.0205 vs break-even-once 0.0018; c07: +0.0957 vs 0.0109).
+* Decisive test needs a GPU (not submitted): `exp/12-ship-once@7fbfd85:harness/explore/12/gpu/ftrec.sh` (+ bind12.sh),
+  4 arms (shipped control, c07 ×2 LRs, c05), constant-LR QAT, 114 steps × 262,144 positions, C40 strict evals at ~10 M
+  / ~30 M rows; ≈ 2–3 A100-h. CPU rehearsal (patched trainer, grid, lift, configs, CPU build+load of all 3 starts)
+  passed, job **18375362** (`$HP_RUNS/e12/cputest-18375362.out`). Kill: no arm ≥ 89 % recovered at 30 M rows.
+  Weak prior against: slot 04's QAT arms drift away from shipped for whole epochs at upstream LR.
+* Notes: docs/notes/12-ship-once.md. CPU used so far ≈ 1 core-hour.
+
+## 2026-11-20T01:49Z — slot 12 — family 7 (binary decomposition of the 208-symbol coder alphabet): NEGATIVE (proxy, moderate)
+* Claim: a binary tree matched to the predictors (instead of the leader's byte tree over its 208 byte values) could
+  (a) mix better at bit level or (b) code fewer binary decisions per symbol (per-bit CPU time).
+* Exact CPU proxy `exp/12-ship-once@bfae6bc:harness/explore/12/bintree/bintree.c`: real C40 coder stream
+  (ppmd-bytes.uint8) + the leader's own PPMd 208-way rows (ppmd-probs.float16; row j predicts byte j+1, checked:
+  2.54 vs 13 bits) marginalised onto each tree node, plus order-0/1/2 bit models keyed by node and a node-selected
+  logistic mixer. PPMd-alone cost is tree-invariant to 1e-5 (chain-rule check passes). 3 slices × 5 M symbols
+  (starts 1.5 M / 9 M / 17 M). Jobs **18375449**, **18375497** (8 cores × ~10 min); `$HP_RUNS/e12/bintree{,2}-*.out`.
+* Mix bits/symbol vs the leader's byte tree (1.7646 / 2.1887 / 2.1953), decisions/symbol (byte 7.56-7.67, static
+  forced bits skipped):
+  | tree | Δ bits (3 slices) | decisions/sym |
+  |---|---|---|
+  | random permutation (2 seeds) | +0.9 … +1.6 % | 7.9 |
+  | frequency-ordered byte tree | +1.2 … +1.3 % | 8.0 |
+  | Huffman on counts | +1.4 … +2.0 % | 6.1-6.2 (−18 %) |
+  | Ward clustering on prev/next profiles (α 0) | +0.11 / +0.33 / +0.32 % | 7.6-8.0 |
+  | clustering + size balance α 0.02 | +0.23 / +0.32 / +0.34 % | 6.6-7.0 (−8…−14 %) |
+  | clustering + size balance α 0.1 | +0.62 / +0.42 / +0.33 % | 6.3 (−17 %) |
+* No tree beats the leader's byte tree on bits in any slice (its byte values are designed: letters, case, code-word
+  classes are bit prefixes). Best alternative costs +0.25 % mean ≈ **−215 KB of S** (extrapolated, weak proxy).
+  The time-for-bits trade (α 0.1: −17 % decisions for +0.33…0.62 % bits ≈ +0.28…0.53 MB) is at best neutral even if
+  every removed decision saved its share of ~23 h of per-bit work (≈ 3.9 h × 85-150 KB/h = 0.33-0.59 MB), and the proxy
+  ignores the Gram automaton, which skips more byte-tree bits (code-word grammar aligns with byte prefixes), so the
+  real decision saving is smaller. Three attempts (frequency trees, semantic tree, balanced semantic tree), none
+  improves: family closed (plateau rule).
+* GPU job 18375392 (tier 3) running; first arm init done 01:42Z.
+
+## 2026-11-20T03:25Z — slot 13 — zero-shot early exit on confident rows: transformer-alone cost 8-13x its time value
+* Probe: `exp/13-precision-floor` (engine hooks `-DHP13_EXIT` in `compressor/src/tf1/opt/model_opt.cpp`, driver
+  `harness/explore13/row_exit.cpp`, `exit_probe.sbatch`). CPU job **18375317** (10 cores, 53 min), 300 C40 documents
+  (seed 1, cap 8192; 1,510,314 rows, 1,423,022 scored; shipped weights, deployed int4/int8 numerics), output
+  `$HP_WORK/runs/13/exit_18375317.txt`. Read rows are flagged by PPMd prior max >= thr or match class >= 4; on
+  flagged rows layers >= L skip the MLP (mode 1) or MLP + mixer outputs, keeping only K/V insert / KDA state (mode 2).
+* Baseline on the sample 1.385997 bits/token. Prior max >= 0.99: 12.3 % of rows, baseline 0.0240 bits on them;
+  mode 2 from L=12: 0.0935 (**+0.0695 bits per flagged row**, +0.0095 bits/token overall); mode 1 from 12 the same
+  (+0.0707), so the MLPs carry the loss, not the mixers. From L=8: +0.31. Prior >= 0.9 (31 %): +0.15 (L=12, mode 2).
+  Match class >= 4 (22 %): +0.34 (L=12). Larger skips are worse throughout.
+* Time value of the skip (estimate, wall times in the 10-way parallel job are too noisy to use): layers 12-15 are
+  about 1/4 of the ~195 us of a read row, ~70 % of that skippable => ~28 us per flagged row = 0.005-0.009 bits at
+  85-150 KB/h. **Zero-shot loss is 8-13x the time value (tf-alone).** Open: how much of the tf-alone loss the mixer
+  absorbs on rows where PPMd is already confident (mixer proxy + pinned timing: job 18375677).
+
+## 2026-11-20T02:55Z — slot 04 — next main line: change the quantiser. PTQ screen → "rate-aware scales" QAT arms
+**PTQ ceiling screen** (`qptq.py`; recovery parent, C40, bf16 eval of de-quantised weights, activations float,
+half the documents; rate = order-0 code entropy per tensor + 16 bits per row scale, same accounting for all schemes;
+jobs 18375299 + 18375408, 1 A100, 0.27 + 0.25 GPU-h; Fisher = 64 micro-batches of ≤ 32,768 positions, 324 s).
+Float 1.24302. At matched rate (interpolated):
+| scheme | ~3.5 bits/w | ~3.2 bits/w | ~3.1 bits/w | deployable? |
+|---|---:|---:|---:|---|
+| uniform, per-row MSE step, ±7 (what QAT starts from) | 1.493 | 1.67 | 1.74 | yes |
+| same, no clamp (±31) | 1.483 | 1.665 | – | no |
+| **per-tensor Fisher step (ften), no clamp** | **1.411** | **1.507** | – | no (clamp) |
+| per-tensor Fisher step with floor max\|w\|/7 (ften7nc, ±7) | – (max 3.35: 1.526) | ≈1.54 | **1.606** | **yes** |
+| per-row Fisher step | 2.3 | 2.2 | – | no (noisy per-row Fisher) |
+| ECSQ codebook, 16 non-uniform levels/tensor, Fisher-weighted | 1.505 | ≈1.64 | 1.876 | LUT needed |
+| per-tensor Fisher × row MSE shape, ±7 (ftrow a 0.5) | 1.580 | 1.570 | – | yes |
+* **Allocation of step size across tensors by sensitivity is the big lever** (−0.07 to −0.16 bits/token in PTQ at
+  3.2–3.5 bits/w); non-uniform levels (ECSQ) do not beat uniform steps; the ±7 clamp limits how fine sensitive tensors
+  can go (ften7nc cannot exceed 3.35 bits/w). VQ of pairs not built: its space-filling gain over scalar is ≤ 0.1 bit/w
+  in theory, and it needs a new kernel.
+* **Why QAT may not find this allocation by itself:** upstream's C1 size term puts its gradient on the weights only;
+  the row scales learn from the task loss alone (LSQ), so bits are priced only through moving weights between codes —
+  hence the shipped codes' empty |q| = 1, 3 (an effective step of 2s produced by the size term).
+* **Change built:** `harness/gpu/qgap/rate/c1_rate_v2s.py` = upstream's C1 value and weight gradient plus
+  d rate/d s_r = −Σ_j g_rj w_rj / s_r on every row scale (finite-difference check: −145.039 vs −145.032). Same container
+  format, nothing in the engine changes. C40 mechanics check (job 18375434, 0.33 GPU-h; memorisation regime, numbers
+  only indicative): at the same λ 2.7e-9 and 2 epochs the code entropy falls 4.14 → 2.83 MB (CE 1.451 → 1.661) —
+  the size term becomes much stronger, so λ must be re-swept.
+* **Arms (20 epochs, 2 A100 each, recovery parent, ±7, otherwise as l1x20/l2x20/l3x20; ≈ 19.5 GPU-h each):**
+  **18375678 sg025** (λ 6.75e-10), **18375680 sg05** (λ 1.35e-9), **18375682 sg1** (λ 2.7e-9); exports 18375679/681/683
+  (with the K-capped NP2 writer). Compared with the uniform-λ frontier at 20 epochs (best −11 KB, fitted −20 KB).
+
+## 2026-11-20 — slot 10 — family 4 (inserted context rows, L1 per class): every class earns its time; link context is marginal
+* Job 18366098 (4 builds x 10 %, `exp/10-markup-gate@31502b7`, `-DL1_DROP_FED=1|2|4|8`), vs control
+  `runs/02-abl10-sem/ctl` (same 8,305,426 B; instruction counters). Time = user-instruction delta x control s/instr
+  (calibrated: a fed-everything variant differs by +0.001 h). Script `harness/explore/10/drop_compare.py`
+  (`exp/10-shared-layers`). Logs `$HP_WORK/runs/10-drop10/10-drop*/l1_progress.tsv`. Without retraining (shift included).
+  | dropped site | Δ bytes @10 % | freed h @10 % | net @85 / @150 KB/h | price of its hours, articles 24.8-49.6 MB |
+  |---|---:|---:|---:|---:|
+  | 1 pre block | 0 | 0.000 | 0 / 0 | never fires in this stream form |
+  | 2 post block (synonyms, heading reminders, computed values ...) | +21,805 | 0.061 | −16.6 / −12.6 KB | ≈ 360 KB/h |
+  | 4 link-context prefix | +11,839 | 0.132 | −0.6 / +8.0 KB | **≈ 88 KB/h** |
+  | 8 page rows | +95,717 | 0.312 | −69.2 / −48.9 KB | > 300 KB/h (early jump in the redirect block) |
+* Reading: every inserted class pays for its transformer time; no class can be dropped for a clear gain. The link
+  context is exactly at the margin (88 KB of bytes per hour of its rows, the low end of 85-150): dropping it frees
+  ≈ 2.5 h over the full stream (extrapolated from the article zone) for ≈ +180 KB, i.e. it is the cheapest
+  transformer-hour source measured so far if a better use of hours exists (e.g. slot 05's growth arms at > 1 MB/h on
+  C40). With a model retrained without it the cost can only be lower (the measured cost includes the shift).
+* Not measured: alias rows (separate stepping path), later stream zones (census rows sit behind 10 %).
+
+## 2026-11-20T02:38Z — slot 12 — tier 3 (compressor-side fine-tune of a cheaper shipped model): NEGATIVE (measured, L0 C40)
+* GPU job **18375392** (1 A100, ~1 h wall; lead-submitted), `exp/12-ship-once@7fbfd85:harness/explore/12/gpu/ftrec.sh`,
+  report `$HP_RUNS/e12/ftrec/report.txt`. Constant-LR QAT (λ 2.7e-9, ±7, scales grafted from the start state),
+  optimizer batch 262,144 positions; strict C40 eval at 0 / 38 / 114 steps (≈ 0 / 10 / 30 M rows; 30 M = the upper
+  end of what one core can train in comp9's ~11 spare hours).
+* Start points reproduce slot 03's screen (c05 1.300447 vs 1.300437, c07 1.375622 exact). Control (shipped, ×0.05):
+  1.279962 → 1.280848 → 1.279960 (flat: the fine-tune itself costs nothing).
+  | arm | dCE @10 M | @30 M | recovered @30 M | needed |
+  |---|---:|---:|---:|---:|
+  | c05 snap7-37 %, LR ×0.05 | +0.0164 | +0.0145 | 29 % | 91 % (≤ 0.0018) |
+  | c07 snap7-full, LR ×0.05 | +0.0711 | +0.0625 | 35 % | 89 % (≤ 0.0109) |
+  | c07 snap7-full, LR ×0.20 | +0.0629 | +0.0455 | **52 %** | 89 % |
+* Kill criterion met (no arm ≥ 89 %). Best net (c07 ×0.20): −617 KB comp9 + 0.93·0.0455·N/8 ≈ +2.58 MB payload ⇒
+  **≈ +1.96 MB worse**; c05: ≈ +0.72 MB worse (C40 ΔCE applied to the full stream; W' container bytes not exported,
+  irrelevant at this CE). Recovery grows ~log-linearly (c07 ×0.20: 34 % → 52 % for 3× rows); reaching 89 % would need
+  far more than one core's spare time. Slot 09's "weights counted once" kill now holds for fine-tuning too.
+  Ship-once family closed (tiers 1-2 ≈ 0, tier 3 negative). GPU used ≈ 1 A100-h.
+
+## 2026-11-20T03:58Z — slot 14 (fresh) — kNN-state memory collides with SEMCACHE; whole-string link/title/template models dead (exact, on slot 09's dump)
+* Claim switched before measuring: a kNN memory over transformer states = the leader's SEMCACHE (README §4.1). New family: whole-string
+  models of link targets / page titles over the set of known titles (`board/slots/14-title-dictionary.md`).
+* Method: on `runs/09-dump10/09-dump/l1_dump.bin` (exact final cost per stream byte, first 49.6 M bytes; region behind the metadata
+  blocks, 36.6 M bytes, 5.79 MB coded), string-level Bayesian mixture cost -log2(w 2^-a + (1-w) 2^-b) with causal w; b = exact coder
+  bits of span + terminator. Scripts `exp/14-title-dictionary@c72c150` `exp14/`, outputs `runs/14/`.
+* Link targets (703k) + titles (78.8k): global popularity model: saving -1.8 / -0.2 KB (job 18375853); + co-citation and recent-page
+  candidates: -1.0 / -0.2 KB (job 18375864); oracle per-string pick <= 9.2 / 0.6 KB. Coder pays 6.7 bits per seen target vs 14.8 for the
+  best string model. Template parameter names cost 0.38 bits each in the leader (46.6k names, 2.2 KB; job 18375881). **Dead**:
+  achievable ~ -10..-20 KB whole file, oracle <= ~100 KB.
+* Side bounds (same dump): no cold-start excess at page starts (bytes 0-64 of long pages 0.77 bpc vs 1.3-1.5 later; job 18375795) ->
+  per-article latent side info has nothing visible to remove (weak: composition confound). Long repeats: match length >= 128 bytes are
+  6.8 % of bytes, 1.5 % of bits (job 18375897) -> nothing for a long-match model.
+* Write-up: docs/notes/14-title-dictionary.md. ~0.1 core-h.
+
+## 2026-11-20T04:30Z — slot 13 — early exit: mixer proxy and serial timing: NEGATIVE, family closed
+* Mixer proxy (job **18375677**, 10 cores, 35 min, `runs/13/mix_18375677.txt`, `harness/explore13/exit_mix.py`): per flagged row
+  dump of p_tf(target), p_prior(target); best static linear mix w*tf+(1-w)*PPMd prior over the flagged rows. Prior >= 0.99
+  (174,602 rows): baseline mix 4,190 bits; exit from L=14 7,068 (+0.0165 bits/flagged row), L=12 8,310 (+0.0236),
+  L=8 8,968. Prior >= 0.9: +0.064 (L=14), +0.094 (L=12). The mixer absorbs ~2/3 of the tf-alone loss, not enough.
+* Serial wall time, one process at a time (job **18375950**, 2 cores, 150 docs, 739,045 rows, `runs/13/timing_18375950.txt`):
+  baseline 181.7 / 192.7 s (noise +-3 %); mode 2 from L=12 on 30 % of rows 184.6 s, from L=14 186.4 s: **no measurable
+  saving** (<= ~25 us per flagged row; upper layers still do AttnRes reads, norms, KDA k/v/g/beta and state updates).
+* Ceiling even with a perfectly trained exit (zero loss): 30 % of rows x <= 25 us x 487 M = <= 1 h => <= 85-150 KB.
+  Zero-shot cheapest arm (prior >= 0.99, L=14): mixer-proxy dS = +115 KB (0.93 x 0.00202 bits/token x N/8), time freed
+  worth <= ~25 KB. Plateau rule: zero-shot, mixer proxy, timing = 3 attempts without improvement; family closed. Not
+  worth a GPU exit-training run. Notes `docs/notes/13-precision-floor.md`. CPU used ~15 core-hours.
+
+## 2026-11-20T10:30Z — slot 16 (fresh) — claimed: memory as the binding resource (SEMCACHE geometry vs PPMd pool vs CM tables)
+* Slot file `board/slots/16-memory-tier.md`; branch `exp/16-memory-tier` (from `exp/06-cpu-alloc`), worktree `$HP_WORK/wt/16`.
+* Found after claiming: the leader already uses the temp disk (PPMd heap = 14,000 MiB sparse `ppm.page`, paged through a
+  frame pool that takes whatever RAM is left under the 10 GiB clamp; output-neutral, so pool RAM buys only time), and
+  SEMCACHE's 2.2 GB is carved out of that pool (`ppmd_page::raum`). Bigger CM tables are known flat (~6 KB/GiB, landscape
+  §7.3). So the open price is SEMCACHE capacity in bytes vs PPMd paging time. Slot 06 listed "2x ring" as a next step
+  but did not run it.
+* Free reading of slot 06's finished 20 % runs (18353097, vs `02-report/stream_rate.tsv`): storing 11 % less (semsp900,
+  longer ring reach) stays a loss after the ring wraps at ~9 %: +468 B at 10 %, +725 B at 19.9 % (+50 B per 1 %);
+  semsp850 +1,294 / +2,298 B. Reach of the RING is not obviously binding. Paper arithmetic: the bucket index keeps
+  2^18 x 15 = 3.9 M entries per table vs the 16.8 M-entry ring, so the INDEX forgets ~4x sooner than the ring wraps.
+* Code (1b2b2ea): compile-time geometry knobs `L1_SEM_BLOG/M/NLOG` (defaults = shipped), scalar `SemOldest` for kM != 15,
+  and under `L1_SEM_STATS` log2 histograms of the age of the selected neighbours (all 32 / top-1) + candidate counts.
+* Jobs: builds 18376265-268 (16-ctl, 16-idx2 = kM 30 (+960 MiB), 16-ring2 = 2^25 ring (+1.09 GiB), 16-ringh = 2^23 ring
+  (-0.55 GiB)); L1 run 18376280 (all four in one job, to 20 %, 8 cores, <= 22 h; ~150 core-h). RAM above the shipped
+  geometry comes out of the PPMd pool automatically (clamp in the program), so the time column prices it.
+
+## 2026-11-20T08:10Z — slot 09 — F6 computable alternative orders: both worse than the leader's (negative)
+* Runs 18367840 (greedy TF-IDF chain) and 18367841 (8-page window chain) over the first 8,000 ordered units, to
+  49,605,930; per-page comparison with control 18364229, job 18376845 (`runs/e09/cmp_18376845.out`).
+* greedy: final **+0.57 %** (weighted fit at equal offset), +0.17 % ± 0.16 % (|offset diff| < 3 MB, 858 pages);
+  tf alone +0.5 %, fxcm +0.5 %, PPMd −0.2 %. window: final **+0.44 %** (fit), +0.54 % ± 0.20 % (< 1 MB, 410 pages);
+  tf +0.3..0.4 %, fxcm −0.2 %, PPMd −0.5 %.
+* Reading: twice the leader's TF-IDF neighbour similarity does not compress better. The CPU models (PPMd, partly
+  fxcm) gain from the window order, the transformer loses ~0.3–0.5 %: it was trained on packages made in the leader's
+  order (its PPMd-prior, match and link-context inputs), so any new order pays a train/test shift unless the
+  transformer is retrained on the new order's package. Extrapolated to all article text (76.4 MB payload):
+  greedy −435 KB, window −336 KB of S. Ceiling of order search *with* retraining judged ≤ ~0.2–0.3 % of article
+  cost (~0.15–0.25 MB, from the CPU-model gains and the 0.16 % local-shuffle effect); not worth a retrain now.
+  Plateau: F1 (3 attempts), F7b, complementary loss (measured small), F6 (2 orders) all without improvement.
+
+## 2026-11-20T06:25Z — slot 14 (fresh) — family 2, SEMCACHE-style retrieval as a TRAINED transformer input: negative (CPU proxy)
+* Proxy `exp/14-title-dictionary@2fa9085` `exp14/retr_proxy.py`, jobs **18376012** (seed 0), **18376013** (seed 1), 16 cores x 2.0 h each
+  (~64 core-h); outputs `runs/14/rp-main/`, `runs/14/rp-seed1/`, logs `runs/14/rp-*-1837601[23].out`.
+  6x128 NoPE byte transformer, window 512, page reset, 3 epochs on coder stream [30M, 46M), scored in-sample on the last 4 MB;
+  SEMCACHE-like kNN (final normed state keys, store maxp<0.95, lookup <0.99, >=1024 B back, 8x14-bit SimHash, top 32).
+  Feature at row t = "followed" neighbours from lookups at t-1/t-2 consistent with seen bytes (no circularity), top-8 + log mass.
+* bpc (seed 0 / seed 1): M0 2.6257/2.5950; M0 + post-hoc kNN **2.4628/2.4433**; M1 (trained with input, M0 keys) 2.5119/2.5109;
+  M1 + post-hoc **2.4452/2.4450**; deployable self-keyed M1 (one refresh) + post-hoc 2.6199/2.6197.
+* Trained input absorbs ~70 % of the post-hoc gain but adds only ~5 % of it net (mean -0.008 bpc vs kNN gain 0.157; seed noise 0.02).
+  Self-keyed form +0.17 bpc worse. Ceiling at real scale <= ~5 % of SEMCACHE's 730 KB. Dead; no GPU request. Weak: proxy model much
+  weaker, 12 MB memory. Notes: docs/notes/14-title-dictionary.md §6.
+
+## 2026-11-20T05:08Z — slot 11 — round 3: larger offline-trained final-stage nets (BITLSTM and kin): NEGATIVE, family closed
+* Write-up `docs/notes/11-final-stage.md`; code `exp/11-canonical-tokens` (`harness/explore11/{bitl_bench.cpp,byte_mix.cpp,bitl/}`);
+  evidence `$HP_WORK/runs/11/{trace,train}`, `bitl_bench-18375025.out`, `bytemix-18376878.out`.
+* **Time price (job 18375025, entry's AVX2 kernels, Zen 4):** 32 cells 591 ns/bit = 0.28 h over 1.694 G bits; 48 cells
+  1,022 ns (+0.20 h ≈ 17-21 KB at 85 KB/h); 64 cells 1,629 ns (+0.49 h). With upstream's measured 48-cell gain
+  (-28 KB training, -11 KB after weights) the net is 0 to +2 KB worse; 64 cells clearly worse.
+* **Slice falsifier (trace 18375024 to 95.0 M records with a 128-wide transformer sketch; store 18376866; CPU trainings
+  18376867-70, 51.2 M train bits, held-out 12.8 M bits, base 643,380 B):** held-out Δ: 32 cells/sketch 32 -4,702 B,
+  no sketch -4,690, sketch 128 -4,564 (worse, overfits), 48 cells -4,727 (+25 B ≈ 3 KB full-zone). Shipped set
+  replayed (18376871): -5,807 held-out; k4/k3/k2 on 64 M bits -30,645/-28,758/-27,115 ⇒ int8/fewer bits <= ~3 KB.
+* **Slot 09's hindsight rows, causal test (job 18376878):** fixed-share/Bayes byte mixture of {final, tf, fxcm, PPMd}
+  from the exact per-byte dump (27 settings): best -133 B on 5,405,593 B (-0.002 %). Not exploitable.
+* CPU this round ~50 core-hours; slot 11 total ~75 core-hours.
+
+## 2026-11-20T05:45Z — slot 17 (fresh) — per-document encoder-optimised side information: dead at the head
+* Claim `board/slots/17-doc-steering.md`; branch `exp/17-doc-steering` @8e59898 (worktree `$HP_WORK/wt/17`), code
+  `harness/explore17/steer_head.py`, note `docs/notes/17-doc-steering.md`.
+* Method: slot 07's frozen-strict captures (A19 349 docs / 1.92 M rows, B150 332 docs / 1.91 M rows); head replayed
+  in float (matches strict bits to 2.5e-5); per-document L-BFGS optimum of temperature, prior-mix offset, logit bias
+  (208), final-state steering (192); two-part code (quantised, empirical-entropy cost); low rank cross-fitted
+  (basis from even docs, coded on odd docs).
+* Jobs 18376973 (test), 18376985/18376986 (full), 18377573/18377574 (low rank, no offset). ~4 core-h.
+  Outputs `$HP_WORK/runs/17-steer/head-*.json`.
+* Result: in-sample oracle gain per document = noise floor (logit bias 150.7/151.1 bits vs k/2 nats = 150.1; z 141/144
+  vs 138.5; temperature 1.0-1.1 vs 0.72). Every two-part code is net negative (best: rank-1, -0.002 % of bits).
+  Also: the first 16-512 rows of a document are cheaper than its steady state (0.6-1.1 vs 1.44 bits/token A19), so
+  the in-sample model already knows which document it is in. **~0 KB of S (measured, strong for the head).**
+* Not run: mid-network steering (GPU script `harness/explore17/steer_mid.sbatch`, ≤ 3 GPU-h, untested on GPU); prior small.
+* Plateau rule: 3 attempts (scalar, full, low-rank) without improvement -> family closed at the head.
+
+## 2026-11-20T06:30Z — slot 04 — parent2 matches upstream's cooled model
+* **Job 18363791** (2 A100, 15.1 h = 30.2 GPU-h): recovery parent + 60 bf16 epochs as upstream's b2 (cosine 1.0 → 0.025,
+  moments carried). **bf16 1.344953 bits/token** on the full package (upstream b2 1.344967, our recovery 1.3477):
+  −0.0028, i.e. we now have a full-precision model as good as upstream's best bf16 one. p2l2x20 (18363792, l2x20's QAT
+  recipe from parent2) started 06:27Z; the gap it closes vs l2x20 (−11 KB) is the parent effect after QAT.
+
+## 2026-11-20T09:00Z — slot 17 — mid-network steering negative (kill line applied); context-model screen weak-negative
+* GPU 18377699 (lead-submitted, 2 h 49 min): per-document steering z (192) at MLP-down of block 7 / 11, frozen strict
+  model, A19 346 docs + B150 325 docs (<= 32,768 rows). In-sample oracle exceeds the k/2-nats noise floor by ~0.33 %
+  at L7 (~25 bits/doc), ~0.1 % at L11; every cross-fitted quantised code is net negative (best rank 1: −74 bits on
+  ~173 docs, −0.005 %). **Below the 0.1 % kill line: family closed, ~0 KB.** `exp/17-doc-steering`@efcbc9f,
+  `harness/explore17/steer_mid-18377699.json`.
+* Context-model screen (`cmscreen.c` on slot 09's dump 18364229, article zone 18.93–49.6 MB): 24 hashed count models
+  vs the final, Bayes-mixed linear byte-level (job 18377704): all ≤ 0 (regret only). Sensitivity check vs tf alone
+  (job 18378564): fxcm recovers only 0.31 % (true CPU-stack value 3.3 %) => the screen sees ~1/10 of mixing value,
+  so this is a WEAK negative. Decisive version needs per-bit final probabilities in the dump (proposal in
+  `docs/notes/17-doc-steering.md`). ~1 core-h.
+
+## 2026-11-20T10:43Z — slot 04 — l2x40: doubling QAT length from 20 to 40 epochs buys nothing
+* **Job 18363790** (2 A100, 19.1 h = 38.3 GPU-h; export 18363795): 40 epochs, λ 5.4e-9, ±7 from our recovery parent.
+  **Strict 1.417104 bits/token, container 3,430,685 B ⇒ proxy +54 KB vs shipped** (l2x20, same λ: −11 KB).
+* At matched bytes the 20-epoch frontier (quadratic through l1x20/l2x20/l3x20) gives 1.41662 at 3,430,685 B: the 40-epoch
+  model is **0.0005 bits/token worse**, i.e. no gain from length (within run-to-run noise). The extra epochs only let the
+  size term shrink the container further along the same frontier (C1 proxy 3.811 MB at e20 → 3.713 MB at e40).
+* Curve (train bits/token / C1 MB): e4 1.4559/4.114, e8 1.4496/3.900, e16 1.4432/3.840, e24 1.4285/3.785,
+  e32 1.4240/3.722, e40 1.4188/3.713.
+* ⇒ for upstream's quantiser the QAT length is converged by ~20 epochs; the 0.0005 bits/token residual vs shipped at
+  matched bytes is not a training-length effect. Running: p2l2x20 (parent effect), sg025/sg05/sg1 (rate-aware scales).
+
+## 2026-11-20T11:05Z — slot 04 — NEGATIVE: rate-aware scales without LSQ normalisation collapse; fixed and resubmitted
+* sg025 / sg05 / sg1 (18375678 / 680 / 682, λ 6.75e-10 / 1.35e-9 / 2.7e-9) **collapsed in the first epoch**: C1 proxy
+  4.2 → 0.9 → 0.4 MB, train loss 1.96–2.02 bits/token at epoch 1 and ≈ 2.05–2.21 thereafter (l1x20: 1.49, 4.26 MB).
+  Cancelled by me at epochs 16–17 (≈ 47 GPU-h spent; I should have checked epoch 1 — a watcher on the first epoch now
+  runs for every new arm). Exports 18375679/681/683 cancelled.
+* Cause: fakequant scales the task gradient of each row scale by 1/sqrt(numel(W)·qmax) (LSQ; ≈ 1/1,170 for an MLP
+  matrix) and AdamW is per-parameter scale-invariant, so only the RATIO of task to size gradient on a scale matters;
+  my size gradient on the scales was not scaled, so it outweighed the task gradient ~10^3×, and the steps grew until
+  almost every code was zero. Fix: the same 1/sqrt(numel·qmax) on the size gradient of the scale
+  (`rate_term.scale_grad_lsq_norm`, default on; unit-checked).
+* Resubmitted as **18378916 sgn1** (λ 2.7e-9) and **18378918 sgn2** (λ 5.4e-9), 20 epochs, 2 A100 each, paired with
+  l1x20 / l2x20; exports 18378917 / 919. The C40 mechanics check (18375434) had shown the strength but not the collapse
+  (64 steps); the PTQ result that motivates the change is unaffected.
+
+## 2026-11-20T11:40Z — slot 15 (fresh) — bit-exact CPU-side speed-up (prefetch, PGO): NEGATIVE, family closed
+* Claim: `board/slots/15-cm-speed.md`. Branch `exp/15-cm-speed@b9ac9db` (from `exp/02-l1-harness`), switches `S15_PF14`,
+  `S15_PEND`, `S15_FWPF` (default build unchanged). Write-up: `docs/notes/15-cm-speed.md`.
+* Line-level attribution of slot 02's `02-prof5` samples (articles): the stalls are the first bucket read in `EKMC6::get<1>`
+  (3.4 % of cycles, CPI 1.5), `get<0>` (1.2 %), and the dW column gather in `fw_apply` (2.9 %, CPI 2.1). The prefetch ceiling is ~1.5-2 h.
+* Builds 18375856-60 (+ debug ELFs 18378423-26, deterministic: same image sha). L1 runs to 5 % with perf, all **byte-identical
+  (4,005,223 B)**: job 18376041 (ctl×2, all×2, pf14, fwpf, pend; node221) and replication 18378450 (ctl×3, pf14×3; node224).
+  The first pf14 run showed −13 % fxcm context-map cycles; this **did not replicate** (+2.5…+9 %, CPU s +0.9/+1.7/+3.1 % slower in
+  pairs). pend and fwpf: no change in their components. Instruction overhead: +0.41 / +0.45 / +0.06 %.
+* PGO: the package's profiling step (`./cmix -c prof_input/input`) fails with E256 in our build (jobs 18376049, 18379084 with the
+  original input, 18379085): the profile it writes is empty. As a by-product this measures the value of the shipped profile.
+  Without it (job 18378427): instructions +1.78 %, CPU s +5…+6.5 %, coded bytes +171 at 5 % (output depends on the profile), comp9 −9,102 B. Weak (2 pairs).
+* Noise floor on these shared Zen 4 nodes: ±3-6 % CPU s between identical runs in one job, so ≤ 2 % effects cannot be resolved without ≥ 4 pairs.
+* ~141 core-h (account 2026-259). Results charted: `15-prefetch` 0 (frees no time); `15-no-pgo` −220 (time charged at 85 KB/h).
+
+## 2026-11-20T13:30Z — slot 19 (fresh explorer) — multi-stream decoding: claim, paper bound, L1 split-cost runs submitted
+* Claim: `board/slots/19-multistream.md`. Code: `exp/19-multistream` (worktree `$HP_WORK/wt/19`, based on
+  `exp/09-l1dump`; `harness/explore19/`). Evidence: `$HP_WORK/runs/e19/`.
+* Idea: code the stream as B independent lockstep streams so every transformer call is a B-row block (no
+  speculation, unlike slot 08), and CM table reads of B streams can overlap. Not bit-exact with the leader.
+* Paper bound from peers' measurements (no new compute): slot 08's C(n)/n is the per-row cost of a B-row block:
+  Zen 4 B=4 0.783-0.790, B=8 0.768-0.777; Zen 2 0.825 / 0.818 (attention + KDA are per-row and do not shrink).
+  On ~24 h of read rows that frees 4.2-5.6 h; slot 15 bounds all CM memory stalls at 6-7 h (0 to ~2 h plausibly
+  hideable across streams). Gross 4.2-7.5 h = **0.36-1.1 MB of S at 85-150 KB/h, before the split cost**.
+* Split-cost proxy (the falsifier): the first 6,400 ordered units (index 71,148 on, ~25 MB of stream) cut into B
+  chunks of equal raw bytes and re-emitted in byte lockstep at page granularity (`interleave_order.py`, job
+  18379153), so each page keeps its in-chunk neighbours but sits ~B-1 foreign pages away from them. L1 runs to 10 %
+  with build `09-ord` (`L1_ORDER_IN`): B=4 job **18379154**, B=8 job **18379155**; compared with slot 09's control
+  dump 18364229 by exact region cost (`region_cost.py`). Kill line: final region cost > +0.5 % (split cost would
+  eat most of the gross bound).

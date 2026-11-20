@@ -1,0 +1,83 @@
+# One row per attempt, for the progress chart in README.md (harness/analysis/plot_progress.py).
+# saved_kb: bytes of S saved vs cmix-neif 2.0 (positive = better), proxy. Changes that spend run time are charged
+#   85 KB per extra CPU-hour (what freeing an hour costs: slot 06, fxcm parse-only); changes that free time are not credited.
+# basis: measured = full data (all 487,298,491 transformer positions, exact container bytes);
+#   extrapolated = measured on a slice/prefix (C40 probe, 10 % coder prefix, GPU slices) and projected to the full stream.
+# label: usually empty. At most one label per group and cluster of points, under ~35 characters; a leading "<" puts it
+#   left of the dot. Render the chart and look at it before committing (labels are not collision-checked).
+# Evidence for every row: board/scoreboard.tsv and board/log.md.
+time_utc	group	id	saved_kb	basis	label
+2026-11-18T15:35Z	posthoc	c13-bf16-m5	-8.8	extrapolated	weights rounded (bf16)
+2026-11-18T15:35Z	posthoc	c14-bf16-m4	-87.2	extrapolated
+2026-11-18T15:35Z	posthoc	c15-bf16-m3	-461.4	extrapolated
+2026-11-18T15:35Z	posthoc	c05-snap7-m0100k	-955.0	extrapolated
+2026-11-18T15:35Z	posthoc	c06-snap7-m0300k	-2691.6	extrapolated
+2026-11-18T15:35Z	posthoc	c07-snap7-full	-4185.0	extrapolated
+2026-11-18T15:35Z	posthoc	c09-rows-m0100k	-9945.6	extrapolated
+2026-11-18T15:35Z	posthoc	c01-zero-m0100k	-12951.9	extrapolated
+2026-11-18T15:35Z	posthoc	c08-snap5-full	-28119.2	extrapolated
+2026-11-18T15:35Z	posthoc	c10-rows-m0300k	-33106.2	extrapolated
+2026-11-18T15:35Z	posthoc	c02-zero-m0300k	-44752.2	extrapolated
+2026-11-18T15:35Z	posthoc	c16-fork31	-55042.1	extrapolated
+2026-11-18T15:35Z	posthoc	c11-rows-m0600k	-67792.3	extrapolated
+2026-11-18T15:35Z	posthoc	c12-rows-m1200k	-113686.3	extrapolated
+2026-11-18T15:35Z	posthoc	c03-zero-m0600k	-123966.8	extrapolated
+2026-11-18T15:35Z	posthoc	c04-zero-m1200k	-273877.8	extrapolated
+2026-11-19T03:10Z	runtime	06-semdeep	-15.7	extrapolated
+2026-11-19T03:10Z	runtime	06-semfol	-1.2	extrapolated
+2026-11-19T03:10Z	runtime	06-semq999	-34.3	extrapolated
+2026-11-19T03:10Z	runtime	06-semsp900	-2.4	extrapolated
+2026-11-19T03:10Z	runtime	06-bitl300	-39.4	extrapolated
+2026-11-19T03:10Z	runtime	06-bitl2000	-32.4	extrapolated
+2026-11-19T04:35Z	runtime	06-bitl5000	-39.4	extrapolated
+2026-11-19T04:35Z	runtime	06-bitl15000	-72.4	extrapolated
+2026-11-19T08:10Z	runtime	07-A19-udelta	-153.3	extrapolated
+2026-11-19T08:10Z	runtime	07-A19-gainall	-5990.0	extrapolated
+2026-11-19T10:00Z	runtime	07-L32-gainall	-5895.0	extrapolated
+2026-11-19T10:00Z	runtime	07-L32-gainall-g16	-342.5	extrapolated	<test-time training
+2026-11-19T10:00Z	runtime	07-L32-udelta-fw	-157.3	extrapolated
+2026-11-19T13:10Z	qat	qat5-ctl	-909	measured
+2026-11-19T13:10Z	qat	qat5-l0	-946	measured
+2026-11-19T13:10Z	qat	qat5-l3x	-275	measured	retrained (QAT, 5 epochs)
+2026-11-19T13:10Z	qat	qat5-h1q15	-1697	extrapolated	<±15 grid: not deployable, size estimated
+2026-11-19T15:18Z	explore	09-meta-typed	-100	measured	fresh explorers, first tests
+2026-11-19T15:45Z	explore	10-computable-numbers	0	measured	
+2026-11-19T15:40Z	explore	08-specbatch	0	measured	
+2026-11-19T17:10Z	explore	10-share-cycle	-3802	extrapolated	
+2026-11-19T17:10Z	explore	10-prng-frozen	-710	extrapolated	<frozen random weights (CPU proxy)
+2026-11-19T19:08Z	qat	qat5-shipcont	-200	measured	QAT continued from shipped (5 ep)
+2026-11-19T19:46Z	explore	10-markup-abstain	-920	extrapolated	
+2026-11-19T20:30Z	explore	08-tie-t2	-1057	measured	weight-tied layers (T2, negative)
+2026-11-19T20:35Z	explore	10-xdoc-carry	-1800	extrapolated	
+2026-11-19T21:21Z	qat	qat20-l2x	11	measured	QAT 20 ep, size term x2
+2026-11-20T00:05Z	explore	08-hnm-h16	-2006	measured	hashed n-gram memory (negative)
+2026-11-19T23:28Z	explore	11-gram-mask	3	extrapolated	grammar-masked transformer (≈0)
+2026-11-19T23:28Z	explore	11-succ-k2	-147	extrapolated	
+2026-11-19T23:54Z	explore	11-progsize-o2	2.9	measured	program bytes: -O2 / packer (≈0)
+2026-11-19T23:54Z	explore	11-perwindow	0	extrapolated	
+2026-11-19T23:54Z	explore	11-calib	-10	extrapolated	
+2026-11-20T01:17Z	qat	qat20-l1x	-322	measured
+2026-11-20T01:17Z	qat	qat20-l3x	-218	measured
+2026-11-20T01:17Z	qat	qat5-shipc-l2x	-51	measured
+2026-11-20T01:17Z	qat	qat5-shipc-l3x	-122	measured
+2026-11-20T01:37Z	explore	12-ship-once-tier1	0	measured
+2026-11-20T01:49Z	explore	12-bintree-clus	-215	extrapolated
+2026-11-20T02:36Z	explore	10-drop-post	-350	extrapolated	
+2026-11-20T02:36Z	explore	10-drop-linkctx	-180	extrapolated	
+2026-11-20T02:36Z	explore	10-drop-pagerows	-750	extrapolated	
+2026-11-20T02:38Z	explore	12-shiponce-ft-c07	-1960	extrapolated
+2026-11-20T03:58Z	explore	14-title-dict	-12	extrapolated	
+2026-11-20T03:58Z	explore	14-tmpl-params	0	extrapolated	
+2026-11-20T04:30Z	explore	13-coder-floor	0	extrapolated	
+2026-11-20T04:30Z	explore	13-early-exit	-115	extrapolated	
+2026-11-20T08:10Z	explore	09-order-greedy	-435	extrapolated	alt. article order (TF-IDF chain)
+2026-11-20T08:10Z	explore	09-order-window	-336	extrapolated
+2026-11-20T06:25Z	explore	14-retr-input	0	extrapolated	
+2026-11-20T05:08Z	explore	11-bitl-48	-10	extrapolated	bigger offline BITLSTM (negative)
+2026-11-20T05:08Z	explore	11-bytemix	0	extrapolated	
+2026-11-20T05:45Z	explore	17-doc-steering	-2	extrapolated	per-doc side info (head)
+2026-11-20T09:00Z	explore	17-doc-steering-mid	-3	extrapolated	
+2026-11-20T09:00Z	explore	17-cm-screen	0	extrapolated	
+2026-11-20T10:43Z	qat	qat40-l2x	-54	measured
+2026-11-20T11:40Z	explore	15-prefetch	0	extrapolated	
+2026-11-20T11:40Z	explore	15-no-pgo	-220	extrapolated	
