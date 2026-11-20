@@ -1725,3 +1725,25 @@ Float 1.24302. At matched rate (interpolated):
   lattice), ≈ 0.7–1 GPU-h. Kill line: < 0.03 bits/token at equal bits/weight, or no gain on top of ftrow.
 * attempts.tsv: `23-lattice-d4` is credited **0**, not 137. The +137..+200 KB is an equal-MSE ceiling with no model
   evaluation, so it must not appear as the best attempt on the chart. The credit changes after the PTQ/QAT evaluation.
+
+## 2026-11-20T22:20Z — slot 22 — CORRECTION to 21:40Z band table + sepfold (separator elision) row arithmetic, exact
+* **Correction.** The 21:40Z classifier took every lead byte >= 0xF0 as a 3-byte code; band-2 leads span 0xD0-0xFF
+  (`CodeWord`: 0xD0 + r/80 for r < 3920), so a lead >= 0xF0 followed by a byte < 0xD0 is a 2-byte code. Rerun job
+  **18387647** (`code_bands.py` fixed): band 2 lead/last 9.00 % x 2 of rows, 20.5 % / 11.1 % of final; **band 3+4:
+  11.3 % of rows, 20.2 % of the payload** (1.13 M band-3 words at 6.98 bits/word; band-2 words 4.62). The 21:40Z
+  conclusion (code assignment already clustered by the leader, family dropped) is unchanged.
+* **sepfold, attempt 3 (plateau count reset only if it improves).** Transform: a word start (code lead byte, or case
+  mark 0x40/0x07 directly before a code; escaped bytes excluded) implies one preceding space; a new glue token marks
+  word starts without one. Exactly invertible (checked on 5 slices x 300 k rows, `sepfold_proxy.py` fold/unfold).
+* Whole coder stream after the gate (`pkg/neif2-full/pkg/ppmd-bytes.uint8`, token ids mapped through
+  `vocab-bitmap.u8`), job **18387646**: 488,038,367 rows; word starts 103,800,063, 80.8 % with a space directly before;
+  **-83,914,861 space rows +19,885,202 glue rows = net -64.0 M rows (-13.1 %)**. Glue contexts are mostly deterministic
+  ('[' 32.7 %, newline 7.5 %, '/', quote, '.', '-', '(' ...). Article slices: -12.4 % .. -18.5 % rows.
+* Cost of the removed information (dump 18364229, articles 18.93-49.6 MB): space-before-word rows = 15.6 % of rows,
+  **2.21 % of the payload, 0.187 bits/row**; word starts without a space cost 0.888 b/row (with 2.583).
+* Time side (estimate from slot 02's profile, not measured on a folded stream): transformer 26.5 h x 64.0 M /
+  (488-544 M rows) = 3.1-3.5 h; fast-weight head ~0.4 h; per-bit CPU stages 18.3 h x 13 % x 0.5-1.0 = 1.2-2.3 h;
+  **~4.8-6.3 h freed = 0.41-0.95 MB of S at 85-150 KB/h**, provided a sink for the hours exists (2.0 already leaves
+  5.3 h unused). Break-even: the folded stream may cost at most +0.5..1.1 % more payload.
+* Bits side: CPU proxy jobs 18387648-51 (small causal transformer trained in-sample on the same 8 M-row article slice,
+  orig vs fold, 2 seeds each; total bits compared). Pending.
