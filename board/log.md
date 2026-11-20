@@ -1506,3 +1506,16 @@ Float 1.24302. At matched rate (interpolated):
   with build `09-ord` (`L1_ORDER_IN`): B=4 job **18379154**, B=8 job **18379155**; compared with slot 09's control
   dump 18364229 by exact region cost (`region_cost.py`). Kill line: final region cost > +0.5 % (split cost would
   eat most of the gross bound).
+
+## 2026-11-20T15:45Z — slot 17 — per-bit dump + logistic-mixer screen, validated on an fxcm ablation; new CPU memory models negative
+* `exp/17-bitdump`@374d6b2: `L1_DUMP` also writes per coded bit (from 18.93 MB) the final logit, tf, ppmd, fxcm's TRUE
+  final input, bit context. Builds 18378585 (`17-bd`), 18378586 (`17-bd-fxn2` = + `L1_FXCM_NEUTRAL=2`); L1 run
+  **18378601** to 10 % (5.4 h, 4 cores), `$HP_RUNS/17-bd10/`. Control dump identical to slot 09's 18364229 (output-neutral).
+* Exact ablation in articles 18.93–49.6 MB: fxcm neutral-2 **+521,405 bits (+1.29 %, 2.12 KB/MB)**.
+* Screen `harness/explore17/bitscreen.c` (`exp/17-doc-steering`@a2977bf): online logistic mixer + optional 2nd layer/APM
+  on the final logit. Validation: adding fxcm's true final input back to the neutral-2 final recovers 0.30–0.35 %
+  of the 1.29 % (jobs 18381081/83/18381118) => **sensitivity ~1/4** (not a rough reproduction; it is a calibrated
+  lower bound). Control re-mix tf+ppmd: −0.017 % (regret floor).
+* Candidates on the control (jobs 18381080/82, 18381117 with 2^26 tables): raw order 6–48 −0.006 %, '@'-free order
+  −0.004 %, word contexts −0.008 %, fast order 2/3 −0.034 %, all −0.027 %; vs the floor +0.010..+0.013 % => x4 ≤ 0.05 %
+  (≤ ~40 KB before CPU cost). **Below the 0.1 % line; family closed (moderate confidence).** ~30 core-h in all.

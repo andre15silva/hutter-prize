@@ -81,3 +81,47 @@ of linear weights per bucket (an exact code given the final; a lower bound on wh
   extend `L1_DUMP` with the final's stretched p per coded bit (~32 B/byte, ~1 GB per 30 MB of stream; one 6-h L1
   prefix run), then screen bit-level candidates with a logistic mixer + SSE. Candidates should be input-specific
   memory (per the lead: static structure is already in the transformer).
+
+## Update 2026-11-20 ~15:45Z — bit-level screen (per-bit dump + logistic mixer), validated against an fxcm ablation
+**Dump.** Branch `exp/17-bitdump` @374d6b2 (from `exp/09-l1dump`): `L1_DUMP` also writes one 24-B record per coded bit
+from stream offset 18,930,000 (`L1_DUMP_BITS_PATH/_FROM`): position, bit context (partial byte), bit, transformer-live
+flag, the coder's final logit, tf and ppmd inputs, and fxcm's TRUE final input (captured before any L1 neutral
+override). Builds 18378585 (`17-bd`, `-DL1_HARNESS=1 -DL1_DUMP=1`) and 18378586 (`17-bd-fxn2`, + `-DL1_FXCM_NEUTRAL=2`);
+L1 run **18378601** (both builds, to 49,605,930 = 10 %, 5 h 27 min, 2 cores each), results `$HP_RUNS/17-bd10/{17-bd,
+17-bd-fxn2}/` (`l1_bits.bin` 5.2 GB each). Checks: the control's per-byte dump is identical to slot 09's (18364229)
+in every byte and cost (the instrumentation is output-neutral); per-bit final costs sum to the per-byte ones (±1 bit).
+
+**Exact ablation loss (validation target).** fxcm neutral-2 vs control on the article zone 18.93–49.6 MB (30.68 MB):
++521,405 bits = +65.2 KB = **+1.29 %** (2.12 KB per MB; slot 02 measured 3.2 KB/MB over the first 3.5 MB of
+articles, and on our first 2.3 MB it is 3.4 %: the effect falls with the stream).
+
+**Screen** (`harness/explore17/bitscreen.c`): per coded bit, an online logistic mixer over [final logit, candidate
+inputs, bias], weight sets selected by bit position x candidate confidence x |final logit| (128 sets), optional
+second layer (mixers selected by partial byte and by previous byte), optional APM; "base" = the same stage on the
+final logit alone. Costs are exact sequential code lengths.
+* Validation (fxcm's true final input added to the neutral-2 final): recovers **122,302–142,295 bits = 0.30–0.35 %**
+  of the 1.29 % true loss: **the screen sees ~1/4 of a model's in-coder value** (it cannot reproduce the 544
+  fxcm inputs to 24 layer-0 mixers, their selectors, SSE and BITLSTM). On the first 2.3 MB it saw ~1/3.
+* Control (re-mixing tf + ppmd, already inside the final): −0.015..−0.018 % (the stage's regret floor).
+* Candidates (input-specific memory: raw order 6/12/24/48, '@'-free order 6/12/24, word / 2-word / skip-word, fast
+  order 2/3), jobs 18381080/82 (2^22 tables) and **18381117** (2^26 tables, same result):
+
+| candidate set | vs final (control run) | vs control floor | x4 (sensitivity) |
+|---|---:|---:|---:|
+| raw order 6,12,24,48 | −0.006 % | +0.012 % | ≤ 0.05 % |
+| '@'-free order 6,12,24 | −0.004 % | +0.013 % | ≤ 0.05 % |
+| word, 2-word, skip-word | −0.008 % | +0.010 % | ≤ 0.04 % |
+| fast order 2,3 | −0.034 % | −0.017 % | 0 |
+| all eight | −0.027 % | −0.009 % | 0 |
+
+On the neutral-2 run the same word candidates gain +0.03 % (they overlap fxcm). Early in the zone (first 2.3 MB)
+the word set showed +0.023 %; it fades as fxcm/PPMd warm up.
+
+**Verdict.** Generic input-specific memory (deep / case-normalised hashed contexts, word contexts, fast local
+statistics) adds nothing visible next to the leader's final: even scaled by the screen's 1/4 sensitivity every set is
+< 0.05 % (≤ ~40 KB of S before its CPU cost), below the 0.1 % line. Moderate confidence: the screen is validated on
+one strong model (fxcm) only; a candidate that the coder could exploit through selectors rather than as an input
+would be under-counted more. Plateau rule: linear screen, bit screen (2 configurations), larger tables: no
+improvement -> family closed.
+**Reusable:** the per-bit dump + screen is a cheap (5-min) proxy for "does a new CPU model add information", with a
+measured sensitivity of ~1/4 against an exact L1 ablation; use it with that calibration.

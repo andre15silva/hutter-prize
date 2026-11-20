@@ -64,7 +64,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   fed into the transformer during training (adds ~5 % over mixing them in afterwards; shippable form worse). Retired.
 * 17: per-document side information optimised by the encoder (steering vector, output bias, temperature) at the
   transformer's head or mid-network (≈ 0 after paying for the code; −0.005 % at best); automated screen of new CPU
-  context models on a per-byte dump (≤ 0.002 %, screen too weak to decide) — **per-bit screen** (active).
+  context models (byte and per-bit screens on the leader's own stream; higher-order, word and fast-adapting contexts
+  ≤ 0.05 % even after a ×4 sensitivity correction, ≤ ~40 KB before CPU cost). Retired.
 * 15: bit-exact speedups of the CPU context-model code (prefetch: none measurable, ±3–6 % node noise; the shipped PGO
   profile is worth ~5 %, a fresh one could not be built). Retired.
 Anything listed here is taken, including its close variants.
