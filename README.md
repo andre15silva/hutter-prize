@@ -15,20 +15,23 @@ _Last updated: 2026-11-19_
 | Official awarded record (fx2-cmix-transformer, Jul 2026) | 100,424,672 | what the prize page shows |
 | **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat** |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
-| **Our best verified result** | — | nothing yet: the baseline reproduces exactly so far; full-length runs finish ~2026-11-20 |
+| **Our best measured proxy** | ≈ 93,356,000 (−33 KB) | transformer retrained with quantisation in the loop (`qat20-p2l2x`): exact on the full data, but a proxy, not a full compression run. Within run-to-run noise; far from the award line |
+| Our best verified result (full compression + decompression) | — | none yet: the baseline's own full-length runs are still going (54 h so far on our nodes) |
 
 ### Every attempt so far
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. All 33 attempts so far are at or below zero; the best are within a few KB of the baseline; none reaches the award threshold at +0.93 MB." width="880">
+  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. Of 80 attempts, two retrained transformers are slightly above zero (+11 and +33 KB); everything else is at or below zero; none is near the award threshold at +0.93 MB." width="880">
 </picture>
 
 Each dot is one attempt, placed by when its result came in. Height is the bytes of score it would save against
 the current best entry (a measured proxy, not a full compression run). Above the dashed line would win the prize.
-**No attempt beats the baseline yet.** The closest are tiny compressor tweaks a few KB short. Retraining is the
-most promising direction: the five-epoch runs were cut short while still improving, and longer runs are in
-progress. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
+**Two attempts are now just above the baseline, both by retraining the transformer with quantisation in the
+loop:** +11 KB (20 epochs, size penalty ×2) and **+33 KB** (the same from a better full-precision parent). Both
+are within run-to-run noise (≈ 0.0005 bits/token ≈ 28 KB) and about 30× short of the award line. Everything else,
+including 12 fresh-explorer ideas on the CPU side, is at or below zero: the leader's CPU models are close to
+saturated, and the transformer is the lever. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
 
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
 recipe: a classical context-mixing compressor (the cmix lineage) plus a small transformer that was
@@ -50,14 +53,10 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| Full decompression of the published archive (~2 days, 1 core) | confirms the baseline round-trips here; calibrates our CPU nodes against the contest time limit | running since 2026-11-18 (job 18344295) |
-| Full compression with our build (~2 days, 1 core) | must reproduce the 89,346,392-byte archive | running since 2026-11-18 (job 18344421) |
-| Quantisation-aware retraining, long runs | the 5-epoch runs stopped while still improving | 20 epochs reach the shipped quality but do not beat it: best is a tie (+11 KB at λ×2; at matched bytes 0.0005 bits/token behind shipped). 40 epochs add nothing (−54 KB). Restarting from the shipped weights loses 51–200 KB. A better parent now matches upstream's (1.34495 bits/token); its QAT run is going. Next bet: let the size penalty train the per-row scales too (post-training screen: +0.07–0.16 bits/token). First attempt collapsed from a gradient-scale bug (47 GPU-h lost); fixed runs started 2026-11-20 11:00Z |
-| Fresh explorers (slots 08–11): new agents started without the main line's reasoning, each on a structurally different idea ([protocol §6](docs/protocol.md)) | the active lines had all converged on tuning one design | 12 families measured, all negative or under 30 KB (weight tying −1.06 MB, n-gram memory −2.0 MB, markup gating −0.92 MB, metadata model −0.1 MB, ...). Active: 09 article order, 10 dropping inserted context rows, 11 larger final-stage mixing nets |
-| Slot 02: partial-run harness, time profile, bytes bought per CPU-hour | tells us which parts of the compressor are worth their run time | final ledger being written |
-| Slot 04: the quantisation gap (shipped model 1.4051 vs full precision ~1.345 bits/token, ≈ 3.7 MB) | biggest single lever; first: where the gap lives (weights or activations) | agent working |
-| Slot 05: is a bigger or smaller transformer worth its run time? | measured prices; small-data pilots done, full-data test deferred | pilots done; see below |
-| Slot 06: spend the ~5 h of unused run time where it buys most (CPU side) | the entry uses 49.2 of ~54.5 allowed hours | agent working |
+| Full decompression of the published archive, and full compression with our build (1 core each) | confirm the baseline round-trips here and reproduces the 89,346,392-byte archive; calibrate our nodes against the time limit | both still running after 54 h (jobs 18344295, 18344421); our shared Zen 4 nodes are slower than the reference machine's 49.2 h |
+| Quantisation-aware retraining (slot 04, main line) | the shipped model is 0.06 bits/token (≈ 3.4 MB) behind its full-precision parent | 20 epochs tie or slightly beat shipped (+11, +33 KB); 40 epochs and restarts from shipped do not help. Now testing: the size penalty also trains the per-row step sizes (post-training screen: worth 0.07–0.16 bits/token). First try collapsed from a bug (47 GPU-h lost); fixed runs sgn1/sgn2 end ~21:00Z |
+| Watching GPU runs live ([protocol §7](docs/protocol.md)) | the collapse above was visible after 3 minutes but caught after 16 epochs | watcher script sweeps every run every 10 min (alarm-only); replay flags the collapsed runs at step 64 |
+| Fresh explorers ([protocol §6](docs/protocol.md)): agents started without the main line's reasoning | the main lines had converged on tuning one design | slots 08–19: about 25 ideas measured, all negative or ≤ 30 KB (list in [the explorer prompt](harness/prompts/fresh-explorer.md)). Active: 16 memory as a priced resource, 18 skipping long repeats, 20 attention-window reach (retrained 1024-window run on GPU), 21 just started |
 
 ## Results so far
 
@@ -69,22 +68,23 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 | 2026-11-18 | **Shrinking the shipped weights after training does not pay**: all 16 variants tested lose more than they save | docs/notes/03-weights-stream-anatomy.md |
 | 2026-11-19 | **Our own full-precision transformer: 1.3477 bits/token** after a 60-epoch fine-tune (~36 GPU-h) from the shipped weights — 0.030 better than the model upstream actually quantised (1.3774) and 0.003 from upstream's best (1.3450, ~430 GPU-h chain) | board/scoreboard.tsv `L0-full-recovery60` |
 | 2026-11-18 | A competitor fork's claimed 90.97 MB is not credible: its weights score 2.29 vs 1.28 bits/token on our evaluator | board/log.md |
+| 2026-11-20 | **Quantisation-aware retraining reaches and slightly beats the shipped model**: 20 epochs from our parent +11 KB; from a parent matching upstream's (1.34495 bits/token) +33 KB. 40 epochs: no further gain. Restarting from shipped: −51 to −200 KB | board/scoreboard.tsv `L0-qat20-*`, docs/notes/04-quantisation-gap.md |
+| 2026-11-20 | The size penalty empties the odd quantisation levels (±1 used by 0.06–1.9 % of weights), so the quantiser effectively runs on a coarser grid; the per-row step sizes are not trained by the size term | board/log.md (slot 04) |
+| 2026-11-20 | **The CPU side is close to saturated**: new context models (≤ 0.05 %), larger final mixers, re-mixing, faster code, precision floors, article order, multi-stream decoding, per-document side information: all ≤ 30 KB or negative | docs/notes/09…19-*.md |
 | 2026-11-18 | Widening the transformer's MLPs can be done exactly (no change in output), costs about 1.27 MB of score per +25 % width, and would need to cut cross-entropy by > 0.03 bits/token to pay; small-data pilots cannot size the effect | docs/notes/05-transformer-exchange-rate.md |
 
 ## What is next
 
-See [docs/strategy.md](docs/strategy.md) for the reasoning. In short:
+1. **Better quantisation of the transformer** (main line): train the step sizes with the size penalty (running),
+   then a sensitivity-based choice of precision per tensor. This is where the measured headroom is (≈ 3.4 MB between
+   the shipped model and its full-precision parent).
+2. **Run time for the transformer**: hours freed elsewhere (a shorter attention window if retraining keeps the
+   loss, link-context rows at ~88 KB/h) only pay if a bigger or better transformer can use them; slot 05's growth
+   arms are the consumer.
+3. **Verify the baseline end to end** (full runs still going), then a full compression of our best candidate.
 
-1. **Eval-only experiments** (minutes of GPU each): post-hoc shrinking of the weight container,
-   cross-document context for the transformer.
-2. **Training experiments**, ranked by what step 1 shows: closing the gap between the full-precision
-   and the shipped quantised model (worth up to ~3.7 MB), re-tuning the size/accuracy trade of the
-   weights (they are paid for twice).
-3. **Run-time rebalancing** once the measured time profile exists.
-4. Integration, full-length verification, submission package.
-
-Honest expectation today: several of these landing together would give **S ≈ 90–91 MB, i.e. 2.5–3.5 %
-below the current best entry**. Nothing measured so far supports promising more than that.
+Honest expectation today: **+33 KB is noise-level**. The award needs ≈ 30× that. Nothing measured so far shows a
+path to it yet; the quantisation work above is the only lever with headroom of that size.
 
 ## How the project is organised
 
