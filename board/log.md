@@ -1250,3 +1250,48 @@ Proxy ΔS vs shipped (negative = better), strict bits/token, container bytes (CP
   real decision saving is smaller. Three attempts (frequency trees, semantic tree, balanced semantic tree), none
   improves: family closed (plateau rule).
 * GPU job 18375392 (tier 3) running; first arm init done 01:42Z.
+
+## 2026-11-20T03:25Z — slot 13 — zero-shot early exit on confident rows: transformer-alone cost 8-13x its time value
+* Probe: `exp/13-precision-floor` (engine hooks `-DHP13_EXIT` in `compressor/src/tf1/opt/model_opt.cpp`, driver
+  `harness/explore13/row_exit.cpp`, `exit_probe.sbatch`). CPU job **18375317** (10 cores, 53 min), 300 C40 documents
+  (seed 1, cap 8192; 1,510,314 rows, 1,423,022 scored; shipped weights, deployed int4/int8 numerics), output
+  `$HP_WORK/runs/13/exit_18375317.txt`. Read rows are flagged by PPMd prior max >= thr or match class >= 4; on
+  flagged rows layers >= L skip the MLP (mode 1) or MLP + mixer outputs, keeping only K/V insert / KDA state (mode 2).
+* Baseline on the sample 1.385997 bits/token. Prior max >= 0.99: 12.3 % of rows, baseline 0.0240 bits on them;
+  mode 2 from L=12: 0.0935 (**+0.0695 bits per flagged row**, +0.0095 bits/token overall); mode 1 from 12 the same
+  (+0.0707), so the MLPs carry the loss, not the mixers. From L=8: +0.31. Prior >= 0.9 (31 %): +0.15 (L=12, mode 2).
+  Match class >= 4 (22 %): +0.34 (L=12). Larger skips are worse throughout.
+* Time value of the skip (estimate, wall times in the 10-way parallel job are too noisy to use): layers 12-15 are
+  about 1/4 of the ~195 us of a read row, ~70 % of that skippable => ~28 us per flagged row = 0.005-0.009 bits at
+  85-150 KB/h. **Zero-shot loss is 8-13x the time value (tf-alone).** Open: how much of the tf-alone loss the mixer
+  absorbs on rows where PPMd is already confident (mixer proxy + pinned timing: job 18375677).
+
+## 2026-11-20T02:55Z — slot 04 — next main line: change the quantiser. PTQ screen → "rate-aware scales" QAT arms
+**PTQ ceiling screen** (`qptq.py`; recovery parent, C40, bf16 eval of de-quantised weights, activations float,
+half the documents; rate = order-0 code entropy per tensor + 16 bits per row scale, same accounting for all schemes;
+jobs 18375299 + 18375408, 1 A100, 0.27 + 0.25 GPU-h; Fisher = 64 micro-batches of ≤ 32,768 positions, 324 s).
+Float 1.24302. At matched rate (interpolated):
+| scheme | ~3.5 bits/w | ~3.2 bits/w | ~3.1 bits/w | deployable? |
+|---|---:|---:|---:|---|
+| uniform, per-row MSE step, ±7 (what QAT starts from) | 1.493 | 1.67 | 1.74 | yes |
+| same, no clamp (±31) | 1.483 | 1.665 | – | no |
+| **per-tensor Fisher step (ften), no clamp** | **1.411** | **1.507** | – | no (clamp) |
+| per-tensor Fisher step with floor max\|w\|/7 (ften7nc, ±7) | – (max 3.35: 1.526) | ≈1.54 | **1.606** | **yes** |
+| per-row Fisher step | 2.3 | 2.2 | – | no (noisy per-row Fisher) |
+| ECSQ codebook, 16 non-uniform levels/tensor, Fisher-weighted | 1.505 | ≈1.64 | 1.876 | LUT needed |
+| per-tensor Fisher × row MSE shape, ±7 (ftrow a 0.5) | 1.580 | 1.570 | – | yes |
+* **Allocation of step size across tensors by sensitivity is the big lever** (−0.07 to −0.16 bits/token in PTQ at
+  3.2–3.5 bits/w); non-uniform levels (ECSQ) do not beat uniform steps; the ±7 clamp limits how fine sensitive tensors
+  can go (ften7nc cannot exceed 3.35 bits/w). VQ of pairs not built: its space-filling gain over scalar is ≤ 0.1 bit/w
+  in theory, and it needs a new kernel.
+* **Why QAT may not find this allocation by itself:** upstream's C1 size term puts its gradient on the weights only;
+  the row scales learn from the task loss alone (LSQ), so bits are priced only through moving weights between codes —
+  hence the shipped codes' empty |q| = 1, 3 (an effective step of 2s produced by the size term).
+* **Change built:** `harness/gpu/qgap/rate/c1_rate_v2s.py` = upstream's C1 value and weight gradient plus
+  d rate/d s_r = −Σ_j g_rj w_rj / s_r on every row scale (finite-difference check: −145.039 vs −145.032). Same container
+  format, nothing in the engine changes. C40 mechanics check (job 18375434, 0.33 GPU-h; memorisation regime, numbers
+  only indicative): at the same λ 2.7e-9 and 2 epochs the code entropy falls 4.14 → 2.83 MB (CE 1.451 → 1.661) —
+  the size term becomes much stronger, so λ must be re-swept.
+* **Arms (20 epochs, 2 A100 each, recovery parent, ±7, otherwise as l1x20/l2x20/l3x20; ≈ 19.5 GPU-h each):**
+  **18375678 sg025** (λ 6.75e-10), **18375680 sg05** (λ 1.35e-9), **18375682 sg1** (λ 2.7e-9); exports 18375679/681/683
+  (with the K-capped NP2 writer). Compared with the uniform-λ frontier at 20 epochs (best −11 KB, fitted −20 KB).

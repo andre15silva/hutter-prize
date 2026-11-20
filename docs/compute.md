@@ -70,3 +70,9 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-19 | 18365839 | slot 08 hashed n-gram memory pilot (4 A100, ≤ 4 h) | 2026-259 | ≤ 16 |
 | 2026-11-19 | 18364376, 18364378 | (actual) slot 08 tying pilot used | 2026-259 | ~35 |
 | 2026-11-20 | 18375392 | slot 12 fine-tune recovery test (ship-once tier 3; 4 arms, 1 A100, ≤ 5 h) | 2026-259 | ≤ 5 |
+| 2026-11-20 | 18363788–791 (+792 queued) | slot 04 long batch actuals: l1x20 19.5, l3x20 19.5 (2 A100 × 9.7 h); l2x40, parent2 running | 2026-259 | 39 + running |
+| 2026-11-20 | 18362610 | slot 04 l2x20 actual (4 A100 × 5.44 h) | 2026-259 | 21.8 |
+| 2026-11-20 | 18365480, 18365482 | slot 04 shipc-l2x / shipc-l3x actuals (1 A100 × 5.5 h) | 2026-259 | 11.1 |
+| 2026-11-20 | 18375299, 18375408, 18375434 | slot 04 PTQ quantiser screens a/b (C40) + c1_rate_v2s C40 check (1 A100) | 2026-259 | 0.85 |
+| 2026-11-20 | 18375678, 18375680, 18375682 | slot 04 rate-aware-scale QAT arms sg025 / sg05 / sg1 (20 ep, 2 A100 each, queued) | 2026-259 | ~58 (est.) |
+| 2026-11-20 | 18375302 | slot 04 NP2 K-cap writer test (CPU) | 2026-259 | < 0.1 |
