@@ -120,6 +120,7 @@
 <circle cx="718.8" cy="212.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-ring2: +6 KB (extrapolated)</title></circle>
 <circle cx="725.8" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-idx2: -0 KB (extrapolated)</title></circle>
 <circle cx="732.8" cy="216.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-ringh: -34 KB (extrapolated)</title></circle>
+<circle cx="726.7" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>23-lattice-d4: +0 KB (extrapolated)</title></circle>
 <path d="M160.9,413.0 L170.9,413.0 L165.9,420.0 Z" fill="#eb6834"/>
 <text x="174.9" y="419.0" font-size="10.5" fill="#52514e">12 to −274 MB</text>
 <path d="M346.9,413.0 L356.9,413.0 L351.9,420.0 Z" fill="#1baf7a"/>

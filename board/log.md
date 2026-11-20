@@ -1672,3 +1672,56 @@ Float 1.24302. At matched rate (interpolated):
   top-1 lie beyond 2^24 entries and are worth ~59 B per 1 % of stream. The index already reaches the whole ring.
 * Verdict: RAM is worth ≲ 40 KB per GiB at its best margin; disk tier for SEMCACHE impossible (random 64 B key reads).
   Family closed. Slot 16 core-h ≈ 136 of 300.
+
+## 2026-11-20T21:10Z — slot 22 (fresh explorer) — headcost: output-head share of transformer time is ~0.4 %; killed on exact arithmetic
+* Claimed `board/slots/22-headcost.md` (first pick "fwdcost" withdrawn before any work: it is slot 08's int-kernel family).
+* Exact op count from slot 03's `exp/03-anatomy:harness/analysis/results/tensors.tsv` (int4 tensors, params = MACs per
+  row): output head 208x192 = **39,936 MACs/row** vs per-row matmul MACs ~6.6 M (attn qkvo 0.39 M, KDA qkvo 1.77 M, KDA
+  gates 0.59 M, MLP up 3.15 M, MLP down 3.15 M x ~20 % active (slot 05) = 0.64 M, prior embedding 0.04 M) plus
+  softmax attention 4 x 2048 x 384 = 3.1 M => head ~0.4 % of MACs. Slot 02's profile bucket that contains the head
+  ("depth-mixture rows, norm+quant, head, glue") is 3.8 % of article time = 1.9 h in all. Removing the head entirely
+  frees <= ~0.1-0.3 h => **<= 15-45 KB. Family dead** (agrees with slot 12's note "head ~1 % of compute").
+  No job (computation on committed tables). Plateau count 1 of 3; switching to the next family on my list.
+
+## 2026-11-20T21:40Z — slot 22 — payload by dictionary-code band (exact, L1 dump); dictionary code assignment already optimised by the leader
+* `harness/explore22/code_bands.py` (`exp/22-dict-order`, worktree `$HP_WORK/wt/22`), job **18387624** (2 c, 18 s) on
+  slot 09's control dump 18364229, articles 18.93-49.6 MB (30,675,931 rows, final 5,043,670 B):
+  | class | rows | final share | final b/row |
+  |---|---:|---:|---:|
+  | 1-byte codes (rank < 80) | 7.18 % | 14.1 % | 2.59 |
+  | band 2 (rank 80-3919): lead / last | 6.57 % / 6.57 % | 15.1 % / 7.6 % | 3.03 / 1.53 |
+  | **band 3 (rank 3920-44879): lead / mid / last** | 6.12 % x 3 | **14.1 / 9.1 / 6.1 %** | 3.02 / 1.96 / 1.31 |
+  | band 4 | 0.19 % | 0.6 % | 4.2 |
+  | space before a code (or case mark + code) | 14.3 % | 2.0 % | 0.185 |
+  | case mark / lowercase letters / other | 7.7 / 11.4 / 26.8 % | 3.1 / 12.9 / 14.8 % | 0.53 / 1.49 / 0.72 |
+  Band-3 words: 1.88 M tokens, 6.29 bits/word, **29.9 % of the payload** (band 2 4.56 bits/word, 22.8 %).
+  Output `$HP_WORK/runs/22/bands_18387624.out`.
+* Family "dictionary code assignment by distributional clusters" (my attempt 2): **not new**: upstream
+  `src/preprocess/dict_derive.cpp` already orders bands 3+4 by an online segment model + co-occurrence clustering with
+  hint parts (H3..H5), and band 1/2 come from the hand-grouped cmix/phda `english.dic`. A better clustering needs a
+  transformer retrain to measure; ceiling (0.5 % of the band-3 cost) ~125 KB. Dropped without further spend.
+  Plateau count 2 of 3.
+
+## 2026-11-20T20:20Z — slot 23 (fresh explorer) — lattice (D4/E8) weight codes: textbook space-filling gain, deployable, ~69–101 KB of container at equal MSE (weak, PTQ only)
+* Claimed `board/slots/23-vector-weights.md` (non-scalar weight codes). Branch `exp/23-vector-weights@c3fb659`, code
+  `harness/explore23/`, `harness/gpu/qgap23/`; evidence `$HP_WORK/runs/23/`; notes `docs/notes/23-vector-weights.md`.
+* Source: float recovery parent (`runs/l0-train-a/recovery/ende/model.tch`), all 155 quantised matrices (9.24 M weights),
+  rows RMS-normalised. Rate = real static order-0 code with the lattice constraint on the last coordinate (equals slot
+  04's H0 for scalars; my urow rates reproduce `runs/04-qgap/c40-ptq-a/ptq.jsonl` to 4 digits).
+* Unclamped (job 18387619): D4 saves 0.060, E8 0.108–0.109 bit/weight at equal MSE for 2.8–4.0 bits/weight, which is
+  exactly the space-filling gain. There is **no dependency/shape gain** beyond it (the weights act as independent
+  scalars after row scaling).
+* Deployable ranges (qmat.h int16 bound: dense |w| ≤ 8 for d_in ≤ 256, ≤ 10 for d_in = 192; sparse nibble [-8,7] with
+  bias 8). Job 18387622, Pareto frontiers: D4 vs scalar ±7 = 0.060 bit/weight = **68–69 KB container** at 2.6–3.2 bits/weight;
+  scalar ±8 (control) +0.000–0.002. Job 18387627: E8 with |y| ≤ 10 (2E8 form) on the dense sites 0.102–0.107 bit/weight up to
+  3.0 bits/weight (77 KB + D4 sparse 24 KB = 101 KB), but it cannot reach 3.2 bits/weight for 91 of 136 tensors (clamp);
+  |y| ≤ 12–14 would need wider accumulation.
+* Fisher-weighted error at equal m (job 18387632, quantisers of `qptq23.py`, slot 04's cached Fisher): at ≈ 3.11
+  bits/weight d4row −7.6 %, e8row −9.7 % vs urow; at 2.58–2.86 bits/weight −6..−8 % / −11..−12.5 %. Interpolating
+  slot 04's PTQ curve gives about −0.06 bits/token at equal rate in PTQ (estimate, not evaluated).
+* Implied: **+137 KB (D4) to +200 KB (E8+D4) of S gross**, if QAT keeps the PTQ/MSE gain. That is unmeasured and
+  is a weak claim. Engine needs: NP2 lattice-vector coding, nibble bias 8, no dense kernel change.
+* GPU request (lead submits): `harness/gpu/qgap23/` PTQ screen on C40, 19 points (urow / d4row / e8row / ftrow ±
+  lattice), ≈ 0.7–1 GPU-h. Kill line: < 0.03 bits/token at equal bits/weight, or no gain on top of ftrow.
+* attempts.tsv: `23-lattice-d4` is credited **0**, not 137. The +137..+200 KB is an equal-MSE ceiling with no model
+  evaluation, so it must not appear as the best attempt on the chart. The credit changes after the PTQ/QAT evaluation.
