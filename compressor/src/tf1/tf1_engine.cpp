@@ -71,9 +71,13 @@ namespace { struct L1DropCount { unsigned long long n[4] = {0, 0, 0, 0};
 #if L1_SKIP_MODE
 #include <stdio.h>
 #include "../transformer_gate_ctx.h"
-namespace { struct L1SkipCount { unsigned long long rows = 0, marked = 0, unfed = 0; bool prev = false;
-  ~L1SkipCount() { fprintf(stderr, "L1_SKIP mode %d thr_e4 %d: plain rows %llu marked %llu not fed %llu\n",
-                           (int)L1_SKIP_MODE, (int)L1_SKIP_THR_E4, rows, marked, unfed); } } g_l1skip; }
+// (the build has -fno-c++-static-destructors: the counts are printed by a destructor-attribute function and every
+// 2^20 plain rows)
+namespace { struct L1SkipCount { unsigned long long rows = 0, marked = 0, unfed = 0; bool prev = false; } g_l1skip;
+  __attribute__((cold, noinline)) void L1SkipReport() {
+    fprintf(stderr, "L1_SKIP mode %d thr_e4 %d: plain rows %llu marked %llu not fed %llu\n",
+            (int)L1_SKIP_MODE, (int)L1_SKIP_THR_E4, g_l1skip.rows, g_l1skip.marked, g_l1skip.unfed); }
+  __attribute__((destructor)) void L1SkipAtExit() { L1SkipReport(); } }
 #endif
 
 namespace transformer {
@@ -668,6 +672,7 @@ const float* Tf1Engine::Step(const std::valarray<float>& ppmd,
       for (int i = 0; i < 208; ++i) mx = l1_p[i] > mx ? l1_p[i] : mx;
       ++g_l1skip.rows;
       l1_skip = mx >= (float)L1_SKIP_THR_E4 * 1e-4f;
+      if ((g_l1skip.rows & ((1ull << 20) - 1)) == 0) L1SkipReport();
     }
     if (l1_skip) {
       ++g_l1skip.marked;
