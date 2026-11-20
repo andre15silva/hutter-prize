@@ -50,6 +50,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 10: computing derivable numbers (≤ 26 KB); seed-generated or shared weights, CPU proxies (negative); separate
   markup streams / switching the transformer off on markup (−0.92 MB); cross-document context (negative, CPU proxy);
   **dropping classes of inserted context rows** (active).
+* 11: masking the transformer with next-byte grammar / canonical-token constraints (≈ 3 KB); compiler flags and packer
+  for the program bytes (≤ 3 KB); per-window coder settings sent as side info (≤ 16 KB); per-class recalibration of
+  the transformer (negative, already calibrated); **larger offline-trained final-stage mixing networks** (active).
 Anything listed here is taken, including its close variants.
 
 ## What to do
