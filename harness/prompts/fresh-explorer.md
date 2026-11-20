@@ -63,8 +63,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 14: whole-string model of link targets and page titles (≈ −10..−20 KB; oracle ≤ 100 KB); retrieval (kNN) features
   fed into the transformer during training (adds ~5 % over mixing them in afterwards; shippable form worse). Retired.
 * 17: per-document side information optimised by the encoder (steering vector, output bias, temperature) at the
-  transformer's head (≈ 0; gains match the noise level, page starts are already cheap); mid-network version on GPU;
-  **automated search for new context models** (active).
+  transformer's head or mid-network (≈ 0 after paying for the code; −0.005 % at best); automated screen of new CPU
+  context models on a per-byte dump (≤ 0.002 %, screen too weak to decide) — **per-bit screen** (active).
 * 15: **bit-exact speedups of the CPU context-model code** (build flags, prefetch, layout) (active).
 Anything listed here is taken, including its close variants.
 

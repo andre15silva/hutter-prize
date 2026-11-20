@@ -1438,3 +1438,15 @@ Float 1.24302. At matched rate (interpolated):
   moments carried). **bf16 1.344953 bits/token** on the full package (upstream b2 1.344967, our recovery 1.3477):
   −0.0028, i.e. we now have a full-precision model as good as upstream's best bf16 one. p2l2x20 (18363792, l2x20's QAT
   recipe from parent2) started 06:27Z; the gap it closes vs l2x20 (−11 KB) is the parent effect after QAT.
+
+## 2026-11-20T09:00Z — slot 17 — mid-network steering negative (kill line applied); context-model screen weak-negative
+* GPU 18377699 (lead-submitted, 2 h 49 min): per-document steering z (192) at MLP-down of block 7 / 11, frozen strict
+  model, A19 346 docs + B150 325 docs (<= 32,768 rows). In-sample oracle exceeds the k/2-nats noise floor by ~0.33 %
+  at L7 (~25 bits/doc), ~0.1 % at L11; every cross-fitted quantised code is net negative (best rank 1: −74 bits on
+  ~173 docs, −0.005 %). **Below the 0.1 % kill line: family closed, ~0 KB.** `exp/17-doc-steering`@efcbc9f,
+  `harness/explore17/steer_mid-18377699.json`.
+* Context-model screen (`cmscreen.c` on slot 09's dump 18364229, article zone 18.93–49.6 MB): 24 hashed count models
+  vs the final, Bayes-mixed linear byte-level (job 18377704): all ≤ 0 (regret only). Sensitivity check vs tf alone
+  (job 18378564): fxcm recovers only 0.31 % (true CPU-stack value 3.3 %) => the screen sees ~1/10 of mixing value,
+  so this is a WEAK negative. Decisive version needs per-bit final probabilities in the dump (proposal in
+  `docs/notes/17-doc-steering.md`). ~1 core-h.

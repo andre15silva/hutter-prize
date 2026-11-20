@@ -76,3 +76,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T05:08Z	explore	11-bitl-48	-10	extrapolated	bigger offline BITLSTM (negative)
 2026-11-20T05:08Z	explore	11-bytemix	0	extrapolated	
 2026-11-20T05:45Z	explore	17-doc-steering	-2	extrapolated	per-doc side info (head)
+2026-11-20T09:00Z	explore	17-doc-steering-mid	-3	extrapolated	
+2026-11-20T09:00Z	explore	17-cm-screen	0	extrapolated	
