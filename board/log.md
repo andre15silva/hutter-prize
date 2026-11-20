@@ -1814,3 +1814,19 @@ Float 1.24302. At matched rate (interpolated):
   (≈ 19.5 GPU-h each), watcher ref p2l2x20, exports 18387737 / 739. With p2l2x20 (λ 5.4e-9, −33 KB) they bracket the
   parent2 λ optimum (recovery-parent fit: λ ≈ 4.9e-9). Pre-registered expectation: best of the three −30 … −60 KB;
   kill line: early gate of the watcher (loss > ref + 0.10 nats or size proxy outside 0.75–1.33× at steps 64/256/epoch 1).
+
+## 2026-11-21T01:10Z — slot 22 — sepfold CPU proxy, equal epochs: folded stream +0.51 % bits in-sample, +0.20 % held-out (WEAK proxy)
+* `exp/22-dict-order:harness/explore22/sepfold_proxy.py` (+ `.sbatch`): 0.91 M-param causal transformer (d 128, 4 layers,
+  ctx 512, relu^2), trained in-sample for 10 epochs on stream rows 20.0-28.0 M of `ppmd-bytes.uint8` (articles),
+  held-out rows 28.0-29.0 M; fold = separator elision (-10.84 % rows on this slice). Total bits of the slice compared.
+  Jobs **18387648/49/50/51** (16 c each, 36-127 min; ~66 core-h). JSON: `$HP_RUNS/22/fold_{orig,fold}_s{1,2}.json`.
+  | arm | train bytes s1 / s2 | held bytes s1 / s2 |
+  |---|---:|---:|
+  | orig | 2,326,496 / 2,327,274 | 361,918 / 362,274 |
+  | fold | 2,335,900 / 2,341,460 | 362,297 / 363,390 |
+  | delta | **+0.40 % / +0.61 %** | **+0.10 % / +0.31 %** |
+* Break-even on this slice (time value scaled to its -10.8 % rows): +0.40..0.92 % of payload. So in-sample the proxy
+  sits at break-even to slightly positive (net -0.1..+0.4 % of payload), held-out a little better.
+* Confound: equal epochs gave the fold arm 11 % fewer optimizer steps; offline training compute is free, so the fair
+  comparison is equal steps: jobs **18392593/94** (fold, epochs 11.216). Proxy weakness: tiny model at 2.3 b/row vs the
+  real 1.36, no PPMd/match inputs, no CPU models; it bounds the sign of the bits effect only.
