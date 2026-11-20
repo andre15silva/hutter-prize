@@ -793,7 +793,12 @@ static inline void SemPut4(uint8_t* dst, const int8_t* k) {
 // scan "um = 0; if (e1[u] < e1[um]) um = u"; reads 16 slots, the 16th (the next
 // bucket or the table's padding) does not count
 static inline int SemOldest(const semantic_cache::Slot* sl) {
-  static_assert(semantic_cache::kM == 15, "15 slots per bucket");
+  if constexpr (semantic_cache::kM != 15) {   // L1 geometry knob (slot 16): the same rule, scalar
+    int um = 0;
+    for (int u = 1; u < semantic_cache::kM; ++u)
+      if (sl[u].e1 < sl[um].e1) um = u;
+    return um;
+  } else {
   const __m256i* v = (const __m256i*)sl;
   const __m256i perm = _mm256_setr_epi32(0, 4, 1, 5, 2, 6, 3, 7);
   // counters of slots 0..7 and 8..15 in slot order
@@ -811,6 +816,7 @@ static inline int SemOldest(const semantic_cache::Slot* sl) {
   const unsigned k = (unsigned)_mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(e0, mn))) |
                      ((unsigned)_mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpeq_epi32(e1, mn))) << 8);
   return __builtin_ctz(k);
+  }
 }
 // log-odds of a readout from its masses by bit value (part sums of the
 // neighbours consistent with the prefix, SemPredBit) and its weight sum
@@ -866,10 +872,19 @@ static void* SemTable(size_t bytes, bool reg) {
 // ends a stopped run with exit(0)).
 static unsigned long long l1_sem_live = 0, l1_sem_look = 0;
 static const semantic_cache::State* l1_sem_state = nullptr;
+// slot 16: log2 histograms of the age (in entries) of the selected neighbours
+// (all kK, and the top-1), and sums of index candidates / re-ranked candidates
+static unsigned long long l1_sem_age_all[34], l1_sem_age_top[34], l1_sem_nc = 0, l1_sem_npre = 0;
 static void L1SemStats() {
-  if (l1_sem_state)
+  if (l1_sem_state) {
     fprintf(stderr, "l1_sem_stats live_bytes=%llu lookups=%llu stores=%llu ring=%u\n", l1_sem_live,
             l1_sem_look, (unsigned long long)l1_sem_state->nins, semantic_cache::kN);
+    fprintf(stderr, "l1_sem_geom blog=%d m=%d nlog=%d cand_sum=%llu pre_sum=%llu\n", semantic_cache::kB,
+            semantic_cache::kM, semantic_cache::kNLog, l1_sem_nc, l1_sem_npre);
+    for (int i = 0; i < 34; ++i)
+      if (l1_sem_age_all[i] || l1_sem_age_top[i])
+        fprintf(stderr, "l1_sem_age log2=%d all=%llu top=%llu\n", i, l1_sem_age_all[i], l1_sem_age_top[i]);
+  }
 }
 #endif
 __attribute__((noinline)) COLD_SIZE_ATTR void Predictor::SemInit() {
@@ -1184,6 +1199,9 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   }
   int nk = 0;
   uint32_t kid[kK];
+#if L1_SEM_STATS
+  uint32_t l1_kide[kK];
+#endif
   double ks[kK];
   const double qn = n2 > 0 ? 1.0 / sqrt((double)n2) : 0.0;
   // int4 cosine, exact in integers: the even key components meet the low
@@ -1224,11 +1242,30 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
     const double sim = kn2 > 0 ? d * qn / sqrt((double)kn2) : 0.0;
     if (nk < kK || sim > ks[nk - 1]) {
       int j = nk < kK ? nk++ : kK - 1;
-      while (j > 0 && ks[j - 1] < sim) { ks[j] = ks[j - 1]; kid[j] = kid[j - 1]; --j; }
+      while (j > 0 && ks[j - 1] < sim) {
+        ks[j] = ks[j - 1]; kid[j] = kid[j - 1];
+#if L1_SEM_STATS
+        l1_kide[j] = l1_kide[j - 1];
+#endif
+        --j;
+      }
       ks[j] = sim;
       kid[j] = ri;
+#if L1_SEM_STATS
+      l1_kide[j] = pid[a];
+#endif
     }
   }
+#if L1_SEM_STATS
+  l1_sem_nc += (unsigned long long)nc;
+  l1_sem_npre += (unsigned long long)npre;
+  for (int j = 0; j < nk; ++j) {
+    const uint64_t age = s.nins - (uint64_t)l1_kide[j];
+    const int b = age ? 64 - __builtin_clzll(age) : 0;
+    ++l1_sem_age_all[b];
+    if (j == 0) ++l1_sem_age_top[b];
+  }
+#endif
   // 7. followers: a lookup below kGq starts a generation (generation 0 = the
   // fresh neighbours, the last one moves to the newest earlier generation);
   // a lookup above reads the followers as if it started one, but the

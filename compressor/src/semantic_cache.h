@@ -50,8 +50,17 @@ namespace semantic_cache {
 // geometry (index and key ring of about 2.2 GB)
 constexpr int kD = 128;                // key dimensions
 constexpr int kL = 16;                 // SimHash tables
-constexpr int kB = 18;                 // bits per table
-constexpr int kM = 15;                 // newest entries kept per bucket
+#ifndef L1_SEM_BLOG   // L1 geometry knobs (project addition, slot 16); defaults are the shipped values
+#define L1_SEM_BLOG 18
+#endif
+#ifndef L1_SEM_M
+#define L1_SEM_M 15
+#endif
+#ifndef L1_SEM_NLOG
+#define L1_SEM_NLOG 24
+#endif
+constexpr int kB = L1_SEM_BLOG;        // bits per table
+constexpr int kM = L1_SEM_M;           // newest entries kept per bucket
 #ifndef L1_SEM_FLIP   // L1 knobs (project addition, slot 06); defaults are the shipped values
 #define L1_SEM_FLIP 3
 #endif
@@ -66,7 +75,7 @@ constexpr int kM = 15;                 // newest entries kept per bucket
 #endif
 constexpr int kFlip = L1_SEM_FLIP;     // extra buckets per table
 constexpr int kProbe = kFlip + 1;      // buckets read per table
-constexpr int kNLog = 24;              // key ring of 2^kNLog entries
+constexpr int kNLog = L1_SEM_NLOG;     // key ring of 2^kNLog entries
 constexpr uint32_t kN = 1u << kNLog;
 constexpr int kK = 32;                 // neighbours of a lookup
 constexpr int kSk = 96;                // sketch bits held in a slot
