@@ -56,7 +56,11 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 12: shipping derived tables once (compressor rebuilds them: 0, already done; statistic-derived embeddings ≤ 76 KB);
   a different binary decomposition of the coder alphabet (−215 KB); the compressor fine-tunes a smaller shipped
   transformer on its input in spare CPU time (recovers ≤ 52 % of the damage, needs 89 %; −0.7 to −2.0 MB). Retired.
-* 13: finite precision between models and coder (< 10 KB); **early exit / conditional depth in the transformer** (active).
+* 13: finite precision between models and coder (< 10 KB); early exit / conditional depth in the transformer on
+  confident rows (−115 KB, no measurable time saved). Retired.
+* 14: whole-string model of link targets and page titles (≈ −10..−20 KB; oracle ≤ 100 KB); **retrieval features fed
+  into the transformer** (active).
+* 15: **bit-exact speedups of the CPU context-model code** (build flags, prefetch, layout) (active).
 Anything listed here is taken, including its close variants.
 
 ## What to do

@@ -1346,3 +1346,16 @@ Float 1.24302. At matched rate (interpolated):
   per-article latent side info has nothing visible to remove (weak: composition confound). Long repeats: match length >= 128 bytes are
   6.8 % of bytes, 1.5 % of bits (job 18375897) -> nothing for a long-match model.
 * Write-up: docs/notes/14-title-dictionary.md. ~0.1 core-h.
+
+## 2026-11-20T04:30Z — slot 13 — early exit: mixer proxy and serial timing: NEGATIVE, family closed
+* Mixer proxy (job **18375677**, 10 cores, 35 min, `runs/13/mix_18375677.txt`, `harness/explore13/exit_mix.py`): per flagged row
+  dump of p_tf(target), p_prior(target); best static linear mix w*tf+(1-w)*PPMd prior over the flagged rows. Prior >= 0.99
+  (174,602 rows): baseline mix 4,190 bits; exit from L=14 7,068 (+0.0165 bits/flagged row), L=12 8,310 (+0.0236),
+  L=8 8,968. Prior >= 0.9: +0.064 (L=14), +0.094 (L=12). The mixer absorbs ~2/3 of the tf-alone loss, not enough.
+* Serial wall time, one process at a time (job **18375950**, 2 cores, 150 docs, 739,045 rows, `runs/13/timing_18375950.txt`):
+  baseline 181.7 / 192.7 s (noise +-3 %); mode 2 from L=12 on 30 % of rows 184.6 s, from L=14 186.4 s: **no measurable
+  saving** (<= ~25 us per flagged row; upper layers still do AttnRes reads, norms, KDA k/v/g/beta and state updates).
+* Ceiling even with a perfectly trained exit (zero loss): 30 % of rows x <= 25 us x 487 M = <= 1 h => <= 85-150 KB.
+  Zero-shot cheapest arm (prior >= 0.99, L=14): mixer-proxy dS = +115 KB (0.93 x 0.00202 bits/token x N/8), time freed
+  worth <= ~25 KB. Plateau rule: zero-shot, mixer proxy, timing = 3 attempts without improvement; family closed. Not
+  worth a GPU exit-training run. Notes `docs/notes/13-precision-floor.md`. CPU used ~15 core-hours.

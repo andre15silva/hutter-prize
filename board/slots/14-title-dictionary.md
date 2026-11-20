@@ -54,3 +54,21 @@ Dead if the gain over (b) is < 0.002 bits/token (≈ 0.1 MB) or costs more than 
 **Status 2026-11-20T03:58Z: negative, closed.** On slot 09's exact per-byte dump, the string-level mixture saves -1.0 KB
 (targets) and -0.2 KB (titles). The oracle bound is <= 9.8 KB on the 10 % prefix. Template parameter names cost 0.38
 bits each. There is no cold-start excess and nothing in long repeats. See docs/notes/14-title-dictionary.md.
+
+---
+## Family 2 (2026-11-20T04:10Z): retrieval as a *trained input* of the transformer (SEMCACHE-style neighbours fed in)
+
+**Approach.** Today SEMCACHE's neighbour distribution is mixed in after the transformer (mixers, BITLSTM, end stage).
+Instead feed it into the transformer as an input that the model is trained to use. To avoid the circularity (the key
+is the state of the row that would use it), feed at row t the *followed* neighbours found at row t-1 that are still
+consistent with byte t: the distribution of what came next after them, plus their mass and similarity. The model
+learns when to trust them and can carry the information through its state.
+
+**What I deliberately do not assume.** That post-hoc interpolation already extracts what a trained consumer would;
+that a model trained 600 epochs on enwik9 cannot gain from retrieval (SEMCACHE's -730 KB says it can); that the
+retriever's keys must come from the same model that consumes them.
+
+**Falsifying experiments (cheapest first).** (1) CPU proxy on the coder stream (tiny byte-level transformer,
+in-sample scoring): A = baseline + post-hoc kNN interpolation (SEMCACHE-like), B = model trained with the
+followed-neighbour input (+ the same post-hoc interpolation). Dead if B - A gains less than ~25 % of A's own kNN gain.
+(2) Only if (1) passes: a GPU fine-tune of the shipped model with the input, written and CPU-tested here.

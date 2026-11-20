@@ -68,3 +68,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T02:38Z	explore	12-shiponce-ft-c07	-1960	extrapolated
 2026-11-20T03:58Z	explore	14-title-dict	-12	extrapolated	
 2026-11-20T03:58Z	explore	14-tmpl-params	0	extrapolated	
+2026-11-20T04:30Z	explore	13-coder-floor	0	extrapolated	
+2026-11-20T04:30Z	explore	13-early-exit	-115	extrapolated	
