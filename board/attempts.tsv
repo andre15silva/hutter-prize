@@ -92,3 +92,6 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T18:23Z	explore	18-skip-t9961-skip	-58	extrapolated	
 2026-11-20T18:23Z	explore	18-skip-t98-mask	-683	extrapolated	
 2026-11-20T18:23Z	explore	18-skip-t98-skip	-14400	extrapolated	
+2026-11-20T20:15Z	explore	16-sem-idx2	-0.2	extrapolated	
+2026-11-20T20:15Z	explore	16-sem-ring2	5.9	extrapolated	
+2026-11-20T20:15Z	explore	16-sem-ringh	-33.5	extrapolated	

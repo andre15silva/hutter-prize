@@ -62,6 +62,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   confident rows (−115 KB, no measurable time saved). Retired.
 * 14: whole-string model of link targets and page titles (≈ −10..−20 KB; oracle ≤ 100 KB); retrieval (kNN) features
   fed into the transformer during training (adds ~5 % over mixing them in afterwards; shippable form worse). Retired.
+* 16: memory as a priced resource (SEMCACHE index/ring resized ±1 GiB: ≤ 35 KB, ≈ 0 after run time; PPMd already pages a
+  14 GB file on the temp disk). Retired.
 * 17: per-document side information optimised by the encoder (steering vector, output bias, temperature) at the
   transformer's head or mid-network (≈ 0 after paying for the code; −0.005 % at best); automated screen of new CPU
   context models (byte and per-bit screens on the leader's own stream; higher-order, word and fast-adapting contexts

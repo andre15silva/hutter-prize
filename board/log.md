@@ -1657,3 +1657,18 @@ Float 1.24302. At matched rate (interpolated):
   of time: net -0.15..+0.25 MB at thr 0.98 *before* any retained context damage. Zero-shot context damage is 0.25 bits
   per unmarked row; at slot 20's 44 % retention that is ~-6 MB; even 5 % retention eats the whole margin. No GPU request.
   CPU used: 114 core-hours. Slot 18 retired.
+
+## 2026-11-20T20:15Z — slot 16 (fresh) — memory/SEMCACHE geometry: dead at the margin (~30-40 KB per GiB, ≈ 0 net)
+* L1 run **18376280** (builds 18376265-268, `exp/16-memory-tier@1b2b2ea`), 4 arms in one job to 19.9 % (99,712,930 B);
+  control reproduces `02-report/stream_rate.tsv` exactly (199/199). All arms stay at the clamp (10.21-10.24 GB): the extra
+  SEMCACHE RAM comes out of the PPMd pool. Evidence `$HP_RUNS/16-sem20/`, notes `docs/notes/16-memory-tier.md`.
+* idx2 (30 slots/bucket, +960 MiB): **-5,171 B** at 19.9 % (-400 B per 1 % late) ⇒ -31..-37 KB full stream (linear);
+  +0.74 % instructions (~+0.36 h ⇒ ~31 KB at 85 KB/h) ⇒ net ≈ 0 before cache-miss cycles and paging.
+* ring2 (2^25 ring, +1.09 GiB): **-884 B** (-59 B per 1 % late) ⇒ -6..-8 KB. ringh (2^23 ring, -0.55 GiB): **+4,507 B**
+  (+362 B per 1 %) ⇒ +33 KB. Shipped geometry sits at the knee; ring -> index reshuffle loses.
+* Cycles unusable (idx2 and ringh both +11 % on slower cores although ringh does fewer instructions); sys time (paging)
+  69 s ctl vs 258 / 329 s idx2 / ring2 at 20 %: weak sign of +0.2-0.4 h per GiB taken from the pool.
+* Neighbour ages (control): top-1 mode in [2^20, 2^21) entries; 4.7 % in the oldest octave; with a 2^25 ring 1.1 % of
+  top-1 lie beyond 2^24 entries and are worth ~59 B per 1 % of stream. The index already reaches the whole ring.
+* Verdict: RAM is worth ≲ 40 KB per GiB at its best margin; disk tier for SEMCACHE impossible (random 64 B key reads).
+  Family closed. Slot 16 core-h ≈ 136 of 300.
