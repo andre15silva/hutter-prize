@@ -1180,3 +1180,24 @@ Proxy ΔS vs shipped (negative = better), strict bits/token, container bytes (CP
 * Curves (train bits/token / C1 MB): l1x20 e5 1.4516/4.296, e10 1.4327/4.276, e15 1.4174/4.168, e20 1.4041/4.145;
   l3x20 e5 1.4521/3.780, e10 1.4412/3.682, e15 1.4331/3.579, e20 1.4271/3.572 (size proxy flat from e16 in both).
 * Still running: l2x40 (18363790, 40 ep, λ 5.4e-9, ~13:00Z), parent2 (18363791, ~06:00Z) → p2l2x20 (18363792).
+
+## 2026-11-20T02:30Z — slot 13 (fresh explorer) — family "precision floors in the probability path": NEGATIVE (measured)
+* Claim: finite resolution between models and coder (16-bit p, carry-less 32-bit range coder, clamps) loses bytes on
+  near-deterministic bits. Leader already codes p32 through a floor stage (`src/floor_stage.h`) and SEMCACHE end stage.
+* Exact simulation of the leader's coder (`floor_stage::Mid` split + byte renormalisation, carry-less) on synthetic
+  streams of 1e8 bits with known p (mixtures of near-certain bits eps 1e-3..1e-5 and mid-range bits):
+  `exp/13-precision-floor:harness/explore13/coder_sim.c` (login node, seconds). Coder overhead over the quantised ideal
+  **1e-6 .. 4e-6 relative** (< 0.4 KB on 85 MB); 16-bit quantisation costs 0.0001-0.03 % (<= ~10 KB, agrees with
+  slot 11's paper bound). Family dead (< 20 KB threshold); switched to the next family on my list after one attempt.
+* Next (slot 13): zero-shot early exit / conditional depth on confident rows (CPU engine replay), job 18375317.
+
+## 2026-11-20T02:35Z — slot 04 — NP2 writer K-limit fixed (writer side only); l3x20 exported
+* Cause: NP2 hides K = capacity of the neuron-permutation groups (20,349 B for this geometry) in the head of stream B
+  (the tensors after the last permuted one); when a strong size term shrinks B below K + 2 the writer dies. The header
+  stores K and the C++ reader (`weights_io_compressed.cpp` LoadId, ~478–525) takes the K low bytes of the carried
+  number it rebuilds from the permutation, so a writer that caps K at len(B) − 2 needs no reader change.
+* `harness/gpu/qgap/export/np2_kfix.py` (wraps upstream's `np2_container.py`, caps K) — CPU job 18375302:
+  **on the shipped weights byte-identical to the shipped container** (sha 729694cb…); on l3x20 (B = 20,210 B) it writes
+  3,252,482 B with K = 20,208 and reads back bit-identically with the Python reader. `tch_to_container.sh` now uses it.
+  The estimate in the earlier entry (3,252,440 B) was 42 B off. l3x20: proxy **+218 KB, measured**; attempts row set to
+  measured. **Not yet verified with the C++ engine's loader** (needed before any such container ships).

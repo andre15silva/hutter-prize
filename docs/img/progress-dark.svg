@@ -84,7 +84,7 @@
 <circle cx="718.1" cy="214.3" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>11-calib: -10 KB (extrapolated)</title></circle>
 <circle cx="722.0" cy="218.6" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"><title>qat5-shipc-l2x: -51 KB (measured)</title></circle>
 <circle cx="729.0" cy="226.1" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"><title>qat5-shipc-l3x: -122 KB (measured)</title></circle>
-<circle cx="736.0" cy="236.2" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>qat20-l3x: -218 KB (extrapolated)</title></circle>
+<circle cx="736.0" cy="236.2" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"><title>qat20-l3x: -218 KB (measured)</title></circle>
 <circle cx="743.0" cy="247.1" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"><title>qat20-l1x: -322 KB (measured)</title></circle>
 <path d="M207.0,413.0 L217.0,413.0 L212.0,420.0 Z" fill="#d95926"/>
 <text x="221.0" y="419.0" font-size="10.5" fill="#c3c2b7">12 more, down to −274 MB</text>
