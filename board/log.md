@@ -1774,3 +1774,16 @@ Float 1.24302. At matched rate (interpolated):
   * Pre-registered: loss within ±0.02 nats of the reference at steps 64/256/E1; hard early gate at ref + 0.05 nats
     (WATCH_EARLY_LOSS); graceful STOP if loss > ref + 0.03 at the end of epochs 1–3; success = dS_proxy_est < −100 KB vs
     the control. 2 A100 × ~10 h ≈ 20 GPU-h. Which env to use waits on slot 04's sgn strict results.
+
+## 2026-11-20T21:00Z — slot 23 — base for the D4 arm: l2x20 (the sgn arms did not capture the allocation gain)
+* Slot 04's sgn strict results (`runs/04-qgap/full/arms/sgn{1,2}/strict`, read with qarm_report.py vs l2x20):
+  sgn1 1.40588 bits/token at 3.454 bits/weight (proxy dS **+640 KB** vs l2x20); sgn2 1.46001 at 2.574 bits/weight (**+1.67 MB**).
+  Training per-row steps with a rate gradient does not reach the uniform-λ frontier, so the PTQ allocation gain did not
+  carry over to QAT here. Following the lead's rule, the D4 arm goes on top of the frontier point **l2x20**
+  (`envs/full-lat-l2x20.env`), not on top of sgn.
+* Ready to submit (lead): `cd $HP_WORK/wt/23 && bash harness/gpu/qgap23/bind23.sh 23lat qgap23/qarm23.sh
+  harness/gpu/qgap23/envs/full-lat-l2x20.env`, then `sbatch -A $HP_ACCOUNT --gpus=2 -t 14:00:00 -J hp-gpu-23-lat
+  --export=ALL,SLOT=23lat $HP_REPO/harness/slurm/gpu_slot.sbatch` (≈ 20 GPU-h). Output `runs/23/full/arms/lat-l2x20/report.json`
+  (dS_proxy_est vs l2x20, with code_MB reduced by the D4 parity saving from `strict/lattice_codes.json`).
+* Caveat (it counts against the arm): sgn shows a PTQ-level gain (allocation, 0.07–0.16 bits/token) vanishing under QAT. The
+  D4 PTQ gain is 5× smaller (≈0.03), so the prior that it survives is low. The arm's expected value is ≤ ~140 KB of S.

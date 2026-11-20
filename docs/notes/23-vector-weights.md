@@ -74,3 +74,26 @@ sbatch -A $HP_ACCOUNT --gpus=1 -t 02:00:00 -J hp-gpu-23-ptq --export=ALL,SLOT=23
 Output: `$HP_WORK/runs/23/c40-ptq23-a/ptq.jsonl`. Kill line: if d4row/e8row do not beat urow by ≥ 0.03 bits/token at
 equal bits/weight (C40 PTQ), or if the lattice adds nothing on top of `ftrow`, the family is dead. Only if it passes:
 one QAT arm (lattice STE, ~20 GPU-h) against l2x20.
+
+## Update 2026-11-20T21:00Z: PTQ screen result and the prepared retraining arm
+* **PTQ screen 18387641** (C40, 9 min, `runs/23/c40-ptq23-a/ptq.jsonl`; the urow control reproduces slot 04 exactly).
+  Δ bits/token at equal bits/weight:
+  * d4row vs urow: −0.015 / −0.093 / +0.040.
+  * e8row vs urow: −0.091 / −0.111 / −0.037.
+  * D4 on top of slot 04's ftrow allocation: −0.022 / −0.041.
+  * E8 on top of ftrow: +0.256 / +0.041. The ±10 box clips the fine steps the allocation gives sensitive tensors.
+
+  Each point is about as noisy as the effect. **E8 is dropped and D4 narrowly passes** (mean −0.032 against the 0.03 line).
+* **D4 inside ±7** (job 18387674): it saves 0.059 bit/weight at ≤ 3.0 bits/weight and 0.050 at 3.2. With ±7 the kernels, the C1
+  grids and the NP2 range stay as shipped; only the container must code the parity of each 4-group.
+* **Arm** (`exp/23-vector-weights@af09a68`, `harness/gpu/qgap23/`):
+  * `lattice_fq.py`: D4 fake quantisation, LSQ straight-through estimator, per-row bf16 scales as upstream, scales
+    × 2^-1/4 at the start.
+  * `rx7r_lat.py`: upstream rx7r with `fakequant.install` wrapped.
+  * `bake_lat.py`: weights baked onto the lattice for strict evaluation, with the parity-aware code rate.
+  * `qarm23.sh`: a copy of slot 04's qarm.sh.
+  * CPU test on the real QAT model: all 155 quantizers installed, forward equals s·D4, gradients flow.
+* **Base:** l2x20. Slot 04's sgn arms sit well behind l2x20 (+640 KB and +1.67 MB proxy), so rate-gradient scales do not
+  capture the allocation. Env `envs/full-lat-l2x20.env`, watch reference l2x20, early gate at ref + 0.05 nats.
+  Pre-registered: success if dS_proxy_est < −100 KB vs l2x20. About 20 GPU-hours on 2 A100s. Expected value is low:
+  the much larger PTQ allocation gain also vanished under QAT in sgn.

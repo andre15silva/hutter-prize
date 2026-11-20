@@ -83,3 +83,4 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-20 | 18363791 | slot 04 parent2 actual (2 A100 × 15.1 h) | 2026-259 | 30.2 |
 | 2026-11-20 | 18382148 | slot 20 attention window 1024 vs recovery control (4 A100, -t 3:15, graceful stop after the epoch-16 eval) | 2026-259 | ≤ 13 |
 | 2026-11-20 | 18387641 | slot 23 lattice vs scalar PTQ screen on C40 (19 points, 1 A100, ≤ 2 h) | 2026-259 | ≤ 2 |
+| 2026-11-20 | 18387720 | slot 23 D4-lattice QAT arm vs l2x20 (20 ep, 2 A100, ≤ 14 h; watched, early gate ref + 0.05 nats) | 2026-259 | ≤ 28 (~20 expected) |
