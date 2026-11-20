@@ -1490,3 +1490,19 @@ Float 1.24302. At matched rate (interpolated):
   Without it (job 18378427): instructions +1.78 %, CPU s +5…+6.5 %, coded bytes +171 at 5 % (output depends on the profile), comp9 −9,102 B. Weak (2 pairs).
 * Noise floor on these shared Zen 4 nodes: ±3-6 % CPU s between identical runs in one job, so ≤ 2 % effects cannot be resolved without ≥ 4 pairs.
 * ~141 core-h (account 2026-259). Results charted: `15-prefetch` 0 (frees no time); `15-no-pgo` −220 (time charged at 85 KB/h).
+
+## 2026-11-20T13:30Z — slot 19 (fresh explorer) — multi-stream decoding: claim, paper bound, L1 split-cost runs submitted
+* Claim: `board/slots/19-multistream.md`. Code: `exp/19-multistream` (worktree `$HP_WORK/wt/19`, based on
+  `exp/09-l1dump`; `harness/explore19/`). Evidence: `$HP_WORK/runs/e19/`.
+* Idea: code the stream as B independent lockstep streams so every transformer call is a B-row block (no
+  speculation, unlike slot 08), and CM table reads of B streams can overlap. Not bit-exact with the leader.
+* Paper bound from peers' measurements (no new compute): slot 08's C(n)/n is the per-row cost of a B-row block:
+  Zen 4 B=4 0.783-0.790, B=8 0.768-0.777; Zen 2 0.825 / 0.818 (attention + KDA are per-row and do not shrink).
+  On ~24 h of read rows that frees 4.2-5.6 h; slot 15 bounds all CM memory stalls at 6-7 h (0 to ~2 h plausibly
+  hideable across streams). Gross 4.2-7.5 h = **0.36-1.1 MB of S at 85-150 KB/h, before the split cost**.
+* Split-cost proxy (the falsifier): the first 6,400 ordered units (index 71,148 on, ~25 MB of stream) cut into B
+  chunks of equal raw bytes and re-emitted in byte lockstep at page granularity (`interleave_order.py`, job
+  18379153), so each page keeps its in-chunk neighbours but sits ~B-1 foreign pages away from them. L1 runs to 10 %
+  with build `09-ord` (`L1_ORDER_IN`): B=4 job **18379154**, B=8 job **18379155**; compared with slot 09's control
+  dump 18364229 by exact region cost (`region_cost.py`). Kill line: final region cost > +0.5 % (split cost would
+  eat most of the gross bound).
