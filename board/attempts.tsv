@@ -70,3 +70,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T03:58Z	explore	14-tmpl-params	0	extrapolated	
 2026-11-20T04:30Z	explore	13-coder-floor	0	extrapolated	
 2026-11-20T04:30Z	explore	13-early-exit	-115	extrapolated	
+2026-11-20T08:10Z	explore	09-order-greedy	-435	extrapolated	alt. article order (TF-IDF chain)
+2026-11-20T08:10Z	explore	09-order-window	-336	extrapolated

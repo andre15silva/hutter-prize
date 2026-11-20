@@ -42,3 +42,49 @@ against the *mixed* prediction (add match-model / fxcm priors from a compression
 PPMd already is), so it stops spending capacity on what the context models already code. First falsifier: on a
 trace slice, the share of transformer loss on rows where the match model / fxcm already give p > 0.9 for the true
 byte (needs one per-row dump from an L1 run). That is a dump plus a CPU analysis before any GPU request.
+
+---
+
+# Part 2 (2026-11-19/20): where the transformer's loss falls, and the article order
+
+Code: branch `exp/09-l1dump` (from `exp/02-l1-harness`, worktree `$HP_WORK/wt/09-dump`). Compile-time switches, all
+off by default: `L1_DUMP` (`compressor/src/l1_dump.h`: one 24-B record per stream byte with the exact final cost from
+the coder's interval split, the costs of the same coded bits under the transformer, fxcm-final and PPMd expert
+probabilities, the transformer-live flag and the match channel), `L1_SHUF` (block shuffle of the article order,
+`L1_ORDER_OUT` / `L1_ORDER_IN` to export / replace the order of the first ordered units). Tools in
+`harness/explore09/`: `dump_analysis.py`, `compare_pages.py` (pages matched by content hash between runs,
+position-controlled deltas), `alt_order.py`.
+
+## A. Transformer loss on rows the CPU models already predict (lead's question)
+Control dump run 18364229 to 49.6 MB (9.9 %), exact at 99 of 99 window ends; dumped final costs sum to the coder
+output. Article zone 18.93–49.6 MB (30.68 M bytes, transformer live 99.7 %), job 18367183:
+
+| rows where fxcm or PPMd give the true byte p > | rows | transformer loss share | CE-gradient share |
+|---|---:|---:|---:|
+| 0.99 | 28.5 % | 0.2 % | 0.4 % |
+| 0.9 | 45.5 % | **1.3 %** (0.018 b/tok) | 3.1 % |
+| 0.7 | 55.6 % | 3.9 % | 8.3 % |
+| 0.5 | 61.9 % | 7.2 % | 14.2 % |
+
+Match channel right with length >= 32: 19 % of rows, 1.4 % of the loss. Mean b/tok: final 1.319, tf 1.364, fxcm
+1.762, PPMd 2.386. **A mixture-aware training objective can re-direct at most ~3 % of training effort; ceiling
+~0.05–0.2 MB (judgement), loose bound 1.04 MB. No GPU run requested.** The complementarity runs the other way:
+6.8 % of rows where the better CPU expert beats the transformer by > 1 bit hold 27.6 % of its loss.
+
+## B. F6 article order
+| run | what | final cost vs control, same pages at equal offset |
+|---|---|---|
+| 18365230 | shuffle inside 64-page blocks (20,000 units) | +0.16 % ± 0.05 % |
+| 18365231 | random order of the first 8,000 units | +1.4..1.5 % ± 0.3 % |
+| 18367840 | TF-IDF greedy chain (2x the leader's neighbour similarity) | +0.57 % (fit), +0.17 % ± 0.16 % |
+| 18367841 | TF-IDF 8-page-window chain | +0.44 % (fit), +0.54 % ± 0.20 % |
+
+The leader's order is worth ~1.4 % of article cost vs random, and simple computable alternatives do not beat it.
+PPMd gains with them (−0.2 / −0.5 %), the transformer loses (+0.3..0.5 %): it was trained on packages made in the
+leader's order, so a new order needs a retrain to be judged fairly. Ceiling with retraining ≤ ~0.15–0.25 MB.
+
+## Next (judgement)
+* Not order, not side structure: the measured slack sits on rows where the transformer is confidently wrong and a
+  CPU expert is right (27.6 % of its loss). Whether a causal gate could exploit that beyond the existing final stage
+  + BITLSTM is the open question; it needs per-bit expert logits in the dump (not just true-byte costs) to fit an
+  offline gate on one half of the prefix and test it on the other — a cheap CPU experiment on the same instrumentation.

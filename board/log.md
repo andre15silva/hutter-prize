@@ -1359,3 +1359,34 @@ Float 1.24302. At matched rate (interpolated):
   Zero-shot cheapest arm (prior >= 0.99, L=14): mixer-proxy dS = +115 KB (0.93 x 0.00202 bits/token x N/8), time freed
   worth <= ~25 KB. Plateau rule: zero-shot, mixer proxy, timing = 3 attempts without improvement; family closed. Not
   worth a GPU exit-training run. Notes `docs/notes/13-precision-floor.md`. CPU used ~15 core-hours.
+
+## 2026-11-20T10:30Z — slot 16 (fresh) — claimed: memory as the binding resource (SEMCACHE geometry vs PPMd pool vs CM tables)
+* Slot file `board/slots/16-memory-tier.md`; branch `exp/16-memory-tier` (from `exp/06-cpu-alloc`), worktree `$HP_WORK/wt/16`.
+* Found after claiming: the leader already uses the temp disk (PPMd heap = 14,000 MiB sparse `ppm.page`, paged through a
+  frame pool that takes whatever RAM is left under the 10 GiB clamp; output-neutral, so pool RAM buys only time), and
+  SEMCACHE's 2.2 GB is carved out of that pool (`ppmd_page::raum`). Bigger CM tables are known flat (~6 KB/GiB, landscape
+  §7.3). So the open price is SEMCACHE capacity in bytes vs PPMd paging time. Slot 06 listed "2x ring" as a next step
+  but did not run it.
+* Free reading of slot 06's finished 20 % runs (18353097, vs `02-report/stream_rate.tsv`): storing 11 % less (semsp900,
+  longer ring reach) stays a loss after the ring wraps at ~9 %: +468 B at 10 %, +725 B at 19.9 % (+50 B per 1 %);
+  semsp850 +1,294 / +2,298 B. Reach of the RING is not obviously binding. Paper arithmetic: the bucket index keeps
+  2^18 x 15 = 3.9 M entries per table vs the 16.8 M-entry ring, so the INDEX forgets ~4x sooner than the ring wraps.
+* Code (1b2b2ea): compile-time geometry knobs `L1_SEM_BLOG/M/NLOG` (defaults = shipped), scalar `SemOldest` for kM != 15,
+  and under `L1_SEM_STATS` log2 histograms of the age of the selected neighbours (all 32 / top-1) + candidate counts.
+* Jobs: builds 18376265-268 (16-ctl, 16-idx2 = kM 30 (+960 MiB), 16-ring2 = 2^25 ring (+1.09 GiB), 16-ringh = 2^23 ring
+  (-0.55 GiB)); L1 run 18376280 (all four in one job, to 20 %, 8 cores, <= 22 h; ~150 core-h). RAM above the shipped
+  geometry comes out of the PPMd pool automatically (clamp in the program), so the time column prices it.
+
+## 2026-11-20T08:10Z — slot 09 — F6 computable alternative orders: both worse than the leader's (negative)
+* Runs 18367840 (greedy TF-IDF chain) and 18367841 (8-page window chain) over the first 8,000 ordered units, to
+  49,605,930; per-page comparison with control 18364229, job 18376845 (`runs/e09/cmp_18376845.out`).
+* greedy: final **+0.57 %** (weighted fit at equal offset), +0.17 % ± 0.16 % (|offset diff| < 3 MB, 858 pages);
+  tf alone +0.5 %, fxcm +0.5 %, PPMd −0.2 %. window: final **+0.44 %** (fit), +0.54 % ± 0.20 % (< 1 MB, 410 pages);
+  tf +0.3..0.4 %, fxcm −0.2 %, PPMd −0.5 %.
+* Reading: twice the leader's TF-IDF neighbour similarity does not compress better. The CPU models (PPMd, partly
+  fxcm) gain from the window order, the transformer loses ~0.3–0.5 %: it was trained on packages made in the leader's
+  order (its PPMd-prior, match and link-context inputs), so any new order pays a train/test shift unless the
+  transformer is retrained on the new order's package. Extrapolated to all article text (76.4 MB payload):
+  greedy −435 KB, window −336 KB of S. Ceiling of order search *with* retraining judged ≤ ~0.2–0.3 % of article
+  cost (~0.15–0.25 MB, from the CPU-model gains and the 0.16 % local-shuffle effect); not worth a retrain now.
+  Plateau: F1 (3 attempts), F7b, complementary loss (measured small), F6 (2 orders) all without improvement.
