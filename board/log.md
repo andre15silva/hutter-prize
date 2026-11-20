@@ -1594,3 +1594,36 @@ Float 1.24302. At matched rate (interpolated):
   locality (fxcm), the same thing the leader's article order buys.
   Write-up: `docs/notes/19-multistream.md`. Chart rows 19-multistream-b4/b8 carry the split cost only (freed time is
   not credited).
+
+## 2026-11-20T19:10Z — slot 21 (fresh explorer) — claim doc-gating; per-page fxcm value measured; gated L1 run submitted
+* First pick ("comp9 derives the weights, ship once") withdrawn before work: it is slot 12's family (tier 3, negative).
+  Claimed `board/slots/21-doc-gating.md`: the encoder decides per document whether the fxcm text model runs (parse-only
+  otherwise, flags as side info), so the decoder's hours go where the margin is highest.
+* Evidence, exact (no new compute): per-page fxcm value = fxn2 - control final cost from the per-byte dumps of job
+  18378601 (`$HP_RUNS/17-bd10/`), 7,717 pages, 30.67 MB of articles (`$HP_RUNS/21/pagegate_fxn2.txt`, `pagegate2_fxn2.txt`).
+  50-KB windows (as in 11's oracle) hide the heterogeneity: gating 50 % of bytes there loses 36 % of the value; per page
+  27 % (oracle) / 30 % (2-fold cross-fitted predictor from control-run features, corr 0.83, no shadow fxcm needed).
+  Chunks < 1 KB are noise-dominated (oracle shows spurious gains), so pages are the unit.
+* Economics vs slot 06's fxlite (fxcm off in all text: -12.4 h for +1.02-1.06 MB), `$HP_RUNS/21/gate_econ*.txt`:
+  keeping fxcm only on the top-ranked pages beats the best all-or-nothing choice by +78/+184/+147/+110/+81 KB for a time
+  sink of 60/80/100/120/150 KB/h (predictor ranking, before side info ~15-25 KB and before lost learning). WEAK until
+  the real gated run: these numbers come from an ablation that keeps fxcm learning on every page.
+* Build `21-gate` (job 18386535, `exp/21-doc-gating@154c977`, `-DL1_HARNESS=1 -DL1_FXCM_LITE=1 -DL1_FXCM_GATE=1`):
+  per-stream-byte switch of 06's parse-only mode from a range file. L1 run **18386587** (6 cores, to 9.9 %): ctl (no
+  gate file, must equal 06-ctl 8,305,426 B), keep214 (fxcm kept on 21.4 % of article bytes; predicted +39,324 B with no
+  lost learning), keep467 (46.7 %; predicted +21,621 B). Result: `$HP_RUNS/21-gate10/`.
+
+## 2026-11-20T18:18Z — slot 20 — INTERVENTION s20-win1024: graceful stop (pre-registered kill line crossed)
+* Trigger: pre-registered verdict at the epoch-16 evaluation: ΔCE = 1.394422 − control 1.386391 = **+0.0080 bits/token**
+  > kill line +0.0068 (break-even for −2.56 h at 85–150 KB/h is +0.0039..+0.0068). Gap trend: e4 +0.0069 → e16 +0.0080
+  (it widens; the control keeps using its reach). Watcher: ok throughout, train loss − ref 0.0049..0.0062 nats.
+  Evidence: runs/05-growth/full/s20-win1024/train/result.json, watch/status.json, events.jsonl (no events).
+* Action: `touch train/STOP` (stops at the end of epoch 17; STOP_MARGIN would have stopped it at about the same time).
+  Decided by: slot 20. Cost: job 18382148, ≈ 2.5 h × 4 A100 ≈ 10 GPU-h, all of it the measurement.
+* Reading: the trained window-1024 model keeps ~44 % of the untrained damage (+0.0080 vs +0.0183 on the CPU screen).
+  neif 1.0's trained 2048-vs-1024 gap (≈ 0.002 bits/token-equivalent) does not transfer to the 2.0 model; ΔS ≈ +456 KB
+  of bits for ≈ 2.6 h freed (worth ≤ 218–384 KB) → net ≥ +70..+240 KB worse. Uniform window reduction is dead.
+* Remaining option (weak, not requested): per-layer arm `full-s20-w2121.env` (layers 3/11 at 2048, 7/15 at 1024, via the
+  trainer's native `window_size_multipliers`; CPU dry run 18384315 OK, multipliers verified in the built config).
+  Untrained +0.0036 for −1.28 h; at the measured 44 % retention ≈ +0.0016 vs break-even +0.0019..+0.0034 → at most
+  −20..−100 KB, and only if the freed 1.3 h are spent again. Low priority; ~11 GPU-h to e16; kill line +0.0034.

@@ -53,6 +53,12 @@ def thresholds():
 
 
 # ------------------------------------------------------------------ data access
+def log_path(d):
+    """<d>/train/log.jsonl (qarm / growth arms) or <d>/log.jsonl (train-a runs such as the recovery control)."""
+    p = os.path.join(d, "train", "log.jsonl")
+    return p if os.path.exists(p) or not os.path.exists(os.path.join(d, "log.jsonl")) else os.path.join(d, "log.jsonl")
+
+
 def read_jsonl(path, max_step=None):
     recs = []
     try:
@@ -149,8 +155,8 @@ class Alarm(object):
 
 
 def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
-    recs = read_jsonl(os.path.join(arm, "train", "log.jsonl"), max_step)
-    refrecs = read_jsonl(os.path.join(ref, "train", "log.jsonl")) if ref else []
+    recs = read_jsonl(log_path(arm), max_step)
+    refrecs = read_jsonl(log_path(ref)) if ref else []
     alarms = []
     status = {"arm": arm, "ref": ref, "n_records": len(recs)}
     if not recs:
@@ -285,7 +291,7 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
 
     # soft: idle log (live arms only)
     if not replay and now is not None and not os.path.exists(os.path.join(arm, "DONE")):
-        age = (now - os.path.getmtime(os.path.join(arm, "train", "log.jsonl"))) / 60.0
+        age = (now - os.path.getmtime(log_path(arm))) / 60.0
         status["log_age_min"] = round(age, 1)
         if age > T["IDLE_MIN"] and age < 120:
             A("idle", "soft", step, epoch, round(age, 1), None, "%.0f min" % T["IDLE_MIN"])
@@ -343,7 +349,7 @@ def do_check(arm, ref, mode="alarm", max_step=None, out_dir=None, quiet=False, T
     status, alarms = evaluate(arm, ref, T, max_step, now=time.time(), replay=replay)
     if replay:
         # replay: walk through the history (every 4th record) as the live watcher would have, keep the union
-        steps = [r["step"] for r in read_jsonl(os.path.join(arm, "train", "log.jsonl"), max_step)]
+        steps = [r["step"] for r in read_jsonl(log_path(arm), max_step)]
         union = {}
         for s in steps[:-1:4]:
             for a in evaluate(arm, ref, T, s, replay=True)[1]:
@@ -418,7 +424,7 @@ def do_check(arm, ref, mode="alarm", max_step=None, out_dir=None, quiet=False, T
 
 def log_mtime(arm):
     try:
-        return os.path.getmtime(os.path.join(arm, "train", "log.jsonl"))
+        return os.path.getmtime(log_path(arm))
     except OSError:
         return 0
 

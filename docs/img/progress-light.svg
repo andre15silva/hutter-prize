@@ -113,6 +113,7 @@
 <text x="693.5" y="213.7" font-size="11" text-anchor="start" fill="#0b0b0b">best: +33 KB</text>
 <circle cx="767.5" cy="269.1" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>19-multistream-b4: -530 KB (extrapolated)</title></circle>
 <circle cx="774.5" cy="282.8" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>19-multistream-b8: -660 KB (extrapolated)</title></circle>
+<circle cx="705.0" cy="261.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>20-win1024-trained: -456 KB (extrapolated)</title></circle>
 <path d="M160.9,413.0 L170.9,413.0 L165.9,420.0 Z" fill="#eb6834"/>
 <text x="174.9" y="419.0" font-size="10.5" fill="#52514e">12 to −274 MB</text>
 <path d="M346.9,413.0 L356.9,413.0 L351.9,420.0 Z" fill="#1baf7a"/>

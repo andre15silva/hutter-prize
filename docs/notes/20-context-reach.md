@@ -88,6 +88,22 @@ Full table incl. all 23 arms: `runs/20-reach/win_18381250.txt`, `win_4096_183814
 * Shipping it needs only `ATTN_WIN = 1024` in the engine and the retrained container (same size); the freed ≈ 2.6 h
   (≈ 3.2 h on our nodes) must be spent elsewhere (05's wider MLP or the context models) to be worth anything.
 
+## 5b. Outcome of the GPU arm (job 18382148, submitted by the lead) — dead
+* Full package, bf16 in-sample CE, matched to the recovery control: **e4 1.413204 vs 1.406303 (+0.0069); e16 1.394422
+  vs 1.386391 (+0.0080)**. The gap widens with training. Above the pre-registered kill line (+0.0068); stopped
+  gracefully at e17 (`train/STOP`), ≈ 10 GPU-h. The trained model keeps ≈ 44 % of the untrained damage (+0.0183);
+  neif 1.0's small trained 1024-vs-2048 gap does not transfer to 2.0. ΔS ≈ +456 KB of bits for ≈ 2.6 h freed.
+* Watcher: `watch.py` reads `<ref>/train/log.jsonl`; the recovery run has `log.jsonl` at its top level, so the reference
+  is a shim `runs/20-reach/ref-recovery/train/log.jsonl` (symlink), also written to the arm's `watch/ref`. No events.
+* Per-layer follow-up written, not run: `full-s20-w2121.env` (layers 3/11 at 2048, 7/15 at 1024 via the trainer's native
+  `window_size_multipliers`; dry run 18384315 OK). Expected at 44 % retention ≈ +0.0016 vs break-even
+  +0.0019..+0.0034 → at most −20..−100 KB, only if the freed 1.3 h are reused. Low priority; kill line +0.0034 at e16.
+
+## 5c. Attention skip threshold (relevance-limited reach) — dead
+The engine's own `skip_threshold` (job 18382157, pinned serial): thr ≥ 10 identical bits, 8 +0.00006, 6 +0.050,
+4 +0.30 bits/token; **no measurable time saving at any threshold** (284.8–302.1 s for all arms incl. exact): the QK
+scan is unchanged and the kept set stays dense wherever the bits survive.
+
 ## 6. Families considered (written before reading the main line)
 1. Integer inference numerics (taken by 08). 2. Comp9-only conditional coding of its weight copy given enwik9
 (≤ ~100 KB; killed on paper by slot 09's F4 in its strong form). 3. Memory reallocation (16). 4. Larger vocabulary

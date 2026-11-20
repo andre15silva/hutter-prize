@@ -87,3 +87,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T16:22Z	qat	qat20-p2l2x	33	measured	best: +33 KB
 2026-11-21T00:30Z	explore	19-multistream-b4	-530	extrapolated	
 2026-11-21T00:30Z	explore	19-multistream-b8	-660	extrapolated	
+2026-11-20T18:18Z	explore	20-win1024-trained	-456	extrapolated	
