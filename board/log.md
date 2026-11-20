@@ -1155,3 +1155,28 @@ New GPU-h ≈ 124 (+ l2x20 18.7 approved earlier). Reserved ≈ 19 for a continu
   per-class tables fitted on another sample are **worse** by 0.00005-0.00032 bits/token; in-sample oracle
   -0.0006..-0.0007 (~40 KB). The transformer is calibrated. Closed.
 * CPU this round: ~6 core-hours (5 builds x 8 cores x 7 min, paq8px, calibration replay).
+
+## 2026-11-20T01:17Z — slot 04 — 20-epoch λ frontier and λ sweep from the shipped point: still a tie, no win
+Proxy ΔS vs shipped (negative = better), strict bits/token, container bytes (CPU NP2 exports):
+| arm | job | strict | container | ΔS |
+|---|---|---:|---:|---:|
+| l1x20 (20 ep, λ 2.7e-9, our parent) | 18363788 (2 A100, 9.7 h) / exp 18363793 | 1.402242 | 3,985,818 | +322 KB |
+| l2x20 (20 ep, λ 5.4e-9) | 18362610 | 1.413412 | 3,502,704 | −11 KB |
+| l3x20 (20 ep, λ 8.1e-9) | 18363789 (2 A100, 9.7 h) / exp 18363794 FAILED | 1.426297 | ≈3,252,440 (est.) | ≈ +218 KB |
+| shipcont (5 ep from shipped, λ 2.7e-9) | 18362897 | 1.403667 | 3,884,548 | +200 KB |
+| shipc-l2x (5 ep from shipped, λ 5.4e-9) | 18365480 / 18365481 | 1.406676 | 3,724,695 | +51 KB |
+| shipc-l3x (5 ep from shipped, λ 8.1e-9) | 18365482 / 18365483 | 1.411132 | 3,634,005 | +122 KB |
+* **20-epoch frontier from our parent:** quadratic fit of ΔS in log λ ⇒ optimum λ ≈ 4.9e-9, ΔS ≈ −20 KB (in size:
+  ≈ 3.59 MB, −27 KB). CE at the shipped size (quadratic in C through the three points) 1.40556 = **0.0005 bits/token
+  (≈ 28 KB) behind shipped at matched bytes** (linear chord l1x20–l2x20 would say 0.0028). At 5 epochs the gap was 0.0056.
+  20 QAT epochs from our parent reach shipped quality; they do not beat it by a margin that matters.
+* **Restarting QAT from the shipped point never pays** (+200 / +51 / +122 KB for λ ×1/×2/×3): the full-LR restart
+  costs ≈ 0.05 bits/token at first, and 5 epochs of cooling only get back to the shipped frontier. Shipped is a
+  converged point of its own lineage; the best direction from it is a little smaller (λ ×2: +51 KB, close to neutral).
+* **NP2 writer limit found:** l3x20's export stops in upstream's NP2 writer ("stream B too short for K"): the bits-back
+  neuron permutation needs at least K bytes in the stream after the last permuted tensor, and with a strong size term that
+  stream gets too short. Its size is estimated from v5 (NP2 is v5 − 22.0…23.2 KB in all 8 exported arms). A container
+  at that λ would need the writer fixed (or fewer permutation groups) before it can ship.
+* Curves (train bits/token / C1 MB): l1x20 e5 1.4516/4.296, e10 1.4327/4.276, e15 1.4174/4.168, e20 1.4041/4.145;
+  l3x20 e5 1.4521/3.780, e10 1.4412/3.682, e15 1.4331/3.579, e20 1.4271/3.572 (size proxy flat from e16 in both).
+* Still running: l2x40 (18363790, 40 ep, λ 5.4e-9, ~13:00Z), parent2 (18363791, ~06:00Z) → p2l2x20 (18363792).

@@ -56,3 +56,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-19T23:54Z	explore	11-progsize-o2	2.9	measured	program bytes: -O2 / packer (≈0)
 2026-11-19T23:54Z	explore	11-perwindow	0	extrapolated	
 2026-11-19T23:54Z	explore	11-calib	-10	extrapolated	
+2026-11-20T01:17Z	qat	qat20-l1x	-322	measured
+2026-11-20T01:17Z	qat	qat20-l3x	-218	extrapolated	
+2026-11-20T01:17Z	qat	qat5-shipc-l2x	-51	measured
+2026-11-20T01:17Z	qat	qat5-shipc-l3x	-122	measured
