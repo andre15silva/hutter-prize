@@ -1,0 +1,18 @@
+run=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/17-bd10/17-bd
+Fri Nov 20 14:22:36 UTC 2026
+50000000 bits, pos 26057128
+100000000 bits, pos 33146141
+150000000 bits, pos 40266581
+200000000 bits, pos 47396726
+lr 0.001 apm_rate 0.002 apm_weight 0
+zone from 18930000 to 49605930: 215659180 coded bits; per-byte dump final 40349357 bits; per-bit final 40349356 bits (check)
+stage                                   cost_bits   gain_vs_base     gain_%
+base (final only)                        40379482              0     0.0000
+VALID +fxcm true final                   40383747          -4265    -0.0106
+CONTROL +tf +ppmd                        40386305          -6823    -0.0169
++raw order 6,12,24,48                    40380558          -1076    -0.0027
++'@'-free order 6,12,24                  40380567          -1085    -0.0027
++word1, word2, skipword                  40381956          -2474    -0.0061
++fast order 2,3                          40391156         -11674    -0.0289
++all new (raw,norm,word,local)           40388917          -9435    -0.0234
+Fri Nov 20 14:27:48 UTC 2026
