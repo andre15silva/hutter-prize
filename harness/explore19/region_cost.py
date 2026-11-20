@@ -28,22 +28,27 @@ def load(path):
 bc, cc, pc = load(sys.argv[1]); bv, cv, pv = load(sys.argv[2])
 n = min(len(bc), len(bv))
 print(f'dumped bytes: control {len(bc):,} variant {len(bv):,}')
-i0 = next(j for j in range(min(len(pc), len(pv))) if pc[j][1] != pv[j][1])
-s0 = pc[i0][0]; assert pv[i0][0] == s0
-# realign: first page index after the region where both page sequences agree at equal offsets from then on
-offc = {h: (j, s) for j, (s, h) in enumerate(pc)}
-i1 = None
-for j in range(len(pv) - 1, i0, -1):
-    s, h = pv[j]
-    if h not in offc or offc[h][1] != s:
-        i1 = j + 1; break
-s1 = pv[i1][0]; assert pc[i1][0] == s1, (pc[i1][0], s1)
+# The metadata block is written in stream order, so its length (and every later offset) can differ between orders;
+# pages are therefore matched by content hash and position in the page sequence, not by offset.
+m = min(len(pc), len(pv)) - 1          # ignore the last complete page (the stop may cut differently)
+i0 = next(j for j in range(m) if pc[j][1] != pv[j][1])
+i1 = next(j + 1 for j in range(m - 1, i0, -1) if pc[j][1] != pv[j][1])
+same_before = all(pc[j][1] == pv[j][1] for j in range(i0))
 setc = sorted(h for _, h in pc[i0:i1]); setv = sorted(h for _, h in pv[i0:i1])
-print(f'region pages {i0}..{i1} ({i1 - i0} pages), offsets [{s0:,}, {s1:,}) = {s1 - s0:,} stream bytes; '
-      f'same multiset of pages: {setc == setv}')
-print(f'bytes identical before s0: {bc[:s0] == bv[:s0]}; after s1 (to {n:,}): {bc[s1:n] == bv[s1:n]}')
-for name, a, b_ in (('prefix [0,s0)', 0, s0), ('REGION [s0,s1)', s0, s1), ('tail [s1,end)', s1, n)):
-    print(f'-- {name}: {b_ - a:,} bytes')
+print(f'meta/prefix bytes before the first page: control {pc[0][0]:,} variant {pv[0][0]:,}')
+print(f'region pages [{i0}, {i1}) = {i1 - i0} pages; control offsets [{pc[i0][0]:,}, {pc[i1][0]:,}), variant '
+      f'[{pv[i0][0]:,}, {pv[i1][0]:,}); same multiset {setc == setv}; identical page sequence before: {same_before}')
+spans = (('before first page', (0, pc[0][0]), (0, pv[0][0])),
+         ('pages before region', (pc[0][0], pc[i0][0]), (pv[0][0], pv[i0][0])),
+         ('REGION', (pc[i0][0], pc[i1][0]), (pv[i0][0], pv[i1][0])),
+         ('pages after region', (pc[i1][0], pc[m][0]), (pv[i1][0], pv[m][0])))
+for name, (a0, a1), (b0, b1) in spans:
+    print(f'-- {name}: control {a1 - a0:,} bytes, variant {b1 - b0:,} bytes')
     for k in K:
-        x = (cc[k][b_] - cc[k][a]) / 8; y = (cv[k][b_] - cv[k][a]) / 8
-        print(f'   {k:4s} control {x:14,.0f} B  variant {y:14,.0f} B  delta {y - x:+10,.0f} B ({(y - x) / x:+.3%})')
+        x = (cc[k][a1] - cc[k][a0]) / 8; y = (cv[k][b1] - cv[k][b0]) / 8
+        print(f'   {k:4s} control {x:14,.0f} B  variant {y:14,.0f} B  delta {y - x:+10,.0f} B ({(y - x) / max(x, 1):+.3%})')
+# within the region: cost by chunk-relative position is not recoverable here; give the per-page delta spread
+cpage = {h: (cc['fin'][pc[j + 1][0]] - cc['fin'][pc[j][0]]) for j, (_, h) in enumerate(pc[i0:i1], start=i0)}
+vpage = {h: (cv['fin'][pv[j + 1][0]] - cv['fin'][pv[j][0]]) for j, (_, h) in enumerate(pv[i0:i1], start=i0)}
+d = np.array([vpage[h] - cpage[h] for h in cpage if h in vpage]) / 8
+print(f'region per-page final delta: sum {d.sum():+,.0f} B, s.e. of sum (page-level) {d.std(ddof=1) * np.sqrt(d.size):,.0f} B')
