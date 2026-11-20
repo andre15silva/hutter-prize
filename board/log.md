@@ -1223,3 +1223,30 @@ Proxy ΔS vs shipped (negative = better), strict bits/token, container bytes (CP
   passed, job **18375362** (`$HP_RUNS/e12/cputest-18375362.out`). Kill: no arm ≥ 89 % recovered at 30 M rows.
   Weak prior against: slot 04's QAT arms drift away from shipped for whole epochs at upstream LR.
 * Notes: docs/notes/12-ship-once.md. CPU used so far ≈ 1 core-hour.
+
+## 2026-11-20T01:49Z — slot 12 — family 7 (binary decomposition of the 208-symbol coder alphabet): NEGATIVE (proxy, moderate)
+* Claim: a binary tree matched to the predictors (instead of the leader's byte tree over its 208 byte values) could
+  (a) mix better at bit level or (b) code fewer binary decisions per symbol (per-bit CPU time).
+* Exact CPU proxy `exp/12-ship-once@bfae6bc:harness/explore/12/bintree/bintree.c`: real C40 coder stream
+  (ppmd-bytes.uint8) + the leader's own PPMd 208-way rows (ppmd-probs.float16; row j predicts byte j+1, checked:
+  2.54 vs 13 bits) marginalised onto each tree node, plus order-0/1/2 bit models keyed by node and a node-selected
+  logistic mixer. PPMd-alone cost is tree-invariant to 1e-5 (chain-rule check passes). 3 slices × 5 M symbols
+  (starts 1.5 M / 9 M / 17 M). Jobs **18375449**, **18375497** (8 cores × ~10 min); `$HP_RUNS/e12/bintree{,2}-*.out`.
+* Mix bits/symbol vs the leader's byte tree (1.7646 / 2.1887 / 2.1953), decisions/symbol (byte 7.56-7.67, static
+  forced bits skipped):
+  | tree | Δ bits (3 slices) | decisions/sym |
+  |---|---|---|
+  | random permutation (2 seeds) | +0.9 … +1.6 % | 7.9 |
+  | frequency-ordered byte tree | +1.2 … +1.3 % | 8.0 |
+  | Huffman on counts | +1.4 … +2.0 % | 6.1-6.2 (−18 %) |
+  | Ward clustering on prev/next profiles (α 0) | +0.11 / +0.33 / +0.32 % | 7.6-8.0 |
+  | clustering + size balance α 0.02 | +0.23 / +0.32 / +0.34 % | 6.6-7.0 (−8…−14 %) |
+  | clustering + size balance α 0.1 | +0.62 / +0.42 / +0.33 % | 6.3 (−17 %) |
+* No tree beats the leader's byte tree on bits in any slice (its byte values are designed: letters, case, code-word
+  classes are bit prefixes). Best alternative costs +0.25 % mean ≈ **−215 KB of S** (extrapolated, weak proxy).
+  The time-for-bits trade (α 0.1: −17 % decisions for +0.33…0.62 % bits ≈ +0.28…0.53 MB) is at best neutral even if
+  every removed decision saved its share of ~23 h of per-bit work (≈ 3.9 h × 85-150 KB/h = 0.33-0.59 MB), and the proxy
+  ignores the Gram automaton, which skips more byte-tree bits (code-word grammar aligns with byte prefixes), so the
+  real decision saving is smaller. Three attempts (frequency trees, semantic tree, balanced semantic tree), none
+  improves: family closed (plateau rule).
+* GPU job 18375392 (tier 3) running; first arm init done 01:42Z.

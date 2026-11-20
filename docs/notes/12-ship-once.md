@@ -72,3 +72,18 @@ fine-tune fails to recover.
 208×192, about 1 % of compute, so dead. 5. Disk-backed CM state: PPMd already pages a 14 GB sparse file.
 6. A recurrent/SSM replacement: 12 of 16 layers are already KDA linear attention. 7. A token binarisation tree
 matched to the transformer: open, ceiling unknown. 8. Compressor-side fine-tune: this note's tier 3.
+
+## Family 7: binary decomposition of the coder alphabet (negative, proxy)
+The coder codes each of the 208 stream symbols as a path in the byte tree over its byte value. Bits that the alphabet
+forces are skipped. A 208-way predictor costs the same under any tree (chain rule), so a different tree can only help
+through the bit-level models and mixing, or by coding fewer binary decisions.
+
+**How it was measured.** `harness/explore/12/bintree/bintree.c` runs on the real C40 coder stream. It uses the
+leader's PPMd rows, marginalised onto every node of the tree, together with order-0/1/2 bit models keyed by node and
+a logistic mixer selected by node. The PPMd-alone cost is the same under every tree to within 1e-5, which confirms the
+set-up. Three slices of 5 M symbols each; jobs 18375449 and 18375497.
+
+**Result.** The leader's byte tree is the best tree in every slice. A random permutation is +0.9 to 1.6 % worse,
+Huffman +1.4 to 2.0 %, a semantic Ward-clustered tree +0.11 to 0.34 %, and the size-balanced clustered tree
+(−17 % decisions) +0.33 to 0.62 %. The time-for-bits trade is at best neutral. The proxy also leaves out the Gram
+automaton, which favours the byte tree. Family closed after three attempts.
