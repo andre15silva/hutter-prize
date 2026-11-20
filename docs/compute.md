@@ -81,3 +81,4 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-20 | 18378916, 18378918 | slot 04 sgn1 / sgn2: rate-aware scales with LSQ normalisation (20 ep, 2 A100 each) | 2026-259 | ~39 (est.) |
 | 2026-11-20 | 18363790 | slot 04 l2x40 actual (2 A100 × 19.1 h) | 2026-259 | 38.3 |
 | 2026-11-20 | 18363791 | slot 04 parent2 actual (2 A100 × 15.1 h) | 2026-259 | 30.2 |
+| 2026-11-20 | 18382148 | slot 20 attention window 1024 vs recovery control (4 A100, -t 3:15, graceful stop after the epoch-16 eval) | 2026-259 | ≤ 13 |

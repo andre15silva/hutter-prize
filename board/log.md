@@ -1519,3 +1519,25 @@ Float 1.24302. At matched rate (interpolated):
 * Candidates on the control (jobs 18381080/82, 18381117 with 2^26 tables): raw order 6–48 −0.006 %, '@'-free order
   −0.004 %, word contexts −0.008 %, fast order 2/3 −0.034 %, all −0.027 %; vs the floor +0.010..+0.013 % => x4 ≤ 0.05 %
   (≤ ~40 KB before CPU cost). **Below the 0.1 % line; family closed (moderate confidence).** ~30 core-h in all.
+
+## 2026-11-20T18:30Z — slot 20 (fresh explorer) — context reach: per-layer attention-window screen (CPU, exact engine)
+* Claimed `board/slots/20-context-reach.md`. Family: the reach of the 4 softmax-attention layers (KDA already spans the
+  document; cross-document carry is slot 10's, negative). Notes: `docs/notes/20-context-reach.md`. Code: branch
+  `exp/20-context-reach`, `harness/slot20/` (engine patch for per-layer windows + slot 03's row screen with finer
+  position buckets). Evidence: `$HP_WORK/runs/20-reach/`.
+* Jobs (account 2026-259): 18381250 (16 c × 15 min, 15 shrink arms), 18381444 (failed build, 0 min), 18381458 (10 c,
+  extension arms, ATTN_WIN 4096 build), 18381732 (8 c, mixed per-layer arms), 18381743 (2 c, pinned serial timing),
+  18381766 (4 c, CPU dry run of the GPU arm config). ≈ 9 core-hours.
+* Identity: patched engine at 2048 ×4 = unpatched `row_ce_20` = 1.385997 bits/token (300 C40 docs × 8,192 rows).
+* **No retraining, 2048 is a sharp optimum both ways.** Stream-weighted ΔCE: 1536 ×4 +0.0054, 1024 ×4 +0.0183,
+  512 ×4 +0.062; one layer at 256: layer 15 +0.0081, layer 7 +0.0141, layer 11 +0.050, layer 3 +0.058; extension
+  (relative distances never trained): layer 15 → 4096 +0.0025, 2560 ×4 +0.0060, 4096 ×4 +0.037.
+* Timing (pinned, ABAB): 7.95 ns per attended slot, linear (2048 299.8 s, 1024 259.7 s, 512 244.5 s on 1.51 M rows);
+  the 5.9 h attention of slot 02 is the conservative basis (node-measured slot-proportional part: 7.45 h).
+* Best no-retrain point: layer 15 → 1024, +0.00106 bits/token (+60 KB) for −0.64 h: net +6..−36 KB at 85–150 KB/h —
+  within conversion error, not a result. Attempts rows: 20-win-shrink −60 KB, 20-win-extend −223 KB.
+* Open claim (weak, from neif 1.0's trained window runs: 2048 vs 1024 ≈ −125 KB whole stream): a model *trained* at
+  1024 may cost only ≈ 0.002 bits/token for −2.56 h, net −90..−260 KB if the hours are spent again. GPU arm written
+  for the lead: `$HP_WORK/wt/20/harness/slot20/gpu/full-s20-win1024.env` (slot 05's arm.sh, recovery cfg with only
+  window_size changed; CPU dry run OK, job 18381766). ≈ 11 GPU-h to the epoch-16 eval; pre-registered: ΔCE(e16) vs
+  1.386391 < 0.0039 → continue; > 0.0068 → dead.

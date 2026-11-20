@@ -82,3 +82,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T11:40Z	explore	15-prefetch	0	extrapolated	
 2026-11-20T11:40Z	explore	15-no-pgo	-220	extrapolated	
 2026-11-20T15:45Z	explore	17-cm-bitscreen	0	extrapolated	
+2026-11-20T18:30Z	explore	20-win-shrink	-60	extrapolated	
+2026-11-20T18:30Z	explore	20-win-extend	-223	extrapolated	
