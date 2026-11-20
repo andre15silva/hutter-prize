@@ -60,6 +60,15 @@
 namespace fx2 {
 namespace opt {
 
+#ifdef HP13_EXIT
+// Slot 13 (early-exit probe, zero-shot): on read rows flagged by the driver,
+// layers >= hp13_from skip their MLP (mode >= 1) and their mixers produce no
+// output, only the K/V ring insert / KDA state update (mode >= 2).
+int hp13_from = 99;
+int hp13_mode = 0;
+int hp13_flag = 0;
+#endif
+
 namespace {
 constexpr int V = 208, D = 192, NL = 16, DH = 64, NH = 3,
               DMLP = 1024;
@@ -596,6 +605,9 @@ struct TransformerOptImpl : ZRow {
   }
 
   // kimi (KDA) layer ki for the rows r[0, n); the output goes to each row's ar_f
+#ifdef HP13_EXIT
+  bool hp13_kv = false;
+#endif
   void kimi_layer(int ki, ZRow* r, int n) {
     KimiArenas& L = M.kimi[ki];
     {
@@ -638,6 +650,9 @@ struct TransformerOptImpl : ZRow {
         kda_layer_step(L.kw, kst[ki], r[j].a, r[j].b, r[j].c, r[j].graw, r[j].og192, r[j].braw,
                        r[j].gn);
     }
+#ifdef HP13_EXIT
+    if (hp13_kv) return;
+#endif
     {
       PSCOPE(PS_EL_OQ);
       for (int j = 0; j < n; j++) quant192_u8(r[j].gn, L.op.s_act, r[j].q5);
@@ -736,6 +751,9 @@ struct TransformerOptImpl : ZRow {
   // the MLP of layer l for the rows r[0, n)
   void mlp_block(int l, ZRow* r, int n) {
     MlpArenas& mm = M.mlp[l];
+#ifdef HP13_EXIT
+    if (n == 1 && fw_gel && hp13_flag && hp13_mode >= 1 && l >= hp13_from) return;
+#endif
     {
       PSCOPE(PS_EL_NQ_MLP);
       for (int j = 0; j < n; j++) rms_norm_quant192(r[j].x, r[j].xn, mm.up.s_act, r[j].q5);
@@ -815,10 +833,20 @@ struct TransformerOptImpl : ZRow {
         return;
       }
       for (int j = 0; j < n; j++) std::memset(r[j].ar_f, 0, sizeof(r[j].ar_f));
+#ifdef HP13_EXIT
+      const bool hs = n == 1 && fw_gel && hp13_flag && hp13_mode >= 2 && l >= hp13_from;
+      hp13_kv = hs;
+      if (OptModel::KIMI_L[l])
+        kimi_layer(M.layer2kimi[l], r, n);
+      else
+        van_layer(M.layer2van[l], r, n, hs, t0);
+      hp13_kv = false;
+#else
       if (OptModel::KIMI_L[l])
         kimi_layer(M.layer2kimi[l], r, n);
       else
         van_layer(M.layer2van[l], r, n, false, t0);
+#endif
       {
         PSCOPE(PS_EL_RESID);
         for (int j = 0; j < n; j++) {
