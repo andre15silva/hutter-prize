@@ -450,6 +450,20 @@ union EKMC6 {
         setcw(c);
     }
     inline U8* slotp(int s) { return s < K0 ? &p0[s][0] : &p25[s - K0][0]; }
+#if S15_PEND
+    // slot 15: read-only probe of the bit-0 slot get<0> would return on a hit (prefetch hint only)
+    inline const U8* peek0(U32 ch) const {
+        const U8 cb = (U8)(ch & 0xff);
+        const int tg = (int)((ch >> 8) & 7);
+        unsigned m = FindChk8<N>(chk, cb) & ((1u << K0) - 1u);
+        while (m) {
+            const int h = (int)__builtin_ctz(m);
+            if (tag(h) == tg) return &p0[h][0];
+            m &= m - 1;
+        }
+        return nullptr;
+    }
+#endif
     template <int ART>
     __attribute__((noinline)) U8* get(U32 ch, int keep) {
 

@@ -1487,6 +1487,22 @@ struct ContextMap3 {
         }
     }
 #endif
+#if S15_PEND
+    __attribute__((noinline)) void pendpf() {
+        if (x.bpos) return;
+        for (int i=0; i<cn; ++i) {
+            if ((cxtMask>>(cn-i))&1) continue;
+            const U8* s0=t[(cxt[i]+1)&tmask].peek0(cm_compact::chk_hash(cxt[i],i));
+            if (s0 && s0[3]==2) {
+                const int c=s0[4]+256;
+                const char* a=(const char*)&t[(cxt[i]+(c>>6))&tmask];
+                const char* b=(const char*)&t[(cxt[i]+(c>>3))&tmask];
+                __builtin_prefetch(a, 1, 1); __builtin_prefetch(a+64, 1, 1);
+                __builtin_prefetch(b, 1, 1); __builtin_prefetch(b+64, 1, 1);
+            }
+        }
+    }
+#endif
     inline int mix3(const int s, int i) {
         const int live = -(int)(s!=0);   // zero-state masking as in cmix-obias (D. Freelan, GPL-3)
         const int p1 = (int)(ts[s]>>20);
@@ -1510,6 +1526,9 @@ struct ContextMap3 {
     // Update the model with bit y1, and predict next bit to mixer m.
     int __attribute__ ((noinline)) mix() {
         // Update model with y
+#if S15_PEND
+        pendpf();
+#endif
         result=0;
         upd(); // update statemap
         sti=0;
@@ -5968,6 +5987,17 @@ GLUE_ATTR int modelPrediction() {
     return (mxA1[5].p());
 }
 
+#if S15_PF14
+__attribute__((noinline)) void s15_pf14_all() {
+    if (x.bpos!=1 && x.bpos!=4) return;
+    for (int i=0;i<6;i++) cmC[i].pf14();
+    for (int i=0;i<1+8;i++) cmcr[i].pf14();
+    for (int i=0;i<4;i++) cmcr2[i].pf14();
+    for (int i=0;i<21;i++) cmC2[i].pf14();
+    for (int i=0;i<9;i++) cmC4[i].pf14();
+    for (int i=0;i<9;i++) cmCR[i].pf14();
+}
+#endif
 int rate=6;
 GLUE_ATTR void update() {
     x.c0+=x.c0+x.y;
@@ -5994,14 +6024,7 @@ GLUE_ATTR void update() {
     x.c0shift_bpos=(x.c0<<1)^(256>>(x.bposshift));
     x.cmBitState=getStateByteLocation(x.bpos,x.c0);
 #if S15_PF14
-    if (x.bpos==1 || x.bpos==4) {
-        for (int i=0;i<6;i++) cmC[i].pf14();
-        for (int i=0;i<1+8;i++) cmcr[i].pf14();
-        for (int i=0;i<4;i++) cmcr2[i].pf14();
-        for (int i=0;i<21;i++) cmC2[i].pf14();
-        for (int i=0;i<9;i++) cmC4[i].pf14();
-        for (int i=0;i<9;i++) cmCR[i].pf14();
-    }
+    s15_pf14_all();
 #endif
     if (x.bpos==2 || x.bpos==5) {
         for (int i=0;i<6;i++) cmC[i].pf25();
