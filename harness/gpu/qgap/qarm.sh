@@ -20,6 +20,8 @@
 #   INIT_SCALES_FROM  optional quantised state (.tch) whose nonzero quantizer scales replace the init's (shipped start)
 #   RATE_MODULE     rate_term.module (default upstream c1_rate_v2; c1_rate_v2s = size gradient on the scales too),
 #   SCALE_GRAD      rate_term.scale_grad (True/False, c1_rate_v2s only)
+#   WATCH_REF       reference arm dir for the watcher (written to $A/watch/ref); WATCH_SIDECAR (1) starts
+#                   harness/gpu/watch/watch.py sidecar next to the trainer (WATCH_MODE alarm|enforce, default alarm)
 #   EPOCHS          plan length; SCALE_STEPS (default 256: upstream); STRICT (1: strict fp32 eval of the final model)
 #   NGPU, STOP_MARGIN (s before the allocation end at which rx7r is asked to stop at the next epoch end)
 set -x
@@ -46,6 +48,10 @@ hp_train_env "$LOCAL/pkg"
 STAGE_STREAMS=12 hp_stage stage 120m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" copy \
   || hp_stage stage-link 5m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" link || exit 5
 U="$HP_PY $HPG/qgap/qarm_util.py"
+# watcher (docs/protocol.md section 7): reference arm, owner job id (append: one id per job of this arm)
+mkdir -p "$A/watch"
+[ -n "${WATCH_REF:-}" ] && echo "$WATCH_REF" > "$A/watch/ref"
+[ -n "${SLURM_JOB_ID:-}" ] && echo "$SLURM_JOB_ID" >> "$A/watch/owner"
 export PYTHONPATH="$HPG/qgap/rate${PYTHONPATH:+:$PYTHONPATH}"   # slot-04 rate modules (rate_term.module), e.g. c1_rate_v2s
 
 # ---------------- inputs (once): lifted start state, grid files, run configuration (= the resume signature)
@@ -103,8 +109,14 @@ for attempt in 1 2 3; do
         fi
       done ) & SG=$!
   fi
+  WS=""
+  if [ "${WATCH_SIDECAR:-1}" = 1 ] && [ -s "$HPG/watch/watch.py" ]; then
+    ( cd "$A" && WATCH_OCC_PY="$HP_PY" python3 "$HPG/watch/watch.py" sidecar "$A" ${WATCH_REF:+--ref "$WATCH_REF"} \
+        --interval 60 --mode "${WATCH_MODE:-alarm}" > "$RUN/logs/watch-$attempt.log" 2>&1 ) & WS=$!
+  fi
   hp_stage "train-$attempt" "$(( $(hp_left) - 600 ))s" bash "$HPG/trun.sh" "$NGPU" rx7r.py "$A/cfg.json"
   [ -n "$SG" ] && kill "$SG" 2>/dev/null
+  [ -n "$WS" ] && kill "$WS" 2>/dev/null
   grep -h "^EPOCH\|^EVAL\|^STOP\|^RESUMED\|PROBE\|rank check\|Error\|error" "$RUN/logs/train-$attempt.log" | tail -n 30
   [ -e "$A/train/STOP" ] && break
 done
