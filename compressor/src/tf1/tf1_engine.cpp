@@ -57,6 +57,25 @@ namespace { struct L1DropCount { unsigned long long n[4] = {0, 0, 0, 0};
 #define L1_DROPPED(k, cnt) ((void)0)
 #endif
 
+// Slot 18 L1 measurement (project addition, default 0 = off): confident-row elision.  A plain stream row whose PPMd
+// prior for the next token has max >= L1_SKIP_THR_E4 / 1e4 is marked: the transformer's prediction is masked for the
+// next token (title-mask zone for the mixers, transformer slot neutral).  L1_SKIP_MODE 1 = the row is still fed
+// (context intact: measures the loss on the marked rows only); 2 = the row is not fed at all (no step, no K/V, no
+// KDA update: the transformer never sees the token, as a whole-row skip would do).
+#ifndef L1_SKIP_MODE
+#define L1_SKIP_MODE 0
+#endif
+#ifndef L1_SKIP_THR_E4
+#define L1_SKIP_THR_E4 9961
+#endif
+#if L1_SKIP_MODE
+#include <stdio.h>
+#include "../transformer_gate_ctx.h"
+namespace { struct L1SkipCount { unsigned long long rows = 0, marked = 0, unfed = 0; bool prev = false;
+  ~L1SkipCount() { fprintf(stderr, "L1_SKIP mode %d thr_e4 %d: plain rows %llu marked %llu not fed %llu\n",
+                           (int)L1_SKIP_MODE, (int)L1_SKIP_THR_E4, rows, marked, unfed); } } g_l1skip; }
+#endif
+
 namespace transformer {
 
 int g_b2i[256];
@@ -639,6 +658,31 @@ const float* Tf1Engine::Step(const std::valarray<float>& ppmd,
     // every internal state stay as they were.  `s.tf_out` keeps the row of the
     // last executed step, so after the zone the transformer predicts from a
     // context that never contained it.
+#if L1_SKIP_MODE
+    bool l1_skip = false;
+    if (gate_feed && !s.gate_masked && vorblock_n == 0 && !ta_tok && !s.prompt->PriorNext()
+        && !s.prompt->HasPost() && !s.z3->HasPrefix()) {
+      float l1_p[208];
+      RowToFloats(s.half.data(), l1_p);
+      float mx = 0.f;
+      for (int i = 0; i < 208; ++i) mx = l1_p[i] > mx ? l1_p[i] : mx;
+      ++g_l1skip.rows;
+      l1_skip = mx >= (float)L1_SKIP_THR_E4 * 1e-4f;
+    }
+    if (l1_skip) {
+      ++g_l1skip.marked;
+      s.gate_masked = true;
+      tf_gate::ctx.zone = 5u;   // kZoneTitelmask: mixers select their masked-zone rows
+      tf_gate::ctx.masked = 1u;
+      g_l1skip.prev = true;
+    } else if (g_l1skip.prev) {
+      if (!(s.gate && s.gate->Gated())) { tf_gate::ctx.zone = 0u; tf_gate::ctx.masked = 0u; }
+      g_l1skip.prev = false;
+    }
+    if (L1_SKIP_MODE == 2 && l1_skip) {
+      ++g_l1skip.unfed;
+    } else
+#endif
     if (!gate_feed) {
       s.gate->CountStepSaved();
     } else
@@ -712,6 +756,12 @@ const float* Tf1Engine::Step(const std::valarray<float>& ppmd,
     RowToHalves(s.tf_out.data(), s.half.data());
     RowToFloats(s.half.data(), s.probs.data());
     s.probs_from_tf = true;
+#if L1_SKIP_MODE
+    if (l1_skip) {   // the masked row's distribution is the PPMd prior (as in the title-mask branch)
+      RowToFloats(s.ppmd_cur.data(), s.probs.data());
+      s.probs_from_tf = false;
+    }
+#endif
     }
   }
   if (at_separator) {
