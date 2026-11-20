@@ -112,11 +112,15 @@ def render(rows, mode):
             else:
                 o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.2" fill="{th["surface"]}" stroke="{col[g]}" stroke-width="1.8">'
                          f'<title>{esc(r["id"])}: {r["mb"] * 1000:+,.0f} KB (extrapolated)</title></circle>')
-            if r["label"]:  # a leading "<" puts the label on the left of the dot
-                left = r["label"].startswith("<")
-                lab = r["label"].lstrip("<")
-                o.append(f'<text x="{x + (-9 if left else 9):.1f}" y="{y + 4:.1f}" font-size="11" '
-                         f'text-anchor="{"end" if left else "start"}" fill="{th["text"]}">{esc(lab)}</text>')
+            if r["label"]:  # a leading "<" puts the label left of the dot, "^" above it
+                if r["label"].startswith("^"):
+                    o.append(f'<text x="{x:.1f}" y="{y - 10:.1f}" font-size="11" text-anchor="middle" '
+                             f'fill="{th["text"]}">{esc(r["label"][1:])}</text>')
+                else:
+                    left = r["label"].startswith("<")
+                    lab = r["label"].lstrip("<")
+                    o.append(f'<text x="{x + (-9 if left else 9):.1f}" y="{y + 4:.1f}" font-size="11" '
+                             f'text-anchor="{"end" if left else "start"}" fill="{th["text"]}">{esc(lab)}</text>')
     # off-scale rows: one marker per group and cluster of nearby times (within 6 h)
     for g, *_ in GROUPS:
         below = sorted((r for r in rows if r["group"] == g and r["mb"] < Y_MIN), key=lambda r: r["t"])

@@ -1627,3 +1627,33 @@ Float 1.24302. At matched rate (interpolated):
   trainer's native `window_size_multipliers`; CPU dry run 18384315 OK, multipliers verified in the built config).
   Untrained +0.0036 for −1.28 h; at the measured 44 % retention ≈ +0.0016 vs break-even +0.0019..+0.0034 → at most
   −20..−100 KB, and only if the freed 1.3 h are spent again. Low priority; ~11 GPU-h to e16; kill line +0.0034.
+
+## 2026-11-20T18:23Z — slot 18 (fresh explorer) — long-repeat elision / whole-row skip: negative
+* Idea: rows the decoder can mark as near-certain (long match, or PPMd prior max >= thr) are removed from the
+  transformer entirely (no step, no K/V, no KDA update) and coded by the rest of the mix; the freed time is the gain.
+  Code: `exp/18-repeat-elision@f422483` (`harness/explore18/`), `exp/18-skip-l1` (`L1_SKIP_MODE`, `L1_SKIP_THR_E4` in
+  `compressor/src/tf1/tf1_engine.cpp`, default off). Evidence: `$HP_WORK/runs/18/`, `$HP_RUNS/18-skip10*/`.
+* (1) Zero-shot engine replay, transformer + static mix proxy, 300 C40 docs (job 18377675, `runs/18/skip_18377675.txt`):
+  long-match rules are dead on the marked rows alone: match class 15 (5.7 % of rows) loses 0.276 bits/row, class >= 12
+  0.306, vs a skipped row's value of 0.033-0.058 (175 us). Prior-confidence rules pass that floor (max >= 0.996: 0.021
+  bits/row) but whole-row skip wrecks later rows zero-shot (prior >= 0.99: +0.31 bits per unmarked row).
+* (2) CPU proxy, small transformer with PPMd-prior logit mixing on C40, trained with vs without the gaps (jobs 18377702,
+  18377715, two seeds): retrained gapped model -0.003..-0.006 bits/unmarked row vs ungapped (zero-shot +0.013..+0.021).
+  WEAK: the proxy is 18x less context-sensitive than the shipped model (see 3), and slot 20 measured that a retrained
+  2.0 model keeps 44 % of the untrained damage of a shorter window.
+* (3) L1, real coder, 10 % prefix, exact bytes vs `stream_rate.tsv` (jobs 18377891, 18379498; builds 18377724/5,
+  18379491-3). Marked = plain stream rows with PPMd prior max >= thr; mode 1 = transformer masked (title-mask zone),
+  still fed; mode 2 = also not fed.
+  | arm | marked rows (of 34.27 M plain) | delta B at 9.9 % | bits/marked row | full-stream extrapolation |
+  |---|---:|---:|---:|---:|
+  | mask, thr 0.9961 | 139,438 (0.4 %) | +789 | 0.045 | -6 KB |
+  | skip, thr 0.9961 | 139,438 | +5,550 | 0.32 | -58 KB |
+  | mask, thr 0.98 | 6,474,481 (18.9 %) | +46,718 | 0.058 | -683 KB |
+  | skip, thr 0.98 | 6,474,474 | +905,416 | 1.12 | -14.4 MB |
+  Time: skipping saves 1.97 M instructions per row (12.76e12 over 6.47 M rows), ~260 us/row at reference speed, i.e.
+  a skipped row is worth 0.049-0.087 bits at 85-150 KB/h (more than slot 10's 175 us average: read rows are dearer).
+* Verdict: even with the context damage fully trained away, masking the confident rows costs 0.045-0.058 bits/row in the
+  real mix (more than the static-mix proxy's 0.021-0.031: the mixers lean on the transformer), against 0.049-0.087 bits
+  of time: net -0.15..+0.25 MB at thr 0.98 *before* any retained context damage. Zero-shot context damage is 0.25 bits
+  per unmarked row; at slot 20's 44 % retention that is ~-6 MB; even 5 % retention eats the whole margin. No GPU request.
+  CPU used: 114 core-hours. Slot 18 retired.

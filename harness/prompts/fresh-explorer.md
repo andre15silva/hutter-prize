@@ -68,6 +68,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   ≤ 0.05 % even after a ×4 sensitivity correction, ≤ ~40 KB before CPU cost). Retired.
 * 15: bit-exact speedups of the CPU context-model code (prefetch: none measurable, ±3–6 % node noise; the shipped PGO
   profile is worth ~5 %, a fresh one could not be built). Retired.
+* 18: taking long-repeat or PPMd-confident rows out of the transformer entirely (repeats lose 0.28 bits/row without
+  it; masking at 0.98 ≈ break-even; not feeding them costs MBs of context). Retired.
 * 19: decoding several interleaved streams in lockstep so the transformer runs batched (split cost −530..−660 KB
   against 0.36–1.1 MB of freed time: net ≈ 0). Retired.
 * 20: reach of the softmax-attention layers (2048 is a sharp optimum: shrink −60 KB, extend −223 KB without

@@ -4,7 +4,7 @@
 # basis: measured = full data (all 487,298,491 transformer positions, exact container bytes);
 #   extrapolated = measured on a slice/prefix (C40 probe, 10 % coder prefix, GPU slices) and projected to the full stream.
 # label: usually empty. At most one label per group and cluster of points, under ~35 characters; a leading "<" puts it
-#   left of the dot. Render the chart and look at it before committing (labels are not collision-checked).
+#   left of the dot, a leading "^" above it. Render the chart and look at it before committing (labels are not collision-checked).
 # Evidence for every row: board/scoreboard.tsv and board/log.md.
 time_utc	group	id	saved_kb	basis	label
 2026-11-18T15:35Z	posthoc	c13-bf16-m5	-8.8	extrapolated	
@@ -84,7 +84,11 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T15:45Z	explore	17-cm-bitscreen	0	extrapolated	
 2026-11-20T18:30Z	explore	20-win-shrink	-60	extrapolated	
 2026-11-20T18:30Z	explore	20-win-extend	-223	extrapolated	
-2026-11-20T16:22Z	qat	qat20-p2l2x	33	measured	best: +33 KB
+2026-11-20T16:22Z	qat	qat20-p2l2x	33	measured	^best so far: +33 KB
 2026-11-21T00:30Z	explore	19-multistream-b4	-530	extrapolated	
 2026-11-21T00:30Z	explore	19-multistream-b8	-660	extrapolated	
 2026-11-20T18:18Z	explore	20-win1024-trained	-456	extrapolated	
+2026-11-20T18:23Z	explore	18-skip-t9961-mask	-6	extrapolated	
+2026-11-20T18:23Z	explore	18-skip-t9961-skip	-58	extrapolated	
+2026-11-20T18:23Z	explore	18-skip-t98-mask	-683	extrapolated	
+2026-11-20T18:23Z	explore	18-skip-t98-skip	-14400	extrapolated	

@@ -24,3 +24,7 @@ transformer's bits on those tokens. If coverage x achievable saving < ~200 KB of
 * Token-level (rather than bit-level) mixing of CM predictions with the transformer.
 * Within-document long-range memory for a short-context transformer.
 * Encoder-side per-article selection among shipped model variants.
+
+**Status 2026-11-20T18:23Z: retired (negative).** Long-match rows lose 0.28 bits/row without the transformer (5-9x a
+skipped row's value). Prior-confident rows: the real coder loses 0.045-0.058 bits/row when only masking (value 0.049-0.087),
+and the zero-shot context damage of not feeding them is 0.25 bits per later row. Details: `docs/notes/18-repeat-elision.md`.
