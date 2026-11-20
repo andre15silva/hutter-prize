@@ -1201,3 +1201,25 @@ Proxy ΔS vs shipped (negative = better), strict bits/token, container bytes (CP
   3,252,482 B with K = 20,208 and reads back bit-identically with the Python reader. `tch_to_container.sh` now uses it.
   The estimate in the earlier entry (3,252,440 B) was 42 B off. l3x20: proxy **+218 KB, measured**; attempts row set to
   measured. **Not yet verified with the C++ engine's loader** (needed before any such container ships).
+
+## 2026-11-20T01:37Z — slot 12 (fresh explorer) — family "ship-once" (comp9 derives from its input what archive9 carries)
+* Claim: comp9 has enwik9 as input; anything it can compute from enwik9 in its spare time need not be inside comp9
+  (paid once in archive9, not twice). Slot 09 killed "weights counted once" on paper for *training from scratch*; this
+  tests the cheaper forms.
+* Tier 1 (tables that are statistics of enwik9): **0, exact.** Already exploited by the leader: dictionary derived at
+  run time + 47,166 B hints, order residual 40,694 B compressor-only, byte alphabet (no vocabulary table). What is
+  counted twice is container, program, BITLSTM; none is a statistic (landscape §1.1, §2).
+* Tier 2 (input/output tables as closed-form statistics): ceiling **≤ 76,255 B** = token emb 18,166 + head 18,890 + prior
+  emb 17,491 + value emb 21,708 (slot 03 per-tensor table), before any quality loss; judged a few KB. Not pursued.
+* Tier 3 (comp9 ships a cheaper W0, fine-tunes on enwik9 into W' carried only by archive9): budget measured. One-core
+  training throughput of a model of this geometry (8.9 M params, fp32 PyTorch, int4 STE), CPU job **18375314** (EPYC
+  9534, pinned): 757 rows/s matmul+attention-bound, 116 rows/s with naive Python KDA; evidence
+  `$HP_RUNS/e12/bench-18375314.out`, code `exp/12-ship-once@7fbfd85:harness/explore/12/cpu_train_bench.py`. With comp9's
+  5.3 h spare + ~6 h from full batching (slot 08 ×0.76) the compressor can train ≈ 15–30 M rows = **3–5 % of one epoch**.
+  Recovery needed: ≥ 89–91 % of the snap7 damage (c05: +0.0205 vs break-even-once 0.0018; c07: +0.0957 vs 0.0109).
+* Decisive test needs a GPU (not submitted): `exp/12-ship-once@7fbfd85:harness/explore/12/gpu/ftrec.sh` (+ bind12.sh),
+  4 arms (shipped control, c07 ×2 LRs, c05), constant-LR QAT, 114 steps × 262,144 positions, C40 strict evals at ~10 M
+  / ~30 M rows; ≈ 2–3 A100-h. CPU rehearsal (patched trainer, grid, lift, configs, CPU build+load of all 3 starts)
+  passed, job **18375362** (`$HP_RUNS/e12/cputest-18375362.out`). Kill: no arm ≥ 89 % recovered at 30 M rows.
+  Weak prior against: slot 04's QAT arms drift away from shipped for whole epochs at upstream LR.
+* Notes: docs/notes/12-ship-once.md. CPU used so far ≈ 1 core-hour.

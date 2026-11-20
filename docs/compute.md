@@ -69,3 +69,4 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-19 | 18365480, 18365482 | slot 04: shipc-l2x / shipc-l3x, 5 QAT epochs from the shipped state at λ ×2 / ×3 (1 A100 each) | 2026-259 | ~11 (est.) |
 | 2026-11-19 | 18365839 | slot 08 hashed n-gram memory pilot (4 A100, ≤ 4 h) | 2026-259 | ≤ 16 |
 | 2026-11-19 | 18364376, 18364378 | (actual) slot 08 tying pilot used | 2026-259 | ~35 |
+| 2026-11-20 | 18375392 | slot 12 fine-tune recovery test (ship-once tier 3; 4 arms, 1 A100, ≤ 5 h) | 2026-259 | ≤ 5 |
