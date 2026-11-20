@@ -18,6 +18,8 @@
 #                   start (step max|row|/7) with a wider clamp: the H1 arm.
 #   LAMBDA          C1 price (upstream 2.7e-9 mean nats per weight bit); 0 = no size term
 #   INIT_SCALES_FROM  optional quantised state (.tch) whose nonzero quantizer scales replace the init's (shipped start)
+#   RATE_MODULE     rate_term.module (default upstream c1_rate_v2; c1_rate_v2s = size gradient on the scales too),
+#   SCALE_GRAD      rate_term.scale_grad (True/False, c1_rate_v2s only)
 #   EPOCHS          plan length; SCALE_STEPS (default 256: upstream); STRICT (1: strict fp32 eval of the final model)
 #   NGPU, STOP_MARGIN (s before the allocation end at which rx7r is asked to stop at the next epoch end)
 set -x
@@ -44,6 +46,7 @@ hp_train_env "$LOCAL/pkg"
 STAGE_STREAMS=12 hp_stage stage 120m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" copy \
   || hp_stage stage-link 5m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" link || exit 5
 U="$HP_PY $HPG/qgap/qarm_util.py"
+export PYTHONPATH="$HPG/qgap/rate${PYTHONPATH:+:$PYTHONPATH}"   # slot-04 rate modules (rate_term.module), e.g. c1_rate_v2s
 
 # ---------------- inputs (once): lifted start state, grid files, run configuration (= the resume signature)
 if [ ! -s "$A/cfg.json" ]; then
@@ -53,6 +56,8 @@ if [ ! -s "$A/cfg.json" ]; then
   E='c["name"]="q04_'"$ARM"'"; c["out"]="'"$A"'/train"; c["init"]="'"$A"'/init/start.tch"; c["mixed"]="'"$A"'/init/mixed_q'"$QMAX"'.npz"; '
   E="$E"'c["init_opt"]="'"$PARENT_OPT"'"; c["epochs"]='"$EPOCHS"'; c["eval_epochs"]=[]; c["keep_every"]=1; c["keep_epochs"]=['"$EPOCHS"']; '
   E="$E"'c["scale_steps"]='"$SCALE_STEPS"'; c["rate_term"]["lambda"]='"$LAMBDA"'; c.pop("init_only", None); '
+  [ -n "${RATE_MODULE:-}" ] && E="$E"'c["rate_term"]["module"]="'"$RATE_MODULE"'"; '
+  [ -n "${SCALE_GRAD:-}" ] && E="$E"'c["rate_term"]["scale_grad"]='"$SCALE_GRAD"'; '
   hp_cfg "$HP_T3/chain/06_qat.json" "$A/cfg.tmp" "$E" && mv "$A/cfg.tmp" "$A/cfg.json" || exit 6
   cp "$HP_T3/chain/06_qat.json" "$A/template.json"
 fi
