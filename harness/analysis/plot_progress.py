@@ -89,8 +89,8 @@ def render(rows, mode):
     # reference lines
     y0, yt = Y(0), Y(THRESHOLD_KB / 1000)
     o.append(f'<line x1="{ML}" x2="{W - MR}" y1="{y0:.1f}" y2="{y0:.1f}" stroke="{th["text2"]}" stroke-width="1.5"/>')
-    o.append(f'<text x="{W - MR - 4}" y="{y0 - 6:.1f}" font-size="11.5" text-anchor="end" fill="{th["text2"]}">'
-             f'cmix-neif 2.0, best entry (93,388,956 B)</text>')
+    o.append(f'<text x="{ML + 4}" y="{y0 - 6:.1f}" font-size="11.5" text-anchor="start" fill="{th["text2"]}">'
+             f'cmix-neif 2.0, best entry (93,388,956 B)</text>')  # left: new bests land on the right end of this line
     o.append(f'<line x1="{ML}" x2="{W - MR}" y1="{yt:.1f}" y2="{yt:.1f}" stroke="{th["text"]}" stroke-width="1.5" stroke-dasharray="6 4"/>')
     o.append(f'<text x="{W - MR - 4}" y="{yt - 6:.1f}" font-size="11.5" text-anchor="end" fill="{th["text"]}">'
              f'award threshold: −1 % (S ≤ 92,455,066 B)</text>')
@@ -132,7 +132,7 @@ def render(rows, mode):
             o.append(f'<path d="M{x - 5:.1f},{yb - 7:.1f} L{x + 5:.1f},{yb - 7:.1f} L{x:.1f},{yb:.1f} Z" fill="{col[g]}"/>')
             worst_s = f"{min(r['mb'] for r in c):,.0f}".replace("-", "−")
             o.append(f'<text x="{x + 9:.1f}" y="{yb - 1:.1f}" font-size="10.5" fill="{th["text2"]}">'
-                     f'{len(c)} more, down to {worst_s} MB</text>')
+                     f'{len(c)} to {worst_s} MB</text>')
     o.append("</svg>")
     return "\n".join(o)
 
