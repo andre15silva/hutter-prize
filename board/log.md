@@ -1787,3 +1787,30 @@ Float 1.24302. At matched rate (interpolated):
   (dS_proxy_est vs l2x20, with code_MB reduced by the D4 parity saving from `strict/lattice_codes.json`).
 * Caveat (it counts against the arm): sgn shows a PTQ-level gain (allocation, 0.07–0.16 bits/token) vanishing under QAT. The
   D4 PTQ gain is 5× smaller (≈0.03), so the prior that it survives is low. The arm's expected value is ≤ ~140 KB of S.
+
+## 2026-11-20T21:05Z — slot 04 — NEGATIVE: rate-aware scales (sgn1, sgn2) lose to upstream's weight-only size term
+* **18378916 sgn1** (λ 2.7e-9; 2 A100, 9.8 h; export 18378917): strict 1.405880, container 4,015,935 B ⇒ **+588 KB** vs shipped.
+  **18378918 sgn2** (λ 5.4e-9; 10.0 h; export 18378919): strict 1.460010, container 3,010,692 B ⇒ **+1,644 KB**.
+  Against the uniform 20-epoch frontier at the same bytes: sgn1 +0.0037, sgn2 +0.0167 bits/token (extrapolated
+  below 3.25 MB). The early gate passed (watcher clean, only a soft "idle" at the end-of-run evaluation).
+* **Occupancy (harness/gpu/watch/occupancy.py on e0020; share of all 9,241,392 codes):**
+  | arm | 0 | \|q\|=1 | 2 | 3 | 4 | 7 | \|q\|∈{1,3} |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | shipped | .260 | .002 | .343 | .062 | .133 | .097 | .065 |
+  | l1x20 | .236 | .019 | .296 | .123 | .118 | .098 | .141 |
+  | **sgn1** | .226 | **.179** | .252 | .132 | .091 | .028 | **.311** |
+  | l2x20 | .270 | .001 | .412 | .031 | .107 | .077 | .032 |
+  | **sgn2** | .355 | **.374** | .174 | .069 | .021 | .001 | **.443** |
+  | p2l2x20 | .270 | .001 | .411 | .027 | .122 | .079 | .028 |
+  The hypothesised mechanism is confirmed: with the size gradient on the scales the steps grow, the odd levels fill
+  again (|q|=1 0.06 % → 37 %) and the clamp empties (±7 7.7 % → 0.07 %). **But it is worse**: upstream's weight-level
+  size term, which empties odd codes, is an effective non-uniform, per-weight-selective quantiser (it coarsens exactly
+  the weights the task does not need), while a bigger row step coarsens every weight of the row. The PTQ allocation
+  gain (per-tensor Fisher steps) does not carry over to QAT, which already allocates at weight granularity. Closed.
+* Quantiser line so far: uniform ±7 with upstream's weight-level size term is at its frontier (20 vs 40 epochs equal;
+  scale-level size term worse; non-uniform codebooks no better in PTQ; wider grids not deployable). Remaining
+  deployable lever from this slot: the λ optimum from parent2 (submitted below).
+* Submitted: **18387736 p2l15x** (λ 4.05e-9) and **18387738 p2l26x** (λ 7.0e-9), 20 epochs from parent2, 2 A100 each
+  (≈ 19.5 GPU-h each), watcher ref p2l2x20, exports 18387737 / 739. With p2l2x20 (λ 5.4e-9, −33 KB) they bracket the
+  parent2 λ optimum (recovery-parent fit: λ ≈ 4.9e-9). Pre-registered expectation: best of the three −30 … −60 KB;
+  kill line: early gate of the watcher (loss > ref + 0.10 nats or size proxy outside 0.75–1.33× at steps 64/256/epoch 1).

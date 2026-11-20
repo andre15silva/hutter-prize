@@ -4,21 +4,23 @@ _Status 2026-11-20T02:00Z. Code: branch `exp/04-qgap` (worktree `$HP_WORK/wt/04-
 Every number names the job that produced it; "pilot" = C40 probe package or a C40-memorised model, not full-stream
 evidence; "not measured" means exactly that._
 
-## Summary (2026-11-20)
+## Summary (2026-11-20T21:30Z)
 * **Where the gap lives.** On the deployed model int8 activations are free (switching them off costs +0.0030). Before
-  QAT, weight quantisation of our float parent costs +0.195 bits/token (MSE scales) vs +0.033 for the activations
-  (with learned scales). Upstream's 0.060 "gap" = un-cooled QAT parent (b2 1.3450 → b3 1.3774, +0.032) + QAT with the
-  size term (+0.028); the QAT-phase vs fp32 arithmetic is only 0.00027 (C40 and full package).
-* **QAT arms from our parent (full package, strict eval + exact NP2 bytes):** 5 epochs: best +275 KB (λ ×3). 20 epochs:
-  λ ×1 +322, **λ ×2 −11 KB (tie)**, λ ×3 ≈ +218 KB; fitted optimum λ ≈ 4.9e-9, ≈ −20 KB; at shipped size 0.0005
-  bits/token behind shipped. 20 QAT epochs reach shipped quality; nothing so far beats it by a margin that matters.
-* **From the shipped point:** 5 more QAT epochs at λ ×1/×2/×3: +200 / +51 / +122 KB. The shipped point is converged.
-* **H1 (wider grid):** ±15 buys 0.023 bits/token at λ 2.7e-9 but ~1 MB more codes (+1.7 MB net, estimated); not
-  deployable without new container encoding and kernels (+15–45 % on matmul sites). PTQ on the real parent says the
-  clamp costs ≈ 0.019 bits/token at matched entropy; a ±15 arm at a much stronger λ is the only open H1 test.
-* **Tooling limits found:** the NP2 writer fails for |q| > 7 and for strong size terms ("stream B too short for K",
-  bits-back capacity); order-0 entropy is not a usable byte estimate (±1.5 %); NP2 = v5 − 22–23 KB in every arm.
-* Running: l2x40 (40 epochs, λ ×2), parent2 (60 more bf16 epochs) → p2l2x20.
+  QAT, weight quantisation of our float parent costs +0.195 bits/token vs +0.033 for activations. Upstream's 0.060
+  "gap" = un-cooled QAT parent (+0.032) + QAT with the size term (+0.028); QAT-phase vs fp32 arithmetic is 0.00027.
+* **QAT from our parents (full package, strict eval + exact NP2 bytes; proxy ΔS vs shipped, negative = better):**
+  5 epochs best +275 KB; 20 epochs λ ×1/×2/×3 +322 / −11 / +218 KB (fit: optimum λ ≈ 4.9e-9, ≈ −20 KB); 40 epochs at
+  λ ×2 +54 KB (no gain from length at matched bytes); **from parent2 (bf16 1.344953 = upstream's cooled b2) λ ×2:
+  −33 KB** (parent effect after QAT ≈ −30 KB, ~20 % of its bf16 gain). λ bracket from parent2 running (p2l15x, p2l26x).
+* **From the shipped point:** 5 more QAT epochs at λ ×1/×2/×3: +200 / +51 / +122 KB: shipped is converged.
+* **Quantiser changes:** PTQ screen: per-tensor Fisher step allocation −0.07…−0.16 bits/token vs per-row MSE steps
+  (non-uniform 16-level codebooks no better; wider grids not deployable). In QAT the corresponding change (size gradient
+  on the row scales, c1_rate_v2s) is **worse** (+588 / +1,644 KB): it refills the odd codes (|q|=1 0.06 % → 37 %) but a
+  bigger row step coarsens every weight, while upstream's weight-level size term coarsens only the weights the task does
+  not need. First version collapsed (unnormalised scale gradient; 47 GPU-h lost; fixed with LSQ normalisation).
+* **H1 (±15 grid):** buys 0.023 bits/token at λ 2.7e-9 for ~1 MB more codes (+1.7 MB net, estimated); not deployable.
+* **Tooling:** NP2 writer K cap (`export/np2_kfix.py`, byte-identical when upstream works; engine loader untested);
+  order-0 entropy is not a byte estimate; NP2 = v5 − 22–23 KB; watcher sidecar + occupancy in every arm.
 
 ## 0. The gap, restated from upstream's records
 Upstream's chain (`chain/results/*.json`, full package, in-sample): b2 (cooled bf16) **1.34497** → b3 (400 more bf16

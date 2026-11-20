@@ -96,3 +96,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T20:15Z	explore	16-sem-ring2	5.9	extrapolated	
 2026-11-20T20:15Z	explore	16-sem-ringh	-33.5	extrapolated	
 2026-11-20T20:20Z	explore	23-lattice-d4	0	extrapolated	
+2026-11-20T21:05Z	qat	qat20-sgn1	-588	measured	rate-aware scales
+2026-11-20T21:05Z	qat	qat20-sgn2	-1644	measured
