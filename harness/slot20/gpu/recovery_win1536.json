@@ -1,0 +1,65 @@
+{
+ "overrides": {
+  "n_key_value_heads": 1,
+  "value_embedding_pattern": [
+   null,
+   null,
+   null,
+   0,
+   null,
+   null,
+   null,
+   1,
+   null,
+   null,
+   null,
+   2,
+   null,
+   null,
+   null,
+   3
+  ],
+  "d_mlp": 1024,
+  "skip_connections": false,
+  "token_embedding_connections": false,
+  "prior_logit_mixing": true,
+  "window_size": 1536
+ },
+ "arch": {
+  "attnres": {
+   "mode": "replace",
+   "block": 2,
+   "impl": "fused"
+  }
+ },
+ "seed": 1,
+ "ve_sentinel": "clamp",
+ "fastmuon": true,
+ "name": "neif2_recovery_bf16",
+ "out": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/l0-train-a/recovery",
+ "phase": "bf16",
+ "epochs": 60,
+ "lr": 0.0005,
+ "init": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/train/state/neif2-shipped/warm_bf16.tch",
+ "init_strict": true,
+ "state_every": 1,
+ "keep_every": 10,
+ "eval_every": 0,
+ "eval_epochs": [
+  4,
+  16,
+  32,
+  48
+ ],
+ "compile": true,
+ "rewarm": {
+  "start": 0.1,
+  "peak": 1.0,
+  "frac": 0.02,
+  "final": 0.025
+ },
+ "_hp_edit": {
+  "template": "runs/l0-train-a/recovery/cfg.json",
+  "statements": "overrides.window_size=1536 (slot 20)"
+ }
+}
