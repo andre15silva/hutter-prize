@@ -94,3 +94,109 @@ main line's reasoning. The prompt is `harness/prompts/fresh-explorer.md`. Its ru
 
 Their results go on the progress chart as the group `explore`. A reset round is due whenever every active slot is
 a variant of the same family, or when the main line has plateaued (rule 3 of §3) for a day.
+
+## 7. Watching and steering GPU runs
+
+**Why.** The first rate-aware-scale arms (sg025/sg05/sg1, jobs 18375678/680/682) collapsed in epoch 1 and were caught
+at epochs 16–17, which cost 47 GPU-h. The trainer had shown the collapse almost at once. Its `train/log.jsonl` (one record
+per 16 steps, about every 50 s) put sg025 next to its reference l1x20 like this:
+
+| step (time) | train loss, nats | size proxy (`rate/weight_symbol_entropy_proxy_B`) |
+|---|---|---|
+| 64 (≈ 3 min) | 1.275 vs 1.050 | 2.50 vs 4.11 MB |
+| 256 (≈ 13 min) | 1.354 vs 1.022 | 1.49 vs 4.23 MB |
+
+A script comparing each run with its reference would have stopped it within 15 minutes, for under 1 GPU-h. Monitoring
+here is therefore mostly a cheap deterministic script. Language models only triage alarms, and only the lead and slot
+agents make decisions.
+
+**Reference: reactive optimizers.** OPAL (Bai et al., arXiv 2610.33826, `xingjianbai.com/reactive-optimizers`) puts an
+LLM agent in the loop:
+* the agent rewrites the optimizer's update code (`updater.py`) and its own statistics probe (`analysis.py`) about
+  50–200 times per run, while training continues;
+* it reports clear gains on untuned, long runs (Goldfish Amharic 83.48 → 81.11 bits/sentence; LightningDiT FID 2.18 → 1.83);
+* gains are small on heavily tuned, short recipes (modded-nanogpt), and the authors note a loss of reproducibility.
+
+Our recipe is upstream's tuned chain, our runs are short (20 epochs of ~27 min), and every result must be reproducible
+from git. We therefore take OPAL's **signals and decision log**, and make an intervention a **fork at an epoch
+boundary**, never a hot edit inside a running process. An OPAL-style per-step optimizer agent is a possible experiment
+family of its own. It is not part of the monitoring.
+
+### 7.1 Signals
+Read from `train/log.jsonl` (per 16 steps), the train log (`EPOCH`, `rank check`, `STATE saved`, errors), and the
+per-epoch milestone `train/milestones/eNNNN/`:
+
+| signal | source | what it catches |
+|---|---|---|
+| `train/loss`, compared with the reference run at the same step | jsonl | divergence, collapse, a bad init or start state |
+| size proxy `rate/weight_symbol_entropy_proxy_B` (and `rate/rate_bits`), compared with the reference | jsonl | size-term runaway (the sg collapse), or a dead size term |
+| `rate/scale_grad_norm`, and its ratio to the task-gradient norm when logged | jsonl | an unnormalised or exploding gradient term |
+| NaN / inf in any field; `rank check ... -> EQUAL` missing | jsonl, train log | numerical failure; DDP ranks out of sync |
+| `steps_per_s` against the arm's own median | jsonl | a slow node or I/O stall (alarm only) |
+| log age (no new record for `IDLE_MIN`) | file mtime | a hung trainer (the arm launcher already restarts it) |
+| code-occupancy histogram per quantised tensor (share of codes at 0, ±1 … ±qmax) and the share of dead rows | milestone `model.tch`, one CPU pass per epoch | collapse to zero, unused levels, saturation at ±qmax |
+| C40 strict evaluation where the arm schedules one | `eval-*/result.json` | the real objective, as a lagging check |
+
+Every arm declares a **reference run** (`WATCH_REF`, a finished arm with the same parent and length, e.g. l1x20 for
+sgn1) and its expected direction: "smaller and a little worse" is normal for a larger λ. A brand-new arm with no
+reference runs the fixed limits only.
+
+### 7.2 Who checks, and how often
+* **Watcher script** (`harness/gpu/watch/watch.py`, standard library plus numpy; no language model). It runs in two ways:
+  * as a sidecar started by the arm launcher next to the trainer, reading the jsonl about every 60 s;
+  * as a login-node sweep every 10 min over `$HP_WORK/gpu-queue/*.running`, which covers jobs launched without the sidecar.
+
+  It writes `runs/<arm>/watch/status.json` (latest values and ratios to the reference) and appends events to
+  `runs/<arm>/watch/events.jsonl` and to the shared `$HP_WORK/watch/alarms.log`.
+* **Early gate.** A tighter rule set applies at steps 64, 256 and at the end of epoch 1 (the sg collapse would have
+  tripped all three). Most bad configurations show themselves there, and stopping costs least there.
+* **Per epoch.** When `STATE saved` appears, the sidecar runs the occupancy histogram on the milestone (CPU, about 1 min) and
+  appends it to `runs/<arm>/watch/occupancy.tsv`.
+* **The lead** keeps one background `Monitor` on `alarms.log`, so an alarm wakes the lead within minutes instead of
+  at job end. The lead forwards each alarm to the owning slot agent. If that agent is not running, the lead starts a
+  **triage subagent** on a cheaper model (Haiku for "summarise the curves against the reference"; Sonnet if a fork
+  config is needed). The subagent gets `status.json`, the event, and the last 200 jsonl records. It recommends; it does
+  not act. Fable is never used for this.
+* **The slot agent** owns the arm's science. It decides soft alarms, and it proposes forks to the lead, who submits
+  them, as with all GPU jobs (§5).
+
+### 7.3 Interventions and guardrails
+| level | trigger (defaults; an arm may tighten them in its env) | action | who decides |
+|---|---|---|---|
+| **hard stop** | NaN / inf; ranks unequal; loss > reference + 0.15 nats at the same step after step 64; size proxy < 0.6 × or > 1.5 × reference; `scale_grad_norm` > 10 × its step-64 value | the watcher runs `scancel` on the arm's own job and records it (milestones are kept, so nothing is lost) | automatic |
+| **graceful stop** | a soft alarm still standing after its persistence window (loss > reference + 0.05 nats for 3 epochs, or occupancy at 0 above 90 % in any large tensor) | `touch train/STOP`: the trainer stops at the next epoch end | slot agent or lead |
+| **rollback / fork** | a stopped arm whose cause is understood | a new arm `<arm>.fN` started from milestone `eK` with **one** changed knob (learning-rate multiplier, λ, a normalisation or bug fix) | slot agent proposes, lead submits |
+| **continue** | anything else | none; the alarm is acknowledged in the event log | slot agent |
+
+Guardrails:
+1. **No in-place edits.** A running process is never given a new configuration or new code. Changing a knob always
+   means a new arm directory, a new config and a new resume signature, so every result maps to exactly one config
+   history.
+2. **One knob per fork.** Each fork names the trigger it answers. An arm has at most two forks. After that the arm is
+   closed, and a new design is a new arm.
+3. **Pre-registration.** Before a fork is submitted, its log entry (§7.4) states the hypothesis, the expected curve,
+   and the kill line.
+4. **Budget.** Each fork is charged to the arm in `docs/compute.md`, and so is the abandoned part of its parent (as
+   "stopped at eK, X GPU-h"). Hard stops count too.
+5. **Honest selection.** Every fork's final number is reported, not only the best one. Run-to-run noise on our 20-epoch
+   arms is about 0.0005 bits/token (l2x40 vs the l*x20 frontier). A forked result counts as a gain only if it beats
+   its unforked control by more than twice that, or if it is reproduced.
+6. **Watcher bugs fail safe.** The watcher may only `scancel` jobs whose launcher registered it (the arm writes
+   `watch/owner`). It never cancels other agents' jobs (§5). A new rule runs in alarm-only mode on one arm before it
+   may stop jobs.
+
+### 7.4 Logging
+* **Machine record.** `runs/<arm>/watch/events.jsonl` has one line per alarm or action: UTC time, job, step, epoch,
+  rule, observed value, reference value, threshold, action, and actor (`watcher`, `slot NN`, `lead`). Forks append
+  `{"fork_of": "<arm>", "from": "eK", "cfg_diff": {...}}` to the child's `watch/lineage.json`.
+* **`board/log.md`.** One entry per intervention (not per alarm), in this template:
+  ```
+  ## <UTC> — slot NN — INTERVENTION <arm>: <hard stop | graceful stop | fork | continue>
+  * Trigger: <rule> at step S / epoch E: <signal> = <value> vs reference <ref arm> <value> (threshold <t>). Evidence: runs/<arm>/watch/events.jsonl
+  * Action: <scancel job | STOP | fork <arm>.fN from eK, cfg diff {...}, job J>. Decided by: <watcher | slot NN | lead>.
+  * Cost: <GPU-h spent on the abandoned part>; pre-registered expectation and kill line for the fork: <...>.
+  ```
+* **Results.** Scoreboard and `attempts.tsv` ids carry the lineage: `qat20-sgn1.f1` plus a variant note
+  `from sgn1@e3, lr×0.5`. A forked arm is never reported under its parent's name.
+* **Reproduction.** The forked arm's directory holds its own config, its start milestone path and checksum, and
+  `lineage.json`. Re-running it needs only the parent's milestone, which is kept until the result is on the scoreboard.
