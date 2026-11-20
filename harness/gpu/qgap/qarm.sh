@@ -111,7 +111,7 @@ for attempt in 1 2 3; do
   fi
   WS=""
   if [ "${WATCH_SIDECAR:-1}" = 1 ] && [ -s "$HPG/watch/watch.py" ]; then
-    ( cd "$A" && WATCH_OCC_PY="$HP_PY" python3 "$HPG/watch/watch.py" sidecar "$A" ${WATCH_REF:+--ref "$WATCH_REF"} \
+    ( cd "$A" && WATCH_OCC_PY="$HP_PY" "$HP_PY" "$HPG/watch/watch.py" sidecar "$A" ${WATCH_REF:+--ref "$WATCH_REF"} \
         --interval 60 --mode "${WATCH_MODE:-alarm}" > "$RUN/logs/watch-$attempt.log" 2>&1 ) & WS=$!
   fi
   hp_stage "train-$attempt" "$(( $(hp_left) - 600 ))s" bash "$HPG/trun.sh" "$NGPU" rx7r.py "$A/cfg.json"
