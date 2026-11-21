@@ -4,6 +4,72 @@ _Status 2026-11-20T02:00Z. Code: branch `exp/04-qgap` (worktree `$HP_WORK/wt/04-
 Every number names the job that produced it; "pilot" = C40 probe package or a C40-memorised model, not full-stream
 evidence; "not measured" means exactly that._
 
+## HANDOFF (2026-11-21, slot 04 agent retiring; read this first)
+
+### Final frontier (full package, strict int4/int8 eval, exact NP2 bytes; proxy ΔS vs shipped, negative = better)
+| arm (job) | parent | QAT | strict bits/tok | container B | ΔS KB |
+|---|---|---|---:|---:|---:|
+| shipped | — | upstream 96 ep | 1.405072 | 3,744,629 | 0 |
+| **p2l2x20** (18363792) | parent2 1.344953 | 20 ep, λ 5.4e-9, ±7 | **1.413714** | **3,483,102** | **−33** |
+| p2l15x (18387736) | parent2 | 20 ep, λ 4.05e-9 | 1.407484 | 3,689,213 | +26 |
+| p2l26x (18387738) | parent2 | 20 ep, λ 7.0e-9 | 1.421066 | 3,321,868 | +61 |
+| l2x20 (18362610) | recovery 1.347660 | 20 ep, λ 5.4e-9 | 1.413412 | 3,502,704 | −11 |
+| l1x20 / l3x20 (18363788/789) | recovery | 20 ep, λ 2.7e-9 / 8.1e-9 | 1.402242 / 1.426297 | 3,985,818 / 3,252,482 | +322 / +218 |
+| l2x40 (18363790) | recovery | 40 ep, λ 5.4e-9 | 1.417104 | 3,430,685 | +54 |
+Fits: parent2 λ optimum ≈ 5.2e-9, ΔS ≈ −36 KB (= p2l2x20 within noise ≈ 28 KB). At matched bytes the 20-epoch frontiers
+sit 0.0005 (recovery parent) to 0.0013 (parent2, extrapolated to 3.745 MB) bits/token behind shipped; their advantage is
+only that the optimum lies at a smaller container. **Nothing in this slot beats shipped by a margin that matters.**
+
+### Closed (measured, do not repeat)
+* **Schedule length:** 20 vs 40 QAT epochs at matched bytes: no gain (l2x40). 5 epochs is 0.0056 short.
+* **Restarting QAT from the shipped point** (λ ×1/×2/×3, 5 ep): +200 / +51 / +122 KB. Shipped is converged.
+* **Better parent:** parent2 (= upstream's cooled b2 quality) is worth ≈ −30 KB after QAT (~20 % of its bf16 gain).
+* **Rate-aware row scales** (size gradient on the scales, `rate/c1_rate_v2s.py`): +588 / +1,644 KB (sgn1/sgn2); the
+  unnormalised first version collapsed (47 GPU-h). Upstream's weight-level size term (empty odd codes) is better.
+* **Codebooks / non-uniform levels:** no better than uniform steps in the PTQ screen (ECSQ, 16 levels); wider grids
+  (±15) buy CE but cost ~1 MB and are not deployable (engine: 16-bit accumulation, nibble storage, no NP2 path).
+* **Activation quantisation:** free on the deployed model (+0.0030 when removed); QAT-phase vs fp32 arithmetic 0.00027.
+
+### Open
+* **D4 lattice QAT** — slot 23, job 18387720, on l2x20 (not run by this slot).
+* **Proxy calibration on these exact containers (highest value, cheap):** on the L1 coder prefix (15.0 MB of 501 MB) the
+  payload deltas were +768 B (p2l2x20) and +1,748 B (l3x20) vs shipped, far below the proxy's pro-rata CE cost
+  (≈ 9–15 KB and 22–36 KB). Run the strict C40 eval of both models (same text) and an L1 run to 10 % of the stream;
+  if the coder absorbs most of the transformer's CE change, the strong-λ containers (l3x20: −492 KB of container) win.
+* **Byte-exact round trip** of a new container: the loader test's decode reached the stop but did not write the decoded
+  file (also for the shipped control), so `ltrun.sbatch MODE=dec`'s comparison still has to be made to work.
+* Upstream's 16-epoch fp32 stage (lr 1e-7) moved 1.40948 → 1.40507; our QAT-phase vs strict difference is 0.00027, so
+  that 0.0044 is unexplained.
+
+### Best candidate: p2l2x20 — paths
+* Arm dir `$HP_WORK/runs/04-qgap/full/arms/p2l2x20/`: `cfg.json`, `train/model.tch` (QAT state), `train/milestones/e00NN/`,
+  `strict/result.json` (1.4137141457947267, n 487,298,491), `report.json`, `watch/`.
+* Container `export/container.np2.c5`: 3,483,102 B, sha256 97ed942acc0d75fbca4bdbc80b8eb046849f7e2815b622a08565fc9c7c57e6fa,
+  FNV-1a-64 0x57206ab375290155. Parent: `$HP_WORK/runs/04-qgap/full/parent2/train/model.tch` (+ `state/opt.pt`).
+* Code: branch `exp/04-qgap` (`harness/gpu/qgap/`), loader patch on branch `exp/04-loader` (worktree `$HP_WORK/wt/04-loader`).
+
+### Commands (from `$HP_WORK/wt/04-qgap`, `source harness/env.sh`)
+```bash
+A=$HP_WORK/runs/04-qgap/full/arms/p2l2x20
+# 1. export a QAT checkpoint to NP2 (CPU, ~11 min; K-capped writer, byte-identical to upstream when upstream works)
+sbatch harness/gpu/qgap/export/export_arm.sbatch $A                    # -> $A/export/{container.np2.c5,CONTAINER,raw.bin}
+#    (direct: bash harness/gpu/qgap/export/tch_to_container.sh $A/train/model.tch <out> $A/init/mixed_q7.npz)
+# 2. strict deployed-form eval of a checkpoint (GPU): qarm.sh does it at the end of every arm; standalone via h3.sh with a
+#    variant line  <name> | c["phase"]="fp32"; c["init_kind"]="quant"; c["init"]="$A/train/model.tch"; c["mixed"]="$A/init/mixed_q7.npz"
+#    (see harness/gpu/qgap/variants/full-curve.txt and envs/full-curve.env)
+# 3. load + code with the C++ engine (CPU; branch exp/04-loader, scripts in $HP_WORK/wt/04-loader/harness/slurm/)
+cd $HP_WORK/wt/04-loader
+sbatch -A $HP_ACCOUNT --export=ALL,REV=exp/04-loader,NAME=04-lt-x,CONTAINER=$A/export/container.np2.c5 harness/slurm/ltbuild.sbatch
+sbatch -A $HP_ACCOUNT -d afterok:<build> --export=ALL,MODE=enc,BUILD=04-lt-x,OUTDIR=<dir>,STOP=15032100 harness/slurm/ltrun.sbatch
+sbatch -A $HP_ACCOUNT -d afterok:<enc>   --export=ALL,MODE=dec,BUILD=04-lt-x,OUTDIR=<dir>,STOP=15032100 harness/slurm/ltrun.sbatch
+# 4. a new QAT arm: write envs/<arm>.env (see envs/full-p2l2x20.env; set WATCH_REF), then
+bash harness/gpu/qgap/bind04.sh full04-<arm> qgap/qarm.sh harness/gpu/qgap/envs/<arm>.env
+sbatch -A $HP_ACCOUNT --gpus=2 -t 14:00:00 -J hp-gpu-04-<arm> --export=ALL,SLOT=full04-<arm> $HP_REPO/harness/slurm/gpu_slot.sbatch
+$HP_PY harness/gpu/qgap/qarm_report.py $HP_WORK/runs/04-qgap/full/arms/<arm> $A   # deltas vs p2l2x20
+```
+A deployable container also needs the engine's fingerprint (FX_WEIGHTS_FNV) and the shipped file name handled as in
+exp/04-loader. GPU used by this slot ≈ 330 GPU-h in total (ledger: docs/compute.md).
+
 ## Summary (2026-11-20T21:30Z)
 * **Where the gap lives.** On the deployed model int8 activations are free (switching them off costs +0.0030). Before
   QAT, weight quantisation of our float parent costs +0.195 bits/token vs +0.033 for activations. Upstream's 0.060
