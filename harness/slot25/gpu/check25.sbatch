@@ -26,7 +26,7 @@ echo "== 3. plumbing check on the real model with the init state (strict load, b
 "$HP_PY" $L25/loop25.py check --ops "$OPS" --init $T/init.tch --cfg $HP_WORK/runs/l0-train-a/recovery/cfg.json 2>&1 | grep -v Warning
 echo "== 4. arm configuration = recovery cfg + name/out/init/stop_at/loop25 only"
 RUN=$T; source $L25/lib.sh
-E='c["name"]="l25_x"; c["out"]="/x/train"; c["init"]="'"$T/init.tch"'"; c["stop_at"]=16; c["loop25"]={"ops": "'"$OPS"'", "gscale": 10}; '
+E='c["name"]="l25_x"; c["out"]="/x/train"; c["init"]="'"$T/init.tch"'"; c["stop_at"]=16; c["loop25"]={"ops": "'"$OPS"'", "gscale": 10, "ckpt": True}; '
 hp_cfg $HP_WORK/runs/l0-train-a/recovery/cfg.json $T/cfg.json "$E"
 "$HP_PY" - $HP_WORK/runs/l0-train-a/recovery/cfg.json $T/cfg.json <<'PY'
 import json, sys
@@ -42,7 +42,7 @@ import json, os, sys
 sys.path.insert(0, os.getcwd()); sys.path.insert(1, sys.argv[2])
 import torch, rx3, arch, loop25
 c = json.load(open(sys.argv[1]))
-loop25.patch(c["loop25"]["ops"], float(c["loop25"]["gscale"]))
+loop25.patch(c["loop25"]["ops"], float(c["loop25"]["gscale"]), bool(c["loop25"]["ckpt"]))
 raw, cfg = rx3.build_model(c, "bf16", torch.device("cpu"), True)
 arch.install(raw, cfg, c["arch"], True)
 rx3.load_init(raw, c["init"], True, torch.device("cpu"), True)

@@ -67,7 +67,7 @@ def keys(ops):
 
 
 # ------------------------------------------------------------------------------------------------ model patch
-def install_loops(raw, cfg, ops: list[dict], gscale: float, main: bool = True) -> dict:
+def install_loops(raw, cfg, ops: list[dict], gscale: float, main: bool = True, ckpt_extra: bool = False) -> dict:
     import arch
     from pysrc.model import rms_norm, make_rope_args, make_flex_attention_block_mask, InitializeScales
 
@@ -79,8 +79,9 @@ def install_loops(raw, cfg, ops: list[dict], gscale: float, main: bool = True) -
     dev = next(raw.parameters()).device
     for j, op in enumerate(ops):
         b = raw.blocks[op["after"]]
-        setattr(b, "loop%d_q" % j, arch.DepthQuery(cfg.d_model, False).to(dev))
-        b.register_parameter("loop%d_g" % j, nn.Parameter(torch.zeros(1, dtype=torch.float32, device=dev)))
+        if not hasattr(b, "loop%d_q" % j):     # a re-install (tests) keeps the existing parameters
+            setattr(b, "loop%d_q" % j, arch.DepthQuery(cfg.d_model, False).to(dev))
+            b.register_parameter("loop%d_g" % j, nn.Parameter(torch.zeros(1, dtype=torch.float32, device=dev)))
     by_after = {}
     for j, op in enumerate(ops):
         by_after.setdefault(op["after"], []).append((j, op))
@@ -149,14 +150,24 @@ def install_loops(raw, cfg, ops: list[dict], gscale: float, main: bool = True) -
             for j, op in by_after.get(layer, ()):
                 q = getattr(block, "loop%d_q" % j)
                 g = getattr(block, "loop%d_g" % j)
-                h = read(q)
-                out = run_mix(op["src"], h) if op["kind"] == "mix" else run_mlp(op["src"], h)
+                if ckpt_extra and self.training and torch.is_grad_enabled() and not ckpt:
+                    # activation checkpointing of the extra pass only (memory: the control fills 36 of 40 GB);
+                    # recomputed in backward, values unchanged
+                    srcs = done_blocks + [partial]
+
+                    def extra(*s, q=q, op=op):
+                        hh = arch.depth_mix(list(s), q)
+                        return run_mix(op["src"], hh) if op["kind"] == "mix" else run_mlp(op["src"], hh)
+                    out = _tckpt.checkpoint(extra, *srcs, use_reentrant=False)
+                else:
+                    h = read(q)
+                    out = run_mix(op["src"], h) if op["kind"] == "mix" else run_mlp(op["src"], h)
                 partial = partial + out * (gscale * g).to(out.dtype)
         h = arch.depth_mix(done_blocks + [partial], self.blocks[-1].q_final)
         return rms_norm(h)
 
     raw.compute_last_activation = types.MethodType(compute_last_activation, raw)
-    d = {"loop25": {"ops": ops, "gscale": gscale, "new_params": len(ops) * (cfg.d_model + 1),
+    d = {"loop25": {"ops": ops, "gscale": gscale, "ckpt_extra": ckpt_extra, "new_params": len(ops) * (cfg.d_model + 1),
                     "engine_hours": round(sum(op_hours(o) for o in ops), 3)}}
     raw._loop25 = d
     if main:
@@ -167,7 +178,7 @@ def install_loops(raw, cfg, ops: list[dict], gscale: float, main: bool = True) -
 _PATCHED = False
 
 
-def patch(spec: str | None = None, gscale: float | None = None):
+def patch(spec: str | None = None, gscale: float | None = None, ckpt_extra: bool | None = None):
     """wrap arch.install so every model built after this call (rx3, rx3a, rx7q, qeval ...) gets the loops"""
     global _PATCHED
     if _PATCHED:
@@ -175,6 +186,7 @@ def patch(spec: str | None = None, gscale: float | None = None):
     import arch
     spec = os.environ.get("LOOP25_OPS", "") if spec is None else spec
     gscale = float(os.environ.get("LOOP25_GSCALE", "10")) if gscale is None else gscale
+    ckpt_extra = os.environ.get("LOOP25_CKPT", "0") == "1" if ckpt_extra is None else ckpt_extra
     ops = parse(spec)
     if not ops:
         return
@@ -183,7 +195,7 @@ def patch(spec: str | None = None, gscale: float | None = None):
     def install(raw, cfg, arch_cfg, main=True):
         d = orig(raw, cfg, arch_cfg, main)
         if getattr(raw, "_loop25", None) is None and len(getattr(raw, "blocks", [])) == N_LAYERS:
-            install_loops(raw, cfg, ops, gscale, main)
+            install_loops(raw, cfg, ops, gscale, main, ckpt_extra)
         return d
 
     arch.install = install
@@ -309,6 +321,18 @@ def cmd_check(a):
     src_w = raw_b.blocks[ops[0]["src"]].mlp.up.weight if ops[0]["kind"] == "mlp" else None
     if src_w is not None:
         assert src_w.grad is not None and float(src_w.grad.abs().sum()) > 0
+    # the checkpointed extra pass gives the same output and the same gradients
+    grads1 = {n: p.grad.clone() for n, p in raw_b.named_parameters() if p.grad is not None}
+    install_loops(raw_b, cfg, ops, a.gscale, False, ckpt_extra=True)
+    for p in raw_b.parameters():
+        p.grad = None
+    y2 = raw_b.compute_last_activation(tokens, priors, cu)
+    y2.float().square().mean().backward()
+    grads2 = {n: p.grad for n, p in raw_b.named_parameters() if p.grad is not None}
+    assert grads1.keys() == grads2.keys()
+    gmax = max(float((grads1[n] - grads2[n]).abs().max()) for n in grads1)
+    print("checkpointed extra passes: max |grad diff| %.3g over %d tensors" % (gmax, len(grads1)))
+    assert gmax == 0.0
     opts = make_optimizers(raw_b, OptimizerConfig(
         learning_rate_multiplier_schedule=lambda f: 1.0,
         second_order_config=MuonConfig(base_learning_rate=5e-4, weight_decay=0.1, momentum=0.95,

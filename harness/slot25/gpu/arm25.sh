@@ -3,7 +3,8 @@
 # template (60-epoch b1 plan from warm_bf16, seed, loader permutations, eval epochs 4/16/32/48), changed only in name,
 # out, init (= warm_bf16 + loop parameters with gates 0: the start function is the control's, bit for bit), stop_at,
 # and the "loop25" key (extra passes). Control values: recovery result.json (e4 1.4063027, e16 1.3863909).
-# Variables (env file): ARM, OPS (loop25 spec), GSCALE (10), STOP_AT (16), PKGROOT, STOP_MARGIN, WATCH_MODE (alarm).
+# Variables (env file): ARM, OPS (loop25 spec), GSCALE (10), LOOP_CKPT (1: activation checkpointing of the extra passes
+# only, so the arm fits the 40-GB cards the control used), STOP_AT (16), PKGROOT, STOP_MARGIN, WATCH_MODE (alarm).
 # Resumable: submitting the same slot again continues from the last saved epoch.
 set -x
 set -uo pipefail
@@ -12,6 +13,7 @@ source "$HPG/train_env.sh"
 JOB="${SLURM_JOB_ID:-manual$$}"
 : "${ARM:?}" "${OPS:?}" "${STOP_AT:?}"
 GSCALE="${GSCALE:-10}"
+LOOP_CKPT="${LOOP_CKPT:-1}"; [ "$LOOP_CKPT" = 1 ] && LOOP_CKPT_PY=True || LOOP_CKPT_PY=False   # checkpoint the extra passes (40-GB cards)
 PKGROOT="${PKGROOT:-$HP_WORK/pkg/neif2-full}"
 WARM="$HP_TRAIN/state/neif2-shipped/warm_bf16.tch"
 CTL="$HP_WORK/runs/l0-train-a/recovery"
@@ -45,7 +47,7 @@ if [ ! -s "$INIT" ]; then
 fi
 # ---------------- run configuration (once; later jobs must use the identical file: it is the resume signature)
 if [ ! -s "$A/cfg.json" ]; then
-  E='c["name"]="l25_'"$ARM"'"; c["out"]="'"$A"'/train"; c["init"]="'"$INIT"'"; c["stop_at"]='"$STOP_AT"'; c["loop25"]={"ops": "'"$OPS"'", "gscale": '"$GSCALE"'}; '
+  E='c["name"]="l25_'"$ARM"'"; c["out"]="'"$A"'/train"; c["init"]="'"$INIT"'"; c["stop_at"]='"$STOP_AT"'; c["loop25"]={"ops": "'"$OPS"'", "gscale": '"$GSCALE"', "ckpt": '"$LOOP_CKPT_PY"'}; '
   hp_cfg "$TEMPLATE" "$A/cfg.tmp" "$E" && mv "$A/cfg.tmp" "$A/cfg.json"
 fi
 cp "$A/cfg.json" "$RUN/cfg.json"

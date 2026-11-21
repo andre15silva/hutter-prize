@@ -1,6 +1,6 @@
 #!/bin/bash
 # bind25.sh <slot> <env file>: writes $HP_WORK/gpu-queue/<slot>.sh (launcher) and <slot>.env, atomically.
-# Submit: sbatch -A $HP_ACCOUNT --gpus=4 -C fat -t <hh:mm:ss> -J hp-gpu-25-<x> --export=ALL,SLOT=<slot> $HP_REPO/harness/slurm/gpu_slot.sbatch
+# Submit: sbatch -A $HP_ACCOUNT --gpus=4 -C thin -t <hh:mm:ss> -J hp-gpu-25-<x> --export=ALL,SLOT=<slot> $HP_REPO/harness/slurm/gpu_slot.sbatch
 set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 source "$D/../../env.sh"
