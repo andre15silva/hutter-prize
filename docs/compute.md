@@ -88,3 +88,4 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-20 | 18363792 | slot 04 p2l2x20 actual (2 A100 × 9.7 h) | 2026-259 | 19.5 |
 | 2026-11-20 | 18387736, 18387738 | slot 04 p2l15x / p2l26x: parent2 λ bracket (20 ep, 2 A100 each) | 2026-259 | ~39 (est.) |
 | 2026-11-21 | 18387736, 18387738 | slot 04 p2l15x / p2l26x actuals (2 A100 × 9.8 h) | 2026-259 | 39.3 |
+| 2026-11-20/21 | 18387759–768 | slot 04 engine-loader test: 4 builds + enc/dec L1 runs for shipped, l3x20, p2l2x20 (CPU) | 2026-259 | ~0.4 |

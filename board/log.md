@@ -1876,3 +1876,26 @@ Float 1.24302. At matched rate (interpolated):
   Watcher: no hard or soft alarm except the usual end-of-run "idle" during the evaluations.
 * **Final frontier of this slot (20 QAT epochs, uniform ±7, upstream size term):** best measured candidate p2l2x20,
   1.413714 bits/token at 3,483,102 B, proxy −33 KB vs shipped — a tie within the proxy's accuracy.
+
+## 2026-11-21T07:42Z — slot 04 — the C++ engine loads and codes with the new containers (incl. the K-capped one)
+* Patch needed by ANY new container: `WeightsFile::load_compressed` checks an FNV-1a-64 of the whole container file
+  against the shipped value 0xaec368ac6a568632 (`compressor/src/tf1/weights_io_compressed.cpp` ~750, static_assert in
+  `weights_io.h:68`); the loader-test branch makes it a define `FX_WEIGHTS_FNV` (worktree $HP_WORK/wt/04-loader, branch
+  exp/04-loader, built with -DL1_HARNESS=1; builds 18387759–762). FNV: shipped 0xaec368ac6a568632, l3x20
+  0xb43e4ea3d1f4d4a6, p2l2x20 0x57206ab375290155.
+* L1 runs (slot 02's harness, coder stream prefix 15,032,100 of 501,062,281 bytes, 1 core; enc / dec jobs):
+  | container | bytes | enc job | coded bytes at 15,032,100 | Δ vs shipped | enc wall | dec job |
+  |---|---:|---|---:|---:|---|---|
+  | shipped | 3,744,629 | 18387763 | 2,836,826 | — | 57 min | 18387764 |
+  | l3x20 (K capped to 20,208) | 3,252,482 | 18387765 | 2,838,574 | +1,748 | 51 min | 18387766 |
+  | p2l2x20 | 3,483,102 | 18387767 | 2,837,594 | +768 | 52 min | 18387768 |
+  All three load (no stop 206/207 or other), code, and the decoders consumed their streams to the same stop with exit 0
+  (peak RSS 10.2 GB each). **The K-capped container loads and is used by the engine.** NOT verified: byte-exact round
+  trip — the harness decode stops at the prefix without writing the decoded file (`cmp: .input_decomp.cmix.temp: No such
+  file`, for the shipped control too), so the comparison was not made.
+* Observation to follow up (unexplained, prefix-only): the payload deltas on this prefix are far below the proxy's
+  pro-rata CE cost (p2l2x20: +768 B vs ≈ +9–15 KB pro rata by positions/stream share; l3x20: +1,748 B vs ≈ +22–36 KB).
+  Either the CE gap is much smaller on early text than on the full package, or the coder absorbs more of the transformer's
+  CE change than the 0.93 slope says. If the latter held on the full stream, smaller containers (l3x20: −492 KB of
+  container) would win by hundreds of KB. A cheap check: strict C40 eval of these two models (the same text) next to
+  these L1 deltas, then an L1 run to 10 % of the stream.
