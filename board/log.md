@@ -1867,3 +1867,12 @@ Float 1.24302. At matched rate (interpolated):
   PPMd/match inputs; actual seconds per removed row. Next step: L1-style timing of a folded stream is impossible
   without a retrained transformer, so the decisive test is a GPU L0 pair (folded vs plain package, same recipe).
   Total CPU spent by slot 22: ~185 core-h.
+
+## 2026-11-21T07:40Z — slot 04 — parent2 λ bracket: the optimum is p2l2x20 (no fork)
+* **18387736 p2l15x** (λ 4.05e-9; 2 A100, 9.8 h; export 18387737): strict 1.407484, 3,689,213 B ⇒ **+26 KB**.
+  **18387738 p2l26x** (λ 7.0e-9; 9.8 h; export 18387739): strict 1.421066, 3,321,868 B ⇒ **+61 KB**.
+  With p2l2x20 (λ 5.4e-9: −33 KB): quadratic in log λ ⇒ optimum λ ≈ 5.2e-9, ΔS ≈ −36 KB (in bytes: 3.53 MB, −38 KB).
+  The interior optimum is not better than p2l2x20 by more than noise (≈ 28 KB), so no lower-LR fork (lead's rule).
+  Watcher: no hard or soft alarm except the usual end-of-run "idle" during the evaluations.
+* **Final frontier of this slot (20 QAT epochs, uniform ±7, upstream size term):** best measured candidate p2l2x20,
+  1.413714 bits/token at 3,483,102 B, proxy −33 KB vs shipped — a tie within the proxy's accuracy.

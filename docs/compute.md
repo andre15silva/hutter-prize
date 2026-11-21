@@ -87,3 +87,4 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-20 | 18378916, 18378918 | slot 04 sgn1 / sgn2 actuals (2 A100 × 9.8 / 10.0 h) | 2026-259 | 39.6 |
 | 2026-11-20 | 18363792 | slot 04 p2l2x20 actual (2 A100 × 9.7 h) | 2026-259 | 19.5 |
 | 2026-11-20 | 18387736, 18387738 | slot 04 p2l15x / p2l26x: parent2 λ bracket (20 ep, 2 A100 each) | 2026-259 | ~39 (est.) |
+| 2026-11-21 | 18387736, 18387738 | slot 04 p2l15x / p2l26x actuals (2 A100 × 9.8 h) | 2026-259 | 39.3 |
