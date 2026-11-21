@@ -1,4 +1,4 @@
-# Slot 22 — headcost: the per-token cost of the transformer's output distribution (fresh explorer, 2026-11-20)
+# Slot 22 — sepfold (separator elision); first claim headcost killed (fresh explorer, 2026-11-20)
 
 **First pick withdrawn before any work:** "where the 26.5 h go + integer/AVX2 kernel reformulation" is slot 08's family
 (08-int-kernel). Switched to the next family on my list.
@@ -37,3 +37,4 @@ exceeds the converted value of the freed time (0.01 bits/token = 0.57 MB).
   mark marks the rare word starts without one). Fewer rows of the coder stream, information moved, not removed.
   Not assumed: that it is bits-neutral; that run time is proportional to rows (checked against slot 02's profile).
   Adjacent to slot 08's word-level units (fewer rows per word) but does not change the transformer's unit or vocabulary.
+* 07:30Z sepfold proxy done: -13.1 % rows exact, bits ~neutral (weak CPU proxy); notes docs/notes/22-sepfold.md.

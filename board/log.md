@@ -1850,3 +1850,20 @@ Float 1.24302. At matched rate (interpolated):
   (×1.22 / ×1.25). The 11.7 GiB figures in `progress.log` were not the process RSS (time(1) and the tree sampler agree
   on 9.78–9.79 GiB). Any full run of ours must be timed against this baseline on the same node class, not against
   the absolute limit. Evidence: `$HP_WORK/runs/neif2-ref-compress/`, `$HP_WORK/runs/neif2-published-decompress/`.
+
+## 2026-11-21T07:30Z — slot 22 — sepfold 30-epoch proxy: bits effect converges toward ~0; time side is the whole case (WEAK)
+* Jobs **18393307** (orig, 30 ep), **18393308** (fold, 30 ep = equal epochs), **18393309** (fold, 33.65 ep = equal steps
+  14,648); 16 c, 1.9-3.2 h. `$HP_RUNS/22/fold_{orig,fold}_s1_e30{,eq}.json`.
+  | arm (seed 1) | train bytes | vs orig | held bytes | vs orig |
+  |---|---:|---:|---:|---:|
+  | orig 30 ep | 1,985,146 | | 331,975 | |
+  | fold, equal epochs | 2,003,971 | +0.95 % | 333,419 | +0.43 % |
+  | fold, equal steps | 1,982,511 | **-0.13 %** | 331,996 | **+0.01 %** |
+* Trend 10 -> 30 epochs at equal steps: -1.5 % -> -0.13 % (the fold arm's early lead is text-per-step exposure, which
+  fades with training). Best estimate for a converged model: **bits-neutral, range -0.5 .. +1 % of payload**. So the
+  family's value is the time side only: -64.0 M rows (-13.1 %, exact) = ~4.8-6.3 h = 0.41-0.95 MB at 85-150 KB/h, net
+  of a bits effect of -0.4..+0.85 MB. attempts.tsv row `22-sepfold` = 0 (time not credited by the file's convention).
+* Not measured: CPU models (fxcm word model, PPMd, SEMCACHE) on a folded stream; the real 9.3 M-param model with its
+  PPMd/match inputs; actual seconds per removed row. Next step: L1-style timing of a folded stream is impossible
+  without a retrained transformer, so the decisive test is a GPU L0 pair (folded vs plain package, same recipe).
+  Total CPU spent by slot 22: ~185 core-h.
