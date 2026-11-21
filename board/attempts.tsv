@@ -84,7 +84,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-20T15:45Z	explore	17-cm-bitscreen	0	extrapolated	
 2026-11-20T18:30Z	explore	20-win-shrink	-60	extrapolated	
 2026-11-20T18:30Z	explore	20-win-extend	-223	extrapolated	
-2026-11-20T16:22Z	qat	qat20-p2l2x	33	measured	^best so far: +33 KB
+2026-11-20T16:22Z	qat	qat20-p2l2x	33	measured	
 2026-11-21T00:30Z	explore	19-multistream-b4	-530	extrapolated	
 2026-11-21T00:30Z	explore	19-multistream-b8	-660	extrapolated	
 2026-11-20T18:18Z	explore	20-win1024-trained	-456	extrapolated	
@@ -101,3 +101,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-21T07:30Z	explore	22-sepfold	0	extrapolated	
 2026-11-21T07:40Z	qat	qat20-p2l15x	-26	measured
 2026-11-21T07:40Z	qat	qat20-p2l26x	-61	measured
+2026-11-21T16:10Z	qat	l1slope-p2l2x20	126	extrapolated	^best: +126 KB (measured slope)
+2026-11-21T16:10Z	qat	l1slope-p2l26x	80	extrapolated

@@ -15,7 +15,7 @@ _Last updated: 2026-11-19_
 | Official awarded record (fx2-cmix-transformer, Jul 2026) | 100,424,672 | what the prize page shows |
 | **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat** |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
-| **Our best measured proxy** | ≈ 93,356,000 (−33 KB) | transformer retrained with quantisation in the loop (`qat20-p2l2x`): exact on the full data, but a proxy, not a full compression run. Within run-to-run noise; far from the award line |
+| **Our best estimate** | ≈ 93,263,000 (−126 KB, band −86…−149 KB) | transformer retrained with quantisation in the loop (`p2l2x20`), ranked with the **measured** coder pass-through (0.78, from L1 runs on 10 % of the stream) instead of the inherited 0.93. Extrapolated, not a full compression run; about 1/7 of the award margin |
 | Baseline verified end to end on our cluster | 93,388,956 | our build compresses enwik9 to an archive **byte-identical** to the published one, and the published archive decompresses to enwik9 (59.9 h / 61.7 h on our slower nodes; peak memory 9.79 GiB) |
 
 ### Every attempt so far
@@ -27,11 +27,11 @@ _Last updated: 2026-11-19_
 
 Each dot is one attempt, placed by when its result came in. Height is the bytes of score it would save against
 the current best entry (a measured proxy, not a full compression run). Above the dashed line would win the prize.
-**Two attempts are now just above the baseline, both by retraining the transformer with quantisation in the
-loop:** +11 KB (20 epochs, size penalty ×2) and **+33 KB** (the same from a better full-precision parent). Both
-are within run-to-run noise (≈ 0.0005 bits/token ≈ 28 KB) and about 30× short of the award line. Everything else,
-including 12 fresh-explorer ideas on the CPU side, is at or below zero: the leader's CPU models are close to
-saturated, and the transformer is the lever. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
+**The retrained transformers are now slightly above the baseline.** Measured on 10 % of the stream with the real
+coder, the coder passes on 0.78 (not 0.93) of a change in the transformer's bits/token, because the CPU models absorb
+part of it. Re-ranked with that, the best candidate (`p2l2x20`, smaller weights at a slightly worse bits/token) saves
+**≈ 126 KB**, about one seventh of the award margin. Everything else, including about 30 fresh-explorer ideas on the
+CPU side, is at or below zero: the leader's CPU models are close to saturated, and the transformer is the lever. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
 
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
 recipe: a classical context-mixing compressor (the cmix lineage) plus a small transformer that was

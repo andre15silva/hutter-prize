@@ -1916,3 +1916,25 @@ Float 1.24302. At matched rate (interpolated):
   ship 18398058, l3x20 18398059, sgn2 18398060 to 30 % (150.3 MB); p2l2x20 18398061, l1x20 18398062, p2l26x 18398063
   to 10 % (49,605,930 = the reference 18364229's stop). Estimate ≈ 6 × 2-core jobs, ~150 core-h in total.
 * Analysis: `harness/analysis/l1_slope.py` + `l1_slope_report.py` (exp/24-proxy-slope@96b3782).
+
+## 2026-11-21T16:20Z — slot 24 — measured proxy slope s = 0.78 (not 0.93); best container p2l2x20 ≈ −126 KB (extrapolated)
+* Jobs: builds 18398052–057; L1 dump runs 18398061 (p2l2x20), 18398062 (l1x20), 18398063 (p2l26x) complete to 10 %;
+  18398058 (ship), 18398059 (l3x20), 18398060 (sgn2) past 10 %, running to 30 %. Analysis (login node, numpy, ~10 s):
+  `l1_slope.py` + `l1_slope_report.py` + `l1_slope_rerank.py` (exp/24-proxy-slope@79851dc) →
+  `$HP_WORK/runs/24-slope/analysis/s10.{json,report.txt,slopes.json,rerank.txt}`.
+* **Control exact:** ship dump (loader switch, shipped FNV) byte-identical to slot 09's dump 18364229 over all 49,605,931
+  records; 115/115 stream_rate windows EXACT. Δ PPMd = 0, Δ final on transformer-off bytes ≤ 0.1 B in every arm.
+* **Slope s = Δcoder / Δtransformer (same bytes, articles 18.9–49.6 MB):** p2l2x20 0.755 [0.731, 0.778], l3x20 0.781,
+  p2l26x 0.786, sgn2 0.727, l1x20 (CE better) 0.851; pooled uniform-grid arms **0.778 [0.758, 0.796]**, flat over 10-MB
+  sub-ranges. Prose lines 0.75–0.81, structure lines 0.67–0.69, text start 0.55–0.78, redirects 0.75–0.87. Region ΔCE =
+  0.94–0.96 × full-package strict ΔCE.
+* Slot 04's prefix "far below the proxy" was a pro-rating error: the transformer is off in the 13.02 MB of metadata
+  blocks, and every delta starts at checkpoint 13,027,820 (2.0 MB of text, s ≈ 0.65–0.78 there).
+* **Re-ranked with s (own or pooled), dS vs shipped:** p2l2x20 −126 KB (band −149…−86; S ≈ 93,263,326), l2x20 −89,
+  p2l26x −80, l2x40 −58, p2l15x +4, l3x20 +26, sgn2 +964 (proxy +1,644). λ optimum 5.2e-9 → 5.7e-9. **Nothing near
+  the award line (−934 KB).**
+* Mechanism: where fxcm is confident (39 % of bytes) the coder passes on only 0.1–0.26 of a transformer change, but those
+  bytes hold < 3 % of it; where PPMd is the better expert and unsure, s ≈ 1.0–1.2. Full write-up:
+  docs/notes/24-proxy-slope.md. Proposal: use s = 0.78 in the proxy (100 KB of container = 0.0042 bits/token).
+* Records appended: scoreboard L1-24-*, attempts l1slope-p2l2x20 (+126) and l1slope-p2l26x (+80), both extrapolated
+  (chart not regenerated; for the lead).
