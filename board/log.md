@@ -1959,3 +1959,23 @@ Float 1.24302. At matched rate (interpolated):
   rate-penalised QAT. This is the same pattern as sgn: a PTQ-level gain that vanishes under QAT.
 * attempts.tsv: `23-lat-d4-qat` −550 KB (s 0.78 vs shipped, container estimated → "extrapolated"). Family closed: E8 out
   at PTQ (clamp), D4 negative at QAT. Slot 23 used ≈ 0.5 CPU core-hours and 0.15 + ~21.6 GPU-h.
+
+## 2026-11-21T17:15Z — slot 24 — L3 verification of p2l2x20 submitted (ship-ready comp9 3,781,037 B)
+* Release builds with exp/04-loader@65df74e, `ltbuild.sbatch` with DEFS empty (no L1 flags, only `-DFX_WEIGHTS_FNV`),
+  i.e. the upstream recipe (clang/lld 18, shipped PGO profile, two-pass function order, GNU objcopy, cmstub packer):
+  * control 18402906 (`builds/24-rel-ship`, shipped container): comp9 **sha256 976bf2d3… = the published comp9**,
+    4,042,564 B; so the patch and the toolchain are neutral.
+  * **18402907 (`builds/24-rel-p2l2x20`): comp9 3,781,037 B (−261,527 B vs 4,042,564 = exactly the container delta)**,
+    sha256 cdafa56c…; blocks: packed image 211,438 B (same size as shipped), hints 45,782 and order 40,703 identical,
+    container block sha256 97ed942a… = p2l2x20.
+* Decompressor check before submission: the unpacked image differs from the published one in exactly 8 bytes (file
+  offset 0x3b253, the FNV immediate 0x57206ab375290155, in `.text`, not in `.encoder_only`, so it lies in the
+  decompressor prefix that goes into archive9); the shipped FNV no longer occurs in the image. archive9 =
+  [.decomp_bin][container file extracted from comp9's 4th block][payload][ArchivKopf] (runner.cpp ~1177), and slot 04's
+  loader run showed the extracted container is the embedded one (sha 97ed942a…). The archive's container block will be
+  checked again when the compress finishes.
+* Jobs (`harness/slurm/fullrun.sbatch`, the baseline's harness, berzelius-cpu EPYC 9534, 1 pinned core, 4 cores alloc):
+  **compress 18403024** (node228) → `runs/24-p2l2x20-compress/`; **decompress 18403025** (afterok) →
+  `runs/24-p2l2x20-decompress/`, roundtrip vs enwik9 sha256. Expected ~60 h each, so the result lands ≈ 2026-11-26 (the
+  decompress starts only after the compress). Time judged against the baseline's 59.93 h / 61.70 h. Expected S ≈
+  3,781,037 + archive ≈ 93.26 MB if the slope holds.
