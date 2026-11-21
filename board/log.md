@@ -1899,3 +1899,20 @@ Float 1.24302. At matched rate (interpolated):
   CE change than the 0.93 slope says. If the latter held on the full stream, smaller containers (l3x20: −492 KB of
   container) would win by hundreds of KB. A cheap check: strict C40 eval of these two models (the same text) next to
   these L1 deltas, then an L1 run to 10 % of the stream.
+
+## 2026-11-21T10:40Z — slot 24 — measuring the real proxy slope (L1 dumps with six containers): jobs started
+* Slot 04's loader test checked (runs/04-qgap/loader-test/*/enc.env): same rev 65df74e, same coder prefix
+  (ref_prefix sha256 5a26950f… in all three), extracted container sha256 = the arm's container, compared quantity =
+  coded stream bytes (stream.bin − 5-B header); deltas +1,748 B (l3x20) and +768 B (p2l2x20) confirmed. The shipped
+  control equals slot 09's control 18364229 at all 301 common checkpoints. **But the deltas all arise in
+  13.03–15.03 MB** (first differing checkpoint 13,027,820): the transformer is off in the 13.02 MB of metadata blocks,
+  so the prefix holds only ~2.0 MB of transformer-coded text (text start pseudo-articles: dictionary + contributor
+  names), not 3 % of the stream. The pro-rata comparison was therefore ~7× too generous; the real comparison needs the
+  per-byte transformer cost, which these runs did not record.
+* Build source: branch `exp/24-build` = exp/09-l1dump + cherry-pick of 65df74e (FX_WEIGHTS_FNV), commit 4249601;
+  defines `-DL1_HARNESS=1 -DL1_DUMP=1 -DFX_WEIGHTS_FNV=<container's>`. Builds 18398052–057 (`builds/24-d-<arm>`),
+  all OK: ship (shipped container, via the FNV switch), p2l2x20, l3x20, sgn2, l1x20, p2l26x.
+* L1 dump runs (`harness/slurm/l1run.sbatch` of exp/24-build, 2 cores each, tag `runs/24-slope/<arm>/`):
+  ship 18398058, l3x20 18398059, sgn2 18398060 to 30 % (150.3 MB); p2l2x20 18398061, l1x20 18398062, p2l26x 18398063
+  to 10 % (49,605,930 = the reference 18364229's stop). Estimate ≈ 6 × 2-core jobs, ~150 core-h in total.
+* Analysis: `harness/analysis/l1_slope.py` + `l1_slope_report.py` (exp/24-proxy-slope@96b3782).
