@@ -1979,3 +1979,35 @@ Float 1.24302. At matched rate (interpolated):
   `runs/24-p2l2x20-decompress/`, roundtrip vs enwik9 sha256. Expected ~60 h each, so the result lands ≈ 2026-11-26 (the
   decompress starts only after the compress). Time judged against the baseline's 59.93 h / 61.70 h. Expected S ≈
   3,781,037 + archive ≈ 93.26 MB if the slope holds.
+
+## 2026-11-21T16:25Z — slot 25 — claimed: compute without bytes (looped depth, function-preserving); proxy + GPU arm written
+* Family: spend run time, not bytes: extra passes of existing sub-layers (shared weights) inserted into the trained
+  transformer. Branch `exp/25-looped-depth` (worktree `$HP_WORK/wt/25`), code `harness/slot25/`.
+* **Function-preserving insertion exists for this architecture** (slot 05 thought depth growth was not): an extra op's
+  output is multiplied by a gate g = 0 and added to the *partial sum of its AttnRes block*, so partial + 0 = partial and
+  nothing reads the op; the network is bit-identical at insertion. Each op ships 193 numbers (a depth query + g).
+  `loop25.py check` on the real model (CPU, mixer replaced by a CPU stand-in, everything else upstream code): bit-identical
+  to upstream `arch.py` at g = 0, gradients reach the shared weights, AdamW holds the new params, a checkpointed variant
+  of the extra passes gives identical gradients. Rehearsals 18403255, 18403315 (4 cores, < 10 min each).
+* CPU proxy running (`harness/slot25/proxy/loop_proxy.py`: byte transformer d 128, 8 layers, AttnRes replace block 2,
+  ReLU², 16 MB of enwik9, in-sample score): base 18403154; fine-tune arms 18403158–170 (ctl, L01/L23/L45/L67 = second
+  pass of one block, MLP4, MIX4, U23 = unique copy, gate-1 and gscale-1 controls, L2345, two data-seed repeats); from
+  scratch 18403155–157 (S8, S10, S8L23). Budget ≈ 150 core-h.
+
+## 2026-11-21T19:40Z — slot 25 — proxy round 1: looped passes are at noise level; a unique copy is worth ~10x more
+* Jobs 18403154–170 (CPU, ~117 core-h), `exp/25-looped-depth@d0eb8d1`, results `$HP_WORK/runs/25-loop/proxy/`,
+  table `harness/slot25/proxy/analyse.py`. In-sample bits/byte after 2 more epochs from the 8-layer base (ctl 1.4539;
+  data-seed repeat 1.4531, so noise ≈ 0.0008):
+  | arm (+compute) | Δ vs ctl |
+  |---|---:|
+  | second pass of block 0-1 / 2-3 / 4-5 / 6-7 (+25 %) | −0.0004 / −0.0004 (repeat −0.0000) / −0.0003 / **−0.0016** |
+  | MLP-only passes of layers 2-5 (+28 %) / mixer-only (+21 %) | −0.0008 / −0.0003 |
+  | blocks 2-3 and 4-5 (+49 %) | −0.0006 |
+  | gate starts at 1 (plain repeat, not preserving; insert damage 1.49→2.35) / gscale 1 | +0.0000 / −0.0001 |
+  | **unique copy of block 2-3 (+25 % compute, +24 % params)** | **−0.0041** |
+* From scratch (6 epochs): S8 1.4305, **S8 + looped block 2-3 1.4364 (+0.0059, worse)**, S10 unique 1.4025 (−0.028).
+  Retrofit loop/unique ratio 0.09; from scratch the loop does not help at all here (slot 10's r = 1.19 used plain
+  residuals and a 4-block cycle; with AttnRes reads it does not reproduce).
+* Reading: at +25 % compute the extra passes buy 0.00–0.11 % of CE, the function-preserving init is not the bottleneck
+  (the plain repeat recovers to the same point), and the top block is the only candidate above noise (repeat queued).
+  Round 2 queued: 6-epoch fine-tunes ctl6 / L67e6 / U23e6 (18406100–102) and L67 data-seed repeat (18406103).
