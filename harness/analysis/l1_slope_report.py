@@ -145,6 +145,18 @@ def main():
         res[k] = dict(s=s, lo=lo, hi=hi, sub=sub, dtf_per_tok=dtb.sum() / nl)
         print(f"{k:8s} s = {s:.3f}  95% CI [{lo:.3f}, {hi:.3f}]  10-MB sub-ranges {' '.join(f'{x:.3f}' for x in sub)}"
               f"  | d tf/token in articles {dtb.sum() / nl:+.5f}" + (f" vs full-package strict {strict[k]:+.5f} (ratio {dtb.sum() / nl / strict[k]:.2f})" if k in strict else ''))
+        res[k]['_dtb'], res[k]['_dfb'] = dtb, dfb
+    POOL = [k for k in ('p2l2x20', 'l3x20', 'p2l26x') if k in res]   # uniform grid, upstream size term
+    if POOL:
+        dtb = sum(res[k]['_dtb'] for k in POOL); dfb = sum(res[k]['_dfb'] for k in POOL)
+        bs = [dfb[ii].sum() / dtb[ii].sum() for ii in (rng.integers(0, nu, nu) for _ in range(2000))]
+        lo, hi = np.percentile(bs, [2.5, 97.5])
+        sub = [dfb[j:j + 10].sum() / dtb[j:j + 10].sum() for j in range(0, nu, 10) if len(dtb[j:j + 10]) >= 5]
+        res['_pooled'] = dict(s=dfb.sum() / dtb.sum(), lo=lo, hi=hi, sub=sub, arms=POOL)
+        print(f"pooled {'+'.join(POOL)}: s = {dfb.sum() / dtb.sum():.3f}  95% CI [{lo:.3f}, {hi:.3f}]  "
+              f"10-MB sub-ranges {' '.join(f'{x:.3f}' for x in sub)}")
+    for k in list(res):
+        res[k].pop('_dtb', None); res[k].pop('_dfb', None)
     if strict:
         print('\n== extrapolated dS vs shipped (KB): proxy 0.93 vs measured slope (article value, CI); dS = s*dCE*N/8 + 2*dC')
         for k in arms:
@@ -154,8 +166,8 @@ def main():
             base = strict[k] * N_POS / 8
             f = lambda s: (s * base + 2 * cont[k]) / 1e3
             print(f"{k:8s} dCE {strict[k]:+.6f} dC {cont[k]:+,.0f}: proxy {f(0.93):+8.1f}  measured {f(r['s']):+8.1f}  [{f(r['lo']):+.1f}, {f(r['hi']):+.1f}]")
-    json.dump({k: {kk: (vv if not isinstance(vv, np.floating) else float(vv)) for kk, vv in v.items()} for k, v in res.items()},
-              open(sys.argv[1].replace('.json', '') + '.slopes.json', 'w'), default=float)
+    json.dump(res, open(sys.argv[1].replace('.json', '') + '.slopes.json', 'w'),
+              default=lambda o: o.tolist() if hasattr(o, 'tolist') else float(o))
 
 
 if __name__ == '__main__':
