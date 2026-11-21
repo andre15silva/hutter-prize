@@ -1830,3 +1830,23 @@ Float 1.24302. At matched rate (interpolated):
 * Confound: equal epochs gave the fold arm 11 % fewer optimizer steps; offline training compute is free, so the fair
   comparison is equal steps: jobs **18392593/94** (fold, epochs 11.216). Proxy weakness: tiny model at 2.3 b/row vs the
   real 1.36, no PPMd/match inputs, no CPU models; it bounds the sign of the bits effect only.
+
+## 2026-11-21T03:40Z — slot 22 — sepfold CPU proxy, equal optimizer steps: folded stream -1.4..-1.6 % bits in-sample, -1.0..-1.2 % held-out (WEAK proxy)
+* Jobs **18392593/94** (fold, epochs 11.216 = the orig arm's 4,882 steps; 16 c, 42 / 130 min). `$HP_RUNS/22/fold_fold_s{1,2}_eqsteps.json`.
+  fold train bytes 2,289,114 / 2,295,202 vs orig 2,326,496 / 2,327,274 (**-1.61 % / -1.38 %**); held 357,540 / 358,675
+  vs 361,918 / 362,274 (**-1.21 % / -0.99 %**).
+* Reading: neither arm is converged (2.4 b/row). Equal steps give the fold arm ~12 % more text per window and per step;
+  equal epochs give it 11 % fewer steps. The converged answer lies between -1.5 % and +0.5 % of payload; the
+  fixed-window context gain (512 rows cover ~12 % more text) persists at convergence. Disambiguation: 30-epoch arms
+  orig / fold equal-epochs / fold equal-steps, jobs 18392xxx (below), ~100 core-h.
+
+## 2026-11-21T03:50Z — lead — L3 baseline verified end to end: cmix-neif 2.0 reproduces byte for byte, round trip OK
+* **Compress** with our build (job 18344421, node225, EPYC 9534, pinned core 0): exit 0, archive9 **89,346,392 B**,
+  sha256 `88dd7087…`, **identical to the published archive9** (same sha). S = 4,042,564 + 89,346,392 = **93,388,956 B**.
+  Wall 59.93 h (user 210,278 s, sys 3,424 s), peak tree RSS 10,265,048 kB (9.79 GiB).
+* **Decompress** the published archive9 (job 18344295, node222, pinned core 109): exit 0, 1,000,000,000 B, sha256
+  `159b8535…` = enwik9, **roundtrip=OK**. Wall 61.70 h (user 216,786 s), peak tree RSS 10,258,680 kB (9.78 GiB).
+* Time calibration: the entry reports 49.2 h on its reference machine; our shared Zen 4 nodes take 59.9 / 61.7 h
+  (×1.22 / ×1.25). The 11.7 GiB figures in `progress.log` were not the process RSS (time(1) and the tree sampler agree
+  on 9.78–9.79 GiB). Any full run of ours must be timed against this baseline on the same node class, not against
+  the absolute limit. Evidence: `$HP_WORK/runs/neif2-ref-compress/`, `$HP_WORK/runs/neif2-published-decompress/`.

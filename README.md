@@ -16,7 +16,7 @@ _Last updated: 2026-11-19_
 | **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat** |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
 | **Our best measured proxy** | ≈ 93,356,000 (−33 KB) | transformer retrained with quantisation in the loop (`qat20-p2l2x`): exact on the full data, but a proxy, not a full compression run. Within run-to-run noise; far from the award line |
-| Our best verified result (full compression + decompression) | — | none yet: the baseline's own full-length runs are still going (54 h so far on our nodes) |
+| Baseline verified end to end on our cluster | 93,388,956 | our build compresses enwik9 to an archive **byte-identical** to the published one, and the published archive decompresses to enwik9 (59.9 h / 61.7 h on our slower nodes; peak memory 9.79 GiB) |
 
 ### Every attempt so far
 
@@ -53,7 +53,6 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| Full decompression of the published archive, and full compression with our build (1 core each) | confirm the baseline round-trips here and reproduces the 89,346,392-byte archive; calibrate our nodes against the time limit | both still running after 54 h (jobs 18344295, 18344421); our shared Zen 4 nodes are slower than the reference machine's 49.2 h |
 | Quantisation-aware retraining (slot 04, main line) | the shipped model is 0.06 bits/token (≈ 3.4 MB) behind its full-precision parent | 20 epochs tie or slightly beat shipped (+11, +33 KB); 40 epochs and restarts from shipped do not help. Now testing: the size penalty also trains the per-row step sizes (post-training screen: worth 0.07–0.16 bits/token). First try collapsed from a bug (47 GPU-h lost); fixed runs sgn1/sgn2 end ~21:00Z |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | the collapse above was visible after 3 minutes but caught after 16 epochs | watcher script sweeps every run every 10 min (alarm-only); replay flags the collapsed runs at step 64 |
 | Fresh explorers ([protocol §6](docs/protocol.md)): agents started without the main line's reasoning | the main lines had converged on tuning one design | slots 08–19: about 25 ideas measured, all negative or ≤ 30 KB (list in [the explorer prompt](harness/prompts/fresh-explorer.md)). Active: 16 memory as a priced resource, 18 skipping long repeats, 20 attention-window reach (retrained 1024-window run on GPU), 21 just started |
@@ -81,7 +80,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 2. **Run time for the transformer**: hours freed elsewhere (a shorter attention window if retraining keeps the
    loss, link-context rows at ~88 KB/h) only pay if a bigger or better transformer can use them; slot 05's growth
    arms are the consumer.
-3. **Verify the baseline end to end** (full runs still going), then a full compression of our best candidate.
+3. **Full compression of our best candidate** once it is worth one: the baseline is verified (byte-identical archive,
+   round trip OK), and the loader test of smaller weight files in the C++ engine is running.
 
 Honest expectation today: **+33 KB is noise-level**. The award needs ≈ 30× that. Nothing measured so far shows a
 path to it yet; the quantisation work above is the only lever with headroom of that size.
