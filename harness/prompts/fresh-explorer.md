@@ -78,8 +78,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   retraining; retrained at 1024 +0.008 bits/token ≈ −456 KB; attention skip threshold frees no time). Retired.
 * 22: cheaper output head (head ≈ 0.4 % of compute); separator folding (spaces implied by word starts: −13 % rows,
   bits ≈ neutral on a CPU proxy, ~5 h freed — but freed hours have no measured buyer yet). Retired.
-* 23: **lattice / vector codes for the transformer weights** (D4 ≈ 69 KB, E8+D4 ≈ 101 KB of container at equal error
-  before retraining; GPU screen running) (active).
+* 23: lattice / vector codes for the transformer weights (textbook gain at equal error before retraining; E8 clips;
+  D4 QAT −550 KB: the size term's coarse grid empties odd levels, D4 parity refills them). Retired.
 Anything listed here is taken, including its close variants.
 
 ## What to do

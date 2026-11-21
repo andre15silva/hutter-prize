@@ -1938,3 +1938,24 @@ Float 1.24302. At matched rate (interpolated):
   docs/notes/24-proxy-slope.md. Proposal: use s = 0.78 in the proxy (100 KB of container = 0.0042 bits/token).
 * Records appended: scoreboard L1-24-*, attempts l1slope-p2l2x20 (+126) and l1slope-p2l26x (+80), both extrapolated
   (chart not regenerated; for the lead).
+
+## 2026-11-21T15:56Z — slot 23 — D4-lattice QAT arm 18387720: dominated by l2x20 (+0.55..+0.71 MB); family retired
+* Arm `lat-l2x20` (`exp/23-vector-weights@af09a68`, `runs/23/full/arms/lat-l2x20/`, 2 A100, 10.8 h; same as l2x20 except
+  the D4 fake quantisation): no watcher alarm. Train loss stays 0.010–0.016 bits/token above l2x20 at every epoch (inside the
+  pre-registered ±0.02-nat band, so no stop). C1 proxy at the end 3.712 vs 3.763 MB.
+* Strict (full package, weights baked onto the lattice, 0 parity violations): **1.421462 bits/token** vs l2x20 1.413412
+  (**+0.00805**). Codes: scalar-pooled order-0 3.857 MB, minus the D4 parity saving of 274 KB (0.237 bit/weight) =
+  **3.583 MB** vs l2x20 3.455 MB (**+127 KB**). Worse on both axes, so dominated whatever the exchange rate.
+* ΔS (dS = s·ΔCE·N/8 + 2·ΔC; ΔC an estimate, no NP2 export):
+  | | s = 0.93 | s = 0.78 (slot 24) |
+  |---|---:|---:|
+  | vs l2x20 | **+711 KB** | **+637 KB** |
+  | vs shipped (l2x20 vs shipped −11 / −88 KB, real containers) | **+699 KB** | **+550 KB** |
+  Break-even would need ΔC ≈ −228 / −191 KB at this CE. Without the parity credit, +1.26 / +1.19 MB vs l2x20.
+* Why (from the codes): the scalar size term reaches its rate by emptying the odd levels (an effective step 2s; slot 04).
+  The D4 parity fix keeps putting single coordinates on odd levels, so the size term's cheap coarse grid is not available
+  on the lattice. The D4 codes come out 0.35 bit/weight more expensive (scalar-pooled) than l2x20's while the
+  straight-through gradients are noisier (CE +0.008). The PTQ gain (equal-MSE, uniform-step regime) does not transfer to a
+  rate-penalised QAT. This is the same pattern as sgn: a PTQ-level gain that vanishes under QAT.
+* attempts.tsv: `23-lat-d4-qat` −550 KB (s 0.78 vs shipped, container estimated → "extrapolated"). Family closed: E8 out
+  at PTQ (clamp), D4 negative at QAT. Slot 23 used ≈ 0.5 CPU core-hours and 0.15 + ~21.6 GPU-h.

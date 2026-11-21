@@ -97,3 +97,18 @@ one QAT arm (lattice STE, ~20 GPU-h) against l2x20.
   capture the allocation. Env `envs/full-lat-l2x20.env`, watch reference l2x20, early gate at ref + 0.05 nats.
   Pre-registered: success if dS_proxy_est < −100 KB vs l2x20. About 20 GPU-hours on 2 A100s. Expected value is low:
   the much larger PTQ allocation gain also vanished under QAT in sgn.
+
+## Result 2026-11-21: the D4 QAT arm is negative; family retired
+Job 18387720 (`runs/23/full/arms/lat-l2x20/report.json`): strict 1.421462 bits/token (+0.00805 vs l2x20). Codes 3.583 MB after
+the parity credit (scalar-pooled 3.857 MB) vs 3.455 MB (+127 KB). ΔS vs l2x20 is +711 KB (s 0.93) / +637 KB (s 0.78), and vs
+shipped +699 KB / +550 KB. The arm is worse on CE and on bytes, so the exchange rate does not matter.
+
+Mechanism: in rate-penalised QAT the scalar grid becomes an effective step-2s grid (odd levels empty). The D4 projection's
+parity constraint keeps putting coordinates on odd levels, so the codes cost 0.35 bit/weight more before the 0.24-bit parity
+credit, and the straight-through estimator is noisier. The space-filling gain measured at equal MSE (PTQ) does not exist in
+this regime. Not worth retrying: E8 is clamp-limited, and a D4 arm with a stronger λ would only trade along the same
+dominated curve.
+
+If the family were ever reopened, the one variant I have not tested is a lattice built on the coarse grid that QAT already
+finds: D4 on the even sublattice (2Z)^4 ∪ (2Z+1)^4-type codes, i.e. a lattice aligned with the size term's step 2s. I expect
+little from it.

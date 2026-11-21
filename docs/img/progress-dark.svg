@@ -133,6 +133,7 @@
 <circle cx="782.2" cy="199.9" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>l1slope-p2l2x20: +126 KB (extrapolated)</title></circle>
 <text x="782.2" y="189.9" font-size="11" text-anchor="middle" fill="#f0efec">best: +126 KB (measured slope)</text>
 <circle cx="789.2" cy="204.8" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>l1slope-p2l26x: +80 KB (extrapolated)</title></circle>
+<circle cx="783.7" cy="271.2" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>23-lat-d4-qat: -550 KB (extrapolated)</title></circle>
 <path d="M143.2,413.0 L153.2,413.0 L148.2,420.0 Z" fill="#d95926"/>
 <text x="157.2" y="419.0" font-size="10.5" fill="#c3c2b7">12 to −274 MB</text>
 <path d="M296.9,413.0 L306.9,413.0 L301.9,420.0 Z" fill="#199e70"/>
