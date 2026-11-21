@@ -68,7 +68,7 @@ sbatch -A $HP_ACCOUNT --gpus=2 -t 14:00:00 -J hp-gpu-04-<arm> --export=ALL,SLOT=
 $HP_PY harness/gpu/qgap/qarm_report.py $HP_WORK/runs/04-qgap/full/arms/<arm> $A   # deltas vs p2l2x20
 ```
 A deployable container also needs the engine's fingerprint (FX_WEIGHTS_FNV) and the shipped file name handled as in
-exp/04-loader. GPU used by this slot ≈ 330 GPU-h in total (ledger: docs/compute.md).
+exp/04-loader. GPU used by this slot ≈ 320 GPU-h in total (47 of them on the collapsed sg arms) (ledger: docs/compute.md).
 
 ## Summary (2026-11-20T21:30Z)
 * **Where the gap lives.** On the deployed model int8 activations are free (switching them off costs +0.0030). Before
