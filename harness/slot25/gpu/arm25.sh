@@ -50,6 +50,14 @@ if [ ! -s "$A/cfg.json" ]; then
   E='c["name"]="l25_'"$ARM"'"; c["out"]="'"$A"'/train"; c["init"]="'"$INIT"'"; c["stop_at"]='"$STOP_AT"'; c["loop25"]={"ops": "'"$OPS"'", "gscale": '"$GSCALE"', "ckpt": '"$LOOP_CKPT_PY"'}; '
   hp_cfg "$TEMPLATE" "$A/cfg.tmp" "$E" && mv "$A/cfg.tmp" "$A/cfg.json"
 fi
+# stop_at is not part of rx7q's resume signature: a later job with a larger STOP_AT continues the same arm
+"$HP_PY" - "$A/cfg.json" "$STOP_AT" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1])); s = int(sys.argv[2])
+if c.get("stop_at") != s:
+    print("stop_at %s -> %d" % (c.get("stop_at"), s)); c["stop_at"] = s
+    json.dump(c, open(sys.argv[1], "w"), indent=1)
+PY
 cp "$A/cfg.json" "$RUN/cfg.json"
 
 # ---------------- train (rx7q resumes from $A/train/state when it exists), with the watcher and the early gates
