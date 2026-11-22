@@ -2158,3 +2158,19 @@ Float 1.24302. At matched rate (interpolated):
   and recovers. Trend 1.093 (step 64), 1.077 (128), 1.037 (256), 1.019 (304) against ref ~0.97; the step-256 gate
   (+0.065) passed. Decision: continue. Lesson for protocol §7: prune / grow arms need a gate offset equal to their
   measured step-0 damage, or the step-64 gate fires by construction. w1536 at epoch 7 is 0.007 below its reference, clean.
+
+## 2026-11-23T00:05Z lead (for slot 21, which did not report) — per-page fxcm gating, real L1 run: hours ~17 % cheaper than fxlite, still no buyer
+* Run 18386587 (`exp/21-doc-gating@5618358`, build 21-gate, `-DL1_HARNESS=1 -DL1_FXCM_LITE=1 -DL1_FXCM_GATE=1`, node223, same
+  job, 9.8 % of the stream, stop 49,104,860), results `$HP_WORK/runs/21-gate10/{ctl,keep214,keep467}/result.env`:
+  | arm | fxcm kept on | bytes | dB vs ctl | predicted (no lost learning) | coder CPU | proj dS | proj dh | KB per freed h |
+  |---|---|---:|---:|---:|---:|---:|---:|---:|
+  | ctl | all | 8,205,414 | 0 | | 23,754 s | | | |
+  | keep467 | 46.7 % of article bytes | 8,237,443 | +32,029 | +21,621 | −9.4 % | +440 KB | −4.6 h | 95 |
+  | keep214 | 21.4 % | 8,254,557 | +49,143 | +39,324 | −19.8 % | +674 KB | −9.75 h | **69** |
+  Projection: bytes ×13.7 (06-fxlite's +75,790 B → 1.04 MB), hours = CPU fraction × 49.2 h (keep214 agrees with
+  0.786 × 06-fxlite's 12.4 h). Uniform fxlite costs 82–85 KB/h.
+* Lost learning is real: the measured loss exceeds the no-lost-learning prediction by 25 % (keep214) and 48 % (keep467).
+* Reading: per-page gating makes freed hours about 17 % cheaper (69 vs 83 KB/h) only at aggressive gating; at mild
+  gating it is worse than uniform. Standalone it is −674 / −440 KB (freed time not credited). It becomes worth
+  ~+130 KB only if something buys ~10 h at ≥ 83 KB/h. Candidate buyer: a wider transformer, if slot 28's w1536 arm
+  gains (it needs more inference time). Slot 21 retired; family recorded in the explorer prompt.

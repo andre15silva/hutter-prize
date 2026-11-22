@@ -141,6 +141,8 @@
 <circle cx="720.4" cy="213.2" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>27-tables: +0 KB (extrapolated)</title></circle>
 <circle cx="795.4" cy="213.2" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>26-kd-fp-tb: +0 KB (extrapolated)</title></circle>
 <circle cx="802.4" cy="245.9" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>26-kd-qat5: -310 KB (extrapolated)</title></circle>
+<circle cx="542.1" cy="259.6" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>21-gate-keep467: -440 KB (extrapolated)</title></circle>
+<circle cx="549.1" cy="284.2" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>21-gate-keep214: -674 KB (extrapolated)</title></circle>
 <path d="M127.4,413.0 L137.4,413.0 L132.4,420.0 Z" fill="#d95926"/>
 <text x="141.4" y="419.0" font-size="10.5" fill="#c3c2b7">12 to −274 MB</text>
 <path d="M252.2,413.0 L262.2,413.0 L257.2,420.0 Z" fill="#199e70"/>
