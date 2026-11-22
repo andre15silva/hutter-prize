@@ -212,7 +212,7 @@ def main():
     steps = int(a.epochs * spe)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0)
     if a.sched.startswith("rewarm"):
-        r0, wf, rf = (float(x) for x in a.sched.split(":")[1].split(","))
+        r0, wf, rf = (float(x) for x in a.sched.split(":")[1].replace("/", ",").split(","))
         warm = max(1, int(wf * steps))
 
         def mult(s):
