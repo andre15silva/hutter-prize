@@ -2,8 +2,8 @@
 
 _Status 2026-11-21T16:15Z. Code: `exp/24-proxy-slope` (worktree `$HP_WORK/wt/24`, `harness/analysis/l1_slope*.py`),
 build source `exp/24-build` (= exp/09-l1dump + slot 04's loader patch, commit 4249601). Evidence:
-`$HP_WORK/runs/24-slope/` (dumps, `analysis/s10.{json,report.txt,slopes.json,rerank.txt}`). The 30 % runs of ship,
-l3x20 and sgn2 are still running; section 6 will be updated._
+`$HP_WORK/runs/24-slope/` (dumps, `analysis/s10.{json,report.txt,slopes.json,rerank.txt}`). Updated 2026-11-22T05:30Z
+with the 30 % runs (section 8)._
 
 ## Answer
 * **Measured slope s = 0.78** (pooled over the three uniform-grid size-term arms, articles 18.9–49.6 MB, 95 % bootstrap
@@ -12,7 +12,8 @@ l3x20 and sgn2 are still running; section 6 will be updated._
 * **The coder does not absorb most of the change.** Slot 04's prefix result (+768 / +1,748 B) only looked small because
   the transformer is off in the first 13.02 MB (metadata blocks); its whole delta came from 2.0 MB of text start, where
   s is 0.65–0.78.
-* **Full-stream extrapolation: s = 0.77, systematic band 0.71–0.83** (see section 4).
+* **Full-stream extrapolation: s = 0.77, systematic band 0.71–0.83** (see section 4). **30 % update (section 8):**
+  l3x20 0.768 over 18.9–150 MB (no trend), sgn2 drifts to 0.703; uniform-arm central value 0.765; p2l2x20 −132 KB.
 * **Re-ranked frontier:** p2l2x20 −126 KB (band −149…−86), l2x20 −89, p2l26x −80, l2x40 −58, l3x20 +26 (proxy had
   −33 / −11 / +61 / +54 / +218). **Best container p2l2x20: S ≈ 93,263,000 B ± 30 KB, extrapolated. No arm is
   anywhere near the award line** (−934 KB needed). The λ optimum moves only from ≈ 5.2e-9 to ≈ 5.7e-9.
@@ -119,3 +120,23 @@ than prose (0.78), in line with fxcm being stronger on repetitive markup.
 * **Next:** an L2/L3 full compression of the p2l2x20 container with the exp/04-loader build (~60 h on 1 core: 2 cores ×
   60 h = 120 core-h, plus a decode for the round trip, which first needs ltrun's decoded-file write fixed). Expected
   S ≈ 93.26 MB, i.e. −126 KB.
+
+## 8. Update: 30 % runs (2026-11-22)
+Jobs 18398058 (ship), 18398059 (l3x20), 18398060 (sgn2) to 149,819,930 B (29.9 %); analysis job 18408277
+(`analysis/s30.{json,report.txt,slopes.json}`). Control: 299/299 `stream_rate.tsv` window ends exact.
+
+| arm | 10 % s | **30 % s [95 % CI]** | 10-MB sub-ranges 49.6–150 MB | region ΔCE / full ΔCE |
+|---|---:|---|---|---:|
+| l3x20 | 0.781 | **0.768 [0.760, 0.775]** | 0.746–0.787, no trend | 1.06 |
+| sgn2 | 0.727 | **0.703 [0.695, 0.710]** | 0.659–0.714, flat after 60 MB | 1.05 |
+
+* By zone (l3x20 / sgn2): 49.6–75 MB 0.758 / 0.700; 75–100 MB 0.762 / 0.689; 100–125 MB 0.772 / 0.690;
+  125–150 MB 0.765 / 0.705. Prose 0.780 / 0.708, structure 0.722 / 0.682. The mechanism bins are unchanged.
+* The per-token CE change in 49.6–150 MB is 5–6 % *above* the full-package average (it was 4–6 % below in the first
+  10 %). The slope does not follow that: s is a property of the mix, not of how hard the text is.
+* Adjusted values: the uniform-arm slope scales by 0.768/0.781 = 0.983, so the pooled value is **0.765** and
+  p2l2x20 is 0.742 (own 10 % value × 0.983). Re-ranked (`analysis/s30adj.rerank.txt`): **p2l2x20 −132 KB
+  (S ≈ 93,256,600)**, l2x20 −95, p2l26x −93, l2x40 −67, l3x20 +9, sgn2 +883. λ optimum 5.75e-9 (−137 KB). The band
+  stays 0.71–0.83 for the uniform arms; rate-aware-scale arms (sgn*) sit lower, at 0.70.
+* Still unmeasured: 150–501 MB (calendar block, articles 2, end classes). The L3 run of p2l2x20 (jobs
+  18403024/025) is the direct test.

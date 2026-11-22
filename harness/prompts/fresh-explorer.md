@@ -26,7 +26,7 @@ at the same time with this same text.
     3,744,629 B container, so it costs ≈ 7.5 MB of S.
   * The transformer reads 487,298,491 tokens and alone predicts them at 1.4051 bits/token (≈ 85.6 MB). Its
     probabilities are mixed with the context models. Each 0.01 bits/token is worth about 0.47 MB of S (the coder passes
-    on 0.78 of a change in the transformer's bits/token; measured on 10 % of the stream).
+    on 0.77 of a change in the transformer's bits/token; measured on 10 % of the stream).
   * Run time is 49.2 h of the ≈ 54.5 h allowed: transformer inference 26.5 h, text context models 12.9 h, the rest
     ≈ 10 h. Peak memory is 9.77 GiB of 10. At the margin, one CPU-hour of the existing components buys at most
     about 85–150 KB of S.

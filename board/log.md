@@ -2078,3 +2078,16 @@ Float 1.24302. At matched rate (interpolated):
   cancelled the pending QAT arms 18407436-439, which had the same comma bug, before they started. Fix for anyone
   reusing the sbatch: pass the arguments through a file, not `--export`.
 * CPU used ≈ 9 core-h.
+
+## 2026-11-22T05:30Z — slot 24 — 30 % runs: the slope holds (l3x20 0.768, sgn2 0.703); p2l2x20 −132 KB
+* Jobs 18398058 / 059 / 060 completed to 149,819,930 B (19.8 / 16.1 / 19.6 h); control 299/299 windows EXACT.
+  Analysis job 18408277 → `runs/24-slope/analysis/s30.{report.txt,slopes.json}`; adjusted ranking `s30adj.rerank.txt`.
+* l3x20 s = 0.768 [0.760, 0.775] over 18.9–150 MB (13 sub-ranges 0.746–0.787, no trend; the 10 % value was 0.781);
+  sgn2 0.703 [0.695, 0.710] (drifts 0.74 → 0.70 by 60 MB, then flat). Region ΔCE/token is 1.05–1.06 × the package's
+  ΔCE in 49.6–150 MB, and s does not move with it.
+* Pooled uniform-arm slope adjusted 0.778 → **0.765**; re-rank: p2l2x20 −132 KB (S ≈ 93,256,600), l2x20 −95,
+  p2l26x −93, l2x40 −67, l3x20 +9, sgn2 +883; λ optimum 5.75e-9. Nothing near the award line. attempts.tsv not
+  changed (l1slope-p2l2x20 = +126 stays within 6 KB). Note updated: docs/notes/24-proxy-slope.md §8.
+* CPU used by slot 24: builds 8 × ~0.15 h × 4–8 cores ≈ 6 core-h; L1 runs 2 cores × (7.3 + 5.1 + 7.9 + 19.8 + 16.1 + 19.6)
+  h ≈ 152 core-h; analysis < 1 core-h. Running: L3 compress 18403024 + decompress 18403025 (4 cores × ~120 h ≈ 480
+  core-h, requested by the lead).
