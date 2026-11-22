@@ -2036,3 +2036,45 @@ Float 1.24302. At matched rate (interpolated):
 * Training cost ×1.21 per step (0.97 vs 0.80 s/step, extra passes checkpointed); job ≈ 52 min × 4 A100 ≈ 3.5 GPU-h.
 * Verdict: compute-without-bytes via looped depth is closed (proxy 25–50 KB/h upper estimate; real screen ≈ 0). Not
   run: a forced plain repeat (gate 1 at start); the proxy showed it ends where the preserving init does. No fork requested.
+
+## 2026-11-22 — slot 27 (fresh explorer) — spelled embeddings: killed by exact byte count; switched to distillation
+* Claimed `board/slots/27-spelled-embeddings.md` (embedding/head table derived from token spelling). Killed before any
+  job: the embedding-type tables total 76,255 B of the container (slot 03's per-tensor table; alphabet = 208 bytes),
+  ceiling < 0.15 MB of S. Switched to item 2 of my list, a teacher signal (KD from larger / full-precision teacher;
+  untried per notes 10, 11). CPU proxy jobs 18407417 (teacher fine-tune + logits), 18407418/19/20 (CE controls).
+  Code: `exp/27-distill@19be7f1` `harness/slot27/`. Evidence: `$HP_WORK/runs/27-distill/`.
+
+## 2026-11-22 — slot 27 (fresh explorer) — reversible stream transforms (case rules, table transposition): dead by exact class costs
+* Distillation collided with slot 26 (lower slot wins); slot 27 switched to item 3 of its list.
+* Data: `runs/09-dump10/09-dump/l1_dump.bin` (exact final coder cost per stream byte), articles region from stream byte
+  18,930,000 (slot 22's gate): 30,675,931 bytes, 5,043.7 KB coded. Login-node numpy, < 2 min CPU.
+* Case marks (0x40) 2.62 % of bits at 0.470 bits each; after ". " 6.7 KB (0.13 %, 0.489 bits), after newline 6.0 KB
+  (0.12 %, 0.732 bits), elsewhere (proper nouns etc.) 2.37 %. Uppercase-run mark 0x07 0.50 %. A capital-after-period /
+  line-start rule can remove at most 12.7 KB here (0.25 %, ≈ 0.2 MB whole file as a loose bound; the real gain is the
+  part of 0.49 bits that is not genuine exceptions): dead.
+* Other classes (same region): digits 3.64 % of bits at 1.438 bits/digit; space 3.31 % (sepfold, slot 22); '[' 1.75 %;
+  "'" 1.04 %; newline 0.93 %.
+* Wiki tables (stream 'PQ'…'QR' = '{|'…'|}' after the leader's remap): 1,281 tables, 1.83 M bytes, 186.6 KB = 3.70 % of
+  bits at 0.815 bpc. Causal copy-from-the-cell-above predictor (same column, previous table row; 40.1 % of table bytes
+  have one, 58.1 % hit rate) mixed with the leader's probability, online weights per bucket: **+0.07 KB (0.000 %)**.
+  Where the cell above agrees with the one before it the leader already pays 0.085 bpc. Column information is already
+  used; table transposition has nothing to work with: dead (weak caveat: crude cell parse).
+  Code `exp/27-distill:harness/slot27/colscreen.py`.
+* Slot 27 plateau count 3 (spelled embeddings, case rules, tables); list exhausted.
+
+## 2026-11-22 — slot 27 — distillation proxy: what ran before the hand-over (for slot 26; plain facts, family not continued)
+* Code `exp/27-distill@19be7f1` `harness/slot27/kd_proxy.py` (slot 25's AttnRes byte proxy; fixed 256-byte windows
+  shuffled per epoch so teacher log-probs can be precomputed). Student d64 L4 h2 m256, 246,336 params (65,536 of them
+  the position table), 8 MB of enwik9 from offset 300,000,000 (32 bytes/param), lr 2e-3 cosine, batch 32, 4 cores.
+* **Plain-CE controls only** (bits/byte; in-sample = first 2 MB scored on second halves of 256-windows, as slot 25):
+  * A0, seed 0, 16 ep (job 18407418, 57 min): in-sample 1.9805, held-out 2.2010, all training windows 2.0822; curve
+    e2 2.6064, e4 2.3067, e8 2.0998, e12 2.0090, e14 1.9861.
+  * A0s1, seed 1 (init and data order), 16 ep (18407419): 1.9747 / 2.1964 / 2.0776. **Seed spread 0.0058 bits/byte
+    (0.29 %)** at 16 ep in this regime: slot 26's "-0.5 % CE" kill line is about 1.7x this spread.
+  * A0e4, 4 ep (18407420): 2.3833 / 2.5620 / 2.4821.
+  * The A0 checkpoint is kept: `$HP_WORK/runs/27-distill/A0.pt`.
+* **No distillation number.** The teacher job 18407417 failed after 4 min: `sbatch --export=...,CMDS="..."` splits on the
+  commas inside `--rewarm 0.1,0.02,0.025`. Its KD dependants 18407440-443 were cancelled by Slurm (afterok); I
+  cancelled the pending QAT arms 18407436-439, which had the same comma bug, before they started. Fix for anyone
+  reusing the sbatch: pass the arguments through a file, not `--export`.
+* CPU used ≈ 9 core-h.
