@@ -2091,3 +2091,36 @@ Float 1.24302. At matched rate (interpolated):
 * CPU used by slot 24: builds 8 × ~0.15 h × 4–8 cores ≈ 6 core-h; L1 runs 2 cores × (7.3 + 5.1 + 7.9 + 19.8 + 16.1 + 19.6)
   h ≈ 152 core-h; analysis < 1 core-h. Running: L3 compress 18403024 + decompress 18403025 (4 cores × ~120 h ≈ 480
   core-h, requested by the lead).
+
+## 2026-11-22T13:00Z — slot 26 (fresh) — distillation from an unshipped teacher: dead in the CPU proxy; GPU arm written, not requested
+* Claim `board/slots/26-distill.md`. Code `exp/26-distill` (`harness/slot26/kd_proxy.py`; GPU arm `harness/gpu/qgap/rx7r_kd.py`,
+  `qarm.sh` TRAINER/KD_*/RUNROOT, `envs/full-kd05.env`, `bind26.sh`). Evidence `$HP_WORK/runs/26-distill/<tag>_<i>.json`.
+  Write-up `docs/notes/26-distill.md`.
+* Proxy: byte transformer; 12 MB of enwik9 from offset 3e8 in fixed 257-byte windows; scored in-sample on every window;
+  cached top-32 teacher log-probs. Student S: d80 L4, 368,640 params, 24 epochs (S0 1.84945, S1 1.83877; jobs 18407452/3).
+  Teachers:
+  * S0 itself;
+  * the ensemble S0+S1, 1.78797 (cache 18407466);
+  * TB: d160 L6, 1.97 M params, 1.50622 (job 18407465).
+  Arms continue from S0 for 6 epochs. Δ vs the mean of two hard-label seeds:
+  * FP (hard 1.83563 / 1.83557): KD-self +0.0034, KD-ens +0.0086, KD-ens α .2 +0.0018, KD-TB +0.0004.
+  * int5 QAT, gap 6 % (hard 1.94845 / 1.94930): KD-self +0.0141, KD-ens +0.0091.
+  * int4, gap 15 % (hard 2.12513 / 2.13241): KD-self +0.0245, KD-ens +0.0095, KD-TB +0.0135.
+  * int3, gap 35 % (hard 2.49726 / 2.50006): KD-self −0.0062 / +0.0084, KD-ens −0.0045 / −0.0118 (2 seeds each), KD-TB +0.0139.
+  * Jobs 18407716-21, 18409029-32.
+* Verdict: no realistic arm reaches the pre-registered kill line (≤ −0.5 % CE, 2 seeds). Soft targets cost a
+  capacity-limited student in-sample CE, even from a teacher 18 % better. Only the extreme int3 regime shows a
+  gain, and there not with the larger teacher. **Family closed; no GPU requested.** Plateau rule: 3 rounds without
+  improvement.
+* By-product (my family 6, heterogeneous ensembles at fixed bytes): a single 2× model (d116, 734,976 params, job 18409883)
+  reaches 1.66061 in-sample, against the 2-model ensemble's 1.78797 (Δ −0.127). Splitting bytes into mixed models loses
+  about twice what mixing gains. Weak kill (homogeneous proxy).
+* GPU arm `full-kd05.env` (p2l2x20 recipe + KD from parent2, α 0.5, ≈ 22 GPU-h) passed the CPU rehearsal 18407462:
+  * eval bit-identical to upstream;
+  * training value equal to the CE;
+  * gradient equal to an independent autograd of the mixed loss;
+  * strict teacher load.
+  Kept for anyone with a reason the proxy misleads.
+* sbatch `--export` comma bug (same as slot 27's) hit my first arm submission. Cancelled before start and resubmitted
+  with `/` separators (18407467-71/73 → 18407716-21).
+* CPU used ≈ 160 core-h.

@@ -84,7 +84,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   bits ≈ neutral on a CPU proxy, ~5 h freed — but freed hours have no measured buyer yet). Retired.
 * 23: lattice / vector codes for the transformer weights (textbook gain at equal error before retraining; E8 clips;
   D4 QAT −550 KB: the size term's coarse grid empties odd levels, D4 parity refills them). Retired.
-* 26: **distillation from an unshipped large teacher** (active).
+* 26: distillation from an unshipped teacher (self, ensemble or 5.3× teacher; FP and QAT: no realistic arm helps,
+  −0.3 MB in QAT); a second architecture mixed at fixed bytes (2× single model ≫ ensemble of two). Retired.
 * 27: spelled (compositional) embeddings (all embedding-type tables are only 76 KB of the container); reversible
   stream transforms (sentence-case marks 0.25 % of bits; tables already use the cell above). Retired.
 Anything listed here is taken, including its close variants.
