@@ -54,6 +54,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 | what | why | status |
 |---|---|---|
 | Quantisation-aware retraining (slot 04, main line) | the shipped model is 0.06 bits/token (≈ 3.4 MB) behind its full-precision parent | 20 epochs tie or slightly beat shipped (+11, +33 KB); 40 epochs and restarts from shipped do not help. Now testing: the size penalty also trains the per-row step sizes (post-training screen: worth 0.07–0.16 bits/token). First try collapsed from a bug (47 GPU-h lost); fixed runs sgn1/sgn2 end ~21:00Z |
+| Size frontier (slot 28) | the score counts the weights twice, so the right target is the model size that minimises S, not the lowest loss | fitting S(model size) from every measured point, then a matched width sweep (0.5×, 0.75×, 1.5× MLP) to locate the optimum and how far today's entry is from it |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | the collapse above was visible after 3 minutes but caught after 16 epochs | watcher script sweeps every run every 10 min (alarm-only); replay flags the collapsed runs at step 64 |
 | Fresh explorers ([protocol §6](docs/protocol.md)): agents started without the main line's reasoning | the main lines had converged on tuning one design | slots 08–19: about 25 ideas measured, all negative or ≤ 30 KB (list in [the explorer prompt](harness/prompts/fresh-explorer.md)). Active: 16 memory as a priced resource, 18 skipping long repeats, 20 attention-window reach (retrained 1024-window run on GPU), 21 just started |
 
