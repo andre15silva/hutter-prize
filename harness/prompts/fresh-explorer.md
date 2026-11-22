@@ -25,7 +25,8 @@ at the same time with this same text.
     small transformer. The transformer was pretrained offline on enwik9, quantised to int4, and is embedded as a
     3,744,629 B container, so it costs ≈ 7.5 MB of S.
   * The transformer reads 487,298,491 tokens and alone predicts them at 1.4051 bits/token (≈ 85.6 MB). Its
-    probabilities are mixed with the context models. Each 0.01 bits/token is worth about 0.57 MB of S.
+    probabilities are mixed with the context models. Each 0.01 bits/token is worth about 0.47 MB of S (the coder passes
+    on 0.78 of a change in the transformer's bits/token; measured on 10 % of the stream).
   * Run time is 49.2 h of the ≈ 54.5 h allowed: transformer inference 26.5 h, text context models 12.9 h, the rest
     ≈ 10 h. Peak memory is 9.77 GiB of 10. At the margin, one CPU-hour of the existing components buys at most
     about 85–150 KB of S.
@@ -41,6 +42,9 @@ at the same time with this same text.
 * 05: a wider or deeper transformer (function-preserving growth). Pilots done, deferred.
 * 06: moving run time between the existing CPU context models (scale up or down, thresholds). Negative so far.
 * 07: test-time training of the transformer during coding (dynamic evaluation). Negative (≤ 15 KB/h).
+* 24/25 (main line): the CE-to-bytes slope (0.78); looped depth / extra passes with shared weights (≈ 0 on the full
+  model). Best so far: QAT from a better parent, ≈ −126 KB; quantiser changes (row scales, codebooks, lattices) lose
+  after retraining.
 Fresh explorers so far (one line per family, with the measured outcome):
 * 08: faster transformer inference by batching rows speculatively (bit-exact; frees only 1.5–2.0 h); weight-tied
   layers (−1.06 MB); hashed n-gram lookup tables added to the transformer input (−2.0 MB); word-level units
