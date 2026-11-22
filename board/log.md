@@ -2151,3 +2151,10 @@ Float 1.24302. At matched rate (interpolated):
   p512 kill > +0.0496, award-capable ≤ +0.0324; p768 kill > +0.0248, award ≤ +0.0076; w1536 kill > −0.0242, award
   ≤ −0.0305 (C40 maturity ×2.75 credited to growth). Award-capable → STOP_AT=32 + 5-ep QAT retention pair.
   Commands in the note, section 3.
+
+## 2026-11-22T23:35Z lead: watcher alarm on slot 28 p768 triaged (expected, no action)
+* Alarm: `p768 HARD step=64 early_gate_loss_g64 job=18422961 obs=1.112 ref=0.967 thr=ref+0.10` (alarm-only mode, nothing killed).
+* Triage: p768 starts from a pruned copy (0.75x MLP) of the full model, so its loss starts above the full-size reference
+  and recovers. Trend 1.093 (step 64), 1.077 (128), 1.037 (256), 1.019 (304) against ref ~0.97; the step-256 gate
+  (+0.065) passed. Decision: continue. Lesson for protocol §7: prune / grow arms need a gate offset equal to their
+  measured step-0 damage, or the step-64 gate fires by construction. w1536 at epoch 7 is 0.007 below its reference, clean.
