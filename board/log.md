@@ -2124,3 +2124,30 @@ Float 1.24302. At matched rate (interpolated):
 * sbatch `--export` comma bug (same as slot 27's) hit my first arm submission. Cancelled before start and resubmitted
   with `/` separators (18407467-71/73 → 18407716-21).
 * CPU used ≈ 160 core-h.
+
+## 2026-11-22T23:20Z — slot 28 — size frontier: today's size is at the S-optimum within the data; resizing gives ≤ ~100 KB unless r < 1; width sweep ready
+* Question (owner): S(N) = 2·container(N) + s·CE(N)·N_tok/8 + programs, in-sample; where is the optimum, how far is
+  today's entry from it? Note `docs/notes/28-size-frontier.md`; code `exp/28-size-frontier@85f35cd`
+  (`harness/slot28/frontier.py`, outputs `results/28/`).
+* **Prices (exact):** one MLP unit (all 16 layers) +2,490 B/copy to add, −2,144…−2,368 to remove, so a parameter
+  must earn 7.7–8.5 bits of transformer-alone code (s 0.765). Memorisation earns ≤ ~2 bits/param (C40 pilots
+  1.5–2.2), so it never pays. Award at fixed bytes: ΔCE −0.02004 (−0.01720 beyond p2l2x20); −0.0047 bits/token =
+  109.5 KB of container.
+* **Slope evidence:** the only full-package one is slot 08's tie (4.76 vs 9.29 M unique params, +0.083 at e28,
+  growing): β = −dCE/dlnN = 0.124 (0.168 with slot 10's 1.19 sharing credit). Break-even β* = 0.146 (remove) / 0.162
+  (add). beehive vs 1.0 (bundle) 0.100–0.125. **Today's size sits at break-even.**
+* **S(N), log-linear (an upper bound on gain for a given slope), r = 1:** β 0.124 → optimum d_mlp ≈ 792 (7.9 M), −84 KB
+  beyond p2l2x20 (−216 KB vs shipped). β ≥ 0.15 → optimum 1024–1048, no gain. The award needs β ≤ 0.080 (shrinking) or
+  ≥ 0.285 (growing; also blocked by 5.3 h headroom → d ≤ ~1440 and the engine cap 1248).
+* **Monte Carlo** (4,000 draws: tie β with credit, convergence and transfer σ 0.35; α, r 0.8–1.2, s, unit costs):
+  optimum d p50 1024 [p5 480, p95 1440]; gain p50 −42 KB; P(award) ≈ 9 % (2.7 % shrink, 6.1 % grow).
+* **Decisive assumption:** QAT keeps capacity changes (r ≈ 1). Slot 04: training-state gains are kept only ~20 %. If
+  capacity losses were kept at 0.6, shrinking to d ≈ 280 would reach −1.14 MB. Hence the QAT retention pair below
+  for any award-capable prune arm.
+* **Width sweep, written + rehearsed + bound (lead submits):** arms p512, p768 (Fisher prune, shared saliency, nested)
+  and w1536 (widen; -C fat), each = recovery cfg + init/d_mlp/stop_at 16; watch/ref = recovery; gate28 early gates
+  with --stop. CPU rehearsal **18422941 PASS** (resize + strict load at 512/768/1280/1536, cfg diff, gate replays,
+  watcher reads recovery's top-level log). ≈ 28 GPU-h for the three. Pre-registered e16 lines (bf16 ΔCE vs 1.3863909):
+  p512 kill > +0.0496, award-capable ≤ +0.0324; p768 kill > +0.0248, award ≤ +0.0076; w1536 kill > −0.0242, award
+  ≤ −0.0305 (C40 maturity ×2.75 credited to growth). Award-capable → STOP_AT=32 + 5-ep QAT retention pair.
+  Commands in the note, section 3.
