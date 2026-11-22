@@ -115,3 +115,12 @@ sbatch -A $HP_ACCOUNT --gpus=4 -C thin -t 01:45:00 -J hp-gpu-25-t2 --export=ALL,
   scale than in the proxy.
 * A different loop form that the proxy did not cover: a loop through the KDA state (re-reading the sequence), or loops
   of the windowed-attention layers. These are more expensive per pass, 2.55 h.
+
+## 7. Outcome of the GPU screen (job 18406953, submitted by the lead) — closed
+* t2 (KDA block 12–13 looped once; 2.7 h on the reference machine = 10.2 % of the transformer's 26.5 h, 5.5 % of
+  49.2 h; ≈ 3.3 h on our nodes, which run the baseline at 59.9 h): **e4 1.4062615 vs recovery 1.4063027, ΔCE −0.000041**,
+  far above the kill line −0.0005. All early gates passed (step-16 Δ +4e-6 nats: insertion is exact on GPU too).
+* The loops never really switched on: effective gates 0.08 / 0.05 / 0.13 / 0.01 after 2,179 steps, with no consistent
+  gradient sign. Training cost ×1.21 per step. ≈ 3.5 GPU-h.
+* Under the chart's 85 KB/h charge: ≈ −228 KB (`25-loop-t2-gpu`). If paid from the free headroom: ≈ 0.
+* Family closed. A forced plain repeat (gate 1 at start) was not run; the proxy showed it ends at the same point.

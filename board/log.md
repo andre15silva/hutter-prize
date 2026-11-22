@@ -2023,3 +2023,16 @@ Float 1.24302. At matched rate (interpolated):
 * GPU screen written and CPU-rehearsed (18406104), not submitted: `harness/slot25/gpu/envs/full-t2e4.env`, 4 epochs
   matched to the recovery run, ≈ 3.5 GPU-h, 4 × A100-40GB with checkpointed extra passes; kill ΔCE(e4) > −0.0005.
   Note `docs/notes/25-looped-depth.md`.
+
+## 2026-11-22T01:50Z — slot 25 — GPU screen full25-t2 (job 18406953): ΔCE(e4) = −0.00004, kill line crossed → family closed
+* Arm t2 = second pass of KDA block 12–13 (2.7 h of engine time, 10.2 % of the transformer's 26.5 h, 5.5 % of 49.2 h;
+  ≈ 3.3 h on our nodes), function-preserving gates, recovery plan, stopped after the e4 evaluation as pre-registered.
+  `exp/25-looped-depth@2aa6d01`, `$HP_WORK/runs/25-loop/full/t2/` (gate25-final.json, train/result.json).
+* **Full package, bf16 in-sample, all 487,298,491 positions: e4 1.4062615 vs recovery 1.4063027 → ΔCE −0.000041**
+  (kill line: > −0.0005 ⇒ close). All early gates passed: G0 step-16 Δ +4e-6 nats (function preservation holds on GPU),
+  G1/G2 Δ ≈ 0. Paired train loss within ±0.0005 nats of the control for all 4 epochs.
+* Why: the optimizer barely switches the loops on. Effective gates after 2,179 steps: 0.08 / 0.05 / 0.13 / 0.01
+  (proxy: 0.2–0.9 after 2 epochs); the gate gradient has no consistent sign. The model does not want the extra compute.
+* Training cost ×1.21 per step (0.97 vs 0.80 s/step, extra passes checkpointed); job ≈ 52 min × 4 A100 ≈ 3.5 GPU-h.
+* Verdict: compute-without-bytes via looped depth is closed (proxy 25–50 KB/h upper estimate; real screen ≈ 0). Not
+  run: a forced plain repeat (gate 1 at start); the proxy showed it ends where the preserving init does. No fork requested.
