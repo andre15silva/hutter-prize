@@ -104,3 +104,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-21T16:10Z	qat	l1slope-p2l2x20	126	extrapolated	^best: +126 KB (measured slope)
 2026-11-21T16:10Z	qat	l1slope-p2l26x	80	extrapolated
 2026-11-21T15:56Z	explore	23-lat-d4-qat	-550	extrapolated	
+2026-11-22T00:30Z	qat	25-loop-top2	-130	extrapolated	

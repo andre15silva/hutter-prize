@@ -2011,3 +2011,15 @@ Float 1.24302. At matched rate (interpolated):
 * Reading: at +25 % compute the extra passes buy 0.00–0.11 % of CE, the function-preserving init is not the bottleneck
   (the plain repeat recovers to the same point), and the top block is the only candidate above noise (repeat queued).
   Round 2 queued: 6-epoch fine-tunes ctl6 / L67e6 / U23e6 (18406100–102) and L67 data-seed repeat (18406103).
+
+## 2026-11-22T00:30Z — slot 25 — round 2 and verdict: loops are worth 25–50 KB per CPU-hour, top block only
+* Jobs 18406100–103 (`exp/25-looped-depth@d0eb8d1`). Top-block loop L67 repeats on data seed 1: −0.0016 (vs ctl_s1),
+  same as seed 0. **6 epochs: ctl 1.3824, L67 1.3796 (−0.0028, −0.20 %; held-out −0.0022), unique copy U23 1.3695
+  (−0.0128)**: loop/unique 0.22 at equal compute; the gap grows with training.
+* Transfer: two KDA passes (layers 12–13, 2.7 h) ≈ −0.0014…−0.0028 bits/token ⇒ 0.0005–0.0010 bits/token per CPU-hour
+  = 25–50 KB/h, below link-context rows (72 KB/h) and the chart's 85 KB/h. Only free hours make it pay: 5.3 h of
+  headroom → ≈ −65…−135 KB (bf16; QAT retention unknown), and a second loop lower in the stack adds ~0 (proxy).
+  attempts.tsv `25-loop-top2` −130 KB under the 85 KB/h charge.
+* GPU screen written and CPU-rehearsed (18406104), not submitted: `harness/slot25/gpu/envs/full-t2e4.env`, 4 epochs
+  matched to the recovery run, ≈ 3.5 GPU-h, 4 × A100-40GB with checkpointed extra passes; kill ΔCE(e4) > −0.0005.
+  Note `docs/notes/25-looped-depth.md`.
