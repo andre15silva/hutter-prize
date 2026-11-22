@@ -1,0 +1,127 @@
+== 1. resize the parent to every sweep width + invariants + strict CPU load into rx3.build_model(d_mlp)
+PASS resize prune 512
+PASS check --build prune 512
+daf/hutter-prize-work/venvs/train-env/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:1074: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+{
+ "parent": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/train/state/neif2-shipped/warm_bf16.tch",
+ "child": "/scratch/local/s28chk-18422941/i512.tch",
+ "d_old": 1024,
+ "d_new": 512,
+ "n_layers": 16,
+ "params_parent": 9285596,
+ "params_child": 6139868,
+ "errors": [],
+ "build": {
+  "ok": true,
+  "phase": "bf16",
+  "d_mlp_cfg": 512,
+  "missing": [],
+  "unexpected": [],
+  "model_params": 6139868
+ },
+ "ok": true
+}
+
+PASS resize prune 768
+PASS check --build prune 768
+daf/hutter-prize-work/venvs/train-env/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:1074: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+{
+ "parent": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/train/state/neif2-shipped/warm_bf16.tch",
+ "child": "/scratch/local/s28chk-18422941/i768.tch",
+ "d_old": 1024,
+ "d_new": 768,
+ "n_layers": 16,
+ "params_parent": 9285596,
+ "params_child": 7712732,
+ "errors": [],
+ "build": {
+  "ok": true,
+  "phase": "bf16",
+  "d_mlp_cfg": 768,
+  "missing": [],
+  "unexpected": [],
+  "model_params": 7712732
+ },
+ "ok": true
+}
+
+PASS resize widen 1536
+PASS check --build widen 1536
+utter-prize-work/venvs/train-env/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:1074: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+{
+ "parent": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/train/state/neif2-shipped/warm_bf16.tch",
+ "child": "/scratch/local/s28chk-18422941/i1536.tch",
+ "d_old": 1024,
+ "d_new": 1536,
+ "n_layers": 16,
+ "params_parent": 9285596,
+ "params_child": 12431324,
+ "errors": [],
+ "build": {
+  "ok": true,
+  "phase": "bf16",
+  "d_mlp_cfg": 1536,
+  "missing": [],
+  "unexpected": [],
+  "model_params": 12431324
+ },
+ "ok": true
+}
+
+PASS resize widen 1280
+PASS check --build widen 1280
+utter-prize-work/venvs/train-env/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:1074: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+{
+ "parent": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/train/state/neif2-shipped/warm_bf16.tch",
+ "child": "/scratch/local/s28chk-18422941/i1280.tch",
+ "d_old": 1024,
+ "d_new": 1280,
+ "n_layers": 16,
+ "params_parent": 9285596,
+ "params_child": 10858460,
+ "errors": [],
+ "build": {
+  "ok": true,
+  "phase": "bf16",
+  "d_mlp_cfg": 1280,
+  "missing": [],
+  "unexpected": [],
+  "model_params": 10858460
+ },
+ "ok": true
+}
+
+== 2. nested prune sets (512 units are a subset of 768 units, same saliency) and params
+nested: True
+d_mlp 512: floating params in state 6139868 (formula 2,994,140 + 6,144 d = 6139868)
+d_mlp 768: floating params in state 7712732 (formula 2,994,140 + 6,144 d = 7712732)
+d_mlp 1280: floating params in state 10858460 (formula 2,994,140 + 6,144 d = 10858460)
+d_mlp 1536: floating params in state 12431324 (formula 2,994,140 + 6,144 d = 12431324)
+PASS nested sets / params
+== 3. arm configuration = recovery cfg + name/out/init/stop_at/d_mlp only
+keys that differ: ['_hp_edit', 'init', 'name', 'out', 'overrides', 'stop_at'] overrides that differ: ['d_mlp'] d_mlp 512 stop_at 16
+PASS cfg d_mlp 512
+keys that differ: ['_hp_edit', 'init', 'name', 'out', 'overrides', 'stop_at'] overrides that differ: ['d_mlp'] d_mlp 1536 stop_at 16
+PASS cfg d_mlp 1536
+== 4. gate28 replays (--dry)
+{"utc": "2026-11-22T22:11:49Z", "kind": "widen", "gates": {"G0": {"status": "pass", "delta": 0.0, "threshold": 1e-06, "unit": "bits"}, "G1": {"status": "pass", "delta": 0.0, "threshold": 0.005, "unit": "nats", "records": 1}, "G2": {"status": "pass", "delta": 0.0, "threshold": 0.01, "unit": "nats", "records": 14}, "G3": {"status": "pass", "delta": 0.0, "threshold": 0.006, "unit": "nats", "records": 10}, "G4": {"status": "pass", "delta": 0.0, "threshold": 0.0025, "unit": "bits"}}, "failed": [], "evals": {"4": {"arm": 1.4063027453412416, "control": 1.4063027453412416, "delta": 0.0}, "16": {"arm": 1.3863909467888809, "control": 1.3863909467888809, "delta": 0.0}, "32": {"arm": 1.3673054447427067, "control": 1.3673054447427067, "delta": 0.0}, "48": {"arm": 1.351470932027768, "control": 1.351470932027768, "delta": 0.0}, "60": {"arm": 1.3476600053957613, "control": 1.3476600053957613, "delta": 0.0}, "0": {"arm": 1.4089133197174766, "control": 1.4089133197174766, "delta": 0.0}}, "verdict": "KILL: dCE(e16) +0.00000 > kill line -0.02420"}
+PASS 4a control vs itself as a widen arm: every gate passes (verdict KILL expected: dCE 0)
+{"utc": "2026-11-22T22:11:49Z", "kind": "widen", "gates": {"G0": {"status": "pass", "delta": 0.0, "threshold": 1e-06, "unit": "bits"}, "G1": {"status": "FAIL", "delta": 0.00871, "threshold": 0.005, "unit": "nats", "records": 1}, "G2": {"status": "pass", "delta": 0.006848, "threshold": 0.01, "unit": "nats", "records": 14}, "G3": {"status": "FAIL", "delta": 0.006317, "threshold": 0.006, "unit": "nats", "records": 10}, "G4": {"status": "FAIL", "delta": 0.006901, "threshold": 0.0025, "unit": "bits"}}, "failed": ["G1", "G3", "G4"], "evals": {"4": {"arm": 1.4132036901594272, "control": 1.4063027453412416, "delta": 0.006900944818185595}, "16": {"arm": 1.3944218271619504, "control": 1.3863909467888809, "delta": 0.008030880373069538}, "0": {"arm": 1.4089133197174766, "control": 1.4089133197174766, "delta": 0.0}}}
+PASS 4b slot 20 win1024 (worse arm): a gate must fail (rc=2)
+{"utc": "2026-11-22T22:11:50Z", "kind": "prune", "gates": {"G0": {"status": "pass", "delta": 0.3, "threshold": 0.6, "unit": "bits"}, "G1": {"status": "pass", "delta": 0.087427, "threshold": 0.124766, "unit": "nats", "records": 14}, "G2": {"status": "pass", "delta": 0.024376, "threshold": 0.07278, "unit": "nats", "records": 10}, "G4": {"status": "pass", "delta": 0.03, "threshold": 0.0372, "unit": "bits"}}, "failed": [], "evals": {"4": {"arm": 1.4363027453412416, "control": 1.4063027453412416, "delta": 0.030000000000000027}, "16": {"arm": 1.4143909467888809, "control": 1.3863909467888809, "delta": 0.028000000000000025}, "0": {"arm": 1.7089133197174766, "control": 1.4089133197174766, "delta": 0.30000000000000004}}, "verdict": "KILL: dCE(e16) +0.02800 > kill line +0.02480"}
+PASS 4c synthetic recovering prune arm passes G0-G4 (verdict KILL: +0.028 > +0.0248)
+PASS 4d same arm with G0 0.2 must fail
+== 5. watcher reads the control's top-level log.jsonl as reference
+watch: step 8985 loss-ref 0.019999999999999907 ref /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/l0-train-a/recovery
+PASS 5 watcher status with reference loss (check rc=2)
+== 6. scripts parse, launcher binds
+PASS shell syntax
+PASS launcher template
+== 7. pricing script
+PASS frontier.py
+65
+CHECK28 PASS

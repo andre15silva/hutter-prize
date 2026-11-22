@@ -1,0 +1,16 @@
+source	regime	beta	note
+tie e8 raw	F bf16, damaged start, equal compute	0.1044	lower bound of its regime (gap grew e8 -> e28)
+tie e8 x1.19 sharing credit (slot 10 proxy)	F bf16, damaged start, equal compute	0.1412	lower bound of its regime (gap grew e8 -> e28)
+tie e28 raw	F bf16, damaged start, equal compute	0.1239	lower bound of its regime (gap grew e8 -> e28)
+tie e28 x1.19 sharing credit (slot 10 proxy)	F bf16, damaged start, equal compute	0.1676	lower bound of its regime (gap grew e8 -> e28)
+beehive vs 1.0, strict w1536	D strict, bundle	0.1001	upper bound if the other changes helped; 1.0 had 3.81 vs 3.14 bits/param
+beehive vs 1.0, strict w2048	D strict, bundle	0.1250	same
+C40 width fit e8	C bf16, memorisation	0.2084	0.54 bits of data per marginal param (in C40 tokens)
+C40 width fit e12	C bf16, memorisation	0.2766	0.71 bits of data per marginal param (in C40 tokens)
+C40 width fit e16	C bf16, memorisation	0.3346	0.86 bits of data per marginal param (in C40 tokens)
+C40 width fit e24	C bf16, memorisation	0.4438	1.14 bits of data per marginal param (in C40 tokens)
+C40 width fit e32	C bf16, memorisation	0.5390	1.38 bits of data per marginal param (in C40 tokens)
+C40 width fit e48	C bf16, memorisation	0.6640	1.71 bits of data per marginal param (in C40 tokens)
+C40 width fit e60	C bf16, memorisation	0.6906	1.77 bits of data per marginal param (in C40 tokens)
+memorisation floor 1.5 bits/param	theory + C40	0.0286	what a param buys by memorising alone
+memorisation floor 2.0 bits/param	theory + C40	0.0381	what a param buys by memorising alone

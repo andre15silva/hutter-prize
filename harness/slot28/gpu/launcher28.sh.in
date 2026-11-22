@@ -1,0 +1,14 @@
+#!/bin/bash
+# Slot 28 launcher, bound to $HP_WORK/gpu-queue/@SLOT@.sh (harness/slurm/gpu_slot.sbatch). Snapshots harness/gpu (with
+# slot 05's growth/ tools and the watcher) and harness/slot28/gpu of the worktree of branch exp/28-size-frontier into
+# the run directory and runs arm28.sh from the snapshot, so later edits of the worktree cannot change a running job.
+set -euo pipefail
+WT=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/28
+SNAP=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/28-size/snap/@SLOT@-${SLURM_JOB_ID:-manual$$}
+mkdir -p "$SNAP"
+cp -r "$WT/harness/gpu" "$SNAP/gpu"; cp -r "$WT/harness/slot28/gpu" "$SNAP/gpu/slot28"; cp "$WT/harness/env.sh" "$SNAP/"
+( cd "$WT" && git rev-parse HEAD && git status --short harness ) > "$SNAP/VERSION" 2>&1 || true
+ENVF=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/gpu-queue/@SLOT@.env
+if [ -s "$ENVF" ]; then cp "$ENVF" "$SNAP/slot.env"; set -a; source "$SNAP/slot.env"; set +a; fi
+export HPG="$SNAP/gpu"
+exec bash "$HPG/slot28/arm28.sh"

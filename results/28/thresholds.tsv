@@ -1,0 +1,4 @@
+arm	d_mlp	break_even_dCE	award_dCE	beta_tie_pred_dCE	kill_if_dCE_e16_above	continue_band	award_capable_if_below
+p512	512	0.0496	0.0324	0.0513	0.0496	(0.0322, 0.0496]	0.0324
+p768	768	0.0248	0.0076	0.0230	0.0248	(0.0161, 0.0248]	0.0076
+w1536	1536	-0.0667	-0.0839	-0.0362	-0.0242	(-0.0305, -0.0242]	-0.0305

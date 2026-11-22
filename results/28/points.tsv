@@ -1,0 +1,37 @@
+id	package	eval	params	bits_per_param_container	epochs	bf16_ce	strict_ce	container_B	class	source
+up2-b1	2.0	bf16	9285596		100 (b1)	1.3475			F	landscape 5.4
+up2-b2	2.0	bf16	9285596		200 (b1+b2, cooled)	1.3450			F	landscape 5.4
+up2-b3	2.0	bf16	9285596		600 (b3 not cooled)	1.3774			F	landscape 5.4
+up2-shipped	2.0	strict	9285596	3.2262	600 + QAT 96 + fp32 16		1.4051	3744629	F	chain/results/fp32.json; ours 1.4050719 (L0-full-shipped-strict)
+up1-shipped	D	strict	7800000	3.8120	1000 + QAT 32 + fp32 6		1.2915	3716667	D	BH 3.1 (d_mlp 768, 3 KV heads, no AttnRes/VE/prior-logit head)
+beehive-e100	D	bf16	9285596		100 (from scratch)	1.3242			D	BHT phase1 log
+beehive-e500	D	bf16	9285596		500	1.2991			D	BHT phase1 log
+beehive-e930	D	bf16	9285596		930 (shipped parent)	1.2664			D	interpolated e900/e1000
+beehive-e1344	D	bf16	9285596		1344	1.2448			D	BHT phase1 log
+beehive-shipped	D	strict w1536	9285596	3.1440	930 + QAT 64 + fp32 1		1.2740	3649198	D	BH 3.1; strict w2048 1.26970
+beehive-armA	D	strict	9285596	3.7692	930 + QAT 64 (size term last 21)		1.2605	4374907	D	matched_finish_packet.json
+fx2T-6m	raw bytes	int4	5868864	3.9948	320 + QAT 256 + fp32 16		1.3143	2930652	X	FX (0.911 nats/byte); 8m/10m checkpoints published without results
+rec-e0	2.0	bf16	9285596		0 (de-quantised shipped)	1.4089			F	l0-train-a/curve.tsv
+rec-e4	2.0	bf16	9285596		4 of 60	1.4063			F	recovery result.json
+rec-e16	2.0	bf16	9285596		16 of 60	1.3864			F	recovery result.json
+rec-e32	2.0	bf16	9285596		32 of 60	1.3673			F	recovery result.json
+rec-e48	2.0	bf16	9285596		48 of 60	1.3515			F	recovery result.json
+recovery	2.0	bf16	9285596		60	1.3477			F	L0-full-recovery60
+parent2	2.0	bf16	9285596		120 (60 + 60 cooled)	1.3450			F	L0-full-parent2
+qat-l1x20	2.0	strict	9285596	3.4340	rec + QAT 20, lam 2.7e-9	1.3477	1.4022	3985818	F	runs/04-qgap
+qat-l2x20	2.0	strict	9285596	3.0178	rec + QAT 20, lam 5.4e-9	1.3477	1.4134	3502704	F	runs/04-qgap
+qat-l3x20	2.0	strict	9285596	2.8022	rec + QAT 20, lam 8.1e-9	1.3477	1.4263	3252482	F	runs/04-qgap
+qat-l2x40	2.0	strict	9285596	2.9557	rec + QAT 40, lam 5.4e-9	1.3477	1.4171	3430685	F	runs/04-qgap
+qat-p2l15x	2.0	strict	9285596	3.1784	p2 + QAT 20, lam 4.05e-9	1.3450	1.4075	3689213	F	runs/04-qgap
+qat-p2l2x20	2.0	strict	9285596	3.0009	p2 + QAT 20, lam 5.4e-9	1.3450	1.4137	3483102	F	runs/04-qgap (best: -132 KB)
+qat-p2l26x	2.0	strict	9285596	2.8620	p2 + QAT 20, lam 7.0e-9	1.3450	1.4211	3321868	F	runs/04-qgap
+qat-ctl5	2.0	strict	9285596	3.7774	rec + QAT 5, lam 2.7e-9	1.3477	1.3985	4384454	F	runs/04-qgap
+qat-l0-5	2.0	strict	9285596	3.8069	rec + QAT 5, lam 0	1.3477	1.3980	4418612	F	runs/04-qgap
+qat-sgn2	2.0	strict	9285596	2.5939	rec + QAT 20, scale-rate	1.3477	1.4600	3010692	F	runs/04-qgap
+tie-u2-e28	2.0	bf16	9285596		28 from aligned-average start	1.4484			F	slot 08 (18364378)
+tie-t2-e28	2.0	bf16	4763612		28 from aligned-average start	1.5311			F	slot 08 (18364376)
+tie-u2-e8	2.0	bf16	9285596		8	1.5246			F	slot 08
+tie-t2-e8	2.0	bf16	4763612		8	1.5943			F	slot 08
+hnm-h16-e16	2.0	bf16	11388892		16 of 60 (recovery plan)	1.3879			F	slot 08 (hashed n-gram tables, +2.1 M params, +0.0015 vs control)
+win1024-e16	2.0	bf16	9285596		16 of 60 (recovery plan)	1.3944			F	slot 20 (window 1024)
+loop-t2-e4	2.0	bf16	9285596		4 of 60 (recovery plan)	1.4063			F	slot 25 (+compute, 0 params)
