@@ -2216,3 +2216,18 @@ Float 1.24302. At matched rate (interpolated):
   reuse (20-21 MAC/cycle), so the realisable saving is ~0 (cost model, not timed — weak). Time-only and uncredited;
   family closed under the plateau rule. Slot 29 retired. CPU used ≈ 12 core-hours (jobs 18423232 OOM at 4 cores,
   18423234, 18423256).
+
+## 2026-11-23T01:00Z lead (slot 28 verdicts, applying its pre-registered e16 rules) — w1536 KILL, p768 KILL (e4 gate)
+* Rules: `exp/28-size-frontier:docs/notes/28-size-frontier.md` ("Pre-registered e16 rules"), gates
+  `harness/slot28/gpu/gate28.py`. Evals are bf16 C40-matched in-run evaluations vs the matched control (same plan).
+* **w1536** (12.43 M params, function-preserving widen, job 18422963): ΔCE e4 −0.0054, **e16 −0.0205 bits/token**;
+  kill line −0.0242 (break-even −0.0667 with a ×2.75 maturity credit), award-capable −0.0305 → **KILL**. The gain is
+  real and still widening, but it is below the tie's prediction (−0.036) and pays for under a third of the extra
+  bytes: at e16, (−0.0205 + 0.0667) × 46.6 MB ≈ **+2.15 MB worse in S**, before charging the extra run time
+  (+46 s per unit, ~+6.5 h for +512 units, beyond the 5.3 h headroom). Evidence `$HP_WORK/runs/28-size/full/arms/w1536/watch/gate28.json`.
+* **p768** (7.71 M, stopped at the e4 gate, see 00:10Z): e4 ΔCE +0.0386 vs break-even +0.0248 → ≈ +643 KB worse at e4
+  (prune gaps grow after the transient on C40, so no credit for later recovery).
+* Reading: both directions lose; today's width (1024) is at or near the S-optimum, as slot 28's fit said (median −42 KB).
+  Growth: measured β (≈ 0.10 equivalent at e16) is below the tie, so the growth route to an award (needs β ≥ 0.285) is
+  closed. p512 (18422962, starts ~03:40Z) stays as pre-registered: it pins the shrink side of the curve. The one open
+  question is slot 28's r (QAT retention of a capacity cut); it is only worth testing if p512 lands near its line.
