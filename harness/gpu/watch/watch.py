@@ -222,8 +222,10 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
         if step > base[0] and sg[-1][1] is not None and base[1] and sg[-1][1] > T["SCALEGRAD_X"] * base[1]:
             A("scale_grad_blowup", "hard", step, epoch, round(sg[-1][1], 4), round(base[1], 4), "%.0f x step-%d value" % (T["SCALEGRAD_X"], base[0]))
 
-    # early gate: tighter limits at step 64, 256 and the end of epoch 1 (first record with epoch >= 1)
-    if refrecs:
+    # early gate: tighter limits at step 64, 256 and the end of epoch 1 (first record with epoch >= 1).
+    # Skipped for arms that start damaged by design (pruned / grown) and carry their own pre-registered gates:
+    # marked by <arm>/watch/own_gates (one line naming the gate script).
+    if refrecs and not os.path.exists(os.path.join(arm, "watch", "own_gates")):
         gates = [("g64", 64), ("g256", 256)]
         e1 = [r for r in recs if (r.get("epoch") or 0) >= 1.0]
         if e1:
