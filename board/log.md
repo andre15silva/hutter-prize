@@ -2322,3 +2322,15 @@ Float 1.24302. At matched rate (interpolated):
 * CPU PyTorch model of the real rx3a/AttnRes net (`cpu31.py`: chunked KDA = fp64 reference to 4e-8; strict loss bit-identical with quantizers bypassed; integer check 155/155). Gradients on 20 × 250 k scored positions (documents ≤ 16,384 rows, seeded sample), jobs 18426661 (24 tasks: 20 midpoint + 4 at the decoded weights) and 18426687 (4 tensors isolated). Analysis jobs 18426752/755/756, `$HP_RUNS/s31/r1/report.json`.
 * Result: agreement of sign(g) with the true LSB 51.4 / 51.9 / 52.1 / 52.2 % at 0.25 / 1 / 2.5 / 5.1 M tokens; saving 0.46 / 0.86 / 1.06 / **1.15 KB** (saturating: interference-limited). K-FAC preconditioning: 53.0 %, **2.6 KB**. g at the decoded weights: 49.8 % (nothing). Only 4 tensors displaced (sequential-decoding bound): 53.3 % at 1 M, roughly √N, ≤ ~55 KB even at 20 M tokens per tensor (155 × the budget).
 * Kill line (≥ 100 KB at 5 M) missed by ~40×; net S ≈ −10 KB once decoder code (~10–20 KB) is counted. Family closed. CPU: 25 core-hours (berzelius-2026-259). Code: exp/31-condweights@9243a0c. Note: docs/notes/31-condweights.md.
+
+## 2026-11-23T04:43Z — slot 32 (fresh explorer) — block design at fixed bytes: CPU proxy launched
+* Claimed `board/slots/32-block-design.md`. Leader's block already has KDA q/k/v short convs, QK-norm, ReLU², value
+  embeddings, AttnRes, prior inputs and the two preceding tokens; untested there: an output gate on the 4 softmax-attention
+  layers (headwise / low-rank elementwise), residual causal depthwise "canon" convs on sub-layer inputs, q/k/v short convs
+  in the softmax layers.
+* Proxy `exp/32-block-design@164f97c` `harness/explore32/blk_proxy.py`: scaled replica (d72, 8 layers [KDA,KDA,KDA,attn]x2,
+  MLP 384 ReLU², AttnRes replace block 2, value embeddings, PPMd prior embedding + logit-mixing head, softcap 15), trained on
+  the real C40 coder-stream tokens and the real PPMd prior (positions 16M..22M, 512-token windows), in-sample bits/token.
+  Chunked KDA checked against the per-step recurrence (max |diff| 2e-16, float64).
+* Jobs (8 cores each, 8 epochs, ~1.7 h): base0 18426794, base1 18426795 (seed noise), gatehead 18426796, gateelem
+  18426797, canonmlp 18426798, canonboth 18426799, sconv 18426800, m352 18426801 (param slope). Evidence `$HP_WORK/runs/s32/`.
