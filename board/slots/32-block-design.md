@@ -30,3 +30,9 @@ beyond seed noise. If something survives: a <= 40 GPU-h script for the lead (fin
 6. Deterministic int8-activation transformer kernels + a buyer for the hours: 0.5-1 MB if a buyer exists.
 7. Pretrained warm-start of CM state (mixers, APM, state maps): 20-80 KB.
 8. Tokeniser chosen by coded bits at fixed model bytes: 0.3-1 MB (partly 08/22).
+
+## Result (2026-11-23T12:30Z): NEGATIVE for every affordable route, family closed
+Residual zero-init q/k/v short conv in the softmax-attention layers: −1.49 % bits/token from scratch at 8 proxy epochs
+(3 seeds, z ≈ −6), −0.88 % at 16 epochs (decays ~0.6× per doubling); function-preserving insertion into a trained model
++ 4 epochs: −0.02 % (canon convs −0.08 %), net ≈ 0 KB of S after the parameter cost. Head-wise / element-wise attention
+gates and MLP-only canon: null. No GPU request. Details: docs/notes/32-block-design.md.

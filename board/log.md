@@ -2363,3 +2363,10 @@ Float 1.24302. At matched rate (interpolated):
   model is worth ~nothing: a GPU fine-tune of the real parent would not pay (0.08 % of 1.405 bits/token ~ 0.001 ~ 50 KB S
   before the parameter cost).
 * Running: sconvres0e16 / base1e16 (does the from-scratch residual form keep a gain at 2x training?).
+
+## 2026-11-23T12:25Z — slot 32 — closed: block-design gains are learning speed, not capacity
+* 16 epochs (18429097/98 + 18427345/46): base 1.73233 / 1.73784; residual q/k/v conv 1.71979 (-0.88 %, was -1.49 % at 8 ep);
+  KDA-style conv 1.72683 (-0.48 %, was -0.60 %). Gain decays with training; insertion into a trained model is ~0 (round 3).
+* S: insertion route ≈ -7 KB (q/k/v conv) / ≈ 0 (canon), extrapolated, weak; from-scratch route would need a full retrain
+  (>= 150 GPU-h) for an expected < 0.1 MB. No GPU request. Scoreboard E32-*, attempts 32-blockdesign-*, notes
+  docs/notes/32-block-design.md. CPU total 308 core-h (8 over budget because of the last 16-epoch pair).
