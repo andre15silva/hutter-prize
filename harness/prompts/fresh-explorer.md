@@ -97,6 +97,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   shuffles lose −51..−114 KB); typed interwiki-link model (≤ 50–100 KB ceiling). Retired.
 * 31: lossless coding of comp9's weight copy with enwik9 as side information (gradient / K-FAC predictions of the low
   quantisation bits: 52–53 % agreement, ≤ 2.6 KB of 466 KB, flat in tokens). Retired.
+* 32: block design at fixed bytes and time (residual q/k/v convs, canon convs, attention output gates; CPU replica:
+  −1.5 % at 8 epochs shrinking ~0.6× per doubling of training, ≈ −7 KB via fine-tune). Retired.
 * 28 (main line): the S-optimal transformer size (prune ×0.75 / ×0.5 and widen ×1.5, matched retraining): today's width
   is the minimum of S on both sides (+0.64 / +1.51 / +2.15 MB). Resizing is closed.
 Anything listed here is taken, including its close variants.
