@@ -74,16 +74,17 @@ def gap(T, rung, mode, arm, ref, ep):
     return None
 
 
-def noise(T, rung, mode, ep):
-    g = gap(T, rung, "ft", "ctl2", "ctl", ep)
+def noise(T, rung, mode, ep, sfx=""):
+    g = gap(T, rung, "ft" + sfx, "ctl2", "ctl", ep)
     return abs(g) if g is not None else 0.0
 
 
-def calib(T):
+def calib(T, sfx=""):
     out = []
-    print("== calibration (bits/token; G = arm - control at the target epoch; x = ln(N/N_full))")
+    print("== calibration%s (bits/token; G = arm - control at the target epoch; x = ln(N/N_full))" % (" [" + sfx + "]" if sfx else ""))
     nsign, nfac, ndone = 0, 0, 0
-    for tid, mode, arm, ref, ep, act, ep2, act2 in TARGETS:
+    for tid, mode0, arm, ref, ep, act, ep2, act2 in TARGETS:
+        mode = mode0 + sfx
         for e, actual, role in ((ep, act, "primary"), (ep2, act2, "secondary")):
             if e is None:
                 continue
@@ -94,7 +95,7 @@ def calib(T):
                     continue
                 xs.append(x_of(r))
                 ys.append(g)
-                sg.append(noise(T, r, mode, e if mode == "ft" else min(e, 16)))
+                sg.append(noise(T, r, mode, e if mode0 == "ft" else min(e, 16), sfx))
                 per[r] = g
             fit = linfit(xs, ys, sg) if len(xs) >= 2 else None
             line = {"target": tid, "role": role, "epoch": e, "actual": actual, "rungs": per}
@@ -104,7 +105,7 @@ def calib(T):
                 top = per.get("k10")
                 line["top_rung"] = top
                 ce_key = ("k10", mode, ref, e)
-                if top is not None and ce_key in T and e in CE_FULL_CTL:
+                if top is not None and ce_key in T and e in CE_FULL_CTL and mode0 == "ft":
                     line["relative"] = top * CE_FULL_CTL[e] / T[ce_key]
                 if len(ys) >= 2 and all(y > 0 for y in ys) or all(y < 0 for y in ys):
                     try:
@@ -210,8 +211,9 @@ def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "results.tsv")
     T = load(path)
     out, verdict = calib(T)
+    out2, verdict2 = calib(T, "lr0.0005")
     scratch(T)
-    json.dump({"calibration": out, "verdict": verdict}, open(os.path.join(ROOT, "calibration.json"), "w"), indent=1,
+    json.dump({"calibration": out, "verdict": verdict, "diagnostic_lr5e-4": out2, "verdict_diagnostic": verdict2}, open(os.path.join(ROOT, "calibration.json"), "w"), indent=1,
               default=str)
 
 
