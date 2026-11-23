@@ -2370,3 +2370,11 @@ Float 1.24302. At matched rate (interpolated):
 * S: insertion route ≈ -7 KB (q/k/v conv) / ≈ 0 (canon), extrapolated, weak; from-scratch route would need a full retrain
   (>= 150 GPU-h) for an expected < 0.1 MB. No GPU request. Scoreboard E32-*, attempts 32-blockdesign-*, notes
   docs/notes/32-block-design.md. CPU total 308 core-h (8 over budget because of the last 16-epoch pair).
+
+## 2026-11-23T14:00Z lead — slot 33 started: calibrated scaling ladder (user-approved GPU exception)
+* The user asked whether small-compute runs can predict from-scratch redesigns (e.g. tokenizer) at full scale, and
+  approved trying it now with an exception to the weekly GPU budget. Slot 33 (main line) builds a ladder at the full
+  model's params/token ratio (~0.019), compares fitted converged losses (L∞) per design across 3 rungs, and calibrates
+  it on full-scale results we already own (slot 08 tie, slot 20 window 1024, slot 28 p768/p512/w1536, slot 10 share-cycle)
+  with a pass criterion pre-registered before outputs are seen. Cap 60 GPU-h (account 2026-259, submitted by the slot,
+  logged in docs/compute.md) + 400 core-h. First screened design if it passes: tokenizer / vocabulary.
