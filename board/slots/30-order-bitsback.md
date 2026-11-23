@@ -34,3 +34,8 @@ proxy of the resulting order relative to the leader's order (exact for the id/pe
    page title, measured job 18426547): 0.05-0.2 MB.
 7. cold-start regret / hierarchical initialisation of sparse online learners (mixer sets, APM rows): <= 50 KB.
 8. value-per-code-byte audit of the ~298 KB non-weight program bytes (counted twice): 0.05-0.2 MB.
+
+**Status 2026-11-23T04:40Z: closed, negative.** The order costs ~160 KB in archive9 (page-id deltas, exact) plus
+40,694 B in comp9. It is coded within ~1 bit/line of its cluster-partition bound. Bits-back can refund only randomised
+choices, and those cost more content than they refund (−51..−114 KB). Family ceiling ≤ ~20–40 KB. Interwiki side
+bound: ≲ 50–100 KB. See `docs/notes/30-order-bitsback.md`.
