@@ -177,8 +177,10 @@ class Attn(nn.Module):
         elif a.gate == "full":
             self.g = nn.Linear(d, H * dh, bias=False)
         self.sconv = a.sconv_attn
-        if self.sconv:
+        if self.sconv == 1:  # KDA form: conv + SiLU, random init (not function-preserving)
             self.cq, self.ck, self.cv = DWConv(H * dh), DWConv(dh), DWConv(dh)
+        elif self.sconv == 2:  # residual, zero init, no SiLU (function-preserving insertion)
+            self.cq, self.ck, self.cv = (DWConv(n, silu=False, residual=True) for n in (H * dh, dh, dh))
 
     def forward(self, x, ve, cos, sin):
         B, T, _ = x.shape
@@ -329,6 +331,9 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--max_steps", type=int, default=0)
     ap.add_argument("--selftest", type=int, default=0)
+    ap.add_argument("--save", default="")
+    ap.add_argument("--init", default="")
+    ap.add_argument("--warm_frac", type=float, default=0.02)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     if a.selftest:
@@ -351,6 +356,10 @@ def main():
     tok, tgt, pri = load_data(a)
     n_win = tok.size(0)
     model = Model(a)
+    if a.init:
+        missing, unexpected = model.load_state_dict(torch.load(a.init), strict=False)
+        print("init from", a.init, "new params:", missing, "unexpected:", unexpected, flush=True)
+        assert not unexpected
     n_par = sum(p.numel() for p in model.parameters())
     print(f"params {n_par} windows {n_win} tokens {n_win * a.T}", flush=True)
     decay, no_decay = [], []
@@ -360,7 +369,7 @@ def main():
                             lr=a.lr, betas=(0.9, 0.95), eps=1e-8)
     steps_per_ep = n_win // a.bs
     total = steps_per_ep * a.epochs
-    warm = max(1, int(0.02 * total))
+    warm = max(1, int(a.warm_frac * total))
 
     def lr_at(s):
         if s < warm:
@@ -408,6 +417,8 @@ def main():
     res = {"args": vars(a), "params": n_par, "final_bits": tot / cnt / math.log(2), "ppmd_bits": ppmd / math.log(2),
            "log": log, "elapsed": time.time() - t0}
     print("FINAL", json.dumps({k: v for k, v in res.items() if k != "log"}), flush=True)
+    if a.save:
+        torch.save(model.state_dict(), a.save)
     if a.out:
         with open(a.out, "w") as f:
             json.dump(res, f)
