@@ -23,7 +23,9 @@ echo "STEP $TAG: set $SET gpus $NGPU per_gpu $PER_GPU $(date -u +%FT%TZ)" | tee 
 cp "$SET" "$RUN/set-$TAG.txt"
 rm -f "$RUN/STOPALL"
 # graceful end: every arm of this set stops at its next epoch boundary (state saved) before the allocation ends
-( S=$(( T_END - $(date +%s) - STOP_MARGIN )); [ "$S" -gt 0 ] && sleep "$S"; touch "$RUN/STOPALL"
+if ! awk '!/^#/ && NF>=2' "$SET" | grep -q .; then echo "STEP $TAG: no arms" | tee -a "$RUN/stages.txt"; exit 0; fi
+# (a polling loop, not one long sleep: killing the subshell at the end must leave nothing behind that could still fire)
+( while [ "$(date +%s)" -lt $(( T_END - STOP_MARGIN )) ]; do sleep 20; done; touch "$RUN/STOPALL"
   awk '!/^#/ && NF>=2 {print $1}' "$SET" | while read -r a; do mkdir -p "$a/train"; touch "$a/train/STOP"; done ) & WD=$!
 
 run_arm() {   # run_arm <gpu> <port> <arm> <cfg> <script> <ref> <kind> [KEY=VAL ...]
@@ -78,7 +80,7 @@ run_arm() {   # run_arm <gpu> <port> <arm> <cfg> <script> <ref> <kind> [KEY=VAL 
 # retries arms that failed in the first (e.g. a CUDA OOM while several arms autotune at once); done arms are skipped.
 NSLOT=$(( NGPU * PER_GPU )); declare -A SLOTPID
 for pass in 1 2; do
-[ "$pass" = 2 ] && { wait $(for s in "${!SLOTPID[@]}"; do echo "${SLOTPID[$s]}"; done) 2>/dev/null; echo "PASS 2 (retry) $TAG" >> "$RUN/stages.txt"; }
+[ "$pass" = 2 ] && { P=$(for s in "${!SLOTPID[@]}"; do echo "${SLOTPID[$s]}"; done); [ -n "$P" ] && wait $P 2>/dev/null; echo "PASS 2 (retry) $TAG" >> "$RUN/stages.txt"; }
 while read -r arm cfg sc ref kind rest; do
   case "$arm" in ''|'#'*) continue ;; esac
   [ -e "$RUN/STOPALL" ] && break
@@ -96,6 +98,6 @@ while read -r arm cfg sc ref kind rest; do
   sleep 5
 done < "$SET"
 done
-wait $(for s in "${!SLOTPID[@]}"; do echo "${SLOTPID[$s]}"; done) 2>/dev/null
-pkill -P "$WD" 2>/dev/null; kill "$WD" 2>/dev/null
+P=$(for s in "${!SLOTPID[@]}"; do echo "${SLOTPID[$s]}"; done); [ -n "$P" ] && wait $P 2>/dev/null
+kill "$WD" 2>/dev/null
 echo "STEP $TAG finished $(date -u +%FT%TZ)" | tee -a "$RUN/stages.txt"
