@@ -2378,3 +2378,12 @@ Float 1.24302. At matched rate (interpolated):
   it on full-scale results we already own (slot 08 tie, slot 20 window 1024, slot 28 p768/p512/w1536, slot 10 share-cycle)
   with a pass criterion pre-registered before outputs are seen. Cap 60 GPU-h (account 2026-259, submitted by the slot,
   logged in docs/compute.md) + 400 core-h. First screened design if it passes: tokenizer / vocabulary.
+
+## 2026-11-23T14:35Z lead — p512 resumed to e16 (job 18426529): ΔCE +0.0712 > +0.0615 → floor confirmed, size axis closed
+* `p512.c1` (continuation, no knob changed), 1:42 × 4 A100 ≈ 6.8 GPU-h. bf16 in-run eval vs matched control:
+  e0 +0.683, e4 +0.0820, **e16 +0.0712** (arm 1.457565 vs control 1.386391). Pre-registered line +0.0615 (slot 28,
+  04:25Z): above → the prune gap has a floor; it is even above slot 28's floored projection (+0.0679).
+* ≈ (0.0496 − 0.0712) × 46.6 MB ≈ **+1.0 MB worse in S** at e16 (vs +1.51 MB at e4). Shrink slope β(e16) ≈ 0.172,
+  above the break-even 0.146. Evidence `$HP_WORK/runs/28-size/full/arms/p512/watch/gate28.json`.
+* Verdict: no e32, no QAT-retention pair. **The size axis is closed**: today's width is at the S-optimum within
+  0 to −60 KB. Also a calibration point for slot 33 (prune from a trained parent, e16).
