@@ -192,3 +192,15 @@ Estimated cost: about 2.3 h wall each. That is stage 2.5 min, Fisher ~7 min on 1
   * > 1248: restructure the msd loop.
 
   The NP2 export at other widths is untested.
+
+## Sweep result (2026-11-23, lead, pre-registered rules applied)
+| arm | params | ΔCE vs matched control | implied β | verdict | ≈ ΔS |
+|---|---:|---:|---:|---|---:|
+| p512 | 6.14 M | +0.0820 (e4; e0 +0.683) | 0.198 | KILL at G4 (0.0744) | +1.51 MB |
+| p768 | 7.71 M | +0.0386 (e4; e0 +0.313) | 0.207 | KILL at G4 (0.0372) | +0.64 MB |
+| w1536 | 12.43 M | −0.0205 (e16; e4 −0.0054) | 0.070 | KILL at e16 (−0.0242) | +2.15 MB, plus run time |
+
+Break-even slopes are 0.146 (shrink) and 0.162 (grow). Shrinking loses (β ≈ 0.20) and growing loses (β ≈ 0.07):
+today's width is the S-optimum, with a steep minimum. The conditional follow-ups (e32, QAT retention r) were not
+triggered. GPU: 17.6 GPU-h of ~37 budgeted. Evidence: `$HP_WORK/runs/28-size/full/arms/*/watch/gate28.json`; jobs
+18422961–63.

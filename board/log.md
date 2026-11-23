@@ -2231,3 +2231,25 @@ Float 1.24302. At matched rate (interpolated):
   Growth: measured β (≈ 0.10 equivalent at e16) is below the tie, so the growth route to an award (needs β ≥ 0.285) is
   closed. p512 (18422962, starts ~03:40Z) stays as pre-registered: it pins the shrink side of the curve. The one open
   question is slot 28's r (QAT retention of a capacity cut); it is only worth testing if p512 lands near its line.
+
+## 2026-11-23T03:10Z lead (slot 28 final, pre-registered rules applied) — size frontier: today's width is the S-optimum; resizing cannot reach the award
+* **p512** (6.14 M params, Fisher-pruned, job 18422962): e0 +0.683, **e4 +0.0820 bits/token** vs matched control; G4
+  line 0.0744 (1.5 × break-even +0.0496) → stopped (`train/STOP`, gate28) → **KILL**; ≈ +1.51 MB worse in S at e4.
+  Evidence `$HP_WORK/runs/28-size/full/arms/p512/watch/gate28.json`.
+* All three arms, as the implied slope β = |ΔCE| / |ln(N/9.29 M)| against the break-even slope (0.146 to shrink, 0.162 to grow):
+  | arm | params | ΔCE (epoch) | β implied | verdict | ≈ ΔS |
+  |---|---:|---:|---:|---|---:|
+  | p512 | 6.14 M | +0.0820 (e4) | 0.198 | KILL (G4) | +1.51 MB |
+  | p768 | 7.71 M | +0.0386 (e4) | 0.207 | KILL (G4) | +0.64 MB |
+  | w1536 | 12.43 M | −0.0205 (e16) | 0.070 | KILL (e16) | +2.15 MB, plus over the run-time limit |
+  Removing parameters costs more than their bytes (β 0.20 > 0.146); adding them earns less (0.07 < 0.162). The S curve
+  has its minimum at today's width (d_mlp 1024), on both sides, and is steep: no resize within ±50 % gains anything.
+  The prune numbers are at e4 (slot 28's C40 pilots: prune gaps grow after the transient, so no later credit).
+* Not run (pre-registered as conditional on an award-capable arm): e32 continuation and the QAT-retention pair (r).
+  r < 1 could only help shrinking if p512 / p768 were within ~35 % of break-even; they were 65 % and 56 % over it.
+* **Answer to "how far are we from the theoretical minimum?"** The data is in-sample, so the transformer's loss has no
+  useful floor of its own (enough parameters memorise it, at ~2 bits/param, far below the 8 bits/param a weight costs
+  in S twice). The relevant minimum is the minimum of S over model size. We measured it: today's size is that minimum,
+  and moving along the size axis cannot reach the award. What is left is lowering bits/token at **fixed** size and bytes
+  (better training, quantisation, architecture at equal parameter count) and lowering bytes per parameter.
+* GPU used by the sweep: p768 1.0 h, p512 0.9 h, w1536 2.5 h × 4 A100 ≈ 17.6 GPU-h (vs ~37 budgeted; gates saved ~19).
