@@ -225,7 +225,8 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
     # early gate: tighter limits at step 64, 256 and the end of epoch 1 (first record with epoch >= 1).
     # Skipped for arms that start damaged by design (pruned / grown) and carry their own pre-registered gates:
     # marked by <arm>/watch/own_gates (one line naming the gate script).
-    if refrecs and not os.path.exists(os.path.join(arm, "watch", "own_gates")):
+    own_gates = os.path.exists(os.path.join(arm, "watch", "own_gates"))
+    if refrecs and not own_gates:
         gates = [("g64", 64), ("g256", 256)]
         e1 = [r for r in recs if (r.get("epoch") or 0) >= 1.0]
         if e1:
@@ -244,8 +245,8 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
                 A("early_gate_proxy_" + name, "hard", st, recs[j].get("epoch"), round(gp, 1), round(rp, 1),
                   "ratio in [%.2f, %.2f], observed %.3f" % (T["EARLY_PROXY_LO"], T["EARLY_PROXY_HI"], gp / rp))
 
-    # soft: loss above reference + LOSS_SOFT at each of the last N epoch ends
-    if refrecs:
+    # soft: loss above reference + LOSS_SOFT at each of the last N epoch ends (not for own-gated arms either)
+    if refrecs and not own_gates:
         n = int(T["LOSS_SOFT_EPOCHS"])
         top = int(math.floor(epoch + 1e-9)) if epoch is not None else 0
         if top >= n:
