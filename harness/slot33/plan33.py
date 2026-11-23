@@ -186,12 +186,14 @@ def cmd_paths(rung):
                       "geom": RUNGS[rung][1], "d_mlp": R.geom_overrides(RUNGS[rung][1])["d_mlp"], "lr": lr_of(rung)}))
 
 
-def cmd_ft(rung):
-    lr = lr_of(rung)
+def cmd_ft(rung, lr_override=None):
+    lr = lr_of(rung) if lr_override is None else float(lr_override)
+    sfx = "" if lr_override is None else "lr%g" % lr      # diagnostic variant: same inits, another learning rate
     par = parent_of(rung)
     I = os.path.join(ROOT, rung, "ft", "init")
     lines = []
-    ctl = os.path.join(ROOT, rung, "ft", "ctl")
+    FT, TIE = "ft" + sfx, "tie" + sfx
+    ctl = os.path.join(ROOT, rung, FT, "ctl")
     arms = [  # name, init, mlp_mult, statements, kind, ref, seed
         ("ctl", par, 1.0, "", "ft", "-", 1),
         ("ctl2", par, 1.0, "", "ft", ctl, 2),
@@ -202,21 +204,21 @@ def cmd_ft(rung):
         ("w15b", os.path.join(I, "w15b.tch"), 1.5, "", "ft", ctl, 1),   # noise probe: new units drawn with seed 6
     ]
     for name, init, mm, st, kind, ref, seed in arms:
-        arm = os.path.join(ROOT, rung, "ft", name)
-        c = base_cfg(rung, "s33_%s_ft_%s" % (rung, name), arm + "/train", lr, mm, seed)
+        arm = os.path.join(ROOT, rung, FT, name)
+        c = base_cfg(rung, "s33_%s_%s_%s" % (rung, FT, name), arm + "/train", lr, mm, seed)
         c.update(epochs=60, stop_at=16, eval_epochs=[1, 2, 4, 8, 16], init=init)
         if st:
             exec(st)
         write_cfg(arm + "/cfg.src.json", c)
         lines.append("%s %s rx7q.py %s %s %s" % (arm, arm + "/cfg.src.json", ref, kind, pkgenv(rung)))
-    u2 = os.path.join(ROOT, rung, "tie", "u2")
+    u2 = os.path.join(ROOT, rung, TIE, "u2")
     for name, sc, env, ref in (("u2", "rx7q.py", "", "-"), ("t2", "@L33/rx7q_tie33.py", "TIE08_LAYOUT=T2", u2)):
-        arm = os.path.join(ROOT, rung, "tie", name)
-        c = base_cfg(rung, "s33_%s_tie_%s" % (rung, name), arm + "/train", lr, 1.0, 1)
+        arm = os.path.join(ROOT, rung, TIE, name)
+        c = base_cfg(rung, "s33_%s_%s_%s" % (rung, TIE, name), arm + "/train", lr, 1.0, 1)
         c.update(epochs=28, eval_epochs=[2, 4, 8, 16], init=os.path.join(I, "tavg.tch"))
         write_cfg(arm + "/cfg.src.json", c)
         lines.append(("%s %s %s %s damaged %s %s" % (arm, arm + "/cfg.src.json", sc, ref, pkgenv(rung), env)).strip())
-    emit("ft-%s" % rung, lines)
+    emit("%s-%s" % (FT, rung), lines)
 
 
 def main():
@@ -230,7 +232,7 @@ def main():
     elif a[0] == "cool":
         cmd_cool(a[1], a[2:] or ["ctl"])
     elif a[0] == "ft":
-        cmd_ft(a[1])
+        cmd_ft(a[1], a[2] if len(a) > 2 else None)
     elif a[0] == "paths":
         cmd_paths(a[1])
     else:

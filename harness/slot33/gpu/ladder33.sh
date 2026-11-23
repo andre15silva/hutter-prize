@@ -115,8 +115,8 @@ for st in $STEPS; do
       SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
     cool)
       S=$($P33 cool "$a" ${b//,/ }) && SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
-    ft)
-      prep_ft "$a" && S=$($P33 ft "$a") && SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
+    ft)         # ft:<rung>[:<lr>]  (an lr makes the diagnostic variant <rung>/ftlr<lr>, tielr<lr>; same inits)
+      prep_ft "$a" && S=$($P33 ft "$a" ${b:-}) && SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
     prof)       # prof:<rung>:<geom>: profile fwd+bwd of one rung model (prof33.py), eager and compiled
       "$HP_PY" "$L33/rung.py" mk "$RUN/prof-$b.json" --geom "$b" --name s33_prof --out "$RUN/prof-$b"
       ( export PKG="$LOCAL/$a" TFT_DATA_DIR="$LOCAL/$a" PK_DUMP_DIR="$LOCAL/$a" CUDA_VISIBLE_DEVICES=0; cd "$HP_T3/tree" && \
