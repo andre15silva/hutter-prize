@@ -2174,3 +2174,27 @@ Float 1.24302. At matched rate (interpolated):
   gating it is worse than uniform. Standalone it is −674 / −440 KB (freed time not credited). It becomes worth
   ~+130 KB only if something buys ~10 h at ≥ 83 KB/h. Candidate buyer: a wider transformer, if slot 28's w1536 arm
   gains (it needs more inference time). Slot 21 retired; family recorded in the explorer prompt.
+
+## 2026-11-23T10:30Z slot 29 (fresh explorer) — claimed "reduced-precision CM online learners"; killed by its own pre-registered line on existing measurements
+* Kill line (slot file): float learner kernels < 15 % of run time (< ~7 h) => ceiling < 0.3 MB => dead.
+* Facts (slot 02 profile, job 18344740; code read of `upstream/cmix-neif-2.0/src`): fxcm's own mixers are already int16
+  AVX2 (`models/fxcmv1.cpp` Mixer1, `_mm256_madd_epi16`), so its 2.7 h are not float; BITLSTM (0.9 h) has frozen bf16
+  weights and no backward pass; the float online learners left are the layer-0 mixer bank (2.2 h, `mixer/mixer.cpp`)
+  and final mixer + SSE (0.25 h); with the fast-weight head (3.0 h, memory-bound gather) the total is 6.35 h = 12.9 %.
+  Halving that is ≤ 3 h, i.e. ≤ 0.25 MB even at 83 KB/h, and freed hours are not credited. **Dead, no compute spent.**
+* Also dead from my list, by the judging rules (docs/community.md B.1): SMT siblings of the one core — the judge times
+  wall clock in a `--cpus 1` container (a CFS quota, not a pin), so a second hardware thread draws the same quota and
+  cannot add throughput; and the decoder's transformer->CM chain per token is serial anyway.
+* Switching to: conditional (predicted or bound-pruned) MLP up-projection — the up projection is dense (6.9 h, slot 05
+  note) while only 13.6 % of its 1,024 ReLU² units are non-zero after int8 quantisation.
+
+## 2026-11-23T00:10Z lead — slot 28 p768 stopped by its pre-registered G4 gate (INTERVENTION, automatic)
+* Trigger: `gate28_G4` (actor gate28, slot 28's sidecar, `exp/28-size-frontier:harness/slot28/gpu/gate28.py`): in-run eval
+  at epoch 4, ΔCE vs matched control = 1.444937 − 1.406303 = **+0.0386 bits/token** > G4 = 1.5 × break-even (0.0248)
+  = 0.0372. Trajectory e0 +0.3130 → e4 +0.0386. Earlier gates G0/G1/G2 passed. Evidence:
+  `$HP_WORK/runs/28-size/full/arms/p768/watch/gate28.json`, `events.jsonl`, `train/STOP`.
+* Action: graceful stop (train/STOP written by the gate), job 18422961. Lead check: the fail is marginal (+0.0014 over
+  the line) but the award-capable line is +0.0076, five times below; no route there by e16. Decision stands.
+  Saves ≈ 12 epochs × 4 A100 (~8 GPU-h).
+* Reading (preliminary, slot 28 owns the verdict): shrinking the MLP to 0.75× loses more bits than its saved bytes
+  pay back, consistent with the S(N) fit (today's size ≈ optimal).
