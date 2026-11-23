@@ -2352,3 +2352,14 @@ Float 1.24302. At matched rate (interpolated):
 * Launched: sconvres seeds 1/2 (18428207/08); continuation from trained baseS (18427349, saved) +4 epochs lr 1e-3 with zero-init
   insertion, paired data order: c_base 18428209, c_baseB (other order, noise) 18428210, c_sres 18428211, c_canon 18428212.
   16-epoch base0e16/sconv0e16 still running.
+
+## 2026-11-23T09:28Z — slot 32 — proxy round 3: the gain is a learning-speed effect (mostly)
+* Residual zero-init q/k/v short conv in the softmax layers, from scratch, 8 epochs, 3 seeds (18426... sconvres0, 18428207/08):
+  1.81735 / 1.81371 / 1.81185, mean 1.81430 vs base 1.84175 (5 seeds, sd 0.006): **-1.49 %**, z ~ -6.
+* Longer training shrinks it: KDA-style (SiLU) form at 16 epochs (18427345/46) 1.72683 vs base 1.73233: -0.32 % (single seed;
+  -0.60 % at 8 epochs).
+* Function-preserving insertion into the trained baseS + 4 epochs (lr 1e-3, paired order; 18428209-12): control 1.80301 /
+  1.80291 (other order, noise 0.0001), q/k/v conv 1.80261 (-0.02 %), canon convs 1.80162 (-0.08 %). Insertion into a trained
+  model is worth ~nothing: a GPU fine-tune of the real parent would not pay (0.08 % of 1.405 bits/token ~ 0.001 ~ 50 KB S
+  before the parameter cost).
+* Running: sconvres0e16 / base1e16 (does the from-scratch residual form keep a gain at 2x training?).
