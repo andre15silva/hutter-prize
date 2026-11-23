@@ -87,6 +87,8 @@ prep_ft() {   # prep_ft <rung>: init files of the calibration arms from the rung
   echo "PREP $rung done" | tee -a "$RUN/stages.txt"
 }
 
+# arms per GPU by rung (peak memory: three d-60 arms do not fit in 40 GB): k10/k20 2, k40 3; sweep 2
+pergpu() { case "$1" in k40) echo "${PER_GPU_K40:-3}" ;; k20) echo "${PER_GPU_K20:-2}" ;; *) echo "${PER_GPU_K10:-2}" ;; esac; }
 for st in $STEPS; do
   [ "$(left)" -gt 1200 ] || { echo "no time left for $st" | tee -a "$RUN/stages.txt"; break; }
   IFS=: read -r kind a b <<< "$st"
@@ -94,7 +96,7 @@ for st in $STEPS; do
     tput)
       for s in solo:1 x4:4; do SET="$HP_WORK/runs/33-ladder/tput/set-${s%%:*}.txt" PER_GPU="${s##*:}" bash "$L33/gpu/multi33.sh"; done ;;
     sweep)
-      S=$($P33 sweep) && SET="$S" bash "$L33/gpu/multi33.sh" ;;
+      S=$($P33 sweep) && SET="$S" PER_GPU=$(pergpu k10) bash "$L33/gpu/multi33.sh" ;;
     pick)
       $P33 pick 2>&1 | tee -a "$RUN/stages.txt" ;;
     pickwait)   # pickwait:<min>: retry 'pick' every minute (other jobs may still be finishing sweep arms)
@@ -110,11 +112,11 @@ for st in $STEPS; do
         [ -s "$T2/init/tied_scratch.tch" ] || "$HP_PY" "$L33/tie33.py" scratch "$T2/cfg.src.json" "$T2/init/tied_scratch.tch" --layout T2 --seed 1 \
           > "$T2/init/tied_scratch.log" 2>&1 || { echo "tied scratch init failed" | tee -a "$RUN/stages.txt"; tail -3 "$T2/init/tied_scratch.log"; }
       fi
-      SET="$S" bash "$L33/gpu/multi33.sh" ;;
+      SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
     cool)
-      S=$($P33 cool "$a" ${b//,/ }) && SET="$S" bash "$L33/gpu/multi33.sh" ;;
+      S=$($P33 cool "$a" ${b//,/ }) && SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
     ft)
-      prep_ft "$a" && S=$($P33 ft "$a") && SET="$S" bash "$L33/gpu/multi33.sh" ;;
+      prep_ft "$a" && S=$($P33 ft "$a") && SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
     prof)       # prof:<rung>:<geom>: profile fwd+bwd of one rung model (prof33.py), eager and compiled
       "$HP_PY" "$L33/rung.py" mk "$RUN/prof-$b.json" --geom "$b" --name s33_prof --out "$RUN/prof-$b"
       ( export PKG="$LOCAL/$a" TFT_DATA_DIR="$LOCAL/$a" PK_DUMP_DIR="$LOCAL/$a" CUDA_VISIBLE_DEVICES=0; cd "$HP_T3/tree" && \

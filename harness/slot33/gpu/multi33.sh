@@ -39,7 +39,7 @@ run_arm() {   # run_arm <gpu> <port> <arm> <cfg> <script> <ref> <kind> [KEY=VAL 
   [ -s "$pk/STAGED" ] || { echo "ARM $arm: package $pk not staged" | tee -a "$RUN/stages.txt"; return 5; }
   if [ -s "$arm/LOCK" ]; then
     local lj; lj=$(cat "$arm/LOCK")
-    if [ "$lj" != "$JOB" ] && squeue -h -j "$lj" -t RUNNING 2>/dev/null | grep -q .; then
+    if [ "$lj" != free ] && [ "$lj" != "$JOB" ] && squeue -h -j "$lj" -t RUNNING 2>/dev/null | grep -q .; then
       echo "ARM $arm locked by running job $lj: skipped" | tee -a "$RUN/stages.txt"; return 4; fi
   fi
   # an arm written to in the last 10 min by another job (e.g. one started before LOCK files existed) is left alone
@@ -68,6 +68,7 @@ run_arm() {   # run_arm <gpu> <port> <arm> <cfg> <script> <ref> <kind> [KEY=VAL 
   local rc=$?
   [ -n "$ws" ] && kill "$ws" 2>/dev/null
   kill "$gs" 2>/dev/null
+  echo free > "$arm/LOCK"     # released: any job (this one's retry pass or another) may continue the arm
   echo "ARM $arm gpu $gpu exit=$rc wall_s=$(( $(date +%s) - t0 )) $(date -u +%FT%TZ)" | tee -a "$RUN/stages.txt"
   grep -h "^EPOCH\|^EVAL\|^STOP\|RESUMED\|Error\|error" "$L/train-$n.log" | grep -v UserWarning | tail -n 3
   return $rc
