@@ -152,6 +152,7 @@
 <circle cx="776.8" cy="281.0" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>28-p768-e4: -643 KB (extrapolated)</title></circle>
 <circle cx="794.7" cy="372.4" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>28-p512-e4: -1,510 KB (extrapolated)</title></circle>
 <circle cx="806.0" cy="218.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>30-order-bitsback-shuf64: -51 KB (extrapolated)</title></circle>
+<circle cx="804.5" cy="214.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>31-condweights-midgrad: -10 KB (extrapolated)</title></circle>
 <path d="M118.9,413.0 L128.9,413.0 L123.9,420.0 Z" fill="#eb6834"/>
 <text x="132.9" y="419.0" font-size="10.5" fill="#52514e">12, to −274 MB</text>
 <path d="M228.3,413.0 L238.3,413.0 L233.3,420.0 Z" fill="#1baf7a"/>

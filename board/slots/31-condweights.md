@@ -14,3 +14,9 @@ the weights it codes is honest (held-out fitting only).
 not point above it at comp9's budget.
 
 Branch `exp/31-condweights`, worktree `$HP_WORK/wt/31`, evidence `$HP_RUNS/s31/`.
+
+## Result (2026-11-23T04:26Z): NEGATIVE, family closed
+Midpoint-gradient side information on the magnitude-LSB of p2l2x20's int4 weights (465.7 KB of choice entropy under
+the shipped contexts) saves **1.15 KB at 5.1 M tokens** (agreement 52.2 %, saturating with N), **2.6 KB with K-FAC
+preconditioning**. g at the decoded weights carries nothing (49.8 %). Isolated-tensor bound 53.3 % at 1 M (≤ ~55 KB
+even extrapolated to 20 M tokens *per tensor*). Kill line 100 KB missed by ~40×. Details: docs/notes/31-condweights.md.

@@ -117,3 +117,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-23T00:55Z	qat	28-w1536-e16	-2153	extrapolated	
 2026-11-23T02:52Z	qat	28-p512-e4	-1510	extrapolated	
 2026-11-23T04:40Z	explore	30-order-bitsback-shuf64	-51	extrapolated	
+2026-11-23T04:26Z	explore	31-condweights-midgrad	-10	extrapolated	
