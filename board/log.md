@@ -2387,3 +2387,53 @@ Float 1.24302. At matched rate (interpolated):
   above the break-even 0.146. Evidence `$HP_WORK/runs/28-size/full/arms/p512/watch/gate28.json`.
 * Verdict: no e32, no QAT-retention pair. **The size axis is closed**: today's width is at the S-optimum within
   0 to −60 KB. Also a calibration point for slot 33 (prune from a trained parent, e16).
+
+## 2026-11-23T14:20Z — slot 33 — claimed: calibrated scaling ladder (board/slots/33-scaling-ladder.md)
+* Rung packages = every k-th document of the full package with real rows and real PPMd priors
+  (`exp/33-scaling-ladder:harness/slot33/slice33.py`). Test on C40 (stride 4, job 18437229) and k10 from the full
+  package (job 18437246): 98 documents each bit-identical to the source loader in every field (inputs, targets, mask,
+  priors). k10 = 17,246 documents, 49,606,659 scored tokens (1/9.82 of the full 487,298,491). k20/k40 (from k10) running
+  (18437247/48).
+* Why documents and not a contiguous slice: the stream is in readalike order and its first 15.3 M tokens are a
+  preamble of 131 k-token pieces (62 % of C40), so prefixes and contiguous slices are skewed.
+* GPU: throughput test 18437220 (1 A100, ≤ 1 h, queued, est. start 18:20Z); late-binding slots 18437234–36 (1 A100,
+  ≤ 6 h each, unbound until the throughput result).
+
+## 2026-11-23T14:45Z — slot 33 — PRE-REGISTRATION of the ladder's calibration (before any ladder output)
+* Targets (full scale, arm − matched control, bits/token): C1 w1536 e16 −0.0205; C2 p768 e4 +0.0386; C3 p512 e16
+  +0.0712; C4 window 1024 e16 +0.0080; C5 T2 tie e28 +0.0827 (t2 − u2). Each replicated at rungs k40/k20/k10 in its
+  own mode (recovery plan from a converged rung parent; tie from the aligned-average start, 28-epoch plan).
+* Predictor: least-squares line G = a + b·ln(N_ctl/9,285,596) through the three rungs; prediction = a; band ±2 SE.
+* **PASS** = right sign on all five AND within a factor of 2 on ≥ 4 of 5. PARTIAL = right sign on all five and
+  within ×2 on 3. FAIL otherwise (diagnosed: rung size / epochs / LR transfer / mode).
+* Full text, fixed settings and kill lines: board/slots/33-scaling-ladder.md ("Pre-registration").
+
+## 2026-11-23T14:45Z — slot 33 — rung throughput measured; two operational mistakes fixed
+* Throughput (job 18437220, k10 package, 1 A100): 5.2 / 5.1 / 4.5 optimizer steps/s for d 24 / 30 / 36 alone, i.e.
+  **per-position cost is nearly width-independent** (≈ 0.15–0.2 GPU-s per 2^17 positions; the full model needs ≈ 0.39).
+  Three g30 arms on one GPU: 1.65 steps/s each (≈ 1.3× one arm alone). Peak memory ≈ 10–11 GB per arm whatever the
+  width, so **3 arms per 40-GB GPU, not 4**. Compile ≈ 4–6 min per launch.
+* Mistake 1: job 18437234 ran the sweep at 4 arms/GPU; one k40 arm and all four k10 arms died with CUDA OOM at
+  start-up (≤ 6 min each). The runner now retries failed arms in a second pass and the bindings use 3 arms/GPU.
+* Mistake 2: late-binding slots g2/g3 (18437235/36) started with bindings that waited idle for the sweep's lr.json;
+  cancelled after 3–4 min and resubmitted (18437345/57) with bindings that first finish any missing sweep arm
+  (+ a short sweep-only job 18437356). Lesson for late binding: a binding must not wait on another job's output.
+* Pre-registration unchanged.
+
+## 2026-11-23T15:35Z — slot 33 — rung cost profile; queue hygiene
+* Profile of one d-60 rung step (job 18437356, `harness/slot33/prof33.py`, eager fwd+bwd of a 2^17-position micro-batch:
+  332 ms; training runs at ≈ 246 ms/step compiled incl. optimizer): KDA chunk kernels ≈ 40 % (fla's
+  `*_blockdim64` kernels pad the 20-wide heads to 64), AttnRes kernels ≈ 20 %, matmuls ≈ 19 %, flash attention 3 %.
+  So a rung costs ≈ 1/2.5 of the full model per position whatever its width: k10 epoch ≈ 110 s on one A100.
+  Width-adapted KDA kernels would cut the ladder's cost by roughly a third (not attempted).
+* Three d-60 arms do not fit in 40 GB (peak ≈ 11.7 GB each plus autotune spikes): k10/k20 run 2 arms per GPU, k40 3.
+* Jobs 18437343/57/743 started before the k10 LR sweep finished and were cancelled within 1–15 min instead of idling;
+  resubmitted as 18437758–60 (start ≥ 16:15Z). Sweep finishing in 18437342/44.
+
+## 2026-11-23T15:45Z — slot 33 — operational change before any calibration output: from-scratch designs trimmed
+* Measured: arms sharing a GPU gain nothing (two d-60 arms 2.06 steps/s each vs 4.07 alone; three d-30 arms 1.65 vs
+  5.08), so the ladder costs ≈ 0.030 / 0.014 / 0.006 GPU-h per epoch at k10 / k20 / k40. Calibration chain (parent
+  trunk + 4 cooldowns + 9 fine-tune/tie arms) ≈ 21 GPU-h for the three rungs; one from-scratch design ≈ 10.6 GPU-h.
+* To stay inside 60 GPU-h, the from-scratch designs (not judged by the pre-registration) are cut to: k10 w15; k20 w15,
+  p05, t2; k40 w15, p05, t2, ctl2, win1024. The calibration arms and the parent recipe are unchanged. Jobs now run one
+  arm per GPU and share a greedy work list (`runs/33-ladder/worklist.txt`), coordinated by per-arm locks.

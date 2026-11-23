@@ -92,3 +92,14 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-22 | 18406953 | slot 25 top-block loop screen, 4 epochs vs recovery control (4 A100, ≤ 1:45; kill ΔCE(e4) > −0.0005) | 2026-259 | ≤ 7 (~3.5 expected) |
 | 2026-11-22 | 18422961, 18422962, 18422963 | slot 28 size-frontier sweep: MLP prune to 768 / 512, widen to 1536, each to the control's epoch-16 eval (4 A100 each, ≤ 3:30) | 2026-259 | ≤ 42 (~28 expected); **actual 17.6** (p768 1:00, p512 0:54 stopped by e4 gates; w1536 2:31) |
 | 2026-11-23 | 18426529 | slot 28 p512 resumed from e5 to the e16 evaluation (pre-registered floor test, rule +0.0615) | 2026-259 | ≈ 6; **actual 6.8** |
+| 2026-11-23 | 18437220 | slot 33 throughput test: 7 rung widths alone + 2×4 concurrent, 96 steps each, C40 package (1 A100, ≤ 1 h) | 2026-259 | ≤ 1 |
+| 2026-11-23 | 18437234–36 | slot 33 late-binding ladder slots (1 A100, ≤ 6 h each; bound after the throughput test) | 2026-259 | ≤ 18 |
+| 2026-11-23 | 18437229, 18437246–48 | slot 33 rung package slicing + loader check (CPU, 4–8 cores, ≤ 15 min each) | 2026-259 | < 0.2 |
+| 2026-11-23 | 18437235 | slot 33 slot g2: started with a stale binding (5 k10 trunks waiting for the LR sweep), cancelled after 3 min and resubmitted | 2026-259 | 0.05 |
+| 2026-11-23 | 18437342–44 + g2 resubmit | slot 33 late-binding ladder slots g4–g6, g2 (1 A100, ≤ 6 h each) | 2026-259 | ≤ 24 |
+| 2026-11-23 | 18437236 | slot 33 slot g3: started with a stale binding (idle wait for the LR sweep), cancelled after 4 min and resubmitted | 2026-259 | 0.07 |
+| 2026-11-23 | s33-sw + g3 resubmit | slot 33: LR sweep completion job (1 A100, ≤ 1:40) and g3 (1 A100, ≤ 6 h) | 2026-259 | ≤ 7.7 |
+| 2026-11-23 | 18437220 | (actual) slot 33 throughput test: 0:39 × 1 A100 | 2026-259 | 0.65 |
+| 2026-11-23 | 18437234 | (actual) slot 33 g1: LR sweep, 3 of 8 arms done, 5 died of CUDA OOM (4 arms/GPU); 0:29 × 1 A100 | 2026-259 | 0.49 |
+| 2026-11-23 | 18437345 | slot 33 g2: started before the LR sweep finished (would idle in pickwait), cancelled after ~2 min, resubmitted with --begin 16:15Z | 2026-259 | 0.04 |
+| 2026-11-23 | 18437743, 18437357, 18437343 | slot 33 g2/g3/g5 started before the k10 LR sweep finished (idle in pickwait); cancelled after 1–15 min (g5 ran one k40 sweep arm) and resubmitted with --begin 16:15Z | 2026-259 | ~0.3 |
