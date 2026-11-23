@@ -29,6 +29,8 @@ ap.add_argument("--true", default=None)
 ap.add_argument("--sizes", default="1,4,20")
 ap.add_argument("--nq", type=int, default=6)
 ap.add_argument("--out", default=None)
+ap.add_argument("--only", default=None, help="analyse only the tensors whose name matches this regex")
+ap.add_argument("--qfile", default=None, help="a shard 0 file holding q and s (default: the first mid shard)")
 ap.add_argument("--kfac", default=None, help="glob of shards holding K-FAC factors (kfacA, kfacG)")
 ap.add_argument("--alphas", default="0.001,0.01,0.1")
 a = ap.parse_args()
@@ -49,9 +51,9 @@ def gsum(shards, k):
 
 mids = load(a.mid)
 trues = load(a.true) if a.true else None
-qd = mids[0]["q"] if "q" in mids[0] else trues[0]["q"]
-sd = mids[0]["s"] if "s" in mids[0] else trues[0]["s"]
-names = list(qd.keys())
+_qs = torch.load(a.qfile, weights_only=False) if a.qfile else mids[0]
+qd, sd = _qs["q"], _qs["s"]
+names = [n for n in qd.keys() if not a.only or re.search(a.only, n)]
 
 # map model names to container names and check the integers
 cmap = {}

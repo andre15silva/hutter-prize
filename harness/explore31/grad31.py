@@ -15,6 +15,7 @@ until it has N scored positions.  Batches of whole documents up to maxlen rows.
 Saves {name: grad float32 [rows, cols]} (sum over tokens of d nats / d w_eff), plus n_scored, loss_nats, docs.
 """
 import argparse
+import re
 import os
 import sys
 import time
@@ -39,6 +40,7 @@ ap.add_argument("--seed", type=int, default=31)
 ap.add_argument("--batch-rows", type=int, default=4096, help="documents are grouped up to this many rows (a longer one runs alone)")
 ap.add_argument("--threads", type=int, default=4)
 ap.add_argument("--check", action="store_true")
+ap.add_argument("--only", default=None, help="mode mid: move only the tensors whose name matches this regex (others stay exact)")
 ap.add_argument("--kfac", action="store_true", help="also accumulate K-FAC factors A = sum x x^T (inputs as the weight sees them)"
                 " and G = sum e e^T (output gradients) of every int4 linear layer")
 ap.add_argument("--ckpt-above", type=int, default=6000, help="activation checkpointing only for batches longer than this")
@@ -131,7 +133,7 @@ if a.check:
 with torch.no_grad():
     for n, o, qm in targets:
         q, s2, weff = info[n]
-        if a.mode == "true":
+        if a.mode == "true" or (a.only and not re.search(a.only, n)):
             w = weff
         else:
             qa = q.abs().to(torch.int64)
