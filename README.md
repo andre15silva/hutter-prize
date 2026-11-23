@@ -6,7 +6,7 @@ compression of `enwik9`, the first 10⁹ bytes of English Wikipedia) by a signif
 This page is the human-readable status of the project. It is updated as results come in;
 everything stated as a result here has been measured, and the evidence is linked.
 
-_Last updated: 2026-11-19_
+_Last updated: 2026-11-23_
 
 ## Where we stand
 
@@ -54,9 +54,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 | what | why | status |
 |---|---|---|
 | Quantisation-aware retraining (slot 04, main line) | the shipped model is 0.06 bits/token (≈ 3.4 MB) behind its full-precision parent | 20 epochs tie or slightly beat shipped (+11, +33 KB); 40 epochs and restarts from shipped do not help. Now testing: the size penalty also trains the per-row step sizes (post-training screen: worth 0.07–0.16 bits/token). First try collapsed from a bug (47 GPU-h lost); fixed runs sgn1/sgn2 end ~21:00Z |
-| Size frontier (slot 28) | the score counts the weights twice, so the right target is the model size that minimises S, not the lowest loss | fitting S(model size) from every measured point, then a matched width sweep (0.5×, 0.75×, 1.5× MLP) to locate the optimum and how far today's entry is from it |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | the collapse above was visible after 3 minutes but caught after 16 epochs | watcher script sweeps every run every 10 min (alarm-only); replay flags the collapsed runs at step 64 |
-| Fresh explorers ([protocol §6](docs/protocol.md)): agents started without the main line's reasoning | the main lines had converged on tuning one design | slots 08–19: about 25 ideas measured, all negative or ≤ 30 KB (list in [the explorer prompt](harness/prompts/fresh-explorer.md)). Active: 16 memory as a priced resource, 18 skipping long repeats, 20 attention-window reach (retrained 1024-window run on GPU), 21 just started |
+| Fresh explorers ([protocol §6](docs/protocol.md)): agents started without the main line's reasoning | the main lines had converged on tuning one design | slots 08–19: about 25 ideas measured, all negative or ≤ 30 KB (list in [the explorer prompt](harness/prompts/fresh-explorer.md)). Slots 20–27 also retired: attention window, per-page gating of the costly text model (frees hours 17 % cheaper, but nothing yet buys hours), cheaper head, lattice codes, distillation, spelled embeddings |
 
 ## Results so far
 
@@ -71,21 +70,23 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 | 2026-11-20 | **Quantisation-aware retraining reaches and slightly beats the shipped model**: 20 epochs from our parent +11 KB; from a parent matching upstream's (1.34495 bits/token) +33 KB. 40 epochs: no further gain. Restarting from shipped: −51 to −200 KB | board/scoreboard.tsv `L0-qat20-*`, docs/notes/04-quantisation-gap.md |
 | 2026-11-20 | The size penalty empties the odd quantisation levels (±1 used by 0.06–1.9 % of weights), so the quantiser effectively runs on a coarser grid; the per-row step sizes are not trained by the size term | board/log.md (slot 04) |
 | 2026-11-20 | **The CPU side is close to saturated**: new context models (≤ 0.05 %), larger final mixers, re-mixing, faster code, precision floors, article order, multi-stream decoding, per-document side information: all ≤ 30 KB or negative | docs/notes/09…19-*.md |
+| 2026-11-23 | **The transformer is already the size that minimises the score.** The weights are paid twice, so a parameter must save ≈ 8 bits over the stream to pay; removing MLP width (×0.75, ×0.5) loses more than the bytes it saves, adding it (×1.5) gains a third of its cost. Matched retraining runs, stopped by pre-registered gates: +0.64, +1.51, +2.15 MB worse. Since the data is in-sample the loss itself has no useful floor; the minimum that matters is the minimum of S over size, and we are at it. What remains is fewer bits at the **same** size and bytes | board/log.md (slot 28), docs/notes/28-size-frontier.md |
 | 2026-11-18 | Widening the transformer's MLPs can be done exactly (no change in output), costs about 1.27 MB of score per +25 % width, and would need to cut cross-entropy by > 0.03 bits/token to pay; small-data pilots cannot size the effect | docs/notes/05-transformer-exchange-rate.md |
 
 ## What is next
 
-1. **Better quantisation of the transformer** (main line): train the step sizes with the size penalty (running),
-   then a sensitivity-based choice of precision per tensor. This is where the measured headroom is (≈ 3.4 MB between
-   the shipped model and its full-precision parent).
-2. **Run time for the transformer**: hours freed elsewhere (a shorter attention window if retraining keeps the
-   loss, link-context rows at ~88 KB/h) only pay if a bigger or better transformer can use them; slot 05's growth
-   arms are the consumer.
-3. **Full compression of our best candidate** once it is worth one: the baseline is verified (byte-identical archive,
-   round trip OK), and the loader test of smaller weight files in the C++ engine is running.
+1. **Bank the best candidate** (`p2l2x20`, ≈ −132 KB): the full compression run with the real programs is running
+   (ends ~Nov 24), then the full decompression (~Nov 26). That turns the estimate into a measured S.
+2. **Fewer bits at the same size and bytes.** The size study closed the size axis, so the only large measured
+   headroom left is the 0.07 bits/token (≈ 3 MB) between the quantised model and its full-precision parent. Longer
+   retraining, better parents, trained step sizes, codebooks and lattice codes have all been tried and lose or tie;
+   what has not been tried is changing *what* the network computes at equal parameter count.
+3. **Fresh explorers** keep testing structurally different ideas (protocol §6); 23 retired so far, list in
+   [the explorer prompt](harness/prompts/fresh-explorer.md). Freed run time still has no buyer, so ideas that only save
+   time score zero.
 
-Honest expectation today: **+33 KB is noise-level**. The award needs ≈ 30× that. Nothing measured so far shows a
-path to it yet; the quantisation work above is the only lever with headroom of that size.
+Honest expectation today: the best candidate is ≈ 1/7 of the award margin. Nothing measured so far shows a path to the
+award; the size study removed one of the two big remaining hopes.
 
 ## How the project is organised
 

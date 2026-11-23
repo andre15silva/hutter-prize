@@ -222,8 +222,11 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
         if step > base[0] and sg[-1][1] is not None and base[1] and sg[-1][1] > T["SCALEGRAD_X"] * base[1]:
             A("scale_grad_blowup", "hard", step, epoch, round(sg[-1][1], 4), round(base[1], 4), "%.0f x step-%d value" % (T["SCALEGRAD_X"], base[0]))
 
-    # early gate: tighter limits at step 64, 256 and the end of epoch 1 (first record with epoch >= 1)
-    if refrecs:
+    # early gate: tighter limits at step 64, 256 and the end of epoch 1 (first record with epoch >= 1).
+    # Skipped for arms that start damaged by design (pruned / grown) and carry their own pre-registered gates:
+    # marked by <arm>/watch/own_gates (one line naming the gate script).
+    own_gates = os.path.exists(os.path.join(arm, "watch", "own_gates"))
+    if refrecs and not own_gates:
         gates = [("g64", 64), ("g256", 256)]
         e1 = [r for r in recs if (r.get("epoch") or 0) >= 1.0]
         if e1:
@@ -242,8 +245,8 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
                 A("early_gate_proxy_" + name, "hard", st, recs[j].get("epoch"), round(gp, 1), round(rp, 1),
                   "ratio in [%.2f, %.2f], observed %.3f" % (T["EARLY_PROXY_LO"], T["EARLY_PROXY_HI"], gp / rp))
 
-    # soft: loss above reference + LOSS_SOFT at each of the last N epoch ends
-    if refrecs:
+    # soft: loss above reference + LOSS_SOFT at each of the last N epoch ends (not for own-gated arms either)
+    if refrecs and not own_gates:
         n = int(T["LOSS_SOFT_EPOCHS"])
         top = int(math.floor(epoch + 1e-9)) if epoch is not None else 0
         if top >= n:
@@ -293,11 +296,13 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
     planned = None  # training finished (the job then runs its evaluation without writing the jsonl): not idle
     try:
         with open(os.path.join(arm, "cfg.json")) as f:
-            planned = float(json.load(f).get("epochs") or 0) or None
+            c = json.load(f)
+            planned = float(c.get("stop_at") or c.get("epochs") or 0) or None  # stop_at: arm ends early by design
     except (IOError, ValueError):
         pass
     finished = planned is not None and epoch is not None and epoch >= planned - 1e-3
-    if not replay and now is not None and not finished and not os.path.exists(os.path.join(arm, "DONE")):
+    stopped = any(os.path.exists(os.path.join(arm, x)) for x in ("DONE", "STOP", os.path.join("train", "STOP")))
+    if not replay and now is not None and not finished and not stopped:
         age = (now - os.path.getmtime(log_path(arm))) / 60.0
         status["log_age_min"] = round(age, 1)
         if age > T["IDLE_MIN"] and age < 120:

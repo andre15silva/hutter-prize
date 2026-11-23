@@ -121,7 +121,9 @@ def render(rows, mode):
                     lab = r["label"].lstrip("<")
                     o.append(f'<text x="{x + (-9 if left else 9):.1f}" y="{y + 4:.1f}" font-size="11" '
                              f'text-anchor="{"end" if left else "start"}" fill="{th["text"]}">{esc(lab)}</text>')
-    # off-scale rows: one marker per group and cluster of nearby times (within 6 h)
+    # off-scale rows: one marker per group and cluster of nearby times (within 6 h); markers whose labels would
+    # overlap are shifted right (the triangle stays at its time)
+    marks = []
     for g, *_ in GROUPS:
         below = sorted((r for r in rows if r["group"] == g and r["mb"] < Y_MIN), key=lambda r: r["t"])
         clusters = []
@@ -131,12 +133,17 @@ def render(rows, mode):
             else:
                 clusters.append([r])
         for c in clusters:
-            tm = c[0]["t"] + (c[-1]["t"] - c[0]["t"]) / 2
-            x, yb = X(tm), Y(Y_MIN) - 4
-            o.append(f'<path d="M{x - 5:.1f},{yb - 7:.1f} L{x + 5:.1f},{yb - 7:.1f} L{x:.1f},{yb:.1f} Z" fill="{col[g]}"/>')
-            worst_s = f"{min(r['mb'] for r in c):,.0f}".replace("-", "−")
-            o.append(f'<text x="{x + 9:.1f}" y="{yb - 1:.1f}" font-size="10.5" fill="{th["text2"]}">'
-                     f'{len(c)} to {worst_s} MB</text>')
+            worst = min(r["mb"] for r in c)
+            worst_s = (f"{worst:,.0f}" if worst <= -10 else f"{worst:.1f}").replace("-", "−")
+            lab = f"{worst_s} MB" if len(c) == 1 else f"{len(c)}, to {worst_s} MB"
+            marks.append((X(c[0]["t"] + (c[-1]["t"] - c[0]["t"]) / 2), g, lab))
+    yb = Y(Y_MIN) - 4
+    marks.sort()
+    for i, (x, g, lab) in enumerate(marks):
+        o.append(f'<path d="M{x - 5:.1f},{yb - 7:.1f} L{x + 5:.1f},{yb - 7:.1f} L{x:.1f},{yb:.1f} Z" fill="{col[g]}"/>')
+        nxt = marks[i + 1][0] - 7 if i + 1 < len(marks) else W - MR
+        if x + 9 + 5.8 * len(lab) < nxt:  # label only if it fits before the next marker (all values are in the TSV)
+            o.append(f'<text x="{x + 9:.1f}" y="{yb - 1:.1f}" font-size="10.5" fill="{th["text2"]}">{esc(lab)}</text>')
     o.append("</svg>")
     return "\n".join(o)
 

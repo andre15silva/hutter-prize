@@ -2124,3 +2124,132 @@ Float 1.24302. At matched rate (interpolated):
 * sbatch `--export` comma bug (same as slot 27's) hit my first arm submission. Cancelled before start and resubmitted
   with `/` separators (18407467-71/73 → 18407716-21).
 * CPU used ≈ 160 core-h.
+
+## 2026-11-22T23:20Z — slot 28 — size frontier: today's size is at the S-optimum within the data; resizing gives ≤ ~100 KB unless r < 1; width sweep ready
+* Question (owner): S(N) = 2·container(N) + s·CE(N)·N_tok/8 + programs, in-sample; where is the optimum, how far is
+  today's entry from it? Note `docs/notes/28-size-frontier.md`; code `exp/28-size-frontier@85f35cd`
+  (`harness/slot28/frontier.py`, outputs `results/28/`).
+* **Prices (exact):** one MLP unit (all 16 layers) +2,490 B/copy to add, −2,144…−2,368 to remove, so a parameter
+  must earn 7.7–8.5 bits of transformer-alone code (s 0.765). Memorisation earns ≤ ~2 bits/param (C40 pilots
+  1.5–2.2), so it never pays. Award at fixed bytes: ΔCE −0.02004 (−0.01720 beyond p2l2x20); −0.0047 bits/token =
+  109.5 KB of container.
+* **Slope evidence:** the only full-package one is slot 08's tie (4.76 vs 9.29 M unique params, +0.083 at e28,
+  growing): β = −dCE/dlnN = 0.124 (0.168 with slot 10's 1.19 sharing credit). Break-even β* = 0.146 (remove) / 0.162
+  (add). beehive vs 1.0 (bundle) 0.100–0.125. **Today's size sits at break-even.**
+* **S(N), log-linear (an upper bound on gain for a given slope), r = 1:** β 0.124 → optimum d_mlp ≈ 792 (7.9 M), −84 KB
+  beyond p2l2x20 (−216 KB vs shipped). β ≥ 0.15 → optimum 1024–1048, no gain. The award needs β ≤ 0.080 (shrinking) or
+  ≥ 0.285 (growing; also blocked by 5.3 h headroom → d ≤ ~1440 and the engine cap 1248).
+* **Monte Carlo** (4,000 draws: tie β with credit, convergence and transfer σ 0.35; α, r 0.8–1.2, s, unit costs):
+  optimum d p50 1024 [p5 480, p95 1440]; gain p50 −42 KB; P(award) ≈ 9 % (2.7 % shrink, 6.1 % grow).
+* **Decisive assumption:** QAT keeps capacity changes (r ≈ 1). Slot 04: training-state gains are kept only ~20 %. If
+  capacity losses were kept at 0.6, shrinking to d ≈ 280 would reach −1.14 MB. Hence the QAT retention pair below
+  for any award-capable prune arm.
+* **Width sweep, written + rehearsed + bound (lead submits):** arms p512, p768 (Fisher prune, shared saliency, nested)
+  and w1536 (widen; -C fat), each = recovery cfg + init/d_mlp/stop_at 16; watch/ref = recovery; gate28 early gates
+  with --stop. CPU rehearsal **18422941 PASS** (resize + strict load at 512/768/1280/1536, cfg diff, gate replays,
+  watcher reads recovery's top-level log). ≈ 28 GPU-h for the three. Pre-registered e16 lines (bf16 ΔCE vs 1.3863909):
+  p512 kill > +0.0496, award-capable ≤ +0.0324; p768 kill > +0.0248, award ≤ +0.0076; w1536 kill > −0.0242, award
+  ≤ −0.0305 (C40 maturity ×2.75 credited to growth). Award-capable → STOP_AT=32 + 5-ep QAT retention pair.
+  Commands in the note, section 3.
+
+## 2026-11-22T23:35Z lead: watcher alarm on slot 28 p768 triaged (expected, no action)
+* Alarm: `p768 HARD step=64 early_gate_loss_g64 job=18422961 obs=1.112 ref=0.967 thr=ref+0.10` (alarm-only mode, nothing killed).
+* Triage: p768 starts from a pruned copy (0.75x MLP) of the full model, so its loss starts above the full-size reference
+  and recovers. Trend 1.093 (step 64), 1.077 (128), 1.037 (256), 1.019 (304) against ref ~0.97; the step-256 gate
+  (+0.065) passed. Decision: continue. Lesson for protocol §7: prune / grow arms need a gate offset equal to their
+  measured step-0 damage, or the step-64 gate fires by construction. w1536 at epoch 7 is 0.007 below its reference, clean.
+
+## 2026-11-23T00:05Z lead (for slot 21, which did not report) — per-page fxcm gating, real L1 run: hours ~17 % cheaper than fxlite, still no buyer
+* Run 18386587 (`exp/21-doc-gating@5618358`, build 21-gate, `-DL1_HARNESS=1 -DL1_FXCM_LITE=1 -DL1_FXCM_GATE=1`, node223, same
+  job, 9.8 % of the stream, stop 49,104,860), results `$HP_WORK/runs/21-gate10/{ctl,keep214,keep467}/result.env`:
+  | arm | fxcm kept on | bytes | dB vs ctl | predicted (no lost learning) | coder CPU | proj dS | proj dh | KB per freed h |
+  |---|---|---:|---:|---:|---:|---:|---:|---:|
+  | ctl | all | 8,205,414 | 0 | | 23,754 s | | | |
+  | keep467 | 46.7 % of article bytes | 8,237,443 | +32,029 | +21,621 | −9.4 % | +440 KB | −4.6 h | 95 |
+  | keep214 | 21.4 % | 8,254,557 | +49,143 | +39,324 | −19.8 % | +674 KB | −9.75 h | **69** |
+  Projection: bytes ×13.7 (06-fxlite's +75,790 B → 1.04 MB), hours = CPU fraction × 49.2 h (keep214 agrees with
+  0.786 × 06-fxlite's 12.4 h). Uniform fxlite costs 82–85 KB/h.
+* Lost learning is real: the measured loss exceeds the no-lost-learning prediction by 25 % (keep214) and 48 % (keep467).
+* Reading: per-page gating makes freed hours about 17 % cheaper (69 vs 83 KB/h) only at aggressive gating; at mild
+  gating it is worse than uniform. Standalone it is −674 / −440 KB (freed time not credited). It becomes worth
+  ~+130 KB only if something buys ~10 h at ≥ 83 KB/h. Candidate buyer: a wider transformer, if slot 28's w1536 arm
+  gains (it needs more inference time). Slot 21 retired; family recorded in the explorer prompt.
+
+## 2026-11-23T10:30Z slot 29 (fresh explorer) — claimed "reduced-precision CM online learners"; killed by its own pre-registered line on existing measurements
+* Kill line (slot file): float learner kernels < 15 % of run time (< ~7 h) => ceiling < 0.3 MB => dead.
+* Facts (slot 02 profile, job 18344740; code read of `upstream/cmix-neif-2.0/src`): fxcm's own mixers are already int16
+  AVX2 (`models/fxcmv1.cpp` Mixer1, `_mm256_madd_epi16`), so its 2.7 h are not float; BITLSTM (0.9 h) has frozen bf16
+  weights and no backward pass; the float online learners left are the layer-0 mixer bank (2.2 h, `mixer/mixer.cpp`)
+  and final mixer + SSE (0.25 h); with the fast-weight head (3.0 h, memory-bound gather) the total is 6.35 h = 12.9 %.
+  Halving that is ≤ 3 h, i.e. ≤ 0.25 MB even at 83 KB/h, and freed hours are not credited. **Dead, no compute spent.**
+* Also dead from my list, by the judging rules (docs/community.md B.1): SMT siblings of the one core — the judge times
+  wall clock in a `--cpus 1` container (a CFS quota, not a pin), so a second hardware thread draws the same quota and
+  cannot add throughput; and the decoder's transformer->CM chain per token is serial anyway.
+* Switching to: conditional (predicted or bound-pruned) MLP up-projection — the up projection is dense (6.9 h, slot 05
+  note) while only 13.6 % of its 1,024 ReLU² units are non-zero after int8 quantisation.
+
+## 2026-11-23T00:10Z lead — slot 28 p768 stopped by its pre-registered G4 gate (INTERVENTION, automatic)
+* Trigger: `gate28_G4` (actor gate28, slot 28's sidecar, `exp/28-size-frontier:harness/slot28/gpu/gate28.py`): in-run eval
+  at epoch 4, ΔCE vs matched control = 1.444937 − 1.406303 = **+0.0386 bits/token** > G4 = 1.5 × break-even (0.0248)
+  = 0.0372. Trajectory e0 +0.3130 → e4 +0.0386. Earlier gates G0/G1/G2 passed. Evidence:
+  `$HP_WORK/runs/28-size/full/arms/p768/watch/gate28.json`, `events.jsonl`, `train/STOP`.
+* Action: graceful stop (train/STOP written by the gate), job 18422961. Lead check: the fail is marginal (+0.0014 over
+  the line) but the award-capable line is +0.0076, five times below; no route there by e16. Decision stands.
+  Saves ≈ 12 epochs × 4 A100 (~8 GPU-h).
+* Reading (preliminary, slot 28 owns the verdict): shrinking the MLP to 0.75× loses more bits than its saved bytes
+  pay back, consistent with the S(N) fit (today's size ≈ optimal).
+
+## 2026-11-23T00:50Z slot 29 — conditional MLP up projection: bits are cheap, hours are not there (family closed)
+* Timestamp correction: my entry above stamped "2026-11-23T10:30Z" was written at about 2026-11-22T23:35Z.
+* Fixture: 200 documents over the full package (seed 29, cap 8,192; 1,049,554 rows, 980,293 scored), job 18423234;
+  baseline 1.462333 bits/token (transformer alone, deployed numerics). Dump of MLP-up in/out codes for every 40th row,
+  all 16 layers (26,046 rows/layer) + arenas; offline decode reproduces every relu² code exactly.
+  Evidence `$HP_WORK/runs/29/dump_18423234/`, code `exp/29-cond-up@501e5e0` (`harness/explore29/`, `-DHP29`).
+* Density of non-zero relu² codes: 5.3-18.0 % per layer (mean ~12 %); no dead units (every unit active in > 0.1 % of rows).
+* (a) Exact bit-identical bounds (chunked Cauchy-Schwarz/L1): still need **96.9 %** of the dense MACs. Dead.
+* (b) Whitened low-rank predictor (r 8-32): keeps 40 % of units yet recovers only 71-86 % of the active ones. Dead.
+* (c) Partial dot over the top-m |activation| dims + per-unit z threshold, engine replay (job 18423256,
+  `runs/29/pol_18423256/bits.txt`): m=96, z ≥ −2.0: kept 27.8 %, 0.62 % of active units lost, **+0.00011 bits/token
+  (≈ −5 KB)** at MAC fraction 0.778 (≤ 1.5 h of the 6.9 h up projection); m=64, z ≥ −2.0: +0.00047 (−22 KB), ≤ 1.8 h;
+  top-20 % policies cost −147..−821 KB. Full table in docs/notes/29-cm-lowprec.md.
+* Reading: the MAC count is the ceiling (≤ 1.5-1.8 h) and the gathered kernels lose the dense G8 kernel's activation
+  reuse (20-21 MAC/cycle), so the realisable saving is ~0 (cost model, not timed — weak). Time-only and uncredited;
+  family closed under the plateau rule. Slot 29 retired. CPU used ≈ 12 core-hours (jobs 18423232 OOM at 4 cores,
+  18423234, 18423256).
+
+## 2026-11-23T01:00Z lead (slot 28 verdicts, applying its pre-registered e16 rules) — w1536 KILL, p768 KILL (e4 gate)
+* Rules: `exp/28-size-frontier:docs/notes/28-size-frontier.md` ("Pre-registered e16 rules"), gates
+  `harness/slot28/gpu/gate28.py`. Evals are bf16 C40-matched in-run evaluations vs the matched control (same plan).
+* **w1536** (12.43 M params, function-preserving widen, job 18422963): ΔCE e4 −0.0054, **e16 −0.0205 bits/token**;
+  kill line −0.0242 (break-even −0.0667 with a ×2.75 maturity credit), award-capable −0.0305 → **KILL**. The gain is
+  real and still widening, but it is below the tie's prediction (−0.036) and pays for under a third of the extra
+  bytes: at e16, (−0.0205 + 0.0667) × 46.6 MB ≈ **+2.15 MB worse in S**, before charging the extra run time
+  (+46 s per unit, ~+6.5 h for +512 units, beyond the 5.3 h headroom). Evidence `$HP_WORK/runs/28-size/full/arms/w1536/watch/gate28.json`.
+* **p768** (7.71 M, stopped at the e4 gate, see 00:10Z): e4 ΔCE +0.0386 vs break-even +0.0248 → ≈ +643 KB worse at e4
+  (prune gaps grow after the transient on C40, so no credit for later recovery).
+* Reading: both directions lose; today's width (1024) is at or near the S-optimum, as slot 28's fit said (median −42 KB).
+  Growth: measured β (≈ 0.10 equivalent at e16) is below the tie, so the growth route to an award (needs β ≥ 0.285) is
+  closed. p512 (18422962, starts ~03:40Z) stays as pre-registered: it pins the shrink side of the curve. The one open
+  question is slot 28's r (QAT retention of a capacity cut); it is only worth testing if p512 lands near its line.
+
+## 2026-11-23T03:10Z lead (slot 28 final, pre-registered rules applied) — size frontier: today's width is the S-optimum; resizing cannot reach the award
+* **p512** (6.14 M params, Fisher-pruned, job 18422962): e0 +0.683, **e4 +0.0820 bits/token** vs matched control; G4
+  line 0.0744 (1.5 × break-even +0.0496) → stopped (`train/STOP`, gate28) → **KILL**; ≈ +1.51 MB worse in S at e4.
+  Evidence `$HP_WORK/runs/28-size/full/arms/p512/watch/gate28.json`.
+* All three arms, as the implied slope β = |ΔCE| / |ln(N/9.29 M)| against the break-even slope (0.146 to shrink, 0.162 to grow):
+  | arm | params | ΔCE (epoch) | β implied | verdict | ≈ ΔS |
+  |---|---:|---:|---:|---|---:|
+  | p512 | 6.14 M | +0.0820 (e4) | 0.198 | KILL (G4) | +1.51 MB |
+  | p768 | 7.71 M | +0.0386 (e4) | 0.207 | KILL (G4) | +0.64 MB |
+  | w1536 | 12.43 M | −0.0205 (e16) | 0.070 | KILL (e16) | +2.15 MB, plus over the run-time limit |
+  Removing parameters costs more than their bytes (β 0.20 > 0.146); adding them earns less (0.07 < 0.162). The S curve
+  has its minimum at today's width (d_mlp 1024), on both sides, and is steep: no resize within ±50 % gains anything.
+  The prune numbers are at e4 (slot 28's C40 pilots: prune gaps grow after the transient, so no later credit).
+* Not run (pre-registered as conditional on an award-capable arm): e32 continuation and the QAT-retention pair (r).
+  r < 1 could only help shrinking if p512 / p768 were within ~35 % of break-even; they were 65 % and 56 % over it.
+* **Answer to "how far are we from the theoretical minimum?"** The data is in-sample, so the transformer's loss has no
+  useful floor of its own (enough parameters memorise it, at ~2 bits/param, far below the 8 bits/param a weight costs
+  in S twice). The relevant minimum is the minimum of S over model size. We measured it: today's size is that minimum,
+  and moving along the size axis cannot reach the award. What is left is lowering bits/token at **fixed** size and bytes
+  (better training, quantisation, architecture at equal parameter count) and lowering bytes per parameter.
+* GPU used by the sweep: p768 1.0 h, p512 0.9 h, w1536 2.5 h × 4 A100 ≈ 17.6 GPU-h (vs ~37 budgeted; gates saved ~19).

@@ -80,6 +80,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   against 0.36–1.1 MB of freed time: net ≈ 0). Retired.
 * 20: reach of the softmax-attention layers (2048 is a sharp optimum: shrink −60 KB, extend −223 KB without
   retraining; retrained at 1024 +0.008 bits/token ≈ −456 KB; attention skip threshold frees no time). Retired.
+* 21: per-document gating of costly CPU components chosen by the encoder (fxcm on the top 21 % of pages: freed hours
+  cost 69 KB/h vs 83 uniform, lost learning +25 %; −674 KB standalone, needs a buyer for ~10 h). Retired.
 * 22: cheaper output head (head ≈ 0.4 % of compute); separator folding (spaces implied by word starts: −13 % rows,
   bits ≈ neutral on a CPU proxy, ~5 h freed — but freed hours have no measured buyer yet). Retired.
 * 23: lattice / vector codes for the transformer weights (textbook gain at equal error before retraining; E8 clips;
@@ -88,6 +90,11 @@ Fresh explorers so far (one line per family, with the measured outcome):
   −0.3 MB in QAT); a second architecture mixed at fixed bytes (2× single model ≫ ensemble of two). Retired.
 * 27: spelled (compositional) embeddings (all embedding-type tables are only 76 KB of the container); reversible
   stream transforms (sentence-case marks 0.25 % of bits; tables already use the cell above). Retired.
+* 29: reduced-precision CM learners (float learners only 12.9 % of run time, fxcm mixers already int16); SMT second
+  thread (judge's 1-CPU quota); predicted / partial MLP up-projection (bit-exact bounds still need 97 % of MACs;
+  top-96-input partial dots +0.00011 bits/token for ≤ 22 % of MACs, likely slower than the dense kernel). Retired.
+* 28 (main line): the S-optimal transformer size (prune ×0.75 / ×0.5 and widen ×1.5, matched retraining): today's width
+  is the minimum of S on both sides (+0.64 / +1.51 / +2.15 MB). Resizing is closed.
 Anything listed here is taken, including its close variants.
 
 ## What to do
