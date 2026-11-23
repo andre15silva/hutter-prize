@@ -25,3 +25,17 @@ only intra-step splitting of CM models across two hardware threads); recurrent /
 of the softmax attention (constant per-token cost); mixture-of-experts FFN at fixed parameter bytes (fewer FLOPs per
 token; must lose < ~0.0018 bits/token per freed hour); single-thread software pipelining of CM cache misses under
 transformer matmuls.
+
+## Status 2026-11-22T23:50Z: first family dead on its kill line; switched
+* Reduced-precision CM learners: dead without compute (float learner kernels 6.35 h = 12.9 % < 15 %; fxcm mixers are
+  already int16 AVX2; BITLSTM is frozen bf16). SMT: dead by the judging rules (`--cpus 1` CFS quota on wall clock).
+* **Family 2 (from my list: conditional width): predicted MLP up projection.** The up projection is dense (6.9 h) while
+  13.6 % of its 1,024 relu² codes are non-zero. Not assumed: that exact (bit-identical) pruning bounds are useless;
+  that a cheap predictor exists; that lost small codes cost no bits (engine replay measures it).
+  Branch `exp/29-cond-up`, worktree `$HP_WORK/wt/29`, code `harness/explore29/`.
+
+## Status 2026-11-23T00:50Z: retired (negative)
+Conditional MLP up projection: exact bounds need 96.9 % of MACs; low-rank predictors miss 14-29 % of active units; the
+partial-dims predictor costs only +0.00011 bits/token (≈ −5 KB) at MAC fraction 0.78 (≤ 1.5 h ideal; jobs 18423234,
+18423256), but the realisable saving after kernel efficiency is ~0 and freed hours are not credited. Details:
+docs/notes/29-cm-lowprec.md.

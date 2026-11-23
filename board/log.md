@@ -2198,3 +2198,21 @@ Float 1.24302. At matched rate (interpolated):
   Saves ≈ 12 epochs × 4 A100 (~8 GPU-h).
 * Reading (preliminary, slot 28 owns the verdict): shrinking the MLP to 0.75× loses more bits than its saved bytes
   pay back, consistent with the S(N) fit (today's size ≈ optimal).
+
+## 2026-11-23T00:50Z slot 29 — conditional MLP up projection: bits are cheap, hours are not there (family closed)
+* Timestamp correction: my entry above stamped "2026-11-23T10:30Z" was written at about 2026-11-22T23:35Z.
+* Fixture: 200 documents over the full package (seed 29, cap 8,192; 1,049,554 rows, 980,293 scored), job 18423234;
+  baseline 1.462333 bits/token (transformer alone, deployed numerics). Dump of MLP-up in/out codes for every 40th row,
+  all 16 layers (26,046 rows/layer) + arenas; offline decode reproduces every relu² code exactly.
+  Evidence `$HP_WORK/runs/29/dump_18423234/`, code `exp/29-cond-up@501e5e0` (`harness/explore29/`, `-DHP29`).
+* Density of non-zero relu² codes: 5.3-18.0 % per layer (mean ~12 %); no dead units (every unit active in > 0.1 % of rows).
+* (a) Exact bit-identical bounds (chunked Cauchy-Schwarz/L1): still need **96.9 %** of the dense MACs. Dead.
+* (b) Whitened low-rank predictor (r 8-32): keeps 40 % of units yet recovers only 71-86 % of the active ones. Dead.
+* (c) Partial dot over the top-m |activation| dims + per-unit z threshold, engine replay (job 18423256,
+  `runs/29/pol_18423256/bits.txt`): m=96, z ≥ −2.0: kept 27.8 %, 0.62 % of active units lost, **+0.00011 bits/token
+  (≈ −5 KB)** at MAC fraction 0.778 (≤ 1.5 h of the 6.9 h up projection); m=64, z ≥ −2.0: +0.00047 (−22 KB), ≤ 1.8 h;
+  top-20 % policies cost −147..−821 KB. Full table in docs/notes/29-cm-lowprec.md.
+* Reading: the MAC count is the ceiling (≤ 1.5-1.8 h) and the gathered kernels lose the dense G8 kernel's activation
+  reuse (20-21 MAC/cycle), so the realisable saving is ~0 (cost model, not timed — weak). Time-only and uncredited;
+  family closed under the plateau rule. Slot 29 retired. CPU used ≈ 12 core-hours (jobs 18423232 OOM at 4 cores,
+  18423234, 18423256).
