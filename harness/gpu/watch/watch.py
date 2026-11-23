@@ -154,6 +154,21 @@ class Alarm(object):
                 "observed": self.observed, "reference": self.reference, "threshold": self.threshold, "note": self.note}
 
 
+def single_rank(arm):
+    """Single-GPU arms print no DDP rank check. Marked by <arm>/watch/single_rank or a file
+    `watch.single_rank` in any parent directory (e.g. a whole ladder tree)."""
+    if os.path.exists(os.path.join(arm, "watch", "single_rank")):
+        return True
+    d = os.path.abspath(arm)
+    while True:
+        if os.path.exists(os.path.join(d, "watch.single_rank")):
+            return True
+        p = os.path.dirname(d)
+        if p == d:
+            return False
+        d = p
+
+
 def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
     recs = read_jsonl(log_path(arm), max_step)
     refrecs = read_jsonl(log_path(ref)) if ref else []
@@ -192,7 +207,7 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
             first_bad = first_bad or (int(m.group(1)), ln.strip()[:160])
     if n_unequal:
         A("rank_unequal", "hard", first_bad[0], None, first_bad[1], "EQUAL", "all EQUAL")
-    elif n_rank == 0 and step >= T["RANK_MISSING_STEP"] and lines:
+    elif n_rank == 0 and step >= T["RANK_MISSING_STEP"] and lines and not single_rank(arm):
         A("rank_check_missing", "soft", step, epoch, "no rank check line", "EQUAL", "present by step %d" % T["RANK_MISSING_STEP"])
     status["rank_checks"] = {"n": n_rank, "unequal": n_unequal}
 
