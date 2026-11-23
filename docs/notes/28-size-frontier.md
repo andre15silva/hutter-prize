@@ -204,3 +204,45 @@ Break-even slopes are 0.146 (shrink) and 0.162 (grow). Shrinking loses (β ≈ 0
 today's width is the S-optimum, with a steep minimum. The conditional follow-ups (e32, QAT retention r) were not
 triggered. GPU: 17.6 GPU-h of ~37 budgeted. Evidence: `$HP_WORK/runs/28-size/full/arms/*/watch/gate28.json`; jobs
 18422961–63.
+
+## Slot 28's analysis of the sweep (2026-11-23T03:10Z)
+The pre-registered verdicts stand. Two magnitudes in the summary above need correcting.
+
+**1. The prune arms stopped at e5 while their gap was still closing.** Paired train-loss gap by epoch, in bits:
+* p768: 0.059 / 0.048 / 0.041 / 0.038 / 0.037;
+* p512: 0.137 / 0.104 / 0.089 / 0.082 / 0.078.
+
+Projected e16 ΔCE (`results/28/fit_gap.txt`) and what it means for S beyond p2l2x20:
+
+| arm | no floor | power + floor | exp floor | β | ΔS |
+|---|---:|---:|---:|---:|---:|
+| p768 | +0.027 | +0.032 | +0.036 | 0.14–0.19 | +0.08…+0.50 MB |
+| p512 | +0.055 | +0.068 | +0.075 | 0.13–0.18 | +0.27…+1.20 MB |
+
+**2. w1536's gap was still opening fast at e16:** −0.0054 at e4, −0.0205 at e16. Its β of 0.070 is a lower bound. With
+C40's ×2.7 maturity to e60 it would be ≈ 0.19, about the growth break-even. Growth stays excluded by run time
+(+6.5 h > 5.3 h), by the engine cap, and by the award gap: even at ×2.7 it reaches −0.056, against −0.084 needed.
+
+**Optimum.** A fit through the three arms (CE quadratic in lnN, d 512–1536) puts it beyond p2l2x20:
+* d 912–1024 and 0 to −60 KB at r = 1;
+* −6 to −203 KB at r = 0.8.
+
+The minimum is shallow and sits at today's width within ±15 %.
+
+**The award is reachable only in a joint tail.** The prune gap would have to keep decaying with no floor to e60, and
+QAT would have to keep ≤ 80 % of the capacity loss. Then d 512 gives −886 KB beyond p2l2x20. Both C40 and the tie
+argue against the first condition (≈ 4 % joint, my estimate).
+
+**Cheapest discriminator.** Resume p512 to e16, ≈ 6 GPU-h. If ΔCE(e16) > +0.0615, the size axis is closed. If it is
+≤ +0.0615, continue to e32 and run the QAT retention pair.
+
+**Full path, if the tail survived.** About 130 GPU-h (equivalent) plus about 1 week:
+* parent at d 512: 60 + 60 bf16 epochs, ≈ 60 GPU-h;
+* QAT 20 epochs, ≈ 19 GPU-h;
+* NP2 export at d 512 (untested at that width);
+* engine: fast-weight msd divisor and `config.ints[5]`;
+* loader L1, then L3: 2 × ~50 h on CPU ≈ 25 GPU-h equivalent;
+* the tests before it: discriminator 6 + e32 7 + QAT retention pair 13 ≈ 26 GPU-h.
+
+Watcher finding: all three sidecars exited on their first pass (no log.jsonl yet means "idle 30 min"). Fixed on
+`exp/28-size-frontier@862a8c6`.

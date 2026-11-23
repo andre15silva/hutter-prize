@@ -2253,3 +2253,52 @@ Float 1.24302. At matched rate (interpolated):
   and moving along the size axis cannot reach the award. What is left is lowering bits/token at **fixed** size and bytes
   (better training, quantisation, architecture at equal parameter count) and lowering bytes per parameter.
 * GPU used by the sweep: p768 1.0 h, p512 0.9 h, w1536 2.5 h × 4 A100 ≈ 17.6 GPU-h (vs ~37 budgeted; gates saved ~19).
+
+## 2026-11-23T03:10Z — slot 28 — sweep analysed: the verdicts stand, but the e4 prune numbers overstate the loss and the w1536 slope is immature; one cheap open test; watcher sidecar bug fixed
+* **Verdicts unchanged** (pre-registered rules): p768 and p512 KILL at G4 (e4 +0.0386 / +0.0820 vs lines 0.0372 / 0.0744),
+  w1536 KILL at e16 (−0.0205 vs −0.0242). No arm is award-capable, so the QAT retention pair is **not** prepared.
+* **Correction to the magnitudes in the 03:10Z lead entry.** The paired train-loss gap of both prune arms was still
+  falling when they stopped at e5. p768 by epoch: 0.0587 / 0.0477 / 0.0411 / 0.0384 / 0.0365 bits; p512: 0.137 / 0.104 /
+  0.089 / 0.082 / 0.078. Fits over steps 600–2723 (`exp/28-size-frontier@862a8c6`, `harness/slot28/fit_gap.py`,
+  `results/28/fit_gap.txt`), projected to e16:
+  * p768: +0.027 (no floor), +0.032 (power + floor), +0.036 (exp floor). β 0.14–0.19, ΔS +0.08…+0.50 MB beyond p2l2x20.
+  * p512: +0.055 / +0.068 / +0.075. β 0.13–0.18, ΔS +0.27…+1.20 MB.
+
+  So the shrink-side slope is ≈ 0.16–0.17, about break-even (0.146), not 0.20. The S minimum is shallow, not steep.
+* **w1536's β 0.070 is an e16 value of a gap that was still opening fast** (e4 −0.0054 → e16 −0.0205; train gap
+  −0.006 at e5 → −0.021 at e16). On C40, widen gaps grew ×2.7 from e16 to e60. At that rate β ≈ 0.19 at e60, at or
+  just above the growth break-even of 0.162 without time charges. "Adding parameters earns less" is therefore not
+  established. Growth is still excluded by the +6.5 h run time (> 5.3 h headroom) and the engine cap, and it is short
+  of the award even at ×2.7 (−0.056 vs −0.084 needed).
+* **Fit through the three arms** (CE quadratic in lnN, d limited to 512–1536, s 0.765), optimum beyond p2l2x20:
+  | arms at | r = 1 | r = 0.8 |
+  |---|---|---|
+  | e16 projections | d 912, −60 KB | d 800, −203 KB |
+  | e60 with floors | d 1024, 0 | d 928, −6 KB |
+  | e60 with no floor | d 512, −530 KB | d 512, **−886 KB (≈ award: −1.02 MB vs shipped)** |
+* **The only remaining route to the award:** the prune gap keeps decaying with no floor to e60, AND QAT keeps ≤ 80 %
+  of the capacity loss. Both C40 (prune gap ×1.54 from e16 to e60) and the tie (gap grew) argue against the first.
+  My estimate is ≈ 15 % × 25 % ≈ 4 %.
+* **Optional discriminating test (lead's call, ≈ 6 GPU-h):** resume p512 to e16 (same slot, the arm resumes from its e5
+  state). Pre-registered:
+  * ΔCE(e16) > +0.0615 (midway between the no-floor +0.0553 and floored +0.0679): floor confirmed, size axis closed
+    for good;
+  * ≤ +0.0615: continue to e32 and I write the QAT retention pair.
+
+  `cd $HP_REPO && sbatch -A $HP_ACCOUNT --gpus=4 -C thin -t 02:30:00 -J hp-gpu-28-p512c --export=ALL,SLOT=s28-p512 harness/slurm/gpu_slot.sbatch`
+* **Watcher bug (affects every arm):** `watch.py sidecar` exits on its first pass when the arm's log.jsonl does not
+  exist yet (log_mtime 0) or is old (a resumed arm). That is "log idle for 30 min" at t = 0. All three slot-28
+  sidecars exited at once (`jobs/*/logs/watch-1.log`). Only the login-node sweep (generic thresholds) and gate28
+  watched the arms. The same happens to qarm.sh / arm25 sidecars started before the first record.
+  Fix: idle counts from max(log mtime, sidecar start). It is a 2-line diff on `exp/28-size-frontier@862a8c6`, tested
+  on the login node: the old version exits at once, the new one keeps running. To merge.
+
+## 2026-11-23T04:25Z lead — corrections accepted; p512 resumed to e16 (pre-registered by slot 28 above)
+* Slot 28's corrections to my 03:10Z entry stand: the prune arms stopped while their gap was still closing (shrink β
+  ≈ 0.16–0.17 projected at e16, about break-even, so the minimum is shallow, not steep), and w1536's β 0.070 is not
+  converged. The README row is reworded accordingly.
+* Watcher sidecar fix (`exp/28-size-frontier@862a8c6`, idle counted from max(log mtime, sidecar start)) applied on main.
+* Decision: resume p512 to e16, lineage `p512.c1` (same arm, same plan; continuation, no knob changed). Rule as
+  pre-registered: ΔCE(e16) > +0.0615 → size axis closed for good; ≤ +0.0615 → e32 and the QAT retention pair.
+  ≈ 6 GPU-h, account 2026-259 (week ≈ 705/750). The G4 failure is already recorded in gate28.json, so the gate does
+  not stop the resumed run again; arm28.sh clears train/STOP.
