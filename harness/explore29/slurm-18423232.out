@@ -1,0 +1,10 @@
+-rwxrwxr-x 1 x_andaf x_andaf 215016 Nov 23 00:41 /scratch/local/hp29-18423232/row29
+/var/lib/slurm/slurmd/job18423232/slurm_script: line 23: 3210687 Killed                  $PY -I $A/row_fixture.py $U $P/pkg $P/priors $R/fx.bin --docs $NDOCS --cap 8192 --seed $SEED
+     3210688 Done                    | tail -2
+total 211
+drwxrwsr-x 2 x_andaf pg_berzelius-2024-336   4096 Nov 23 00:42 .
+drwxrwsr-x 2 x_andaf pg_berzelius-2024-336   4096 Nov 23 00:41 ..
+-rw-rw-r-- 1 x_andaf pg_berzelius-2024-336     12 Nov 23 00:42 base.txt
+-rw-rw-r-- 1 x_andaf pg_berzelius-2024-336     12 Nov 23 00:42 dump.txt
+-rwxrwxr-x 1 x_andaf pg_berzelius-2024-336 215016 Nov 23 00:41 row29
+[2026-11-23T00:42:20.152] error: Detected 1 oom_kill event in StepId=18423232.batch. Some of the step tasks have been OOM Killed.

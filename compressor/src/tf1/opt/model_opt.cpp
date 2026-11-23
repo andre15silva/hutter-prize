@@ -60,6 +60,18 @@
 namespace fx2 {
 namespace opt {
 
+#ifdef HP29
+// Slot 29 (conditional MLP up projection): dump the MLP-up inputs/outputs of sampled rows
+// (hp29_take set by the driver) and the up arenas once; mask hook for approximate policies.
+FILE* hp29_dump = nullptr;
+FILE* hp29_arena = nullptr;
+int hp29_take = 0;
+int hp29_seen[16] = {};
+// approximate policy: if set, called after the exact up projection of each row with the
+// exact codes; it may zero codes (simulating a skipped unit) and returns nothing.
+void (*hp29_mask)(int layer, const uint8_t* q5, uint8_t* q768) = nullptr;
+#endif
+
 namespace {
 constexpr int V = 208, D = 192, NL = 16, DH = 64, NH = 3,
               DMLP = 1024;
@@ -747,6 +759,38 @@ struct TransformerOptImpl : ZRow {
       else
         qgemm_relu2q(mm.up.m, r->q5, ZS, mm.down_s_act, r->q768, r->idx768, &r->nnz, ZS, n);
     }
+#ifdef HP29
+    if (hp29_arena && !hp29_seen[l]) {
+      hp29_seen[l] = 1;
+      const QDense& q = mm.up.m;
+      int hdr[8] = {l, q.d_out, q.d_in, q.stride, q.nchunk, q.group_rows, q.ngroups, q.rows_padded};
+      std::fwrite(hdr, 4, 8, hp29_arena);
+      std::fwrite(&mm.down_s_act, 4, 1, hp29_arena);
+      uint64_t nb = q.bytes;
+      std::fwrite(&nb, 8, 1, hp29_arena);
+      std::fwrite(q.arena, 1, q.bytes, hp29_arena);
+      std::fflush(hp29_arena);
+    }
+    if (hp29_dump && hp29_take) {
+      for (int j = 0; j < n; j++) {
+        const uint8_t l8 = static_cast<uint8_t>(l);
+        std::fwrite(&l8, 1, 1, hp29_dump);
+        std::fwrite(r[j].q5, 1, D, hp29_dump);
+        std::fwrite(r[j].q768, 1, DMLP, hp29_dump);
+      }
+    }
+    if (hp29_mask) {
+      for (int j = 0; j < n; j++) {
+        ZRow& w = r[j];
+        hp29_mask(l, w.q5, w.q768);
+        int nz = 0;
+        for (int k = 0; k < DMLP; k++) if (w.q768[k]) w.idx768[nz++] = static_cast<uint16_t>(k);
+        const uint16_t fv = nz ? w.idx768[nz - 1] : 0;
+        for (int k = nz; k < nz + 16; k++) w.idx768[k] = fv;
+        w.nnz = nz;
+      }
+    }
+#endif
     {
       PSCOPE(PS_MM_MLP_DOWN);
       for (int j = 0; j < n; j++) {

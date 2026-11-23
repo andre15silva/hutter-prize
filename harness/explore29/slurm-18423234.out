@@ -1,0 +1,15 @@
+-rwxrwxr-x 1 x_andaf x_andaf 215016 Nov 23 00:42 /scratch/local/hp29-18423234/row29
+package: 543832784 rows, 172458 documents, 488038367 tokens, 487298491 scored rows
+200 documents (of 159047 behind the redirect run), 1049554 rows, 980293 scored -> /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/29/dump_18423234/fx.bin
+RESULT mode=base docs=200 rows=1049554 scored=980293 bpt=1.462333 bits=1433514.7 kept=1.00000 lost_active=0.00000 sec=198.7
+RESULT mode=dump docs=200 rows=1049554 scored=980293 bpt=1.462333 bits=1433514.7 kept=1.00000 lost_active=0.00000 sec=200.4
+total 931443
+drwxrwsr-x 2 x_andaf pg_berzelius-2024-336      4096 Nov 23 00:43 .
+drwxrwsr-x 2 x_andaf pg_berzelius-2024-336      4096 Nov 23 00:42 ..
+-rw-rw-r-- 1 x_andaf pg_berzelius-2024-336   3277504 Nov 23 00:44 arena.bin
+-rw-rw-r-- 1 x_andaf pg_berzelius-2024-336       124 Nov 23 00:47 base.txt
+-rw-rw-r-- 1 x_andaf pg_berzelius-2024-336       124 Nov 23 00:47 dump.txt
+-rw-rw-r-- 1 x_andaf pg_berzelius-2024-336 445010904 Nov 23 00:43 fx.bin
+-rw-rw-r-- 1 x_andaf pg_berzelius-2024-336      7562 Nov 23 00:43 fx.bin.docs.tsv
+-rw-rw-r-- 1 x_andaf pg_berzelius-2024-336 505285013 Nov 23 00:47 mlp.bin
+-rwxrwxr-x 1 x_andaf pg_berzelius-2024-336    215016 Nov 23 00:42 row29
