@@ -81,7 +81,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 2. **Fewer bits at the same size and bytes.** The size study all but closed the size axis, so the only large measured
    headroom left is the 0.07 bits/token (≈ 3 MB) between the quantised model and its full-precision parent. Longer
    retraining, better parents, trained step sizes, codebooks and lattice codes have all been tried and lose or tie;
-   what has not been tried is changing *what* the network computes at equal parameter count.
+   changing *what* the network computes at equal size (short convolutions in attention, gated attention: slot 32) helps a
+   small replica learn faster but not further, worth ≈ 0 on a model already trained for ~700 epochs.
 3. **Fresh explorers** keep testing structurally different ideas (protocol §6); 23 retired so far, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md). Freed run time still has no buyer, so ideas that only save
    time score zero.
