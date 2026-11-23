@@ -1,0 +1,12 @@
+[
+ "attention.forget_gate_projection.down.weight",
+ "attention.forget_gate_projection.up.weight",
+ "attention.key_projection.weight",
+ "attention.output_gate_projection.down.weight",
+ "attention.output_gate_projection.up.weight",
+ "attention.output_projection.weight",
+ "attention.query_projection.weight",
+ "attention.value_projection.weight",
+ "mlp.down.weight",
+ "mlp.up.weight"
+]
