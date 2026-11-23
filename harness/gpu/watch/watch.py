@@ -339,7 +339,7 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
     stopped = any(os.path.exists(os.path.join(arm, x)) for x in ("DONE", "STOP", os.path.join("train", "STOP")))
     if not replay and now is not None and not finished and not stopped:
         # a job that claimed the arm (jobs/<id>) after the last log write is resuming it (load + compile): count from the claim
-        claims = [os.path.getmtime(p) for p in glob.glob(os.path.join(arm, "jobs", "*"))]
+        claims = [os.path.getmtime(p) for p in glob.glob(os.path.join(arm, "jobs", "*")) + glob.glob(os.path.join(arm, "LOCK"))]
         age = (now - max([log_mtime_path(log_path(arm))] + claims)) / 60.0
         status["log_age_min"] = round(age, 1)
         if age > T["IDLE_MIN"] and age < 120:
