@@ -4,6 +4,7 @@
 #   tput                      throughput test (runs/33-ladder/tput/set-*.txt)
 #   sweep                     learning-rate sweep (plan33.py sweep)
 #   pick                      lr.json from the sweep (pre-registered rule in plan33.py)
+#   pickwait:<min>            retry pick every minute up to <min> (sweep arms may be finishing in another job)
 #   waitlr:<min>              wait up to <min> minutes for lr.json (written by another job's pick)
 #   trunk:<rung>:<d1,d2,..>   from-scratch constant-LR trunks (tied design t2 gets its tied random init here)
 #   cool:<rung>:<d1,..>       cooldown branches from the trunk milestones that exist
@@ -90,6 +91,9 @@ for st in $STEPS; do
       S=$($P33 sweep) && SET="$S" bash "$L33/gpu/multi33.sh" ;;
     pick)
       $P33 pick 2>&1 | tee -a "$RUN/stages.txt" ;;
+    pickwait)   # pickwait:<min>: retry 'pick' every minute (other jobs may still be finishing sweep arms)
+      n=0; until [ -s "$HP_WORK/runs/33-ladder/lr.json" ] || $P33 pick >> "$RUN/logs/pick.log" 2>&1 || [ $n -ge ${a:-60} ]; do sleep 60; n=$(( n + 1 )); done
+      [ -s "$HP_WORK/runs/33-ladder/lr.json" ] && cat "$HP_WORK/runs/33-ladder/lr.json" | tee -a "$RUN/stages.txt" ;;
     waitlr)
       n=0; until [ -s "$HP_WORK/runs/33-ladder/lr.json" ] || [ $n -ge $(( ${a:-60} * 2 )) ]; do sleep 30; n=$(( n + 1 )); done
       [ -s "$HP_WORK/runs/33-ladder/lr.json" ] || { echo "no lr.json after $a min" | tee -a "$RUN/stages.txt"; break; } ;;

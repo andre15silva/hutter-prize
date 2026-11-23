@@ -42,6 +42,10 @@ run_arm() {   # run_arm <gpu> <port> <arm> <cfg> <script> <ref> <kind> [KEY=VAL 
     if [ "$lj" != "$JOB" ] && squeue -h -j "$lj" -t RUNNING 2>/dev/null | grep -q .; then
       echo "ARM $arm locked by running job $lj: skipped" | tee -a "$RUN/stages.txt"; return 4; fi
   fi
+  # an arm written to in the last 10 min by another job (e.g. one started before LOCK files existed) is left alone
+  local lg="$arm/train/log.jsonl"
+  if [ -e "$lg" ] && [ ! -e "$arm/LOCK" ] && [ $(( $(date +%s) - $(stat -c %Y "$lg") )) -lt 600 ]; then
+    echo "ARM $arm looks active (log.jsonl written < 10 min ago): skipped" | tee -a "$RUN/stages.txt"; return 4; fi
   echo "$JOB" > "$arm/LOCK"
   echo "$JOB" >> "$arm/watch/owner"
   [ "$ref" != "-" ] && echo "$ref" > "$arm/watch/ref"
@@ -64,14 +68,16 @@ run_arm() {   # run_arm <gpu> <port> <arm> <cfg> <script> <ref> <kind> [KEY=VAL 
   local rc=$?
   [ -n "$ws" ] && kill "$ws" 2>/dev/null
   kill "$gs" 2>/dev/null
-  rm -f "$arm/LOCK"
   echo "ARM $arm gpu $gpu exit=$rc wall_s=$(( $(date +%s) - t0 )) $(date -u +%FT%TZ)" | tee -a "$RUN/stages.txt"
   grep -h "^EPOCH\|^EVAL\|^STOP\|RESUMED\|Error\|error" "$L/train-$n.log" | grep -v UserWarning | tail -n 3
   return $rc
 }
 
-# simple scheduler: NGPU x PER_GPU concurrent arms, filled in set order; gpu = slot mod NGPU
+# simple scheduler: NGPU x PER_GPU concurrent arms, filled in set order; gpu = slot mod NGPU. Two passes: the second
+# retries arms that failed in the first (e.g. a CUDA OOM while several arms autotune at once); done arms are skipped.
 NSLOT=$(( NGPU * PER_GPU )); declare -A SLOTPID
+for pass in 1 2; do
+[ "$pass" = 2 ] && { wait $(for s in "${!SLOTPID[@]}"; do echo "${SLOTPID[$s]}"; done) 2>/dev/null; echo "PASS 2 (retry) $TAG" >> "$RUN/stages.txt"; }
 while read -r arm cfg sc ref kind rest; do
   case "$arm" in ''|'#'*) continue ;; esac
   [ -e "$RUN/STOPALL" ] && break
@@ -88,6 +94,7 @@ while read -r arm cfg sc ref kind rest; do
   run_arm "$gpu" "$port" "$arm" "$cfg" "$sc" "$ref" "$kind" $rest < /dev/null & SLOTPID[$free]=$!
   sleep 5
 done < "$SET"
+done
 wait $(for s in "${!SLOTPID[@]}"; do echo "${SLOTPID[$s]}"; done) 2>/dev/null
 pkill -P "$WD" 2>/dev/null; kill "$WD" 2>/dev/null
 echo "STEP $TAG finished $(date -u +%FT%TZ)" | tee -a "$RUN/stages.txt"
