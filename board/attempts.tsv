@@ -101,7 +101,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-21T07:30Z	explore	22-sepfold	0	extrapolated	
 2026-11-21T07:40Z	qat	qat20-p2l15x	-26	measured
 2026-11-21T07:40Z	qat	qat20-p2l26x	-61	measured
-2026-11-21T16:10Z	qat	l1slope-p2l2x20	126	extrapolated	^best: +126 KB (measured slope)
+2026-11-21T16:10Z	qat	l1slope-p2l2x20	126	extrapolated	^predicted: +126 KB (measured slope)
 2026-11-21T16:10Z	qat	l1slope-p2l26x	80	extrapolated
 2026-11-21T15:56Z	explore	23-lat-d4-qat	-550	extrapolated	
 2026-11-22T00:30Z	qat	25-loop-top2	-130	extrapolated	
@@ -121,3 +121,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-23T12:24Z	explore	32-blockdesign-insert-sconv	-7	extrapolated	
 2026-11-23T12:24Z	explore	32-blockdesign-insert-canon	0	extrapolated	
 2026-11-23T14:30Z	qat	28-p512-e16	-1007	extrapolated	
+2026-11-23T23:16Z	qat	l3-p2l2x20	137	measured	<measured: +137 KB (full run)

@@ -6,7 +6,7 @@ compression of `enwik9`, the first 10⁹ bytes of English Wikipedia) by a signif
 This page is the human-readable status of the project. It is updated as results come in;
 everything stated as a result here has been measured, and the evidence is linked.
 
-_Last updated: 2026-11-23_
+_Last updated: 2026-11-24_
 
 ## Where we stand
 
@@ -15,22 +15,22 @@ _Last updated: 2026-11-23_
 | Official awarded record (fx2-cmix-transformer, Jul 2026) | 100,424,672 | what the prize page shows |
 | **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat** |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
-| **Our best estimate** | ≈ 93,257,000 (−132 KB, band −86…−149 KB) | transformer retrained with quantisation in the loop (`p2l2x20`), ranked with the **measured** coder pass-through (0.77, from L1 runs on 10–30 % of the stream) instead of the inherited 0.93. Extrapolated, not a full compression run; about 1/7 of the award margin |
+| **Our best, measured** | **93,251,989 (−136,967 B)** | transformer retrained with quantisation in the loop (`p2l2x20`). **Full compression of enwik9 with the real programs** (55.2 h, under the baseline's 59.9 h; archive 89,470,952 B, compressor 3,781,037 B); the extrapolation said −132 KB. Round-trip decompression running (ends ≈ Nov 26); counts as verified only after that. About 1/7 of the award margin |
 | Baseline verified end to end on our cluster | 93,388,956 | our build compresses enwik9 to an archive **byte-identical** to the published one, and the published archive decompresses to enwik9 (59.9 h / 61.7 h on our slower nodes; peak memory 9.79 GiB) |
 
 ### Every attempt so far
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. Of 80 attempts, two retrained transformers are slightly above zero (+11 and +33 KB); everything else is at or below zero; none is near the award threshold at +0.93 MB." width="880">
+  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. Of 115 attempts, the best is the retrained transformer p2l2x20, measured by a full compression run at +137 KB (predicted +126 KB); everything else is at or below zero or slightly above it; none is near the award threshold at +0.93 MB." width="880">
 </picture>
 
 Each dot is one attempt, placed by when its result came in. Height is the bytes of score it would save against
 the current best entry (a measured proxy, not a full compression run). Above the dashed line would win the prize.
 **The retrained transformers are now slightly above the baseline.** Measured on 10 % of the stream with the real
 coder, the coder passes on 0.77 (not 0.93) of a change in the transformer's bits/token, because the CPU models absorb
-part of it. Re-ranked with that, the best candidate (`p2l2x20`, smaller weights at a slightly worse bits/token) saves
-**≈ 132 KB**, about one seventh of the award margin. Everything else, including about 30 fresh-explorer ideas on the
+part of it. Re-ranked with that, the best candidate (`p2l2x20`, smaller weights at a slightly worse bits/token) was predicted to
+save ≈ 132 KB; **the full compression run measured 136,967 B**, about one seventh of the award margin. Everything else, including about 30 fresh-explorer ideas on the
 CPU side, is at or below zero: the leader's CPU models are close to saturated, and the transformer is the lever. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
 
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
@@ -77,8 +77,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 ## What is next
 
-1. **Bank the best candidate** (`p2l2x20`, ≈ −132 KB): the full compression run with the real programs is running
-   (ends ~Nov 24), then the full decompression (~Nov 26). That turns the estimate into a measured S.
+1. **Bank the best candidate** (`p2l2x20`): the full compression measured **S = 93,251,989 (−136,967 B)** on Nov 23;
+   the full decompression (round trip against enwik9) ends ≈ Nov 26.
 2. **Fewer bits at the same size and bytes.** The size study closed the size axis, so the only large measured
    headroom left is the 0.07 bits/token (≈ 3 MB) between the quantised model and its full-precision parent. Longer
    retraining, better parents, trained step sizes, codebooks and lattice codes have all been tried and lose or tie;

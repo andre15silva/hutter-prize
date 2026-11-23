@@ -2437,3 +2437,52 @@ Float 1.24302. At matched rate (interpolated):
 * To stay inside 60 GPU-h, the from-scratch designs (not judged by the pre-registration) are cut to: k10 w15; k20 w15,
   p05, t2; k40 w15, p05, t2, ctl2, win1024. The calibration arms and the parent recipe are unchanged. Jobs now run one
   arm per GPU and share a greedy work list (`runs/33-ladder/worklist.txt`), coordinated by per-arm locks.
+
+## 2026-11-23T16:27Z — slot 33 — LR sweep done (pre-registered rule): every rung trains at lr 4e-3, the top of the grid
+* 16-epoch cosine plans from scratch, final in-sample eval (bits/token): k10 (g60) 5e-4 2.0998, 1e-3 1.9977, 2e-3 1.8985,
+  **4e-3 1.8393**; k40 (g30) 2.3622 / 2.2932 / 2.2283 / **2.1688**. Rule → k10 4e-3, k40 4e-3, k20 4e-3. Jobs 18437234,
+  18437342/43/44. Evidence `runs/33-ladder/lr.json`, `runs/33-ladder/k*/sweep/`.
+* Caveat recorded before any calibration output: the optimum is at the edge of the grid and 8× the full model's 5e-4
+  (which trains with 8× larger batches). If the calibration fails, LR transfer is the first suspect; a 16-epoch sweep
+  favours fast learners.
+
+## 2026-11-23T18:55Z — slot 33 — first rung (k40) through the pipeline; a diagnostic added (not part of the verdict)
+* k40 parent (control trunk 128 ep + 32-ep cooldown): 1.9084 bits/token; cooled L(E) at E = 16/32/64/128: 2.0911,
+  2.0082, 1.9472, 1.9084 — still falling ≈ 0.04 per doubling, so "converged" is not reached at this budget.
+* eval0 of the fine-tune starts: widen = parent exactly (1.908403); p075 +0.1925; p05 +0.6245; tie average 4.692.
+* Observation: re-warming the parent to the rung's lr 4e-3 (pre-registered) lifts the control to 1.9798 at e4 (+0.071)
+  and it is still at 1.9608 at e16; at full scale the recovery control fell (1.4089 → 1.4063 → 1.3864). Early k40 gaps
+  (e4 / e16): w15 +0.0146 / −0.0065, p075 +0.0068 / +0.0062, win1024 +0.0052 / −0.0065; ctl2 − ctl (pure GPU
+  nondeterminism, same data order) +0.0017 / −0.0018. The high-LR re-warm appears to wash out the parent.
+* Diagnostic (decided after seeing the above; reported separately, never in the verdict): the same nine k40
+  fine-tune/tie arms at the full model's lr 5e-4 (`k40/ftlr0.0005`, `tielr0.0005`), job 18438489 (1 A100, ≤ 2:15).
+
+## 2026-11-23T19:55Z — slot 33 — k40 diagnostic at lr 5e-4 looks like the full-scale recovery; extended to k20/k10
+* k40, same inits, lr 5e-4 (job 18438489): control 1.9117 (e4) / 1.9082 (e16), i.e. flat like the full-scale recovery
+  (parent 1.9084), and ctl2 − ctl ≤ 0.0001 (vs 0.002 at lr 4e-3). Gaps e4 / e16: w15 +0.0015 / −0.0016, win1024
+  −0.0005 / −0.0009, p075 +0.0274 (e4). At lr 4e-3 (pre-registered): w15 +0.0146 / −0.0065, p075 +0.0068,
+  p05 +0.0323 / +0.0198, win1024 +0.0052 / −0.0065, tie t2 − u2 +0.0384 (e8) / +0.0468 (e16).
+* The same lr-5e-4 arm set is added at k20 and k10 (≈ 7 GPU-h) as a second, clearly labelled predictor; the verdict
+  stays the pre-registered lr-4e-3 one.
+
+## 2026-11-23T22:20Z — slot 33 — parents of all rungs done; budget plan for the rest
+* Rung parents (control trunk 128 ep at lr 4e-3 + 32-ep cooldown), in-sample bits/token: k40 1.9084, k20 1.8103,
+  k10 1.7122. Cooled L(E), E = 16/32/64/128: k20 1.9325 / 1.8735 / 1.8352 / 1.8103; k10 1.8010 / 1.7606 / 1.7329 /
+  1.7122 (still −0.02 per doubling at k10). eval0 k10: p075 +0.258, p05 +0.850, tie average 6.985 (full 7.885).
+* GPU so far ≈ 38 GPU-h. To finish inside 60: the k10 and k20 fine-tune/tie arms (pre-registered set + lr 5e-4
+  diagnostic, ≈ 15 GPU-h) run in jobs 18438776, 18439567/68, 18439162; the from-scratch side stops after the trunks
+  already running (k20 w15, k40 win1024; jobs 18438286/777 are cancelled when those finish). From-scratch cooldowns
+  exist only at k40; k20/k10 from-scratch comparisons use constant-LR trunk evals (flagged as such).
+
+## 2026-11-23T23:20Z — lead — L3 compress of p2l2x20 measured: S = 93,251,989 (−136,967 B vs cmix-neif 2.0)
+* Job 18403024 (node228, EPYC 9534, 1 pinned core, real programs `builds/24-rel-p2l2x20/comp9`, sha256 cdafa56c…,
+  3,781,037 B): exit 0, wall 55.19 h (baseline on the same node type 59.93 h), peak RSS 9.79 GiB (baseline 9.79).
+  **archive9 89,470,952 B** (sha256 d64b9238…); **S = 93,251,989 B, −136,967 B** vs 93,388,956. Encoded stream
+  85,803,957 B. Evidence `runs/24-p2l2x20-compress/result.env`.
+* The extrapolation from the L1 slope said −132 KB (band −86…−149): the measured value lies inside the band, 5 KB
+  above the point estimate. This also validates the 0.765 pass-through slope at full scale.
+* Archive check: the p2l2x20 container (3,483,102 B, sha256 97ed942a…) occurs exactly once in archive9, at offset
+  183,885 (after the decompressor prefix), as planned.
+* Not yet verified: decompress 18403025 (afterok) started 23:15Z on node224; round trip vs enwik9 sha256 ≈ Nov 26.
+  Until then this is "measured compress", not a verified entry.
+* Chart: row `l3-p2l2x20` +137 (measured); README best line updated.

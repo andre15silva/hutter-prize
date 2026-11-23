@@ -77,14 +77,15 @@ def render(rows, mode):
         v += 0.5
     o.append(f'<text transform="translate(16,{MT + ph / 2:.0f}) rotate(-90)" font-size="11.5" text-anchor="middle" '
              f'fill="{th["text2"]}">S saved vs cmix-neif 2.0 (MB)</text>')
-    # x ticks: every 12 h
-    t = t0.replace(minute=0, hour=(t0.hour // 12) * 12) + dt.timedelta(hours=12)
+    # x ticks: every 12 h while they fit, then daily at midnight (date only)
+    step_h = 12 if span / 3600 / 12 * 80 < pw else 24
+    t = t0.replace(minute=0, hour=(t0.hour // step_h) * step_h) + dt.timedelta(hours=step_h)
     while t < t1:
         x = X(t)
         o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{MT + ph}" y2="{MT + ph + 5}" stroke="{th["axis"]}"/>')
-        o.append(f'<text x="{x:.1f}" y="{MT + ph + 19}" font-size="11" text-anchor="middle" fill="{th["text2"]}">'
-                 f'{t.strftime("%b %d")} {t.strftime("%H:%M")}</text>')
-        t += dt.timedelta(hours=12)
+        lab = t.strftime("%b %d") + ("" if step_h == 24 else t.strftime(" %H:%M"))
+        o.append(f'<text x="{x:.1f}" y="{MT + ph + 19}" font-size="11" text-anchor="middle" fill="{th["text2"]}">{lab}</text>')
+        t += dt.timedelta(hours=step_h)
     o.append(f'<line x1="{ML}" x2="{W - MR}" y1="{MT + ph}" y2="{MT + ph}" stroke="{th["axis"]}"/>')
     # reference lines
     y0, yt = Y(0), Y(THRESHOLD_KB / 1000)

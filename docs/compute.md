@@ -103,3 +103,11 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-23 | 18437234 | (actual) slot 33 g1: LR sweep, 3 of 8 arms done, 5 died of CUDA OOM (4 arms/GPU); 0:29 × 1 A100 | 2026-259 | 0.49 |
 | 2026-11-23 | 18437345 | slot 33 g2: started before the LR sweep finished (would idle in pickwait), cancelled after ~2 min, resubmitted with --begin 16:15Z | 2026-259 | 0.04 |
 | 2026-11-23 | 18437743, 18437357, 18437343 | slot 33 g2/g3/g5 started before the k10 LR sweep finished (idle in pickwait); cancelled after 1–15 min (g5 ran one k40 sweep arm) and resubmitted with --begin 16:15Z | 2026-259 | ~0.3 |
+| 2026-11-23 | 18437760 | slot 33 g5: hung 40 min on an empty cooldown set (runner bug: bare `wait` on the watchdog), cancelled 17:51Z; ≈ 1.0 h × 1 A100 | 2026-259 | 1.0 |
+| 2026-11-23 | g7 | slot 33 replacement ladder slot (1 A100, ≤ 6 h) | 2026-259 | ≤ 6 |
+| 2026-11-23 | 18438489 | slot 33 diagnostic d1: k40 fine-tune/tie arms at lr 5e-4 (1 A100, ≤ 2:15) | 2026-259 | ≤ 2.3 |
+| 2026-11-23 | g8, g9 | slot 33 ladder slots after g4/g6 end (1 A100, ≤ 6 h each, begin 20:45Z); usage so far ≈ 20 GPU-h | 2026-259 | ≤ 12 |
+| 2026-11-23 | g10 | slot 33: k20 critical path (resume control trunk, cooldown, both fine-tune arm sets; 1 A100, ≤ 6 h) | 2026-259 | ≤ 6 |
+| 2026-11-23 | g11, g12 | slot 33: k10 fine-tune arms in parallel (1 A100, ≤ 4 h each); usage at 21:50Z ≈ 37 GPU-h | 2026-259 | ≤ 8 |
+| 2026-11-21/23 | 18403024 | (actual) L3 full compress of p2l2x20 (4 cores × 55.2 h on CPU ≈ 221 core-h) | 2026-259 | ≈ 13.8 |
+| 2026-11-23 | 18403025 | L3 full decompress of p2l2x20 (4 cores, ~60 h, running) | 2026-259 | ~15 (est.) |
