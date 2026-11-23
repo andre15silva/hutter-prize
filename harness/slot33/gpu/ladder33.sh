@@ -117,6 +117,8 @@ for st in $STEPS; do
       S=$($P33 cool "$a" ${b//,/ }) && SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
     ft)         # ft:<rung>[:<lr>]  (an lr makes the diagnostic variant <rung>/ftlr<lr>, tielr<lr>; same inits)
       prep_ft "$a" && S=$($P33 ft "$a" ${b:-}) && SET="$S" PER_GPU=$(pergpu "$a") bash "$L33/gpu/multi33.sh" ;;
+    waitprep)   # waitprep:<rung>:<min>: wait until another job has prepared the rung's fine-tune inits
+      n=0; until [ -e "$HP_WORK/runs/33-ladder/$a/ft/init/PREP.DONE" ] || [ $n -ge $(( ${b:-60} * 2 )) ]; do sleep 30; n=$(( n + 1 )); done ;;
     prof)       # prof:<rung>:<geom>: profile fwd+bwd of one rung model (prof33.py), eager and compiled
       "$HP_PY" "$L33/rung.py" mk "$RUN/prof-$b.json" --geom "$b" --name s33_prof --out "$RUN/prof-$b"
       ( export PKG="$LOCAL/$a" TFT_DATA_DIR="$LOCAL/$a" PK_DUMP_DIR="$LOCAL/$a" CUDA_VISIBLE_DEVICES=0; cd "$HP_T3/tree" && \
