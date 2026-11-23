@@ -2334,3 +2334,12 @@ Float 1.24302. At matched rate (interpolated):
   Chunked KDA checked against the per-step recurrence (max |diff| 2e-16, float64).
 * Jobs (8 cores each, 8 epochs, ~1.7 h): base0 18426794, base1 18426795 (seed noise), gatehead 18426796, gateelem
   18426797, canonmlp 18426798, canonboth 18426799, sconv 18426800, m352 18426801 (param slope). Evidence `$HP_WORK/runs/s32/`.
+
+## 2026-11-23T06:34Z — slot 32 — proxy round 1 (8 epochs, 6 M real-stream tokens, d72 replica, in-sample bits/token)
+* base0 1.84832 / base1 1.84273 (seed spread 0.0056); m352 (-5 % params) 1.84251 (param slope below seed noise).
+* softmax-attention q/k/v short conv (KDA-style) **1.83039**; canon convs on all sub-layer inputs 1.83282; headwise
+  attention output gate 1.83603; canon on MLP input only 1.84360; low-rank elementwise gate 1.84557 (null).
+* vs base mean 1.84553: sconv -0.82 %, canonboth -0.69 %, gatehead -0.51 % (single seeds; WEAK until replicated).
+* Round 2 launched: base2/3 18427337/38, sconv1/2 18427339/40, canonboth1 18427341, gatehead1 18427342, combo
+  (sconv+gatehead+canonboth) s0/s1 18427343/44, 16-epoch base0e16/sconv0e16 18427345/46 (does the gain survive longer
+  training?). Evidence `$HP_WORK/runs/s32/*.json`. CPU used so far ~85 core-h.
