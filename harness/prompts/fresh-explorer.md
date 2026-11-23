@@ -90,6 +90,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   −0.3 MB in QAT); a second architecture mixed at fixed bytes (2× single model ≫ ensemble of two). Retired.
 * 27: spelled (compositional) embeddings (all embedding-type tables are only 76 KB of the container); reversible
   stream transforms (sentence-case marks 0.25 % of bits; tables already use the cell above). Retired.
+* 29: reduced-precision CM learners (float learners only 12.9 % of run time, fxcm mixers already int16); SMT second
+  thread (judge's 1-CPU quota); predicted / partial MLP up-projection (bit-exact bounds still need 97 % of MACs;
+  top-96-input partial dots +0.00011 bits/token for ≤ 22 % of MACs, likely slower than the dense kernel). Retired.
 Anything listed here is taken, including its close variants.
 
 ## What to do
