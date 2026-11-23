@@ -2343,3 +2343,12 @@ Float 1.24302. At matched rate (interpolated):
 * Round 2 launched: base2/3 18427337/38, sconv1/2 18427339/40, canonboth1 18427341, gatehead1 18427342, combo
   (sconv+gatehead+canonboth) s0/s1 18427343/44, 16-epoch base0e16/sconv0e16 18427345/46 (does the gain survive longer
   training?). Evidence `$HP_WORK/runs/s32/*.json`. CPU used so far ~85 core-h.
+
+## 2026-11-23T08:06Z — slot 32 — proxy round 2 (replication)
+* base, 5 seeds: mean 1.84175, sd 0.00597 bits/token (seed noise is 0.32 %; the m352 param-slope arm is inside it).
+* KDA-style q/k/v short conv in the softmax layers, 3 seeds: 1.83066 (-0.60 %, z ~ -2.5); canon convs on every sub-layer input,
+  2 seeds: 1.82440 (-0.94 %, z ~ -3.5); headwise attention gate, 2 seeds: 1.83897 (-0.15 %, null); all three combined, 2 seeds:
+  1.82804 (-0.74 %, the effects do not add); residual zero-init q/k/v conv without SiLU (function-preserving), 1 seed: 1.81735 (-1.32 %).
+* Launched: sconvres seeds 1/2 (18428207/08); continuation from trained baseS (18427349, saved) +4 epochs lr 1e-3 with zero-init
+  insertion, paired data order: c_base 18428209, c_baseB (other order, noise) 18428210, c_sres 18428211, c_canon 18428212.
+  16-epoch base0e16/sconv0e16 still running.
