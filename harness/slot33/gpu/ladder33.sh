@@ -50,6 +50,11 @@ prep_ft() {   # prep_ft <rung>: init files of the calibration arms from the rung
   pk="$LOCAL/$rung"
   [ -s "$par" ] || { echo "PREP $rung: no parent $par" | tee -a "$RUN/stages.txt"; return 1; }
   mkdir -p "$I"
+  if [ -s "$I/PREP.LOCK" ] && [ "$(cat "$I/PREP.LOCK")" != "$JOB" ] && squeue -h -j "$(cat "$I/PREP.LOCK")" -t RUNNING 2>/dev/null | grep -q .; then
+    if [ ! -e "$I/PREP.DONE" ]; then echo "PREP $rung: being prepared by job $(cat "$I/PREP.LOCK")" | tee -a "$RUN/stages.txt"; return 1; fi
+  fi
+  [ -e "$I/PREP.DONE" ] && { echo "PREP $rung already done" >> "$RUN/stages.txt"; return 0; }
+  echo "$JOB" > "$I/PREP.LOCK"
   local R="$HP_PY $L33/growth/mlp_resize.py"
   local d15=$(( dm * 3 / 2 )) d075=$(( dm * 3 / 4 )) d05=$(( dm / 2 ))
   [ -s "$I/w15.tch" ] || { $R widen "$par" "$I/w15.tmp" --d-new $d15 --seed 5 --init random --scale 1 --meta "$I/w15.json" > "$I/w15.log" 2>&1 && mv "$I/w15.tmp" "$I/w15.tch"; }
@@ -78,6 +83,7 @@ prep_ft() {   # prep_ft <rung>: init files of the calibration arms from the rung
     grep -h '"bits_per_tok"' "$I/eval0-$f/result.json" 2>/dev/null | head -1 | sed "s|^|PREP $rung eval0 $f |" | tee -a "$RUN/stages.txt"
   done
   for f in w15 p075 p05 tavg; do [ -s "$I/$f.tch" ] || { echo "PREP $rung: $f missing" | tee -a "$RUN/stages.txt"; return 1; }; done
+  touch "$I/PREP.DONE"
   echo "PREP $rung done" | tee -a "$RUN/stages.txt"
 }
 
