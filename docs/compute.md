@@ -91,3 +91,4 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-20/21 | 18387759–768 | slot 04 engine-loader test: 4 builds + enc/dec L1 runs for shipped, l3x20, p2l2x20 (CPU) | 2026-259 | ~0.4 |
 | 2026-11-22 | 18406953 | slot 25 top-block loop screen, 4 epochs vs recovery control (4 A100, ≤ 1:45; kill ΔCE(e4) > −0.0005) | 2026-259 | ≤ 7 (~3.5 expected) |
 | 2026-11-22 | 18422961, 18422962, 18422963 | slot 28 size-frontier sweep: MLP prune to 768 / 512, widen to 1536, each to the control's epoch-16 eval (4 A100 each, ≤ 3:30) | 2026-259 | ≤ 42 (~28 expected); **actual 17.6** (p768 1:00, p512 0:54 stopped by e4 gates; w1536 2:31) |
+| 2026-11-23 | 18426529 | slot 28 p512 resumed from e5 to the e16 evaluation (pre-registered floor test, rule +0.0615) | 2026-259 | ≈ 6 |
