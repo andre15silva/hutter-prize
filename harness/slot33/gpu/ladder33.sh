@@ -109,6 +109,11 @@ for st in $STEPS; do
       S=$($P33 cool "$a" ${b//,/ }) && SET="$S" bash "$L33/gpu/multi33.sh" ;;
     ft)
       prep_ft "$a" && S=$($P33 ft "$a") && SET="$S" bash "$L33/gpu/multi33.sh" ;;
+    prof)       # prof:<rung>:<geom>: profile fwd+bwd of one rung model (prof33.py), eager and compiled
+      "$HP_PY" "$L33/rung.py" mk "$RUN/prof-$b.json" --geom "$b" --name s33_prof --out "$RUN/prof-$b"
+      ( export PKG="$LOCAL/$a" TFT_DATA_DIR="$LOCAL/$a" PK_DUMP_DIR="$LOCAL/$a" CUDA_VISIBLE_DEVICES=0; cd "$HP_T3/tree" && \
+        timeout 20m "$HP_PY" "$L33/prof33.py" "$RUN/prof-$b.json" 12 ) > "$RUN/logs/prof-$a-$b.log" 2>&1
+      grep -h "per micro-batch" "$RUN/logs/prof-$a-$b.log" | tee -a "$RUN/stages.txt" ;;
     *) echo "unknown step $st" | tee -a "$RUN/stages.txt" ;;
   esac
 done

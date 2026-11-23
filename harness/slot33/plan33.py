@@ -26,7 +26,7 @@ import rung as R  # noqa: E402
 W = os.environ["HP_WORK"]
 ROOT = os.path.join(W, "runs", "33-ladder")
 RUNGS = {"k40": ("s33-k40", "g30"), "k20": ("s33-k20", "g42"), "k10": ("s33-k10", "g60")}
-SWEEP = {"k40": [5e-4, 1e-3, 2e-3, 4e-3], "k10": [5e-4, 1e-3, 2e-3, 4e-3]}
+SWEEP = {"k10": [5e-4, 1e-3, 2e-3, 4e-3], "k40": [5e-4, 1e-3, 2e-3, 4e-3]}   # k10 first: its arms are the long ones
 TRUNK_E = 128
 COOL_AT = [16, 32, 64, 128]
 DESIGNS = {   # from-scratch designs: (mlp_mult, statements on c, script, env)
