@@ -52,6 +52,7 @@ prep_ft() {   # prep_ft <rung>: init files of the calibration arms from the rung
   local R="$HP_PY $L33/growth/mlp_resize.py"
   local d15=$(( dm * 3 / 2 )) d075=$(( dm * 3 / 4 )) d05=$(( dm / 2 ))
   [ -s "$I/w15.tch" ] || { $R widen "$par" "$I/w15.tmp" --d-new $d15 --seed 5 --init random --scale 1 --meta "$I/w15.json" > "$I/w15.log" 2>&1 && mv "$I/w15.tmp" "$I/w15.tch"; }
+  [ -s "$I/w15b.tch" ] || { $R widen "$par" "$I/w15b.tmp" --d-new $d15 --seed 6 --init random --scale 1 --meta "$I/w15b.json" > "$I/w15b.log" 2>&1 && mv "$I/w15b.tmp" "$I/w15b.tch"; }
   if [ ! -s "$I/fisher.npz" ]; then
     "$HP_PY" "$L33/rung.py" mk "$I/fisher.json" --geom "$geom" --name s33_fisher --out "$I/fisher.npz" --init "$par" \
       --set 'c["n_micro"]=128; c["positions"]=32768'

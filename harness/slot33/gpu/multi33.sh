@@ -37,6 +37,12 @@ run_arm() {   # run_arm <gpu> <port> <arm> <cfg> <script> <ref> <kind> [KEY=VAL 
   for kv in "$@"; do case "$kv" in PKGNAME=*) pk="$LOCAL/${kv#PKGNAME=}" ;; *) extra+=("$kv") ;; esac; done
   [ -n "$pk" ] || pk="$LOCAL/pkg"
   [ -s "$pk/STAGED" ] || { echo "ARM $arm: package $pk not staged" | tee -a "$RUN/stages.txt"; return 5; }
+  if [ -s "$arm/LOCK" ]; then
+    local lj; lj=$(cat "$arm/LOCK")
+    if [ "$lj" != "$JOB" ] && squeue -h -j "$lj" -t RUNNING 2>/dev/null | grep -q .; then
+      echo "ARM $arm locked by running job $lj: skipped" | tee -a "$RUN/stages.txt"; return 4; fi
+  fi
+  echo "$JOB" > "$arm/LOCK"
   echo "$JOB" >> "$arm/watch/owner"
   [ "$ref" != "-" ] && echo "$ref" > "$arm/watch/ref"
   [ "$kind" = damaged ] && echo "gate33.py --kind damaged" > "$arm/watch/own_gates"
@@ -53,11 +59,12 @@ run_arm() {   # run_arm <gpu> <port> <arm> <cfg> <script> <ref> <kind> [KEY=VAL 
   local t0=$(date +%s) n=1
   while [ -e "$L/train-$n.log" ]; do n=$(( n + 1 )); done
   env ${extra[@]+"${extra[@]}"} PKG="$pk" TFT_DATA_DIR="$pk" PK_DUMP_DIR="$pk" CUDA_VISIBLE_DEVICES="$gpu" HP_PORT="$port" \
-    TRITON_CACHE_DIR="$LOCAL/cache-$port/triton" TORCHINDUCTOR_CACHE_DIR="$LOCAL/cache-$port/inductor" \
+    TRITON_CACHE_DIR="$LOCAL/cache/triton" TORCHINDUCTOR_CACHE_DIR="$LOCAL/cache/inductor" \
     timeout --signal=TERM --kill-after=120 $(( T_END - $(date +%s) - 120 )) bash "$HPG/trun.sh" 1 "$sc" "$arm/cfg.json" > "$L/train-$n.log" 2>&1
   local rc=$?
   [ -n "$ws" ] && kill "$ws" 2>/dev/null
   kill "$gs" 2>/dev/null
+  rm -f "$arm/LOCK"
   echo "ARM $arm gpu $gpu exit=$rc wall_s=$(( $(date +%s) - t0 )) $(date -u +%FT%TZ)" | tee -a "$RUN/stages.txt"
   grep -h "^EPOCH\|^EVAL\|^STOP\|RESUMED\|Error\|error" "$L/train-$n.log" | grep -v UserWarning | tail -n 3
   return $rc
@@ -76,7 +83,7 @@ while read -r arm cfg sc ref kind rest; do
     sleep 10
   done
   gpu=$(( free % NGPU )); port=$(( 20000 + (${SLURM_JOB_ID:-$$} % 1000) * 32 + free ))
-  mkdir -p "$LOCAL/cache-$port/triton" "$LOCAL/cache-$port/inductor"
+  mkdir -p "$LOCAL/cache/triton" "$LOCAL/cache/inductor"
   # shellcheck disable=SC2086
   run_arm "$gpu" "$port" "$arm" "$cfg" "$sc" "$ref" "$kind" $rest < /dev/null & SLOTPID[$free]=$!
   sleep 5

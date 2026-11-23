@@ -199,6 +199,7 @@ def cmd_ft(rung):
         ("win1024", par, 1.0, 'c["overrides"]["window_size"]=1024', "ft", ctl, 1),
         ("p075", os.path.join(I, "p075.tch"), 0.75, "", "damaged", ctl, 1),
         ("p05", os.path.join(I, "p05.tch"), 0.5, "", "damaged", ctl, 1),
+        ("w15b", os.path.join(I, "w15b.tch"), 1.5, "", "ft", ctl, 1),   # noise probe: new units drawn with seed 6
     ]
     for name, init, mm, st, kind, ref, seed in arms:
         arm = os.path.join(ROOT, rung, "ft", name)
