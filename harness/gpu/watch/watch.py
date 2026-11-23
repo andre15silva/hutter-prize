@@ -293,11 +293,13 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
     planned = None  # training finished (the job then runs its evaluation without writing the jsonl): not idle
     try:
         with open(os.path.join(arm, "cfg.json")) as f:
-            planned = float(json.load(f).get("epochs") or 0) or None
+            c = json.load(f)
+            planned = float(c.get("stop_at") or c.get("epochs") or 0) or None  # stop_at: arm ends early by design
     except (IOError, ValueError):
         pass
     finished = planned is not None and epoch is not None and epoch >= planned - 1e-3
-    if not replay and now is not None and not finished and not os.path.exists(os.path.join(arm, "DONE")):
+    stopped = any(os.path.exists(os.path.join(arm, x)) for x in ("DONE", "STOP", os.path.join("train", "STOP")))
+    if not replay and now is not None and not finished and not stopped:
         age = (now - os.path.getmtime(log_path(arm))) / 60.0
         status["log_age_min"] = round(age, 1)
         if age > T["IDLE_MIN"] and age < 120:
