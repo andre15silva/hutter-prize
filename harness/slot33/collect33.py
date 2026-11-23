@@ -24,7 +24,20 @@ def rows():
         r = json.load(open(res))
         cfg = r.get("config") or {}
         plan = cfg.get("epochs")
-        for e in r.get("evals", []):
+        evs = list(r.get("evals", []))
+        # rx7q starts a fresh result.json on resume: recover earlier in-run evals from every job's train log
+        have = {e.get("epoch") for e in evs if e.get("tag") != "final"}
+        for lg in sorted(glob.glob(os.path.join(arm_dir, "jobs", "*", "logs", "train-*.log"))):
+            for line in open(lg, errors="replace"):
+                if line.startswith("EVAL "):
+                    try:
+                        e = json.loads(line[5:])
+                    except ValueError:
+                        continue
+                    if e.get("tag") != "final" and e.get("epoch") not in have:
+                        evs.append(e)
+                        have.add(e.get("epoch"))
+        for e in evs:
             ep = e.get("epoch")
             if e.get("tag") == "final":
                 ep = plan
