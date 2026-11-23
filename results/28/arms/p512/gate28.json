@@ -1,0 +1,47 @@
+{
+ "utc": "2026-11-23T02:58:40Z",
+ "kind": "prune",
+ "gates": {
+  "G0": {
+   "status": "pass",
+   "delta": 0.682803,
+   "threshold": 1.5,
+   "unit": "bits"
+  },
+  "G1": {
+   "status": "pass",
+   "delta": 0.213367,
+   "threshold": 0.28397,
+   "unit": "nats",
+   "records": 14
+  },
+  "G2": {
+   "status": "pass",
+   "delta": 0.095114,
+   "threshold": 0.165649,
+   "unit": "nats",
+   "records": 10
+  },
+  "G4": {
+   "status": "FAIL",
+   "delta": 0.081958,
+   "threshold": 0.0744,
+   "unit": "bits"
+  }
+ },
+ "failed": [
+  "G4"
+ ],
+ "evals": {
+  "4": {
+   "arm": 1.4882610626942656,
+   "control": 1.4063027453412416,
+   "delta": 0.08195831735302406
+  },
+  "0": {
+   "arm": 2.0917162252453165,
+   "control": 1.4089133197174766,
+   "delta": 0.68280290552784
+  }
+ }
+}

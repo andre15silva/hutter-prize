@@ -470,6 +470,7 @@ def do_sidecar(arm, ref, interval, mode):
     arm = os.path.abspath(arm)
     py = os.environ.get("WATCH_OCC_PY", "")
     done_occ = set()
+    t_start = time.time()   # a fresh arm has no log yet, a resumed one an old log: idle counts from the later of the two
     while True:
         do_check(arm, ref, mode)
         if py and os.environ.get("WATCH_OCCUPANCY", "1") == "1":
@@ -479,7 +480,7 @@ def do_sidecar(arm, ref, interval, mode):
                     out = os.path.join(arm, "watch", "occupancy-e%04d.tsv" % e)
                     subprocess.call([py, os.path.join(HERE, "occupancy.py"), ms, "--out", out])
                 done_occ.add(e)
-        if time.time() - log_mtime(arm) > 30 * 60:
+        if time.time() - max(log_mtime(arm), t_start) > 30 * 60:
             print("sidecar: log idle for 30 min, exiting")
             return
         time.sleep(interval)

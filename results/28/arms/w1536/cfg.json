@@ -1,0 +1,66 @@
+{
+ "overrides": {
+  "n_key_value_heads": 1,
+  "value_embedding_pattern": [
+   null,
+   null,
+   null,
+   0,
+   null,
+   null,
+   null,
+   1,
+   null,
+   null,
+   null,
+   2,
+   null,
+   null,
+   null,
+   3
+  ],
+  "d_mlp": 1536,
+  "skip_connections": false,
+  "token_embedding_connections": false,
+  "prior_logit_mixing": true,
+  "window_size": 2048
+ },
+ "arch": {
+  "attnres": {
+   "mode": "replace",
+   "block": 2,
+   "impl": "fused"
+  }
+ },
+ "seed": 1,
+ "ve_sentinel": "clamp",
+ "fastmuon": true,
+ "name": "s28_w1536",
+ "out": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/28-size/full/arms/w1536/train",
+ "phase": "bf16",
+ "epochs": 60,
+ "lr": 0.0005,
+ "init": "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/28-size/full/arms/w1536/init/init.tch",
+ "init_strict": true,
+ "state_every": 1,
+ "keep_every": 10,
+ "eval_every": 0,
+ "eval_epochs": [
+  4,
+  16,
+  32,
+  48
+ ],
+ "compile": true,
+ "rewarm": {
+  "start": 0.1,
+  "peak": 1.0,
+  "frac": 0.02,
+  "final": 0.025
+ },
+ "_hp_edit": {
+  "template": "cfg.json",
+  "statements": "c[\"name\"]=\"s28_w1536\"; c[\"out\"]=\"/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/28-size/full/arms/w1536/train\"; c[\"init\"]=\"/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/28-size/full/arms/w1536/init/init.tch\"; c[\"overrides\"][\"d_mlp\"]=1536; c[\"stop_at\"]=16; "
+ },
+ "stop_at": 16
+}

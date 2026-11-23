@@ -1,0 +1,12 @@
+p768 epoch mean gap (bits): {1: np.float64(0.0587), 2: np.float64(0.0477), 3: np.float64(0.0411), 4: np.float64(0.0384), 5: np.float64(0.0365)}
+  exp param 691 rss 0.0001174 asymptote +0.0355  pred e16 (step 8713) +0.0355  e60 +0.0355
+  pow param 0.908 rss 9.827e-05 asymptote +0.0302  pred e16 (step 8713) +0.0322  e60 +0.0308
+  pure power (c=0): slope -0.239  pred e16 +0.0266 e60 +0.0194
+p512 epoch mean gap (bits): {1: np.float64(0.1372), 2: np.float64(0.1041), 3: np.float64(0.0888), 4: np.float64(0.0823), 5: np.float64(0.078)}
+  exp param 691 rss 0.000484 asymptote +0.0754  pred e16 (step 8713) +0.0754  e60 +0.0754
+  pow param 0.918 rss 0.0003997 asymptote +0.0634  pred e16 (step 8713) +0.0679  e60 +0.0648
+  pure power (c=0): slope -0.260  pred e16 +0.0553 e60 +0.0393
+w1536 epoch mean gap (bits): {1: np.float64(0.0077), 2: np.float64(0.0042), 3: np.float64(-0.0009), 4: np.float64(-0.0024), 5: np.float64(-0.0058)}
+  exp param 3.6e+03 rss 0.000474 asymptote -0.0210  pred e16 (step 8713) -0.0183  e60 -0.0210
+  pow param 0.05 rss 0.0005211 asymptote -0.2036  pred e16 (step 8713) -0.0184  e60 -0.0302
+  pure power (c=0): slope -0.833  pred e16 +0.0001 e60 +0.0000

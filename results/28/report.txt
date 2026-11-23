@@ -68,3 +68,8 @@ break-even slope beta* (dS/dlnN = 0 at d=1024): growth 0.1615, removal 0.1463 (s
   p512   break-even +0.0496  award +0.0324  tie-predicted +0.0513  -> kill if dCE(e16) > +0.0496; award-capable if <= +0.0324
   p768   break-even +0.0248  award +0.0076  tie-predicted +0.0230  -> kill if dCE(e16) > +0.0248; award-capable if <= +0.0076
   w1536  break-even -0.0667  award -0.0839  tie-predicted -0.0362  -> kill if dCE(e16) > -0.0242; award-capable if <= -0.0305
+
+== Measured arms (e16, r = 1, s = 0.765)
+  p512   d= 512 dCE(e16) +0.06790  beta 0.1641  dS vs p2l2x20 +853855 B  (vs shipped +721455)
+  p768   d= 768 dCE(e16) +0.03220  beta 0.1735  dS vs p2l2x20 +345381 B  (vs shipped +212981)
+  w1536  d=1536 dCE(e16) -0.02050  beta 0.0703  dS vs p2l2x20 +2150498 B  (vs shipped +2018098)

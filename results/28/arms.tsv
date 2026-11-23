@@ -1,0 +1,6 @@
+# Width sweep (jobs 18422961/962/963), bf16 dCE = arm - recovery control, bits/token. Prune arms were stopped by gate28 G4
+# after epoch 5; their dce_e16 is the projection of the paired train-loss gap (fit_gap.py, c + a t^-k, steps 600-2723).
+arm	d_mlp	dce_e4	dce_e16
+p512	512	0.081958	0.0679
+p768	768	0.038635	0.0322
+w1536	1536	-0.005423	-0.020502

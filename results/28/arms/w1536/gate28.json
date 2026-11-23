@@ -1,0 +1,58 @@
+{
+ "utc": "2026-11-23T00:46:51Z",
+ "kind": "widen",
+ "gates": {
+  "G0": {
+   "status": "pass",
+   "delta": 0.0,
+   "threshold": 1e-06,
+   "unit": "bits"
+  },
+  "G1": {
+   "status": "pass",
+   "delta": -0.000215,
+   "threshold": 0.005,
+   "unit": "nats",
+   "records": 1
+  },
+  "G2": {
+   "status": "pass",
+   "delta": 0.001394,
+   "threshold": 0.01,
+   "unit": "nats",
+   "records": 14
+  },
+  "G3": {
+   "status": "pass",
+   "delta": 0.00537,
+   "threshold": 0.006,
+   "unit": "nats",
+   "records": 10
+  },
+  "G4": {
+   "status": "pass",
+   "delta": -0.005423,
+   "threshold": 0.0025,
+   "unit": "bits"
+  }
+ },
+ "failed": [],
+ "evals": {
+  "4": {
+   "arm": 1.4008797963621495,
+   "control": 1.4063027453412416,
+   "delta": -0.005422948979092013
+  },
+  "16": {
+   "arm": 1.3658893814400344,
+   "control": 1.3863909467888809,
+   "delta": -0.020501565348846507
+  },
+  "0": {
+   "arm": 1.4089133197174766,
+   "control": 1.4089133197174766,
+   "delta": 0.0
+  }
+ },
+ "verdict": "KILL: dCE(e16) -0.02050 > kill line -0.02420"
+}
