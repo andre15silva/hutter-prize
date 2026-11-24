@@ -33,7 +33,8 @@ def load(mapf):
         except ValueError:
             continue
         r[x["spec"]] = x["bits_per_tok"]
-    assert "base" in r, mapf
+    if "base" not in r:          # combos files: shard 0 evaluates "orig" (== "base", checked in every map)
+        r["base"] = r["orig"]
     return {k: v - r["base"] for k, v in r.items()}, r
 
 
