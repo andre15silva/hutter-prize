@@ -106,7 +106,7 @@ def main():
         psd = torch.load(cfgj["parent_init"], map_location="cpu", weights_only=True)
         psd = {k: v for k, v in psd.items() if not k.endswith(".qrow")}
         r = raw.load_state_dict({k: v.to(device) for k, v in psd.items()}, strict=False)
-        bad = [k for k in r.missing_keys if not re.search(r"\.quantize_\w+\.scale$", k)]
+        bad = [k for k in r.missing_keys if not re.search(r"\.quantize_\w+\.(scale|qrow)$", k)]
         assert not bad and not r.unexpected_keys, (bad[:5], r.unexpected_keys[:5])
         info = init_weight_scales(wqs, "mse", None, 1.0)
         parent_sd = {k: v.detach().clone() for k, v in raw.state_dict().items()}
