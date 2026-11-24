@@ -17,6 +17,8 @@
 #   MIXED_SPEC      (slot 46) per-tensor precision map: space-separated <regex>=<qmax> rules over the quantizer names
 #                   (qarm_util.py mixed-map); every other quantizer gets QMAX. The arm then trains, evaluates and
 #                   exports with $A/init/mixed_map.npz instead of mixed_q$QMAX.npz.
+#   MUON_WD         (slot 46) Muon weight decay of the QAT phase (rx7r hard-codes 0.1): writes c["hp_muon_wd"] and runs
+#                   the trainer through qgap/rx7r_wd.py, which forces it at every optimizer step. Unset = rx7r.py as before.
 #   QMAX_START      grid that sets the initial weight scales (default QMAX). QMAX 15 + QMAX_START 7 = the control's
 #                   start (step max|row|/7) with a wider clamp: the H1 arm.
 #   LAMBDA          C1 price (upstream 2.7e-9 mean nats per weight bit); 0 = no size term
@@ -36,6 +38,8 @@ JOB="${SLURM_JOB_ID:-manual$$}"
 QMAX_START="${QMAX_START:-$QMAX}"; SCALE_STEPS="${SCALE_STEPS:-256}"
 STATE="$HP_TRAIN/state/neif2-shipped"
 A="$HP_WORK/runs/04-qgap/$TAG/arms/$ARM"; RUN="$A/jobs/$JOB"
+if [ -n "${MUON_WD:-}" ]; then TRAINER="$HPG/qgap/rx7r_wd.py"; else TRAINER=rx7r.py; fi
+TPAT="$(basename "$TRAINER")"
 if [ -n "${MIXED_SPEC:-}" ]; then MIXED="$A/init/mixed_map.npz"; else MIXED="$A/init/mixed_q$QMAX.npz"; fi
 source "$HPG/qgap/lib.sh"
 mkdir -p "$RUN/logs" "$A/init"
@@ -71,6 +75,7 @@ if [ ! -s "$A/cfg.json" ]; then
   E="$E"'c["scale_steps"]='"$SCALE_STEPS"'; c["rate_term"]["lambda"]='"$LAMBDA"'; c.pop("init_only", None); '
   [ -n "${RATE_MODULE:-}" ] && E="$E"'c["rate_term"]["module"]="'"$RATE_MODULE"'"; '
   [ -n "${SCALE_GRAD:-}" ] && E="$E"'c["rate_term"]["scale_grad"]='"$SCALE_GRAD"'; '
+  [ -n "${MUON_WD:-}" ] && E="$E"'c["hp_muon_wd"]='"$MUON_WD"'; '
   hp_cfg "$HP_T3/chain/06_qat.json" "$A/cfg.tmp" "$E" && mv "$A/cfg.tmp" "$A/cfg.json" || exit 6
   cp "$HP_T3/chain/06_qat.json" "$A/template.json"
 fi
@@ -80,11 +85,11 @@ cp "$A/cfg.json" "$RUN/cfg.json"
 if [ ! -s "$A/init/state0/state.json" ]; then
   rm -rf "$A/train" "$A/init/donor"
   hp_cfg "$A/cfg.json" "$RUN/init.json" 'c["init_only"]=True'
-  hp_stage init 60m bash "$HPG/trun.sh" "$NGPU" rx7r.py "$RUN/init.json" || exit 6
+  hp_stage init 60m bash "$HPG/trun.sh" "$NGPU" "$TRAINER" "$RUN/init.json" || exit 6
   if [ "$QMAX_START" != "$QMAX" ]; then
     # the control's start scales: the same init on the QMAX_START grid, then its scales replace the arm's
     hp_cfg "$A/cfg.json" "$RUN/donor.json" 'c["init_only"]=True; c["out"]="'"$A"'/init/donor"; c["mixed"]="'"$A"'/init/mixed_q'"$QMAX_START"'.npz"'
-    hp_stage init-donor 60m bash "$HPG/trun.sh" "$NGPU" rx7r.py "$RUN/donor.json" || exit 6
+    hp_stage init-donor 60m bash "$HPG/trun.sh" "$NGPU" "$TRAINER" "$RUN/donor.json" || exit 6
     $U graft-scales "$A/train/state" "$A/init/donor/state" "$A/init/graft.json" 2>&1 | tee "$RUN/logs/graft.log"
     [ -s "$A/init/graft.json" ] || { echo "graft failed" | tee -a "$RUN/stages.txt"; exit 6; }
   fi
@@ -112,7 +117,7 @@ for attempt in 1 2 3; do
         if tail -n "$NGPU" "$csv" 2>/dev/null | awk -F', *' '$3==0{i++} $3>=50{b++} END{exit !(i>0 && b>0)}'; then n=$((n+1)); else n=0; fi
         if [ "$n" -ge $(( ${IDLE_MIN:-12} * 6 )) ]; then
           echo "STALL GUARD: lopsided GPU use for ${IDLE_MIN:-12} min, killing train-$attempt $(date -u +%FT%TZ)" | tee -a "$RUN/stages.txt"
-          pkill -USR1 -f "rx7r.py $A/cfg.json"; sleep 30; pkill -KILL -f "rx7r.py $A/cfg.json"; n=0
+          pkill -USR1 -f "$TPAT $A/cfg.json"; sleep 30; pkill -KILL -f "$TPAT $A/cfg.json"; n=0
         fi
       done ) & SG=$!
   fi
@@ -121,7 +126,7 @@ for attempt in 1 2 3; do
     ( cd "$A" && WATCH_OCC_PY="$HP_PY" "$HP_PY" "$HPG/watch/watch.py" sidecar "$A" ${WATCH_REF:+--ref "$WATCH_REF"} \
         --interval 60 --mode "${WATCH_MODE:-alarm}" > "$RUN/logs/watch-$attempt.log" 2>&1 ) & WS=$!
   fi
-  hp_stage "train-$attempt" "$(( $(hp_left) - 600 ))s" bash "$HPG/trun.sh" "$NGPU" rx7r.py "$A/cfg.json"
+  hp_stage "train-$attempt" "$(( $(hp_left) - 600 ))s" bash "$HPG/trun.sh" "$NGPU" "$TRAINER" "$A/cfg.json"
   [ -n "$SG" ] && kill "$SG" 2>/dev/null
   [ -n "$WS" ] && kill "$WS" 2>/dev/null
   grep -h "^EPOCH\|^EVAL\|^STOP\|^RESUMED\|PROBE\|rank check\|Error\|error" "$RUN/logs/train-$attempt.log" | tail -n 30
