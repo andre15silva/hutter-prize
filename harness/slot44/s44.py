@@ -40,8 +40,10 @@ ATTN_LAYERS = (3, 7, 11, 15)
 
 
 # ============================================================================ selective attention: the math
+@torch._dynamo.disable
 def doc_ids_of(cu: torch.Tensor, T: int) -> torch.Tensor:
-    """document index per position (int64, [T]) from cumulative_sequence_lengths [1, n+1]"""
+    """document index per position (int64, [T]) from cumulative_sequence_lengths [1, n+1] (eager: inductor cannot
+    lower bucketize on a sliced boundary tensor, 'NotImplementedError: SliceView')"""
     pos = torch.arange(T, device=cu.device, dtype=torch.int64)
     b = cu.reshape(-1).to(torch.int64)
     return torch.bucketize(pos, b[1:-1], right=True) if b.numel() > 2 else torch.zeros_like(pos)
@@ -168,7 +170,12 @@ def _sel_F_ckpt(q0, k0, doc, W, C, scale, sigma):
     return f(q0, k0, sigma)
 
 
-_sel_F_eager = torch._dynamo.disable(_sel_F_ckpt)
+@torch._dynamo.disable
+def _sel_F_eager(q, k, doc, W, C, scale, sigma):
+    """eager (graph break): head 0 of q [1, T, H, D] and KV head 0 of k [1, T, Hkv, D] -> sigma * F, flattened to
+    [nb * C, Wp + C] and contiguous (the flex template reads it as a captured buffer)"""
+    Fs = _sel_F_ckpt(q[0, :, 0], k[0, :, 0], doc, W, C, scale, sigma)
+    return Fs.reshape(-1, Fs.shape[-1]).contiguous()
 
 
 def _dense_ckpt(q, k, v, doc, W, C, scale, sigma, G):
@@ -201,7 +208,10 @@ def _dense_ckpt(q, k, v, doc, W, C, scale, sigma, G):
     return torch.cat(outs, 0).reshape(nb * C, H, -1)[:T]
 
 
-_dense_eager = torch._dynamo.disable(_dense_ckpt)
+@torch._dynamo.disable
+def _dense_eager(q, k, v, doc, W, C, scale, sigma, G):
+    """eager (graph break); q, k, v in the model layout [1, T, H(kv), D] -> [1, T, H, D]"""
+    return _dense_ckpt(q[0], k[0], v[0], doc, W, C, scale, sigma, G).unsqueeze(0)
 
 SEL = {"impl": "flex", "C": 256, "G": 16}
 
@@ -213,8 +223,7 @@ def flex_selective(q, k, v, doc, W, scale, sigma, block_mask):
     C = SEL["C"]
     T = q.shape[1]
     Wp, nb = _geometry(T, W, C)
-    Fs = _sel_F_eager(q[0, :, 0], k[0, :, 0], doc, W, C, scale, sigma)  # [nb, C, Wp+C] fp32
-    F2 = Fs.view(nb * C, Wp + C)
+    F2 = _sel_F_eager(q, k, doc, W, C, scale, sigma)                  # [nb*C, Wp+C] fp32, sigma folded in
     WC = Wp + C
 
     def score_mod(score, b, h, qi, ki):
@@ -274,7 +283,7 @@ def attn_forward(att, x, xv, cu, rope_args, value_embedding, window_size, fbm, i
         if SEL["impl"] == "flex":
             y = flex_selective(qa, ka, va, ctx["doc"], ws, scale, sigma, fbm)
         else:
-            y = _dense_eager(qa[0], ka[0], va[0], ctx["doc"], ws, SEL["C"], scale, sigma, SEL["G"]).unsqueeze(0)
+            y = _dense_eager(qa, ka, va, ctx["doc"], ws, SEL["C"], scale, sigma, SEL["G"])
     y = y.to(cfg.activation_dtype)
     return att.output_projection(y.contiguous().view(B, T, cfg.n_query_heads * cfg.d_head), initialize_scales=init)
 

@@ -86,6 +86,8 @@ def main():
         try:
             res[impl], grads[impl] = run(cfgj, "sel", impl, b)
         except Exception as e:  # noqa: BLE001
+            import traceback
+            traceback.print_exc()
             res[impl] = {"error": repr(e)[:2000]}
         print(json.dumps(res[impl]), flush=True)
     if "dense" in grads and "flex" in grads:
