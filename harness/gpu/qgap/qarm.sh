@@ -14,6 +14,9 @@
 #   PKGROOT         package root
 #   PARENT          bf16-phase start state (model.tch); PARENT_OPT its optimizer moments (opt.pt of an rx7q state)
 #   QMAX            per-row grid of every weight quantizer (7 = upstream)
+#   MIXED_SPEC      (slot 46) per-tensor precision map: space-separated <regex>=<qmax> rules over the quantizer names
+#                   (qarm_util.py mixed-map); every other quantizer gets QMAX. The arm then trains, evaluates and
+#                   exports with $A/init/mixed_map.npz instead of mixed_q$QMAX.npz.
 #   QMAX_START      grid that sets the initial weight scales (default QMAX). QMAX 15 + QMAX_START 7 = the control's
 #                   start (step max|row|/7) with a wider clamp: the H1 arm.
 #   LAMBDA          C1 price (upstream 2.7e-9 mean nats per weight bit); 0 = no size term
@@ -33,6 +36,7 @@ JOB="${SLURM_JOB_ID:-manual$$}"
 QMAX_START="${QMAX_START:-$QMAX}"; SCALE_STEPS="${SCALE_STEPS:-256}"
 STATE="$HP_TRAIN/state/neif2-shipped"
 A="$HP_WORK/runs/04-qgap/$TAG/arms/$ARM"; RUN="$A/jobs/$JOB"
+if [ -n "${MIXED_SPEC:-}" ]; then MIXED="$A/init/mixed_map.npz"; else MIXED="$A/init/mixed_q$QMAX.npz"; fi
 source "$HPG/qgap/lib.sh"
 mkdir -p "$RUN/logs" "$A/init"
 T_END="$(hp_t_end)"; STOP_MARGIN="${STOP_MARGIN:-2400}"
@@ -59,7 +63,10 @@ if [ ! -s "$A/cfg.json" ]; then
   "$HP_PY" -I "$HP_T3/mlp_lift.py" "$PARENT" "$A/init/start.tch" | tee "$A/init/lift.log" || exit 6
   sha256sum "$PARENT" "$PARENT_OPT" > "$A/init/parent.sha256"
   for q in $QMAX $QMAX_START; do $U mixed "$STATE/qrow.npz" "$q" "$A/init/mixed_q$q.npz" || exit 6; done
-  E='c["name"]="q04_'"$ARM"'"; c["out"]="'"$A"'/train"; c["init"]="'"$A"'/init/start.tch"; c["mixed"]="'"$A"'/init/mixed_q'"$QMAX"'.npz"; '
+  if [ -n "${MIXED_SPEC:-}" ]; then
+    $U mixed-map "$STATE/qrow.npz" "$QMAX" "$A/init/mixed_map.npz" $MIXED_SPEC | tee "$A/init/mixed_map.log" || exit 6
+  fi
+  E='c["name"]="q04_'"$ARM"'"; c["out"]="'"$A"'/train"; c["init"]="'"$A"'/init/start.tch"; c["mixed"]="'"$MIXED"'"; '
   E="$E"'c["init_opt"]="'"$PARENT_OPT"'"; c["epochs"]='"$EPOCHS"'; c["eval_epochs"]=[]; c["keep_every"]=1; c["keep_epochs"]=['"$EPOCHS"']; '
   E="$E"'c["scale_steps"]='"$SCALE_STEPS"'; c["rate_term"]["lambda"]='"$LAMBDA"'; c.pop("init_only", None); '
   [ -n "${RATE_MODULE:-}" ] && E="$E"'c["rate_term"]["module"]="'"$RATE_MODULE"'"; '
@@ -127,7 +134,7 @@ if grep -q '"tag": "final"' "$A/train/result.json" 2>/dev/null; then
   echo "arm $ARM training complete ($EPOCHS epochs)" | tee -a "$RUN/stages.txt"
   if [ "${STRICT:-1}" = 1 ] && [ ! -s "$A/strict/result.json" ]; then
     rm -rf "$A/strict.tmp"; mkdir -p "$A/strict.tmp"
-    hp_cfg "$HP_T3/chain/00_start_arch.json" "$A/strict.tmp/cfg.json" 'c["overrides"]["window_size"]=2048; c["eval"]=True; c["epochs"]=0; c["name"]="q04_'"$ARM"'_strict"; c["out"]="'"$A"'/strict.tmp"; c["phase"]="fp32"; c["init"]="'"$A"'/train/model.tch"; c["init_kind"]="quant"; c["mixed"]="'"$A"'/init/mixed_q'"$QMAX"'.npz"'
+    hp_cfg "$HP_T3/chain/00_start_arch.json" "$A/strict.tmp/cfg.json" 'c["overrides"]["window_size"]=2048; c["eval"]=True; c["epochs"]=0; c["name"]="q04_'"$ARM"'_strict"; c["out"]="'"$A"'/strict.tmp"; c["phase"]="fp32"; c["init"]="'"$A"'/train/model.tch"; c["init_kind"]="quant"; c["mixed"]="'"$MIXED"'"'
     hp_stage strict 120m bash "$HPG/trun.sh" "$NGPU" "$HPG/qgap/qeval.py" "$A/strict.tmp/cfg.json" && [ -s "$A/strict.tmp/result.json" ] \
       && rm -rf "$A/strict" && mv "$A/strict.tmp" "$A/strict"
   fi

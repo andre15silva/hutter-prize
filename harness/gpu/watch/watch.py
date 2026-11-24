@@ -53,7 +53,33 @@ def thresholds():
 
 
 # ------------------------------------------------------------------ data access
+def log_path(d):
+    """<d>/train/log.jsonl (qarm / growth arms) or <d>/log.jsonl (train-a runs such as the recovery control)."""
+    p = os.path.join(d, "train", "log.jsonl")
+    return p if os.path.exists(p) or not os.path.exists(os.path.join(d, "log.jsonl")) else os.path.join(d, "log.jsonl")
+
+
+def log_segments(path):
+    """A resumed trainer continues in log.s<step>.jsonl next to log.jsonl: all segments, oldest first."""
+    segs = glob.glob(os.path.join(os.path.dirname(path), "log.s*.jsonl"))
+    segs.sort(key=lambda p: int(re.sub(r"\D", "", os.path.basename(p)) or 0))
+    return [path] + segs
+
+
+def log_mtime_path(path):
+    ts = [os.path.getmtime(p) for p in log_segments(path) if os.path.exists(p)]
+    return max(ts) if ts else os.path.getmtime(path)  # raises OSError when there is no log at all
+
+
 def read_jsonl(path, max_step=None):
+    bystep = {}
+    for seg in log_segments(path):
+        for r in _read_one(seg, max_step):
+            bystep[r["step"]] = r  # a later segment wins (it re-logs steps after the resume point)
+    return sorted(bystep.values(), key=lambda r: r["step"])
+
+
+def _read_one(path, max_step=None):
     recs = []
     try:
         f = open(path)
@@ -148,9 +174,24 @@ class Alarm(object):
                 "observed": self.observed, "reference": self.reference, "threshold": self.threshold, "note": self.note}
 
 
+def single_rank(arm):
+    """Single-GPU arms print no DDP rank check. Marked by <arm>/watch/single_rank or a file
+    `watch.single_rank` in any parent directory (e.g. a whole ladder tree)."""
+    if os.path.exists(os.path.join(arm, "watch", "single_rank")):
+        return True
+    d = os.path.abspath(arm)
+    while True:
+        if os.path.exists(os.path.join(d, "watch.single_rank")):
+            return True
+        p = os.path.dirname(d)
+        if p == d:
+            return False
+        d = p
+
+
 def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
-    recs = read_jsonl(os.path.join(arm, "train", "log.jsonl"), max_step)
-    refrecs = read_jsonl(os.path.join(ref, "train", "log.jsonl")) if ref else []
+    recs = read_jsonl(log_path(arm), max_step)
+    refrecs = read_jsonl(log_path(ref)) if ref else []
     alarms = []
     status = {"arm": arm, "ref": ref, "n_records": len(recs)}
     if not recs:
@@ -186,7 +227,7 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
             first_bad = first_bad or (int(m.group(1)), ln.strip()[:160])
     if n_unequal:
         A("rank_unequal", "hard", first_bad[0], None, first_bad[1], "EQUAL", "all EQUAL")
-    elif n_rank == 0 and step >= T["RANK_MISSING_STEP"] and lines:
+    elif n_rank == 0 and step >= T["RANK_MISSING_STEP"] and lines and not single_rank(arm):
         A("rank_check_missing", "soft", step, epoch, "no rank check line", "EQUAL", "present by step %d" % T["RANK_MISSING_STEP"])
     status["rank_checks"] = {"n": n_rank, "unequal": n_unequal}
 
@@ -201,7 +242,8 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
                    "proxy_ratio": (proxy / rproxy) if proxy is not None and rproxy else None,
                    "rate_bits": num(last, "rate/rate_bits"),
                    "scale_grad_norm": num(last, "rate/scale_grad_norm")})
-    if status["loss_minus_ref"] is not None and step > T["LOSS_AFTER"] and status["loss_minus_ref"] > T["LOSS_HARD"]:
+    own_gates = os.path.exists(os.path.join(arm, "watch", "own_gates"))  # arms damaged by design carry their own gates
+    if not own_gates and status["loss_minus_ref"] is not None and step > T["LOSS_AFTER"] and status["loss_minus_ref"] > T["LOSS_HARD"]:
         A("loss_vs_ref", "hard", step, epoch, round(loss, 5), round(rloss, 5), "ref + %.3f" % T["LOSS_HARD"])
     pr = status["proxy_ratio"]
     if pr is not None and (pr < T["PROXY_LO"] or pr > T["PROXY_HI"]):
@@ -216,8 +258,11 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
         if step > base[0] and sg[-1][1] is not None and base[1] and sg[-1][1] > T["SCALEGRAD_X"] * base[1]:
             A("scale_grad_blowup", "hard", step, epoch, round(sg[-1][1], 4), round(base[1], 4), "%.0f x step-%d value" % (T["SCALEGRAD_X"], base[0]))
 
-    # early gate: tighter limits at step 64, 256 and the end of epoch 1 (first record with epoch >= 1)
-    if refrecs:
+    # early gate: tighter limits at step 64, 256 and the end of epoch 1 (first record with epoch >= 1).
+    # Skipped for arms that start damaged by design (pruned / grown) and carry their own pre-registered gates:
+    # marked by <arm>/watch/own_gates (one line naming the gate script).
+    own_gates = os.path.exists(os.path.join(arm, "watch", "own_gates"))
+    if refrecs and not own_gates:
         gates = [("g64", 64), ("g256", 256)]
         e1 = [r for r in recs if (r.get("epoch") or 0) >= 1.0]
         if e1:
@@ -236,8 +281,8 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
                 A("early_gate_proxy_" + name, "hard", st, recs[j].get("epoch"), round(gp, 1), round(rp, 1),
                   "ratio in [%.2f, %.2f], observed %.3f" % (T["EARLY_PROXY_LO"], T["EARLY_PROXY_HI"], gp / rp))
 
-    # soft: loss above reference + LOSS_SOFT at each of the last N epoch ends
-    if refrecs:
+    # soft: loss above reference + LOSS_SOFT at each of the last N epoch ends (not for own-gated arms either)
+    if refrecs and not own_gates:
         n = int(T["LOSS_SOFT_EPOCHS"])
         top = int(math.floor(epoch + 1e-9)) if epoch is not None else 0
         if top >= n:
@@ -284,8 +329,19 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
             pass
 
     # soft: idle log (live arms only)
-    if not replay and now is not None and not os.path.exists(os.path.join(arm, "DONE")):
-        age = (now - os.path.getmtime(os.path.join(arm, "train", "log.jsonl"))) / 60.0
+    planned = None  # training finished (the job then runs its evaluation without writing the jsonl): not idle
+    try:
+        with open(os.path.join(arm, "cfg.json")) as f:
+            c = json.load(f)
+            planned = float(c.get("stop_at") or c.get("epochs") or 0) or None  # stop_at: arm ends early by design
+    except (IOError, ValueError):
+        pass
+    finished = planned is not None and epoch is not None and epoch >= planned - 1e-3
+    stopped = any(os.path.exists(os.path.join(arm, x)) for x in ("DONE", "STOP", os.path.join("train", "STOP")))
+    if not replay and now is not None and not finished and not stopped:
+        # a job that claimed the arm (jobs/<id>) after the last log write is resuming it (load + compile): count from the claim
+        claims = [os.path.getmtime(p) for p in glob.glob(os.path.join(arm, "jobs", "*")) + glob.glob(os.path.join(arm, "LOCK"))]
+        age = (now - max([log_mtime_path(log_path(arm))] + claims)) / 60.0
         status["log_age_min"] = round(age, 1)
         if age > T["IDLE_MIN"] and age < 120:
             A("idle", "soft", step, epoch, round(age, 1), None, "%.0f min" % T["IDLE_MIN"])
@@ -343,7 +399,7 @@ def do_check(arm, ref, mode="alarm", max_step=None, out_dir=None, quiet=False, T
     status, alarms = evaluate(arm, ref, T, max_step, now=time.time(), replay=replay)
     if replay:
         # replay: walk through the history (every 4th record) as the live watcher would have, keep the union
-        steps = [r["step"] for r in read_jsonl(os.path.join(arm, "train", "log.jsonl"), max_step)]
+        steps = [r["step"] for r in read_jsonl(log_path(arm), max_step)]
         union = {}
         for s in steps[:-1:4]:
             for a in evaluate(arm, ref, T, s, replay=True)[1]:
@@ -418,7 +474,7 @@ def do_check(arm, ref, mode="alarm", max_step=None, out_dir=None, quiet=False, T
 
 def log_mtime(arm):
     try:
-        return os.path.getmtime(os.path.join(arm, "train", "log.jsonl"))
+        return log_mtime_path(log_path(arm))
     except OSError:
         return 0
 
@@ -452,6 +508,7 @@ def do_sidecar(arm, ref, interval, mode):
     arm = os.path.abspath(arm)
     py = os.environ.get("WATCH_OCC_PY", "")
     done_occ = set()
+    t_start = time.time()   # a fresh arm has no log yet, a resumed one an old log: idle counts from the later of the two
     while True:
         do_check(arm, ref, mode)
         if py and os.environ.get("WATCH_OCCUPANCY", "1") == "1":
@@ -461,7 +518,7 @@ def do_sidecar(arm, ref, interval, mode):
                     out = os.path.join(arm, "watch", "occupancy-e%04d.tsv" % e)
                     subprocess.call([py, os.path.join(HERE, "occupancy.py"), ms, "--out", out])
                 done_occ.add(e)
-        if time.time() - log_mtime(arm) > 30 * 60:
+        if time.time() - max(log_mtime(arm), t_start) > 30 * 60:
             print("sidecar: log idle for 30 min, exiting")
             return
         time.sleep(interval)

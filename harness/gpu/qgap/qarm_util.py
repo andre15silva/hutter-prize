@@ -5,6 +5,10 @@
       a per-row grid file for rx3/rx7r 'mixed': every weight quantizer named in <names npz> (e.g. the shipped
       qrow.npz: 155 quantizers) gets qmax for all its rows (upstream's Fisher allocation at budget 1.00 gave 7 to
       99.75 % of the rows and 1 to the dead ones: practically uniform 7)
+  qarm_util.py mixed-map <names npz> <default qmax> <out.npz> <regex>=<qmax> [<regex>=<qmax> ...]
+      (slot 46) a per-row grid file with a per-tensor precision map: every quantizer gets <default qmax>, except
+      those whose name matches a regex (re.search, first match wins), which get that qmax for all their rows.
+      Rows that are qmax 1 in <names npz> (upstream's dead rows) are NOT special-cased: the map is per tensor.
   qarm_util.py graft-scales <state dir> <donor state dir | donor .tch> <out json>
       replace every quantizer scale (*.quantize_*.scale) in <state dir>/model.tch by the donor's, keep everything
       else (weights must be equal, the qrow buffers stay the arm's own), and rewrite the sha256 in state.json so the
@@ -30,6 +34,36 @@ def mixed(names, qmax, out):
     z = np.load(names)
     np.savez(out, **{k: np.full(z[k].shape, float(qmax), np.float32) for k in z.files})
     print("mixed: %d quantizers, qmax %d -> %s" % (len(z.files), int(qmax), out))
+
+
+def mixed_map(names, qdef, out, specs):
+    import re
+    z = np.load(names)
+    rules = []
+    for sp in specs:
+        rx, q = sp.rsplit("=", 1)
+        assert int(q) in (1, 3, 7, 15, 31), sp
+        rules.append((re.compile(rx), float(int(q))))
+    res, hits = {}, {}
+    for k in z.files:
+        q = float(qdef)
+        for rx, qq in rules:
+            if rx.search(k):
+                q = qq
+                hits.setdefault(rx.pattern, []).append(k)
+                break
+        res[k] = np.full(z[k].shape, q, np.float32)
+    for rx, _ in rules:
+        assert hits.get(rx.pattern), "rule %s matches no quantizer" % rx.pattern
+    np.savez(out, **res)
+    by = {}
+    for k, v in res.items():
+        by.setdefault(int(v[0]), []).append(k)
+    print("mixed-map: %d quantizers -> %s" % (len(res), out))
+    for q in sorted(by):
+        print("  qmax %2d: %3d quantizers, %d rows" % (q, len(by[q]), sum(res[k].size for k in by[q])))
+    for rx, ks in hits.items():
+        print("  rule %s: %s" % (rx, " ".join(ks)))
 
 
 def graft_scales(sdir, donor, out_json):
@@ -83,6 +117,8 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "mixed":
         mixed(sys.argv[2], int(sys.argv[3]), sys.argv[4])
+    elif cmd == "mixed-map":
+        mixed_map(sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5:])
     elif cmd == "graft-scales":
         graft_scales(sys.argv[2], sys.argv[3], sys.argv[4])
     else:
