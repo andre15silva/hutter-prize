@@ -6,6 +6,10 @@ cfg["freeze_npz"] (optional): {quantizer base name: int64 [k, 2] = (flat weight 
 Before every batch and after every optimizer step, each listed latent weight is set to code * bf16(row scale), the
 centre of its code's cell under the CURRENT scale, so its deployed code stays fixed whatever Muon/AdamW/the size term
 do to it (the row scale itself keeps training). Without freeze_npz the run is plain rx7r (the control arm).
+cfg["data_seed"] (optional) {"from_epoch": E, "seed": S}: the article permutations of epochs >= E (0-based; E = the
+resume epoch) are redrawn from numpy default_rng(S) (upstream: one default_rng(0) stream for all epochs), and the
+per-epoch batch counts / total are recomputed; epochs < E are untouched, so the resume point is unchanged. An
+independent replicate of a continuation (different data order), not a different model init.
 Run from $HP_T3/tree (trun.sh does), torchrun N ranks; identical on every rank (deterministic index_put).
 """
 import json
@@ -19,6 +23,7 @@ import torch  # noqa: E402
 import rx3  # noqa: E402
 import rx7r  # noqa: E402
 from pysrc import optimizer as po  # noqa: E402
+from tft import runner as tftrun  # noqa: E402
 
 CFG = json.load(open(sys.argv[1]))
 FZ = CFG.get("freeze_npz")
@@ -59,6 +64,31 @@ def apply_freeze():
             sc = s.detach().reshape(-1).to(torch.bfloat16).float()
             w.view(-1)[idx] = (code * sc[rows]).to(w.dtype)
 
+
+DS = CFG.get("data_seed")
+_orig_mdl = tftrun.make_data_loader
+
+
+def make_data_loader(epochs, device, rank, world):
+    d = _orig_mdl(epochs, device, rank, world)
+    if DS:
+        e0, seed = int(DS["from_epoch"]), int(DS["seed"])
+        rng = np.random.default_rng(seed=seed)
+        perms = list(d._permutations)
+        bpe = list(d._batches_per_epoch)
+        for e in range(e0, len(perms)):
+            perms[e] = rng.permutation(len(perms[e]))
+            bpe[e] = sum(1 for _ in d._iter_batch_article_groups(perms[e]))
+        object.__setattr__(d, "_permutations", perms)
+        object.__setattr__(d, "_batches_per_epoch", bpe)
+        object.__setattr__(d, "_total_batches", sum(bpe))
+        if rank == 0:
+            print("DATA_SEED: epochs >= %d redrawn with default_rng(%d); batches per epoch %s, total %d"
+                  % (e0, seed, bpe[e0:], sum(bpe)), flush=True)
+    return d
+
+
+tftrun.make_data_loader = make_data_loader
 
 _orig_step = po.Optimizers.step
 _orig_sched = po.Optimizers.update_learning_rate_schedule
