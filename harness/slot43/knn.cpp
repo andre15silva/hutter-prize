@@ -83,7 +83,9 @@ int main(int argc, char** argv) {
     uint64_t nq_all = 0;
     while ((r = rd.Next())) {
       const double p1 = r->p1;
-      const bool q_ok = p1 < qpE3 / 1000.0, s_ok = p1 < spE3 / 1000.0, kc_ok = p1 < 0.9;
+      const bool q_ok = qpE3 == 990 ? (r->flags & 1) != 0 : (float)p1 < (float)(qpE3 / 1000.0);
+      const bool s_ok = spE3 == 950 ? (r->flags & 2) != 0 : (float)p1 < (float)(spE3 / 1000.0);
+      const bool kc_ok = (r->flags & 4) != 0;
       if (!q_ok && !s_ok) continue;
       alignas(32) int8_t ck[128];
       uint32_t n2 = 0;
@@ -119,6 +121,16 @@ int main(int argc, char** argv) {
   // per previous byte: sorted entry lists (cond), or one list of all entries
   std::vector<std::vector<uint32_t>> lists(cond ? 256 : 1);
   for (size_t e = 0; e < NE; ++e) lists[cond ? epb[e] : 0].push_back((uint32_t)e);
+  // exact path: keys, inverse norms and squared norms in list order (contiguous scans)
+  std::vector<std::vector<int8_t>> lkey(lists.size());
+  std::vector<std::vector<float>> linv(lists.size());
+  if (!ivf) {
+    for (size_t l = 0; l < lists.size(); ++l) {
+      lkey[l].resize(lists[l].size() * 128); linv[l].resize(lists[l].size());
+      for (size_t i = 0; i < lists[l].size(); ++i) { memcpy(&lkey[l][i * 128], &ekey[(size_t)lists[l][i] * 128], 128); linv[l][i] = einv[lists[l][i]]; }
+    }
+    fprintf(stderr, "[%.0fs] list-ordered keys built\n", el());
+  }
 
   // ---------------- IVF: coarse cells (k-means on the first ntrain entries) + optional PQ ----------------
   std::vector<float> cent;           // ivf x 128, unit vectors
@@ -235,7 +247,10 @@ int main(int argc, char** argv) {
         }
         qn[i] = qn2[q] ? 1.0 / sqrt((double)qn2[q]) : 0.0; qnf[i] = (float)qn[i];
       }
-      const std::vector<uint32_t>& L = lists[cond ? qpb[qs[0]] : 0];
+      const size_t li = cond ? qpb[qs[0]] : 0;
+      const std::vector<uint32_t>& L = lists[li];
+      const int8_t* LK = lkey[li].data();
+      const float* LI = linv[li].data();
       if (hmax <= lmin) { for (int i = 0; i < nq; ++i) Emit(qs[i], tk[i], 0); free(qa); free(qx); continue; }
       const size_t i0 = std::lower_bound(L.begin(), L.end(), (uint32_t)lmin) - L.begin();
       const size_t i1 = std::lower_bound(L.begin(), L.end(), (uint32_t)hmax) - L.begin();
@@ -253,12 +268,19 @@ int main(int argc, char** argv) {
           for (; j + 4 <= t1; j += 4) {
             __m256i acc[4];
             for (int u = 0; u < 4; ++u) {
-              const int8_t* b = &ekey[(size_t)L[j + u] * 128];
+              const int8_t* b = LK + (j + u) * 128;
+#ifdef __AVX512VNNI__
+              __m256i a = _mm256_dpbusd_epi32(_mm256_setzero_si256(), a0, _mm256_sign_epi8(_mm256_loadu_si256((const __m256i*)b), x0));
+              a = _mm256_dpbusd_epi32(a, a1, _mm256_sign_epi8(_mm256_loadu_si256((const __m256i*)(b + 32)), x1));
+              a = _mm256_dpbusd_epi32(a, a2, _mm256_sign_epi8(_mm256_loadu_si256((const __m256i*)(b + 64)), x2));
+              acc[u] = _mm256_dpbusd_epi32(a, a3, _mm256_sign_epi8(_mm256_loadu_si256((const __m256i*)(b + 96)), x3));
+#else
               __m256i s16 = _mm256_maddubs_epi16(a0, _mm256_sign_epi8(_mm256_loadu_si256((const __m256i*)b), x0));
               s16 = _mm256_add_epi16(s16, _mm256_maddubs_epi16(a1, _mm256_sign_epi8(_mm256_loadu_si256((const __m256i*)(b + 32)), x1)));
               s16 = _mm256_add_epi16(s16, _mm256_maddubs_epi16(a2, _mm256_sign_epi8(_mm256_loadu_si256((const __m256i*)(b + 64)), x2)));
               s16 = _mm256_add_epi16(s16, _mm256_maddubs_epi16(a3, _mm256_sign_epi8(_mm256_loadu_si256((const __m256i*)(b + 96)), x3)));
               acc[u] = _mm256_madd_epi16(s16, one16);
+#endif
             }
             const __m256i t = _mm256_hadd_epi32(_mm256_hadd_epi32(acc[0], acc[1]), _mm256_hadd_epi32(acc[2], acc[3]));
             alignas(16) int32_t d4[4];
@@ -266,7 +288,7 @@ int main(int argc, char** argv) {
             for (int u = 0; u < 4; ++u) {
               const uint32_t e = L[j + u];
               if (!full && (e < lo[i] || e >= hi[i])) continue;
-              const float sf = (float)d4[u] * qnf[i] * einv[e];
+              const float sf = (float)d4[u] * qnf[i] * LI[j + u];
               if (tk[i].n == K && sf <= tk[i].thr) continue;
               tk[i].Add(ekn2[e] ? d4[u] * qn[i] / sqrt((double)ekn2[e]) : 0.0, e);
             }

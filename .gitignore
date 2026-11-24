@@ -3,3 +3,7 @@ logs/*.err
 *.sif
 __pycache__/
 .build/
+harness/slot43/replay
+harness/slot43/knn
+harness/slot43/knn_v4
+harness/slot43/microbench

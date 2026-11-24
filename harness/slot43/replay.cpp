@@ -60,6 +60,7 @@ struct Cache {
   KeyVar kv = K_CK;
   std::string search = "sim";
   int lw = 0, skip_tau = 0, skip_share = 0;
+  double lwlr = 0.02;
   // state
   uint32_t N = 0, Dedup = 0;
   KeyMaker km;
@@ -287,8 +288,11 @@ struct Cache {
     if (!(fl & 1)) { for (int g = 0; g <= kG; ++g) fn[g] = 0; return false; }
     if (!(fl & 16) || !r) return false;
     const double p1 = (double)r->p1;
-    const bool q_ok = p1 < (double)qpE3 / 1000.0, s_ok = p1 < (double)spE3 / 1000.0;
-    const bool kc_ok = p1 < 0.9;
+    // the engine's own decisions at the default thresholds (p1 is stored as float: a value just above a threshold
+    // can round onto it); other thresholds compare the float
+    const bool q_ok = qpE3 == 990 ? (r->flags & 1) != 0 : (float)p1 < (float)(qpE3 / 1000.0);
+    const bool s_ok = spE3 == 950 ? (r->flags & 2) != 0 : (float)p1 < (float)(spE3 / 1000.0);
+    const bool kc_ok = (r->flags & 4) != 0;
     if (!q_ok && !s_ok) return false;
     if (kv == K_CK) {
       memcpy(ck, r->ck, 128);
@@ -341,7 +345,7 @@ struct Cache {
       fwrite(&o, sizeof o, 1, dumpf);
     }
     // 7. followers
-    const bool ngen = skipped || !(p1 < 0.9);
+    const bool ngen = skipped || !kc_ok;
     if (!ngen) {
       if (fn[0] > 0) {
         ghead = ghead % kG + 1;
@@ -399,7 +403,8 @@ struct Cache {
     }
     if (nb == 0) return false;
     nn = nb;
-    if (lw) Reweight(acc, used, nu, has);
+    if (lw == 1) Reweight(acc, used, nu, has);
+    else if (lw == 2) LearnedOnly();
     topb = used[0];
     for (int u = 1; u < nu; ++u) {
       const int c = used[u];
@@ -426,6 +431,20 @@ struct Cache {
   }
   int lw_pending = 0;
   double lw_w[kNbMax];
+  // lw = 2: learned weights in lw_w only (an extra readout); nw stays the engine's
+  void LearnedOnly() {
+    int votes[256] = {0};
+    for (int j = 0; j < nn; ++j) ++votes[nbyte[j]];
+    lw_sum = 0;
+    for (int j = 0; j < nn; ++j) {
+      Phi(j, votes[nbyte[j]]);
+      double z = 0; for (int q = 0; q < 5; ++q) z += th[phi[j][q]];
+      lw_w[j] = nw[j] * exp(z);
+      lw_sum += lw_w[j];
+    }
+    lw_pending = 2;
+  }
+  double lw_sum = 0;
   void Reweight(double* acc, int* used, int nu, uint8_t* has) {
     int votes[256] = {0};
     for (int j = 0; j < nn; ++j) ++votes[nbyte[j]];
@@ -443,17 +462,22 @@ struct Cache {
   // after the byte is known: one AdaGrad step on -log((W_y + a) / (W + 256 a))
   void LearnWeights(int y) {
     if (!lw_pending) return;
+    const bool sep = lw_pending == 2;
     lw_pending = 0;
-    const double a = 1e-3 * wsum;
-    double wy = 0; for (int j = 0; j < nn; ++j) if (nbyte[j] == y) wy += nw[j];
+    double* W = sep ? lw_w : nw;
+    const double wsum = sep ? lw_sum : this->wsum;
+    // p(y) = (W_y + eps W) / ((1 + 256 eps) W): invariant to a common scale of the weights, so the gradient wrt
+    // log w_j is w_j / W - (1[b_j = y] + eps) w_j / (W_y + eps W), which sums to 0 over j (no drift)
+    const double eps = 1e-3;
+    double wy = 0; for (int j = 0; j < nn; ++j) if (nbyte[j] == y) wy += W[j];
     double g[kPhi] = {0};
     for (int j = 0; j < nn; ++j) {
-      const double c = nw[j] / (wsum + 256 * a) - (nbyte[j] == y ? nw[j] / (wy + a) : 0.0);
+      const double c = W[j] / wsum - ((nbyte[j] == y ? 1.0 : 0.0) + eps) * W[j] / (wy + eps * wsum);
       for (int q = 0; q < 5; ++q) g[phi[j][q]] += c;
     }
     for (int i = 0; i < kPhi; ++i) {
       thg[i] += g[i] * g[i];
-      th[i] -= 0.02 * g[i] / (sqrt(thg[i]) + 1e-6);
+      th[i] -= lwlr * g[i] / (sqrt(thg[i]) + 1e-6);
       th[i] = std::max(-8.0, std::min(8.0, th[i]));
     }
   }
@@ -510,8 +534,8 @@ struct EndStage {
 struct Groups {
   int ngr = 0;
   uint8_t gb[kNbMax];
-  double gm[kNbMax][8];
-  double hws = 0, ws_n = 0, ws_f = 0, wf = 0, wg = 0;
+  double gm[kNbMax][10];
+  double hws = 0, ws_n = 0, ws_f = 0, wf = 0, wg = 0, ws_lw = 0, ws_t2 = 0, ws_k4 = 0;
   int n_n = 0, n_f = 0, gcl = 0;
   void Build(const Cache& c) {
     uint8_t gix[256];
@@ -522,7 +546,7 @@ struct Groups {
       for (uint64_t bb = bm[w]; bb; bb &= bb - 1) { const int v = w * 64 + __builtin_ctzll(bb); gb[g] = (uint8_t)v; gix[v] = (uint8_t)g; ++g; }
     ngr = g;
     memset(gm, 0, sizeof(gm[0]) * (size_t)g);
-    hws = ws_n = ws_f = wf = wg = 0; n_n = n_f = 0;
+    hws = ws_n = ws_f = wf = wg = ws_lw = ws_t2 = ws_k4 = 0; n_n = n_f = 0;
     for (int j = 0; j < c.nn; ++j) {
       double* m = gm[gix[c.nbyte[j]]];
       m[0] += c.nw[j]; m[1] += c.hw[j]; m[j < c.nfr ? 2 : 3] += c.nw[j];
@@ -530,6 +554,10 @@ struct Groups {
       hws += c.hw[j];
       if (c.aage[j] < 65536u) { ++n_n; ws_n += c.nw[j]; } else { ++n_f; ws_f += c.nw[j]; }
       if (j < c.nfr) wf += c.nw[j]; else wg += c.nw[j];
+      if (c.lw == 2) { m[7] += c.lw_w[j]; ws_lw += c.lw_w[j]; }
+      const double t2 = exp(c.asim[j] * 0.5 * kTinv);
+      m[8] += t2; ws_t2 += t2;
+      if (j < c.nfr && j < 4) { m[9] += c.nw[j]; ws_k4 += c.nw[j]; }
     }
     const uint32_t a0 = c.aage[0];
     gcl = a0 < 2048u ? 0 : (a0 < 1048576u ? 1 : 2);
@@ -539,15 +567,15 @@ struct Groups {
     return log((m[1] / ws + 0.01) / (m[0] / ws + 0.01));
   }
   // readouts of bit k (ctx = known prefix with leading 1) into f[off...]; returns rx, conf
-  void Bit(const Cache& c, unsigned ctx, int k, double rm[8][2], double& rx, double& conf) const {
-    double g2[2][8] = {};
+  void Bit(const Cache& c, unsigned ctx, int k, double rm[10][2], double& rx, double& conf) const {
+    double g2[2][10] = {};
     for (int i = 0; i < ngr; ++i) {
       const unsigned v = 0x100u | gb[i];
       if ((v >> (8 - k)) != ctx) continue;
       double* t = g2[(v >> (7 - k)) & 1u];
-      for (int r = 0; r < 8; ++r) t[r] += gm[i][r];
+      for (int r = 0; r < 10; ++r) t[r] += gm[i][r];
     }
-    for (int r = 0; r < 8; ++r) { rm[r][0] = g2[0][r]; rm[r][1] = g2[1][r]; }
+    for (int r = 0; r < 10; ++r) { rm[r][0] = g2[0][r]; rm[r][1] = g2[1][r]; }
     rx = conf = 0.0;
     if ((g2[0][0] + g2[1][0]) > 0.0) {
       rx = log((g2[1][0] / c.wsum + 0.01) / (g2[0][0] / c.wsum + 0.01));
@@ -568,6 +596,7 @@ int main(int argc, char** argv) {
   const std::string out = Arg("out", "replay");
   const uint64_t tmax = (uint64_t)ArgI("tmax", 0);
   const int verify = (int)ArgI("verify", 0);
+  long vdbg = ArgI("vdbg", 0);
   RawKey rk;
   if (!Arg("metric", "").empty()) rk.LoadMetric(Arg("metric", ""));
 
@@ -594,6 +623,7 @@ int main(int argc, char** argv) {
     c->qpE3 = (int)P("qp", 990); c->spE3 = (int)P("sp", 950);
     c->seed = (uint64_t)P("seed", 0x5EC0CAC4E2LL);
     c->lw = (int)P("lw", 0);
+    c->lwlr = P("lwlr_e4", 200) * 1e-4;
     std::string sk = Arg((std::string(pfx) + "skip").c_str(), "");
     if (!sk.empty()) { c->skip_tau = atoi(sk.c_str()); const char* q = strchr(sk.c_str(), ','); c->skip_share = q ? atoi(q + 1) : 1000; }
     c->kv = ParseKey(Arg((std::string(pfx) + "key").c_str(), pfx[0] ? "x12" : "ck"));
@@ -612,7 +642,9 @@ int main(int argc, char** argv) {
       ca->dumpf = fopen(f, "wb"); ca->dump_from = a; ca->dump_to = b;
     }
   }
-  const int nin = cb ? 27 : 20;
+  const int xr = (int)ArgI("xr", 0);
+  const int xoff = cb ? 27 : 20;
+  const int nin = xoff + (xr ? 2 : 0) + (ca->lw == 2 ? 1 : 0);
   EndStage es_tf, es_fin;
   es_tf.Init(nin); es_fin.Init(nin);
 
@@ -662,6 +694,12 @@ int main(int argc, char** argv) {
         bool eq = true;
         for (int j = 0; j < ca->nk; ++j) if (ca->kid[j] != r->kid[j]) { eq = false; break; }
         if (eq) ++v_kid_eq;
+        else if (vdbg > 0) {
+          --vdbg;
+          fprintf(stderr, "kid mismatch spos=%llu nins=%llu nk=%d:", (unsigned long long)spos, (unsigned long long)ca->nins, ca->nk);
+          for (int j = 0; j < std::min(ca->nk, 6); ++j) fprintf(stderr, " %u/%u", ca->kid[j], r->kid[j]);
+          fprintf(stderr, "\n");
+        }
       }
       if ((ha ? ca->nn : 0) == r->nn) ++v_nn_eq;
       if (r->nn > 0 && ha) {
@@ -677,7 +715,7 @@ int main(int argc, char** argv) {
     w.n += 1;
     if (ha || hb) w.nnb += 1;
     const float* bp = (const float*)&bits[spos * 33];
-    const int nbit = bits[spos * 33 + 32];
+    const int cmask = bits[spos * 33 + 32];
     if (ha) ga.Build(*ca);
     if (hb) gbg.Build(*cb);
     // topb agreement votes (SemUtByte): match / fast-weight / PPMd top-1 equal to the cache top-1
@@ -696,8 +734,9 @@ int main(int argc, char** argv) {
       double qtf = Mk > 0 ? (double)r->mass[k] / Mk : 0.5;   // P(actual bit)
       qtf = std::min(1 - 1e-7, std::max(1e-7, qtf));
       const double ptf1 = bit ? qtf : 1 - qtf;               // P(bit = 1)
-      const bool fin_ok = nbit == 8 && bp[k] == bp[k];
-      const double pfi1 = fin_ok ? std::min(1 - 1e-9, std::max(1e-9, (double)bp[k])) : ptf1;
+      if (!((cmask >> k) & 1) || !(bp[k] == bp[k])) { ctx = (ctx << 1) | (unsigned)bit; continue; }   // forced bit: free
+      const bool fin_ok = true;
+      const double pfi1 = std::min(1 - 1e-9, std::max(1e-9, (double)bp[k]));
       for (int s = 0; s < 2; ++s) {
         EndStage& es = s == 0 ? es_tf : es_fin;
         const double p = s == 0 ? ptf1 : pfi1;
@@ -707,7 +746,7 @@ int main(int argc, char** argv) {
         if ((ha || hb) && !sure && (s == 0 || fin_ok)) {
           std::vector<double>& f = es.f;
           std::fill(f.begin(), f.end(), 0.0);
-          double rm[8][2], rx = 0, conf = 0;
+          double rm[10][2], rx = 0, conf = 0;
           if (ha || hb) gg.Bit(*cc, ctx, k, rm, rx, conf);
           const bool info = conf > 0.0;
           f[0] = Cl30(Logit(p)); f[1] = rx; f[2] = 1.0; f[3] = rx * conf; f[4] = Cl30(Logit(ptf1));
@@ -729,7 +768,7 @@ int main(int argc, char** argv) {
           f[18] = cc->nfr > 0 ? Groups::ReadM(rm[2], gg.wf) : 0.0;
           f[19] = cc->nn - cc->nfr > 0 ? Groups::ReadM(rm[3], gg.wg) : 0.0;
           if (cb && ha && hb) {   // second cache's readouts as extra inputs
-            double rm2[8][2], rx2 = 0, conf2 = 0;
+            double rm2[10][2], rx2 = 0, conf2 = 0;
             gbg.Bit(*cb, ctx, k, rm2, rx2, conf2);
             f[20] = rx2; f[21] = rx2 * conf2;
             f[22] = Groups::ReadM(rm2[1], gbg.hws);
@@ -738,6 +777,11 @@ int main(int argc, char** argv) {
             f[25] = cb->nn - cb->nfr > 0 ? Groups::ReadM(rm2[3], gbg.wg) : 0.0;
             const unsigned tb = (unsigned)cb->topb;
             f[26] = (((0x100u | tb) >> (8 - k)) == ctx) ? (((tb >> (7 - k)) & 1u) ? 1.0 : -1.0) * (tb == (unsigned)ca->topb ? 1.0 : 0.5) : 0.0;
+          }
+          if (ha) {
+            int o = xoff;
+            if (xr) { f[o++] = Groups::ReadM(rm[8], ga.ws_t2); f[o++] = ga.ws_k4 > 0 ? Groups::ReadM(rm[9], ga.ws_k4) : 0.0; }
+            if (ca->lw == 2) f[o++] = Groups::ReadM(rm[7], ga.ws_lw);
           }
           const int ag = cc->agr, cl = cc->cls;
           const int uo1 = info ? (cl * 2 + ag) * 6 + ws * 3 + gg.gcl : ws * 3 + gg.gcl;

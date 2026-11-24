@@ -1,0 +1,25 @@
+# round 1: control, calibration arms, SimHash geometry, keys, weighting, skipping, second cache
+ctl verify=1
+cal_nosem search=none
+cal_q95 qp=950
+cal_semdeep flip=5 pre=256
+cal_sp900 sp=900
+cal_sp850 sp=850
+cal_idx2 M=30
+cal_ring2 nlog=25
+cal_ringh nlog=23
+eg2_search flip=15 pre=512 dedup=10
+eg2_full flip=15 pre=512 dedup=10 M=63 nlog=25
+key_xl key=xl
+key_pn key=pn
+key_mm key=mm metric=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/43-replay/aux/mlp15_metric.f32
+key_xf key=xf
+key_x12 key=x12
+two_x12 key2=x12 2seed=0x5EC0CAC4E3
+two_xf key2=xf 2seed=0x5EC0CAC4E3
+lw lw=1
+skip_4_1000 skip=4,1000
+skip_8_900 skip=8,900
+skip_16_900 skip=16,900
+skip_24_750 skip=24,750
+lw_lr5 lw=1 lwlr_e4=50
