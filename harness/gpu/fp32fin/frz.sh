@@ -7,7 +7,7 @@
 # The plan has EPOCHS_MORE+1 extra epochs and stops (stop_at) after EPOCHS_MORE, so rx7r saves the state and exits
 # without its QAT-phase final eval; then a strict deployed eval (qeval.py) of each. Resumable (rx7r resume; a finished arm is skipped).
 # Env: PARENT_ARM, PKGROOT, FREEZE_NPZ, EPOCHS_MORE (1), ARMS ("ctl frz"), NGPU (must equal the parent's world, 2)
-#   ARMS entries "kind" (arm = kind$EM from PARENT_ARM) or "name:kind:seed:parent_dir" (seed -1 = upstream order;
+#   ARMS entries "kind" (arm = kind$EM from PARENT_ARM) or "name:kind:seed:parent_dir[:freeze_npz]" (seed -1 = upstream order;
 #   parent_dir holds cfg.json and train/state; its state epoch is the resume point).
 set -x
 set -uo pipefail
@@ -28,7 +28,7 @@ hp_train_env "$LOCAL/pkg"
 STAGE_STREAMS=12 hp_stage stage 120m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" copy \
   || hp_stage stage-link 5m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" link || exit 5
 for spec in $ARMS; do
-  IFS=: read -r f1 f2 f3 f4 <<< "$spec"
+  IFS=: read -r f1 f2 f3 f4 f5 <<< "$spec"; FZ="${f5:-$FREEZE_NPZ}"
   if [ -n "$f2" ]; then ARM="$f1"; kind="$f2"; SEED="$f3"; PAR="$f4"; else kind="$f1"; ARM="$kind$EM"; SEED=-1; PAR="$PARENT_ARM"; fi
   PE=$("$HP_PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["epoch"])' "$PAR/train/state/state.json")
   TE=$(( PE + EM ))
@@ -42,7 +42,7 @@ for spec in $ARMS; do
   E='c["name"]="s40_'"$ARM"'"; c["out"]="'"$A"'/train"; c["epochs"]='"$(( TE + 1 ))"'; c.pop("cosine_exact", None); c["anneal"]={"from_mult": 0.025, "to_mult": 0.025}; '
   E="$E"'c["plan_transition"]=["epochs", "total_batches", "cosine_exact", "anneal"]; c["stop_at"]='"$TE"'; c["eval_epochs"]=[]; c["keep_epochs"]=[]; c["keep_every"]=1; '
   E="$E"'c.pop("freeze_npz", None); c.pop("data_seed", None); '
-  [ "$kind" = frz ] && E="$E"'c["freeze_npz"]="'"$FREEZE_NPZ"'"; '
+  [ "$kind" = frz ] && E="$E"'c["freeze_npz"]="'"$FZ"'"; '
   [ "$SEED" -ge 0 ] && E="$E"'c["data_seed"]={"from_epoch": '"$PE"', "seed": '"$SEED"'}; '
   hp_cfg "$PAR/cfg.json" "$A/cfg.json" "$E" || exit 6
   cp "$A/cfg.json" "$RUN/cfg-$ARM.json"
