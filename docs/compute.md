@@ -131,3 +131,8 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24 | 18455368 | (actual) slot 44 smoke3: flex padded check; cancelled by slot 44 after the check (1 A100, 0:09) | 2026-259 | 0.15 |
 | 2026-11-24 | 18454937 | (actual) slot 44 main, exited at once (multi33 "no arms" pipefail bug) (4 A100, 0:01) | 2026-259 | 0.04 |
 | 2026-11-24 | 18457305 | (actual) slot 44 ladder: 7 arms × 3 rungs (4 A100, 3:49; k10 sel alone 3.8 h) | 2026-259 | 15.25 |
+| 2026-11-24 | 18459453 | (actual) slot 40: frz1s1 + ctl1s1 (seed-1 replicate) + frz2, each 1 epoch + strict eval (2 A100, 2:32:17) | 2026-259 | 5.07 |
+| 2026-11-24 | 18459648 | (actual) slot 40: stk1 = 07_fp32 stage epoch 1 from frz1 + strict eval (4 A100, 1:15:12) | 2026-259 | 5.01 |
+| 2026-11-24 | 18462086–89 | (actual) slot 40: NP2 exports frz1s1, ctl1s1, frz2, stk1 (CPU) | 2026-259 | ≈ 0.05 |
+| 2026-11-24 | 18462318/19 | slot 40: L1 build + 10 % dump run of the stk1 container (CPU, 2 cores, ~8 h) | 2026-259 | ≈ 1 |
+| 2026-11-24 | 18462119 | slot 40: iterative freezing frzI vs frz3 (2 A100, ≤ 3 h) | 2026-259 | ≤ 3.4 (est.) |

@@ -3354,3 +3354,57 @@ Float 1.24302. At matched rate (interpolated):
   undecayed weights on int4 code sizes is visible to it. The attempts row 44-wd0 is therefore charted at the
   step-axis fit (−0.31 MB) and labelled "bf16 ladder only, QAT untested"; slot 44's r = 1 reading (−0.71 MB) stays in
   its note and scoreboard row. Next: a wd-0 arm inside slot 46's 5-epoch QAT batch, sharing its control.
+
+## 2026-11-24T19:44Z — slot 46 — PRE-REGISTRATION (lead request, before its GPU run): arm m46wd0, Muon weight decay 0 in QAT
+* **Does QAT apply Muon weight decay? Yes.** rx7r.py builds MuonConfig(weight_decay=0.1) for the QAT phase (hard-coded,
+  ~l.386) and fastmuon.FastMuon.step applies it decoupled as p *= 1 − lr·wd on every Muon (block-matrix) parameter, lr =
+  the scheduled group lr (base 5e-4). Integral over a 5-epoch cosine 1→0.025 (2,723 steps): Σ lr·wd ≈ 0.070, i.e. the
+  block matrices shrink ≈ 6.7 % vs no decay; over p2l2x20's 20 epochs ≈ 0.28 (≈ 24 %). So the 5-epoch screen sees about
+  a quarter of the 20-epoch decay. AdamW groups (embeddings, head, prior, scales; wd 0.01) are unchanged in the arm.
+* **Arm m46wd0** = m46ctl with Muon wd 0 (env `full-m46wd0.env`, MUON_WD=0): trainer run through `qgap/rx7r_wd.py`, which
+  sets group["weight_decay"]=0 before every FastMuon step (carried/resumed optimizer states restore 0.1 in param_groups,
+  so the override is per step). CPU check: one FastMuon step with zero grad: wd 0.1 → p×0.95 at lr 0.5, wd 0 → p
+  unchanged. Grid ±7 everywhere, no mixed precision; shares m46ctl as control.
+* **Measurement / kill line:** as the other slot-46 arms: strict eval + real NP2 bytes, ΔS = 0.765·ΔCE·N/8 + 2·ΔC vs
+  m46ctl; **kill ΔS ≥ −30 KB at 5 epochs.** Per-epoch tracking (lead request): NP2 export of every milestone e1–e5 of
+  m46wd0 and m46ctl (CPU), plus the sidecar's per-epoch occupancy/order-0 code entropy, to see whether undecayed
+  weights cost more bits as QAT proceeds.
+* **Expectation:** slot 44's bf16 prediction −0.0152 ± 0.0067 is for 16 bf16 epochs at full scale; here 5 QAT epochs
+  carry ≈ 1/4 of the decay integral, from a parent trained with decay. Prior: ΔCE −0.001…−0.004, ΔC 0…+40 KB (larger
+  codes / fewer zeros without shrinkage; the size term pushes back), ΔS between ≈ −150 and +80 KB. If it passes at 5
+  epochs, the 20-epoch effect is expected larger in both CE and bytes (4× the decay integral).
+* Watcher: WATCH_REF p2l2x20, no own_gates (start state identical to m46ctl's). Budget: +5.6 GPU-h → slot total
+  ≈ 28 of 33 GPU-h.
+* 19:44Z slot 46 job **18461967**: m46wd0 (2 A100, ≤ 4 h, account 2026-259, slot `s46-m46wd0`).
+
+## 2026-11-24T20:05Z — slot 40 — replicate HOLDS; frz2; stk1 additive (by the pre-registered rule); PRE-REG iterative freezing
+* Job 18459453 (2 A100, 2:32:17 = 5.07 GPU-h), strict full evals (n 487,298,491):
+  | arm | start | epoch order | strict bits/token | ΔCE vs p2l2x20 |
+  |---|---|---|---:|---:|
+  | frz1 (earlier) | p2l2x20 | seed 0 | 1.4119056 | −0.0018085 |
+  | ctl1 (earlier) | p2l2x20 | seed 0 | 1.4141672 | +0.0004531 |
+  | **frz1s1** | p2l2x20 | default_rng(1) | **1.4118406** | **−0.0018735** |
+  | **ctl1s1** | p2l2x20 | default_rng(1) | 1.4143327 | +0.0006186 |
+  | **frz2** | frz1 | seed 0 (epoch 22) | **1.4114459** | **−0.0022683** |
+  **Replicate: ΔCE(frz1s1 − ctl1s1) = −0.0024921** (seed 0: −0.0022616) ⇒ passes the kill line (> −0.001 would kill).
+  frz1 vs frz1s1 differ by 0.000065: the freeze result is not run noise. The unfrozen floor-lr epoch is worse in both
+  seeds (+0.00045, +0.00062). frz2 adds −0.00046 over frz1.
+* Job 18459648 (4 A100, 1:15:12 = 5.01 GPU-h): **stk1** = 07_fp32 stage epoch 1 from frz1: **1.4111938, ΔCE −0.0025203**
+  ⇒ additive by the pre-registered rule (≤ −0.0025), but only just: on top of frz1 the stage adds −0.00071, half of its
+  −0.00146 on p2l2x20. Exports of frz1s1, ctl1s1, frz2, stk1: CPU jobs 18462086–89.
+* **PRE-REGISTRATION (3) iterative freezing** (lead-approved, runs because (1) held): from frz2, 1 epoch (epoch 23, upstream
+  order, lr mult 0.025, size term on): **frzI** = k2 set + the **86,824** codes that flipped in BOTH frz epochs (e20→frz1
+  and frz1→frz2; `freeze_spec.py` on e20/frz1/frz2, frozen at their frz2 value; union `freeze_iter.npz`, 1,157,761 codes)
+  vs **frz3** = k2 set only (its control). Kill: ΔCE(frzI − frz3) > −0.0005. Job below; ≈ 3.4 GPU-h (2 A100).
+* NP2 exports (CPU 18462086–89) and ΔS vs p2l2x20 (0.765; band s 0.71–0.83):
+  | arm | container B | ΔC | ΔS | band | S (extrapolated) |
+  |---|---:|---:|---:|---|---:|
+  | frz1s1 | 3,485,345 | +2,243 | −82.8 KB | −76.5…−89.7 | 93,169,200 |
+  | ctl1s1 | 3,482,470 | −632 | +27.6 KB | +25.5…+29.9 | 93,279,600 |
+  | frz2 | 3,487,616 | +4,514 | −96.7 KB | −89.1…−104.9 | 93,155,300 |
+  | **stk1** | 3,485,404 | +2,302 | **−112.8 KB** | −104.4…−122.0 | **93,139,200** (−250 KB vs cmix-neif 2.0) |
+  Freezing costs a little container (+2.2–4.5 KB: frozen codes no longer follow the size term).
+* **(4) L1 slope check of stk1** (best container, slot 24 method): build 18462318 (`ltbuild.sbatch` of exp/04-loader with
+  SRC = exp/24-build@4249601, `-DL1_HARNESS=1 -DL1_DUMP=1 -DFX_WEIGHTS_FNV=<stk1>`, builds/40-d-stk1), run 18462319
+  (`l1run.sbatch` of exp/24-build, 2 cores, STOP_BYTES 49,605,930 = p2l2x20's dump 18398061), out `$HP_RUNS/40-slope/`;
+  then `l1_slope.py` against the p2l2x20 and ship dumps. ≈ 15 core-h.
