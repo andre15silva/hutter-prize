@@ -59,7 +59,27 @@ def log_path(d):
     return p if os.path.exists(p) or not os.path.exists(os.path.join(d, "log.jsonl")) else os.path.join(d, "log.jsonl")
 
 
+def log_segments(path):
+    """A resumed trainer continues in log.s<step>.jsonl next to log.jsonl: all segments, oldest first."""
+    segs = glob.glob(os.path.join(os.path.dirname(path), "log.s*.jsonl"))
+    segs.sort(key=lambda p: int(re.sub(r"\D", "", os.path.basename(p)) or 0))
+    return [path] + segs
+
+
+def log_mtime_path(path):
+    ts = [os.path.getmtime(p) for p in log_segments(path) if os.path.exists(p)]
+    return max(ts) if ts else os.path.getmtime(path)  # raises OSError when there is no log at all
+
+
 def read_jsonl(path, max_step=None):
+    bystep = {}
+    for seg in log_segments(path):
+        for r in _read_one(seg, max_step):
+            bystep[r["step"]] = r  # a later segment wins (it re-logs steps after the resume point)
+    return sorted(bystep.values(), key=lambda r: r["step"])
+
+
+def _read_one(path, max_step=None):
     recs = []
     try:
         f = open(path)
@@ -154,6 +174,21 @@ class Alarm(object):
                 "observed": self.observed, "reference": self.reference, "threshold": self.threshold, "note": self.note}
 
 
+def single_rank(arm):
+    """Single-GPU arms print no DDP rank check. Marked by <arm>/watch/single_rank or a file
+    `watch.single_rank` in any parent directory (e.g. a whole ladder tree)."""
+    if os.path.exists(os.path.join(arm, "watch", "single_rank")):
+        return True
+    d = os.path.abspath(arm)
+    while True:
+        if os.path.exists(os.path.join(d, "watch.single_rank")):
+            return True
+        p = os.path.dirname(d)
+        if p == d:
+            return False
+        d = p
+
+
 def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
     recs = read_jsonl(log_path(arm), max_step)
     refrecs = read_jsonl(log_path(ref)) if ref else []
@@ -192,7 +227,7 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
             first_bad = first_bad or (int(m.group(1)), ln.strip()[:160])
     if n_unequal:
         A("rank_unequal", "hard", first_bad[0], None, first_bad[1], "EQUAL", "all EQUAL")
-    elif n_rank == 0 and step >= T["RANK_MISSING_STEP"] and lines:
+    elif n_rank == 0 and step >= T["RANK_MISSING_STEP"] and lines and not single_rank(arm):
         A("rank_check_missing", "soft", step, epoch, "no rank check line", "EQUAL", "present by step %d" % T["RANK_MISSING_STEP"])
     status["rank_checks"] = {"n": n_rank, "unequal": n_unequal}
 
@@ -303,7 +338,9 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
     finished = planned is not None and epoch is not None and epoch >= planned - 1e-3
     stopped = any(os.path.exists(os.path.join(arm, x)) for x in ("DONE", "STOP", os.path.join("train", "STOP")))
     if not replay and now is not None and not finished and not stopped:
-        age = (now - os.path.getmtime(log_path(arm))) / 60.0
+        # a job that claimed the arm (jobs/<id>) after the last log write is resuming it (load + compile): count from the claim
+        claims = [os.path.getmtime(p) for p in glob.glob(os.path.join(arm, "jobs", "*")) + glob.glob(os.path.join(arm, "LOCK"))]
+        age = (now - max([log_mtime_path(log_path(arm))] + claims)) / 60.0
         status["log_age_min"] = round(age, 1)
         if age > T["IDLE_MIN"] and age < 120:
             A("idle", "soft", step, epoch, round(age, 1), None, "%.0f min" % T["IDLE_MIN"])
@@ -436,7 +473,7 @@ def do_check(arm, ref, mode="alarm", max_step=None, out_dir=None, quiet=False, T
 
 def log_mtime(arm):
     try:
-        return os.path.getmtime(log_path(arm))
+        return log_mtime_path(log_path(arm))
     except OSError:
         return 0
 
