@@ -15,7 +15,7 @@ _Last updated: 2026-11-24_
 | Official awarded record (fx2-cmix-transformer, Jul 2026) | 100,424,672 | what the prize page shows |
 | **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat** |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
-| **Our best, measured** | **93,251,989 (−136,967 B)** | transformer retrained with quantisation in the loop (`p2l2x20`). **Full compression of enwik9 with the real programs** (55.2 h, under the baseline's 59.9 h; archive 89,470,952 B, compressor 3,781,037 B); the extrapolation said −132 KB. Round-trip decompression running (ends ≈ Nov 26); counts as verified only after that. About 1/7 of the award margin |
+| **Our best, measured** | **93,251,989 (−136,967 B)** | transformer retrained with quantisation in the loop (`p2l2x20`). **Full compression of enwik9 with the real programs** (archive 89,470,952 B, compressor 3,781,037 B; same instruction count as the baseline, +0.04 %: the 55.2 h vs 59.9 h wall times differ only by node noise); the extrapolation said −132 KB. Round-trip decompression running (ends ≈ Nov 26); counts as verified only after that. About 1/7 of the award margin |
 | Baseline verified end to end on our cluster | 93,388,956 | our build compresses enwik9 to an archive **byte-identical** to the published one, and the published archive decompresses to enwik9 (59.9 h / 61.7 h on our slower nodes; peak memory 9.79 GiB) |
 
 ### Every attempt so far
