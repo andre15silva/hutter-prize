@@ -121,7 +121,7 @@ class MLP(torch.nn.Module):
         return z0 + self.o(torch.relu(self.h(u))).squeeze(1)
 
 
-def fit_mlp(X, y, BP, Z0, epochs=3, seed=0):
+def fit_mlp(X, y, BP, Z0, epochs=2, seed=0):
     torch.manual_seed(seed)
     m = MLP(X.shape[1])
     opt = torch.optim.Adam(m.parameters(), lr=1e-3)
@@ -150,7 +150,7 @@ def apply_mlp(m, X, BP, Z0):
     return out
 
 
-FITN = 30_000_000   # fits use at most this many rows (uniform random subset of the fitting set); costs use all rows
+FITN = 20_000_000   # fits use at most this many rows (uniform random subset of the fitting set); costs use all rows
 
 
 def sub(mask_or_none, n, seed=1):
