@@ -43,6 +43,15 @@
 // 8*2*255*7 = 28560 < 32767). The bias convention is thus a property of the
 // ARENA, not of the kernel.
 //
+// WIDE arenas (slot 46, mixed precision): a site whose weights reach
+// |q| = 8..15 (an int8 code of [-15,15]; layout unchanged) has wide = 1, set
+// by qdense_build from its max |q|.  At 15 a maddubs lane is <= 2*255*15 =
+// 7650 and only 4 chunk results fit the int16 accumulators (30600 < 32767),
+// so the kernels run such a site with an int32 flush after every 4 chunks
+// (run_g8w); the int32 dot is the same exact integer, so the outputs are
+// what the narrow kernel gives for any arena both can run.  d_in = 64 (2
+// chunks) needs no flush.  A site with max |q| <= 7 runs the unchanged kernel.
+//
 // Group bytes: d_in=192: 1600, d_in=64: 576, d_in=224(prior): 1856 (all
 // multiples of 64); d_in=768: 3104 (multiple of 32).
 //
@@ -111,6 +120,7 @@ struct QDense {
   int group_rows;   // 8 or 4
   int ngroups;      // rows_padded / group_rows
   int rows_padded;  // round_up(d_out, group_rows)
+  int wide;         // 1: some |q| > 7 (up to 15), int32 flush every 4 chunks
   size_t bytes;     // total stream bytes (multiple of the group size)
 };
 
@@ -118,7 +128,7 @@ struct QDense {
 size_t qdense_bytes(int d_out, int d_in);
 
 // Build a dense arena into dst (64B-aligned, qdense_bytes + QMAT_TAIL_SLACK
-// mapped). qw is row-major [d_out][d_in] in [-7,7]; fold[d_out] the folded
+// mapped). qw is row-major [d_out][d_in] in [-15,15]; fold[d_out] the folded
 // fp32 row scales. biased_input selects the corr convention (see above).
 QDense qdense_build(uint8_t* dst, const int8_t* qw, const float* fold,
                     int d_out, int d_in, bool biased_input);

@@ -114,6 +114,15 @@
 // tensor (the value dims of a KDA layer: the order of block 0 is that of all
 // three head blocks).  A container of format NP reads as before.  A build
 // that reads only its stamped container reads it as NP2.
+//
+// ENC_INT5W (code 11, slot 46: mixed-precision weights, writer np2w.py): an
+// int8 tensor whose codes span [-15, 15] (max |q| 8..15).  As ENC_INT4W (the
+// zero-row flag through the shared v4 node, the tree chosen by the same width
+// context over the tensor's own |q| statistics), but every value v of a coded
+// row through one of 24 counting trees of 5 bits (symbol v + 15, limit 4095).
+// The 24 trees are one set shared by all ENC_INT5W tensors in file order;
+// they start fresh and start fresh again at stream B, as the int4 trees do.
+// A container without such a tensor reads exactly as before.
 
 #include "../meld.h"
 #include "weights_io.h"
@@ -233,6 +242,7 @@ enum : uint8_t {
   ENC_F32HI = 7,  // v5: f32 with zero low 16 bits, as bf16
   ENC_BF16C = 8,  // v5: row scale, trees per canonical name
   ENC_F32HC = 10,  // v5 + K: f32 high byte per canonical name and column
+  ENC_INT5W = 11,  // slot 46: +-15 codes, 5-bit width-context trees
 };
 
 // --- bit-exact host port of CUDA libdevice __nv_sinf/__nv_cosf --------------
@@ -434,6 +444,7 @@ struct ModelleId {
   uint16_t bf16_hi[256];        // ENC_BF16
   uint16_t bf16_lo[256 * 256];
   CountNode cint4w[24 * 16];    // ENC_INT4W, 24 width contexts
+  CountNode cint5w[24 * 32];    // ENC_INT5W, 24 width contexts
   uint16_t f32hl[257 * 256];    // lo trees of ENC_F32HC
   CountNode* cname[65536];      // order-2 name trees, per context on first use
   uint16_t* bf16c[kNamenN];     // ENC_BF16C trees per canonical name, on first use
@@ -445,6 +456,7 @@ struct ModelleId {
 // f32 trees start fresh
 __attribute__((noinline, cold)) void NpFrisch(ModelleId* m) {
   FrischCN(m->cint4w, 24 * 16);
+  FrischCN(m->cint5w, 24 * 32);
   m->zrow = CountNode();
   Frisch16(m->f32hl, 257 * 256);
   for (int c = 0; c < kNamenN; c++) {
@@ -490,6 +502,7 @@ WeightsFile LoadId(Reader& r, const char* path) {
   Frisch16(m->bf16_hi, 256);
   Frisch16(m->bf16_lo, 256 * 256);
   FrischCN(m->cint4w, 24 * 16);
+  FrischCN(m->cint5w, 24 * 32);
   Frisch16(m->f32hl, 257 * 256);
 
   auto get_meta = [&]() -> uint8_t {
@@ -615,10 +628,15 @@ WeightsFile LoadId(Reader& r, const char* path) {
     const size_t cols = rows ? numel / rows : 0;
 
     switch (encoding) {
-      case ENC_INT4W: {
+      case ENC_INT4W:
+      case ENC_INT5W: {
         // one zero-row flag per row, then the values through the tree of the
         // width context (T, N over the coded rows, cs[k] column sums of |q|,
-        // n coded rows so far); a zero row stays as calloc left it
+        // n coded rows so far); a zero row stays as calloc left it.
+        // ENC_INT5W: the same with the 5-bit trees, symbol v + 15
+        const bool w5 = encoding == ENC_INT5W;
+        CountNode* const trees = w5 ? m->cint5w : m->cint4w;
+        const int nbits = w5 ? 5 : 4, qmax = w5 ? 15 : 7;
         int8_t* out = reinterpret_cast<int8_t*>(t.data);
         uint64_t* cs = static_cast<uint64_t*>(std::calloc(cols, sizeof(uint64_t)));
         uint64_t n = 0, T = 0, N = 0;
@@ -633,7 +651,7 @@ WeightsFile LoadId(Reader& r, const char* path) {
             uint64_t cc = (cs[k] * 65536 + 64 * M) / (n + 64);
             uint64_t b = (8 * rr * cc) / (M * 65536);
             b = b < 8 ? 0 : (b > 8 + 23 ? 23 : b - 8);
-            int v = int(dec.decode_ctree(&m->cint4w[b * 16], 4, CNT_LIMIT_INT4W)) - 7;
+            int v = int(dec.decode_ctree(trees + (b << nbits), nbits, CNT_LIMIT_INT4W)) - qmax;
             row[k] = int8_t(v);
             uint64_t a = uint64_t(v < 0 ? -v : v);
             rs += a;
@@ -712,6 +730,32 @@ WeightsFile LoadId(Reader& r, const char* path) {
         __builtin_unreachable();   // the stamped container has no other encoding
     }
     if (npkey) NpZiffern(t, npkey, x, nx);
+#ifdef FX_WDUMP
+    // test switch (slot 46, never in a release build): FX_WDUMP=<path> writes
+    // the decoded tensors in file order in the FX2TFW01 layout of
+    // "np2_container.py read <c> <raw>", for a byte comparison
+    if (const char* dp = std::getenv("FX_WDUMP")) {
+      static FILE* df = nullptr;
+      if (i == 0) {
+        df = std::fopen(dp, "wb");
+        if (!df) die("FX_WDUMP: cannot write %s", dp);
+        std::fwrite("FX2TFW01", 1, 8, df);
+        std::fwrite(&n_tensors, 4, 1, df);
+      }
+      char full[300];
+      int fl = tmpl[ci].isblk ? std::snprintf(full, sizeof full, "blocks.%d%.*s", blk, int(tmpl[ci].cnlen) - 8,
+                                              tmpl[ci].cn + 8)
+                              : std::snprintf(full, sizeof full, "%.*s", int(tmpl[ci].cnlen), tmpl[ci].cn);
+      const uint32_t nl = uint32_t(fl), nd = t.ndim;
+      std::fwrite(&nl, 4, 1, df);
+      std::fwrite(full, 1, nl, df);
+      std::fputc(t.dtype, df);
+      std::fwrite(&nd, 4, 1, df);
+      std::fwrite(t.shape, 4, nd, df);
+      std::fwrite(t.data, 1, bytes, df);
+      if (i + 1 == n_tensors) std::fclose(df);
+    }
+#endif
   }
   if (n_cn != size_t(kNamenN) || fnv != std::integral_constant<unsigned long long, namen::Fnv()>::value)
     msg_stop(268);

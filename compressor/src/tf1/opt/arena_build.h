@@ -124,7 +124,7 @@ struct PaketArenas {
 
   bool has_last;
   const float* last_rows;   // X * emb_rows rows of DSLOT, dequantized
-  const int8_t* last_q;     // D x DIN_LAST, int4 range
+  const int8_t* last_q;     // D x DIN_LAST, |q| <= 15 (proj_add: int16 x int16 madd)
   const float* last_fold;   // D, = s_act * row scale
   float last_s_act;
 

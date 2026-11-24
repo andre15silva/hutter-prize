@@ -200,14 +200,101 @@ inline void run_g4_768(const QDense& m, const uint8_t* act, Epi& epi) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// wide core (slot 46): 8-row groups of an arena with |q| up to 15 (m.wide).
+// The int16 row accumulators hold at most WB = 4 chunk results
+// (4 * 2*255*15 = 30600 < 32767) and are reduced to int32 after each block
+// of WB chunks (the reduction of run_g8); the sum of the block sums is the
+// exact int32 dot, the same integer run_g8 gives where both are exact.
+// ---------------------------------------------------------------------------
+constexpr int WB = 4;
+
+// int32 row sums of chunks [c0, c1) of one group (c1 - c0 <= WB)
+inline __m256i g8w_block(const __m256i* w, const uint8_t* act, int c0, int c1) {
+  const __m256i ones = _mm256_set1_epi16(1);
+  const __m256i* wc = w + c0 * 8;
+  __m256i av = _mm256_load_si256(reinterpret_cast<const __m256i*>(act + 32 * c0));
+  __m256i s0 = _mm256_maddubs_epi16(av, wc[0]);
+  __m256i s1 = _mm256_maddubs_epi16(av, wc[1]);
+  __m256i s2 = _mm256_maddubs_epi16(av, wc[2]);
+  __m256i s3 = _mm256_maddubs_epi16(av, wc[3]);
+  __m256i s4 = _mm256_maddubs_epi16(av, wc[4]);
+  __m256i s5 = _mm256_maddubs_epi16(av, wc[5]);
+  __m256i s6 = _mm256_maddubs_epi16(av, wc[6]);
+  __m256i s7 = _mm256_maddubs_epi16(av, wc[7]);
+  for (int c = c0 + 1; c < c1; c++) {
+    wc = w + c * 8;
+    av = _mm256_load_si256(reinterpret_cast<const __m256i*>(act + 32 * c));
+    s0 = _mm256_add_epi16(s0, _mm256_maddubs_epi16(av, wc[0]));
+    s1 = _mm256_add_epi16(s1, _mm256_maddubs_epi16(av, wc[1]));
+    s2 = _mm256_add_epi16(s2, _mm256_maddubs_epi16(av, wc[2]));
+    s3 = _mm256_add_epi16(s3, _mm256_maddubs_epi16(av, wc[3]));
+    s4 = _mm256_add_epi16(s4, _mm256_maddubs_epi16(av, wc[4]));
+    s5 = _mm256_add_epi16(s5, _mm256_maddubs_epi16(av, wc[5]));
+    s6 = _mm256_add_epi16(s6, _mm256_maddubs_epi16(av, wc[6]));
+    s7 = _mm256_add_epi16(s7, _mm256_maddubs_epi16(av, wc[7]));
+  }
+  __m256i p01 = _mm256_hadd_epi32(_mm256_madd_epi16(s0, ones), _mm256_madd_epi16(s1, ones));
+  __m256i p23 = _mm256_hadd_epi32(_mm256_madd_epi16(s2, ones), _mm256_madd_epi16(s3, ones));
+  __m256i p45 = _mm256_hadd_epi32(_mm256_madd_epi16(s4, ones), _mm256_madd_epi16(s5, ones));
+  __m256i p67 = _mm256_hadd_epi32(_mm256_madd_epi16(s6, ones), _mm256_madd_epi16(s7, ones));
+  __m256i q0 = _mm256_hadd_epi32(p01, p23);
+  __m256i q1 = _mm256_hadd_epi32(p45, p67);
+  return _mm256_add_epi32(_mm256_permute2x128_si256(q0, q1, 0x20),
+                          _mm256_permute2x128_si256(q0, q1, 0x31));
+}
+
+// exact int32 dots of the 8 rows of one group (before corr)
+template <int NC>
+inline __m256i g8w_dot(const __m256i* w, const uint8_t* act) {
+  __m256i sums = g8w_block(w, act, 0, NC < WB ? NC : WB);
+  for (int c0 = WB; c0 < NC; c0 += WB)
+    sums = _mm256_add_epi32(sums, g8w_block(w, act, c0, c0 + WB < NC ? c0 + WB : NC));
+  return sums;
+}
+
+template <int NC, int PFN, class Epi>
+__attribute__((noinline)) void run_g8w(const QDense& m, const uint8_t* act, Epi& epi) {
+  const uint8_t* gp = m.arena;
+  constexpr ptrdiff_t GB = 64 + NC * 256;
+  const int ng = m.ngroups;
+  for (int g = 0; g < ng; g++, gp += GB) {
+    for (int k = 0; k < PFN * NC; k++)
+      _mm_prefetch(reinterpret_cast<const char*>(gp) + 6144 + 64 * k, _MM_HINT_T0);
+    __m256i sums = g8w_dot<NC>(reinterpret_cast<const __m256i*>(gp + 64), act);
+    sums = _mm256_sub_epi32(sums, _mm256_load_si256(reinterpret_cast<const __m256i*>(gp)));
+    epi(g, sums, reinterpret_cast<const float*>(gp + 32));
+  }
+}
+
+template <int NC, int PFN, class Epi>
+__attribute__((noinline)) void run_g8w_n(const QDense& m, const uint8_t* act0, ptrdiff_t astr, int n,
+                                         Epi& epi) {
+  const uint8_t* gp = m.arena;
+  constexpr ptrdiff_t GB = 64 + NC * 256;
+  const int ng = m.ngroups;
+  for (int g = 0; g < ng; g++, gp += GB) {
+    for (int k = 0; k < PFN * NC; k++)
+      _mm_prefetch(reinterpret_cast<const char*>(gp) + 6144 + 64 * k, _MM_HINT_T0);
+    const __m256i corr = _mm256_load_si256(reinterpret_cast<const __m256i*>(gp));
+    const float* scl = reinterpret_cast<const float*>(gp + 32);
+    const uint8_t* act = act0;
+    for (int j = 0; j < n; j++, act += astr)
+      epi(g, j, _mm256_sub_epi32(g8w_dot<NC>(reinterpret_cast<const __m256i*>(gp + 64), act), corr), scl);
+  }
+}
+
 template <int PFN, class Epi>
 inline void dispatch(const QDense& m, const uint8_t* act, Epi& epi) {
   switch (m.d_in) {
-    case 64:
+    case 64:   // 2 chunks: exact at |q| <= 15 as well
       run_g8<2, PFN>(m, act, epi);
       break;
     case 192:
-      run_g8<6, PFN>(m, act, epi);
+      if (m.wide)
+        run_g8w<6, PFN>(m, act, epi);
+      else
+        run_g8<6, PFN>(m, act, epi);
       break;
     default:
       die("E195");
@@ -467,7 +554,10 @@ int qgemv_relu2q(const QDense& m, const uint8_t* act, float s_next,
   if (m.rows_padded > 1024) die("E197");
   alignas(64) float y[1024];
   EpiF32 e{y};
-  run_g8<6, PFN_DEFAULT>(m, act, e);
+  if (m.wide)
+    run_g8w<6, PFN_DEFAULT>(m, act, e);
+  else
+    run_g8<6, PFN_DEFAULT>(m, act, e);
   // phase 2a: relu^2 + quantize, two groups (16 outputs) per iteration
   const __m256 vs = _mm256_set1_ps(s_next);
   const __m256 v127 = _mm256_set1_ps(127.0f);
@@ -527,7 +617,10 @@ void qgemv_quant_bias(const QDense& m, const uint8_t* act, float s_next,
   if (m.rows_padded > 1024) die("E199");
   alignas(64) float y[1024];
   EpiF32 e{y};
-  run_g8<6, PFN_DEFAULT>(m, act, e);
+  if (m.wide)
+    run_g8w<6, PFN_DEFAULT>(m, act, e);
+  else
+    run_g8<6, PFN_DEFAULT>(m, act, e);
   const __m256 vs = _mm256_set1_ps(s_next);
   const __m256 vlo = _mm256_set1_ps(-128.0f);
   const __m256 vhi = _mm256_set1_ps(127.0f);
@@ -548,6 +641,8 @@ void qgemm(const QDense& m, const uint8_t* act0, ptrdiff_t astr, float* out0,
   EpiN e{out0, ostr, add};
   if (m.d_in == 64)
     run_g8_n<2, PFN_DEFAULT>(m, act0, astr, n, e);
+  else if (m.d_in == 192 && m.wide)
+    run_g8w_n<6, PFN_DEFAULT>(m, act0, astr, n, e);
   else if (m.d_in == 192)
     run_g8_n<6, PFN_DEFAULT>(m, act0, astr, n, e);
   else
@@ -636,6 +731,12 @@ COLD_SIZE_ATTR QDense qdense_build(uint8_t* dst, const int8_t* qw, const float* 
   m.bytes = qdense_bytes(d_out, d_in);
   const int G = m.group_rows;
   const size_t meta = G == 8 ? 64 : 32;
+  int qmax = 0;   // max |q| of the site: > 7 selects the wide kernels
+  for (size_t i = 0; i < static_cast<size_t>(d_out) * d_in; i++) {
+    const int a = qw[i] < 0 ? -qw[i] : qw[i];
+    if (a > qmax) qmax = a;
+  }
+  m.wide = qmax > 7;
   const size_t gb = meta + static_cast<size_t>(m.stride) * G;
   for (int g = 0; g < m.ngroups; g++) {
     uint8_t* gp = dst + g * gb;
@@ -658,7 +759,7 @@ COLD_SIZE_ATTR QDense qdense_build(uint8_t* dst, const int8_t* qw, const float* 
           int8_t v = 0;
           if (row < d_out && col < d_in) {
             v = qw[static_cast<size_t>(row) * d_in + col];
-            if (v < -7 || v > 7) __builtin_unreachable();
+            if (v < -15 || v > 15) __builtin_unreachable();
           }
           *w++ = v;
         }
