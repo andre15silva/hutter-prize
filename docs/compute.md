@@ -111,3 +111,6 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-23 | g11, g12 | slot 33: k10 fine-tune arms in parallel (1 A100, ≤ 4 h each); usage at 21:50Z ≈ 37 GPU-h | 2026-259 | ≤ 8 |
 | 2026-11-21/23 | 18403024 | (actual) L3 full compress of p2l2x20 (4 cores × 55.2 h on CPU ≈ 221 core-h) | 2026-259 | ≈ 13.8 |
 | 2026-11-23 | 18403025 | L3 full decompress of p2l2x20 (4 cores, ~60 h, running) | 2026-259 | ~15 (est.) |
+| 2026-11-24 | g13 | slot 33: k10 lr-5e-4 diagnostic arms (1 A100, ≤ 3:30); usage at 00:00Z ≈ 45 GPU-h | 2026-259 | ≤ 3.5 |
+| 2026-11-24 | g14 | slot 33: finish the k10 lr-5e-4 tie arm if job 18438776 stops it (1 A100, ≤ 0:50, after 18438776); usage at 02:00Z 53.4 GPU-h | 2026-259 | ≤ 0.8 |
+| 2026-11-24 | all slot 33 jobs (18437220 … 18440877) | (actual) slot 33 scaling ladder total, from sacct | 2026-259 | ≈ 55 |

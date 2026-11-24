@@ -2486,3 +2486,23 @@ Float 1.24302. At matched rate (interpolated):
 * Not yet verified: decompress 18403025 (afterok) started 23:15Z on node224; round trip vs enwik9 sha256 ≈ Nov 26.
   Until then this is "measured compress", not a verified entry.
 * Chart: row `l3-p2l2x20` +137 (measured); README best line updated.
+
+## 2026-11-24T02:50Z — slot 33 — ladder calibration: pre-registered PASS (thin); full-LR diagnostic passes cleanly
+* Pre-registered (rung lr 4e-3, line in ln N through k40/k20/k10, read at N = 9.29 M), arm − control bits/token:
+  * C1 w1536 e16: −0.0065 / −0.0055 / −0.0095 → **−0.0142** (full −0.0205);
+  * C2 p768 e4: +0.0068 / +0.0142 / +0.0170 → **+0.0357** (+0.0386);
+  * C3 p512 e16: +0.0198 / +0.0247 / +0.0291 → **+0.0456** (+0.0712);
+  * C4 win1024 e16: −0.0065 / −0.0013 / +0.0022 → **+0.0176** (+0.0080, ×2.2);
+  * C5 tie e28: +0.0491 / +0.0512 / +0.0648 → **+0.0912** (+0.0827).
+
+  **PASS** (signs 5/5, ×2 on 4/5), but the bands are ±0.007…±0.029, and the secondary e4/e8 points fit 1 of 4 (C4 e4
+  sign wrong). The cause is the rung LR: re-warming a parent to 4e-3 lifts the control by +0.07…+0.10 at e4 (full
+  scale: flat), and ctl2 − ctl = ±0.002.
+* Diagnostic at lr 5e-4 (the full model's LR; added after seeing k40, so not pre-registered). Ratios
+  1.06 / 0.71 / 0.79 / 1.28 / 1.10, all within ×2. Secondaries 0.65 / 0.63 / 1.8 / 1.00, also within ×2. ctl2 − ctl
+  ≤ 1e-4. k10 alone gives 0.40–0.74 of the truth, so extrapolation is essential.
+* From scratch (uncooled 128-epoch trunks, noise ≈ 0.007): w15 −0.011 / −0.010 / −0.018, p05 +0.019 / +0.017,
+  t2 +0.050 / +0.049. The tie agrees across modes; width does not (a from-scratch half-width model loses less than a
+  prune, and a wide model gains more than a widen).
+* GPU total ≈ 55 GPU-h (jobs listed in docs/compute.md and docs/notes/33-scaling-ladder.md §6); CPU < 1 core-h.
+  Evidence: `runs/33-ladder/{results.tsv,calibration.json,fit33.out}`. Code: `exp/33-scaling-ladder@e82cde1` (harness/slot33).

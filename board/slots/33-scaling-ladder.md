@@ -75,3 +75,15 @@ give the ladder's from-scratch predictions; there is no full-scale from-scratch 
 the end of epoch 2, or a rise of > 0.30 nats above the running minimum after epoch 4 → STOP. Function-preserving
 fine-tunes (widen, window, ctl2; WATCH_REF = rung control): > control + 0.15 nats after step 64 → STOP. Damaged starts
 (prune, tie; own gates): after epoch 2, > control + 1.0 nats or > 0.30 nats above the running minimum → STOP.
+
+## Outcome (2026-11-24T02:50Z)
+* **Pre-registered verdict: PASS.** Signs 5/5; within ×2 on 4/5. C1 w1536 −0.0142 vs −0.0205; C2 p768 +0.0357 vs
+  +0.0386; C3 p512 +0.0456 vs +0.0712; C4 window +0.0176 vs +0.0080 (×2.2, the miss); C5 tie +0.0912 vs +0.0827.
+  Bands ±0.007…±0.029; the secondary e4/e8 points fit poorly (1 of 4 within ×2, 1 sign wrong).
+* **Diagnostic (not pre-registered) at the full model's lr 5e-4:** 5/5 primary within ×2 (1.06 / 0.71 / 0.79 / 1.28 /
+  1.10) and 4/4 secondary, with noise ≈ 1e-4. This is the recommended setting.
+* The top rung alone under-predicts by 1.5–4×, so ln-N extrapolation is required. The window effect exists only at the
+  largest rung. From-scratch gaps differ from fine-tune gaps of the same change by up to 2–3× (same sign). For
+  from-scratch redesigns the ladder is therefore a sign/order-of-magnitude screen.
+* Cost: ≈ 1 GPU-h per design in fine-tune mode; ≈ 10 GPU-h per design per seed from scratch. Used ≈ 55 GPU-h and
+  < 1 CPU core-h. Write-up: docs/notes/33-scaling-ladder.md.
