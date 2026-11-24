@@ -101,6 +101,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   −1.5 % at 8 epochs shrinking ~0.6× per doubling of training, ≈ −7 KB via fine-tune). Retired.
 * 28 (main line): the S-optimal transformer size (prune ×0.75 / ×0.5 and widen ×1.5, matched retraining): today's width
   is the minimum of S on both sides (+0.64 / +1.51 / +2.15 MB). Resizing is closed.
+* 33 (method): calibrated scaling ladder (rungs = every 10th/20th/40th document of the real package, ln-N fit read off
+  at full size; `exp/33-scaling-ladder`, docs/notes/33-scaling-ladder.md). A tool, not an idea: use it to size a redesign
+  before any full-scale run (≈ 1 GPU-h from a trained parent, ≈ 40 GPU-h from scratch).
 Anything listed here is taken, including its close variants.
 
 ## What to do
