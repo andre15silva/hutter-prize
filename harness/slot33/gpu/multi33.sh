@@ -23,7 +23,8 @@ echo "STEP $TAG: set $SET gpus $NGPU per_gpu $PER_GPU $(date -u +%FT%TZ)" | tee 
 cp "$SET" "$RUN/set-$TAG.txt"
 rm -f "$RUN/STOPALL"
 # graceful end: every arm of this set stops at its next epoch boundary (state saved) before the allocation ends
-if ! awk '!/^#/ && NF>=2' "$SET" | grep -q .; then echo "STEP $TAG: no arms" | tee -a "$RUN/stages.txt"; exit 0; fi
+# (not 'awk | grep -q': under pipefail grep's early exit SIGPIPEs awk once the set exceeds ~4 KB -> false "no arms")
+if [ -z "$(awk '!/^#/ && NF>=2' "$SET")" ]; then echo "STEP $TAG: no arms" | tee -a "$RUN/stages.txt"; exit 0; fi
 # (a polling loop, not one long sleep: killing the subshell at the end must leave nothing behind that could still fire)
 ( while [ "$(date +%s)" -lt $(( T_END - STOP_MARGIN )) ]; do sleep 20; done; touch "$RUN/STOPALL"
   awk '!/^#/ && NF>=2 {print $1}' "$SET" | while read -r a; do mkdir -p "$a/train"; touch "$a/train/STOP"; done ) & WD=$!
