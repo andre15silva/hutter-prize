@@ -857,6 +857,19 @@ struct StateMap {
     }
 };
 // With update limit
+// Slot 36 retune knobs (compile-time; defaults reproduce the published coder byte for byte).
+#ifndef FX36_APM_OFS
+#define FX36_APM_OFS 0
+#endif
+#ifndef FX36_CM3R
+#define FX36_CM3R 18
+#endif
+#ifndef FX36_SMA_LIM
+#define FX36_SMA_LIM 1023
+#endif
+#ifndef FX36_SSCM_OFS
+#define FX36_SSCM_OFS 0
+#endif
 struct StateMap1 {
     int N;        // Number of contexts
     int cxt;      // Context of last prediction
@@ -1367,8 +1380,8 @@ struct ContextMap3 {
     }
     inline void update(const int i) {
         U32 *p=&ts[cxtn[i]], p0=p[0];
-        const int pr1=p0>>18;
-        p[0]+=(x.y<<(32-18))-pr1;
+        const int pr1=p0>>(FX36_CM3R);
+        p[0]+=(x.y<<(32-(FX36_CM3R)))-pr1;
     }
     int set(const int c,int i) {
         assert(c>=0 && c<256);
@@ -3707,9 +3720,9 @@ Mix mmmO[4];
     pr=2048;
 
     // Match
-    smA[0].Init((1<<9),1023);
-    smA[1].Init((1<<19),1023);
-    smA[2].Init((1<<16),1023);
+    smA[0].Init((1<<9),FX36_SMA_LIM);
+    smA[1].Init((1<<19),FX36_SMA_LIM);
+    smA[2].Init((1<<16),FX36_SMA_LIM);
 
     for (int i=0;i<4;i++) mmmO[i].Init(256);
 
@@ -3808,8 +3821,8 @@ Mix mmmO[4];
     cmNum.Init((1*4096*4096), 3, c_s[13],c_s3[13],&STA6[0][0],c_s4[13],0x00,0,&st2_p1[0]);
     cmLink.Init(64*4096, 2, c_s[13],c_s3[13],&STA6[0][0],c_s4[13],0x00,0,&st2_p1[0]);
     cmNumDate.Init((1*4096*4096), 4, c_s[13],c_s3[13],&STA6[0][0],c_s4[13],0x00,0,&st2_p1[0]);
-    smNumB.Init(1<<18,1023);
-    smNumC.Init(1<<11,1023);
+    smNumB.Init(1<<18,FX36_SMA_LIM);
+    smNumC.Init(1<<11,FX36_SMA_LIM);
 
     cmC[2].Init((4*4096), 2, c_s[15],c_s3[15],&STA2[0][0],c_s4[15],0xf0,0,&st2_p0[0]);
 
@@ -5943,7 +5956,7 @@ GLUE_ATTR int modelPrediction() {
     return (mxA1[5].p());
 }
 
-int rate=6;
+int rate=6+(FX36_APM_OFS);
 GLUE_ATTR void update() {
     x.c0+=x.c0+x.y;
 
@@ -5959,9 +5972,9 @@ GLUE_ATTR void update() {
         }else{
             for (int i=0;i<17;i++) mxA[i].elim=max(0,min(16,mxA[i].elim-1));
         }
-        sscmrate=(x.blpos>14*256*1024);
+        sscmrate=(FX36_SSCM_OFS)+(x.blpos>14*256*1024);
         // APM update rate based on input file position
-        rate=6 + (x.blpos>14*256*1024) + (x.blpos>28*512*1024);
+        rate=6 + (FX36_APM_OFS) + (x.blpos>14*256*1024) + (x.blpos>28*512*1024);
     }
 
     x.bpos=(x.bpos+1)&7;
