@@ -1,5 +1,6 @@
 #include "../meld.h"
 #include "mixer.h"
+#include "../hp42_port.h"   // slot 42 switches; all 0 = unchanged
 
 #include "sigmoid.h"
 
@@ -20,8 +21,15 @@ Mixer::Mixer(const std::valarray<float>& inputs,
     context_(context), /*max_steps_(1),*/ steps_(0),
     context_base_(inputs.size(), extra_inputs_size_)
     {
+#if HP42_SEM_L12
+  // slot 42 / Ex-Girlfriend 2.0 change 2: the layer-12 cache adds one
+  // layer-0 input (564) and one final-mixer column (25)
+  if (inputs_size_ != 564 &&
+      inputs_size_ != 25) {
+#else
   if (inputs_size_ != 563 &&
       inputs_size_ != 24) {
+#endif
     msg_note(4)
 
 ;
