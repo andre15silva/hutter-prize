@@ -118,3 +118,11 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24 | 18454054 | (actual) slot 38 eval0 ablation map: parent2 + p2l2x20 strict + 3 rung parents, 386 evaluations on the k40 package (4 A100 × 40.5 min) | 2026-259 | 2.7 |
 | 2026-11-24 | 18454090 | (actual) slot 38 diagnostic ladder P3 + L15 in prune mode (6 rung arms, 4 A100 × 46 min) | 2026-259 | 3.1 |
 | 2026-11-24 | 18457740 | (actual) slot 38 full-scale P3 prune arm to e4, matched to the recovery run (4 A100 × 40.6 min) | 2026-259 | 2.7 |
+| 2026-11-24 | 18454574 | (actual) slot 40: stride-4 strict gate of p2l2x20 milestones e16–e20, averages, majority state (2 A100, 55.5 min) | 2026-259 | 1.85 |
+| 2026-11-24 | 18454609 | slot 40: arm (b) slot, started unbound and exited (9 s) | 2026-259 | ≈ 0 |
+| 2026-11-24 | 18456158 | (actual) slot 40: frz1 + ctl1 (1 epoch each at floor lr) + strict evals (2 A100, 1:45:28) | 2026-259 | 3.52 |
+| 2026-11-24 | 18454312 | (actual) slot 40: f16s2, upstream 07_fp32 stage on p2l2x20, 2 of 16 epochs + 2 strict evals (4 A100, 2:19:45) | 2026-259 | 9.32 |
+| 2026-11-24 | 18458932/33, 18460095/96 | (actual) slot 40: NP2 exports frz1, ctl1, f16s2 e1/e2 (CPU, 2 cores, ~10 min each) | 2026-259 | ≈ 0.05 |
+| 2026-11-24 | 18454881, 18454882, 18456313 | slot 45: wide-dump build (4 cores × 0.15 h) and two L1 runs of p2l2x20 with the wide per-bit dump (2 cores × ≈ 12 h to 75.2 MB, running; 2 cores × 2.3 h to 25.05 MB) | 2026-259 | ≈ 1.8 |
+| 2026-11-24 | 18454912, 18455246, 18455903, 18460041, 18460057 (queued), srun | slot 45 analyses: loss map, hindsight mixers (16 cores × 0.5 h cancelled, 16 × 0.9 h, 8 × 1.0 h, 8 × ≈ 2.5 h queued), reports (≈ 50 core-h) | 2026-259 | ≈ 3.1 |
+| 2026-11-24 | 18454956, 18455005, 18455214, 18455332 | slot 45 M3a/M3c: qeval45 smoke (failed at load, then ok), 120 + 66 quantisation variants on s33-k40 (1 A100 each: 0.02 + 0.05 + 0.94 + 0.43 h) | 2026-259 | 1.44 |

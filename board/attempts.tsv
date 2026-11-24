@@ -134,6 +134,12 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-24T10:45Z	explore	36-mxg125	-17.3	extrapolated	
 2026-11-24T10:45Z	explore	36-mxdec08	-7.4	extrapolated	
 2026-11-24T10:45Z	explore	36-mxdec32	-3.4	extrapolated	
+2026-11-24T14:55Z	qat	40-avg-a18	-65	extrapolated	post hoc: mean of p2l2x20 milestones e18-e20, re-rounded (stride-4 CE, order-0 bytes)
+2026-11-24T14:55Z	qat	40-maj-k2	-124	extrapolated	post hoc: oscillating codes set to majority, no training (stride-4 CE, order-0 bytes)
+2026-11-24T17:05Z	qat	40-ctl1	-18	extrapolated	post hoc: p2l2x20 + 1 epoch at floor lr (control)
+2026-11-24T17:05Z	qat	40-frz1	217	extrapolated	post hoc: p2l2x20 + 1 epoch with 1.07 M oscillating codes frozen (Nagel 2022); S ≈ 93,172,300, band -47..-110 KB vs p2l2x20
 2026-11-24T16:05Z	qat	38-ladder-L15	-283	extrapolated	
 2026-11-24T16:05Z	qat	38-ladder-P3	111	extrapolated	
 2026-11-24T17:05Z	qat	38-full-P3-e4	-339	extrapolated	
+2026-11-24T17:15Z	qat	40-f16s2-e1	205	extrapolated	upstream 07_fp32 stage on p2l2x20, epoch 1 of 16 (lr 1e-7): -0.00146 bits/tok, container -120 B (NP2); -68 KB vs p2l2x20
+2026-11-24T17:50Z	qat	40-f16s2-e2	216	extrapolated	upstream 07_fp32 stage on p2l2x20, 2 epochs of 16 (pre-registered): -0.00170 bits/tok, container +52 B; -79 KB vs p2l2x20

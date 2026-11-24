@@ -2731,6 +2731,87 @@ Float 1.24302. At matched rate (interpolated):
   without heads, stride 2; all on the k40 package). **18454090** = late-binding slot `s38-ladder` (4 A100, ≤ 3 h), bound
   only after the gate is applied (unbound at start ⇒ exits in seconds).
 
+## 2026-11-24 — slot 40 — claim: upstream's final low-LR "fp32" stage on p2l2x20 (board/slots/40-fp32-finish.md)
+* Question: does upstream's 07_fp32 stage (rx3a.py, phase fp32, lr 1e-7 cosine to ×1e-8, 16 epochs, no size term)
+  applied to p2l2x20 (strict 1.4137141, container 3,483,102 B) improve S? Literature shortlist item 1 (slot 39).
+* Code: branch `exp/40-fp32-finish` (worktree `$HP_WORK/wt/40`, from `exp/04-qgap`), `harness/gpu/fp32fin/`.
+  Runs: `$HP_WORK/runs/40-fp32/`. Budget ≤ 15 GPU-h on 2026-259 (late-binding slots).
+
+## 2026-11-24T13:40Z — slot 40 — step 1 (CPU): what 07_fp32 is; code flips e19→e20; PRE-REGISTRATION (before any GPU run)
+* **What the stage is** (`upstream/cmix-neif-2.0/training/tf/3_train/chain/07_fp32.json` → `reproduce.sh st_fp32` →
+  `tree/rx3a.py`; identical in 3.1 and lanning): phase `fp32` = int4 weights (per-row LSQ, bf16 scales) + int8
+  activations, **fp32 arithmetic, flex attention** (`tft/config.py make_config`: "his cooldown.py"); 16 epochs,
+  lr 1e-7 cosine to ×1e-8, no warm-up; a **fresh** optimizer (no `init_opt`): Muon (momentum 0.95, wd 0.1,
+  match_rms_adamw) on block matrices, AdamW (0.95/0.99, wd 0.01) on embeddings/unembedding/VE/scalars **incl. every
+  quantizer scale** (LSQ gradient: scales are trained, not frozen); no scale re-init; **no size term** (rx3a has no
+  rate-term path); all weights train. The export (`st_export`) takes `t3/fp32/model.tch`, so the shipped weights are
+  the stage's output. Beehive's version: 1 epoch at lr 3e-6 (`records/armA_finish`: QAT-mode q64 1.27277 → strict
+  1.26970; arm B 1.26491 → 1.25617).
+* **Size of the step.** p2l2x20's last QAT epoch ran at lr 5e-4 × 0.031…0.025 ≈ 1.4e-5, i.e. ~125× the stage's lr.
+  LR integral (lr × updates, 545 updates/epoch): last QAT epoch 7.5e-3; the stage's first 2 epochs 1.07e-4 (1.4 %),
+  all 16 epochs 4.4e-4 (5.8 %). Our own QAT-phase eval vs strict on p2l2x20 is 1.414001 vs 1.413714 (−0.00029), so
+  the arithmetic switch alone does not give upstream's −0.0044.
+* **Code flips** (`exp/40-fp32-finish:harness/gpu/fp32fin/flips.py`, CPU, codes = clamp(round(w/bf16(s)), ±qrow)),
+  out `$HP_WORK/runs/40-fp32/cpu/flips_*.json`, 9,241,392 int4 codes:
+  | milestones | lr mult | codes changed | share | median latent move (steps) |
+  |---|---:|---:|---:|---:|
+  | e10→e11 | 0.51→0.47 | 1,631,538 | 17.65 % | 0.173 |
+  | e15→e16 | 0.17→0.12 | 907,296 | 9.82 % | 0.086 |
+  | e18→e19 | 0.049→0.031 | 557,417 | 6.03 % | 0.042 |
+  | **e19→e20** | 0.031→0.025 | **500,841** | **5.42 %** | 0.034 |
+  | e15→e20 (net) | | 958,055 | 10.37 % | 0.094 |
+  e19→e20: 99.1 % of changes are ±1; 4,224 are ±14 = 22 near-dead rows (|s| ~1e-5) whose scale changed sign. Per mlp.up
+  6.6 %, attn out 7.6 %, embeddings 8.3 %, gates 2.5 %. **Oscillation signature: yes** — the five per-epoch flip shares
+  e15→e20 sum to ~35 % but the net e15→e20 change is 10.4 %, and the flip share falls only 1.8× while the lr falls 4.7×.
+  So the last iterate is one arbitrary point of an oscillation (Nagel 2022). But the 07_fp32 stage at 1e-7 is far too
+  small to "settle" it: scaling the last epoch's move by the LR integral, the first 2 stage epochs move latents by
+  ~5e-4 steps (median) and flip ≈ 0.1 % of codes; all 16 epochs ≈ 0.3–0.6 %.
+* **Pre-registration (slot 40, GPU):**
+  * **Arm f16s2** (job below): 07_fp32.json verbatim (16-epoch plan, lr 1e-7 → ×1e-8, fresh optimizer, phase fp32, no
+    size term), init = p2l2x20 `train/model.tch` (strict load), mixed = p2l2x20 `init/mixed_q7.npz`, **stopped after
+    epoch 2 of the 16-epoch plan** (`rx3a_stop.py`; the plan, numerics and data order are rx3a's), rx3a's full strict
+    eval (`full_eval` = qeval's strict) at the end of epochs 1 and 2; NP2 export (`export_arm.sbatch`) + order-0
+    entropy of the e2 model; flips p2l2x20 → e1 → e2. 4 A100, ≈ 9.5 GPU-h (2 × 3.67 + 2 × 0.66 evals + staging).
+  * **Expectation:** |ΔCE(e2)| ≤ 0.0003 vs 1.4137141 (prior from the LR integral above); container within ±2 KB.
+    Alternative (the stage itself is worth upstream's −0.0044): ≤ −0.001 at e2.
+  * **Kill line:** strict CE at e2 improves by less than 0.0005 (ΔCE > −0.0005), or ΔS ≥ 0 after the container change.
+    If it passes: the 16-epoch stage (≈ 60 GPU-h on A100) and an arm with the size term kept on (needs rx7r at lr 1e-7,
+    QAT numerics) go to the lead — beyond this slot's 15 GPU-h; the slot stops and reports.
+  * **Conversion:** ΔS = 0.765 · ΔCE · 487,298,491 / 8 + 2 · ΔC (slot 24; 0.01 bits/token ≈ 0.466 MB; container
+    counted twice). Band: s 0.71–0.83 plus ±0.0003 bits/token for an unreplicated continuation. ΔS ≤ −30 KB ⇒ propose
+    an L1 slope check to the lead (no full compress launched by this slot).
+* 2026-11-24T13:02Z slot 40 job **18454312**: arm f16s2 (4 A100, ≤ 4 h, late-binding slot `s40-f16s2` →
+  `exp/40-fp32-finish:harness/gpu/fp32fin/fp32fin.sh`, env `envs/f16s2.env`), runs `$HP_WORK/runs/40-fp32/f16s2/`;
+  sidecar watcher on (no reference arm: fixed limits only). Est. start 16:12Z. (Correction: the step-1 entry above is
+  stamped 13:40Z; it was written at ~13:00Z.)
+
+## 2026-11-24T13:45Z — slot 40 — POST-HOC arms (added after the flip count, NOT pre-registered; requested by the lead)
+* Same kill line as f16s2: strict CE improves by < 0.0005 vs p2l2x20 (1.4137141), or ΔS ≥ 0 after the container
+  change; same conversion ΔS = 0.765·ΔCE·N/8 + 2·ΔC.
+* CPU (exp/40-fp32-finish `harness/gpu/fp32fin/`): **(a) milestone averages** (`avg.py`, every float tensor incl. scales
+  averaged, re-rounded once): a15 = mean e15–e20, a18 = mean e18–e20, aema = weights 2^k over e15–e20 (epoch-level EMA;
+  rx7r keeps no weight EMA). Order-0 code entropy (qeval-exact): p2l2x20 3.436466 MB; a15 3.426520 (−9.9 KB), a18
+  3.420811 (−15.7 KB), aema 3.418834 (−17.6 KB); codes differing from e20: 4.9 / 3.4 / 2.6 %.
+  **(b) oscillating codes** (`freeze_spec.py`): flips per code over the 5 transitions e15→e20: 0: 81.6 %, 1: 6.7 %,
+  2: 6.9 %, 3: 3.3 %, 4: 1.3 %, 5: 0.2 %. ≥ 2 flips: **1,070,937 codes (11.6 %)**, near-dead rows excluded; majority value
+  ≠ e20's code for 115,727. "maj_k2" = e20 with those codes set to their majority (no training): entropy 3.430209 MB
+  (−6.3 KB).
+* **Gate first** (lead / lit review idea 1): job **18454574** (2 A100, ≤ 2:30, slot `s40-gate` →
+  `fp32fin/h3_40.sh`, list `variants/gate.txt`, out `$HP_WORK/runs/40-fp32/gate/`): strict CE at eval_stride 4 (paired,
+  same documents) of milestones e20, e19, e18, e17, e16, then a18, aema, a15, maj_k2. ≈ 1.5 GPU-h. Rule: if the spread
+  of e16–e20 is < 0.0005, averaging/freezing have little to gain → (a)/(b) stopped. Otherwise: full strict + NP2 export
+  of the best (a) state, and arm (b) `frz.sh` (2 A100): ctl1 = p2l2x20 + 1 epoch at constant lr mult 0.025 (size term on,
+  moments carried by rx7r resume) vs frz1 = same with the ≥ 2-flip codes frozen at their majority (rx7r_freeze.py resets
+  their latents to the cell centre after every step), strict eval of both (≈ 3.6 GPU-h). Budget check before (b).
+* 2026-11-24T13:55Z slot 40 job **18454609** (2 A100, ≤ 3 h, slot `s40-frz`, after 18454574): arm (b) — bound to `fp32fin/frz.sh` only if the gate passes, else it exits unbound in seconds. CPU check of rx7r_freeze.py on the real model (login node, CPU build): all 1,070,937 frozen codes at their spec, codes identical to maj_k2.tch.
+
+## 2026-11-24T13:20Z — slot 42 — claim: port the in-limit subset of Ex-Girlfriend 2.0 onto p2l2x20 (board/slots/42-eg2-port.md)
+* Port EG2's #5 (BITLSTM no periodic reset), #1a (SEMCACHE search widening: 16 probes, re-rank 512) and #2 (one
+  layer-12 SEMCACHE at release geometry) as compile-time switches on `exp/24-build`, then measure with L1 partial runs.
+  Basis: slot 37b's dissection (≈ −135 KB, band −80 … −220 KB, ≈ +2.8 reference hours).
+* Code: branch `exp/42-eg2-port` (worktree `$HP_WORK/wt/42`). Runs: `$HP_RUNS/42-eg2port/`. Budget ≤ 200 CPU core-h
+  on 2026-259, no GPU. No full run launched by this slot.
+
 ## 2026-11-24T13:25Z — slot 43 — claim: offline SEMCACHE replay (board/slots/43-cache-replay.md); PRE-REGISTRATION
 * Bound, offline on CPU, what better cache SEARCH can gain in limits on top of today's SEMCACHE (lit review 41 idea
   2b–d, 12). Branch `exp/43-cache-replay` (worktree `$HP_WORK/wt/43`, from `exp/24-build`), runs `$HP_RUNS/43-replay/`.
@@ -2765,6 +2846,247 @@ Float 1.24302. At matched rate (interpolated):
   dies; layer-12 union < 50 KB over the best single key at equal RAM → A5 dies; post-norm < 15 KB → A4 dies;
   per-neighbour weighting < 20 KB → A6 dies; skipping removes < 30 % of lookups at < 5 KB loss → A7 dies.
 
+## 2026-11-24T13:25Z — slot 44 — claim: ladder screen of lit-review ideas 5, 6, 9, 10 (board/slots/44-ladder-arch.md)
+* Selective attention (4 softmax layers), V-stream depth mixture + value residual, KDA-only pair tie, and optimizer
+  changes (AdEMAMix slow momentum; Muon wd ×4 / ×0), each as a fine-tune (tie: damaged restart) from slot 33's rung
+  parents at lr 5e-4, against the matched controls, ln-N fit read at full size.
+* Code: branch `exp/44-ladder-arch` (worktree `$HP_WORK/wt/44`, from `exp/33-scaling-ladder`), `harness/slot44/`.
+  Runs: `$HP_WORK/runs/44-ladder/`. Budget ≤ 20 GPU-h on 2026-259 (late-binding slots). Pre-registration follows
+  before any GPU run.
+
+## 2026-11-24T14:10Z — slot 42 — port built; PRE-REGISTRATION (before any measurement)
+* **Port** (`exp/42-eg2-port@84de769`, header `compressor/src/hp42_port.h`; EG2 = Ex-Girlfriend 2.0 by Ryan Landay,
+  GPL-3.0-only, `rlanday/ex-girlfriend@3748576`): `HP42_BITL_NORESET` (EG2 #5), `HP42_SEM_WIDE` (EG2 #1a: kFlip 15,
+  kPre 512, kDedupLog 10), `HP42_SEM_L12` (EG2 #2: second SEMCACHE keyed on the mixer read of layer 12, seed of EG2's
+  cache 1, +1 layer-0 input, +1 final-mixer column, end stage in series). Lean form: both caches run the **same**
+  Sem* functions on a state pointer (no generated copies), so the release functions keep their PGO profile and the
+  program barely grows. bit_head.cpp and model_opt.cpp are built without PGO anyway (makefile).
+* **Control check:** `exp/24-build@4249601` with no switches rebuilt (job 18454613) = comp9 sha256 **cdafa56c…**,
+  3,781,037 B, identical to p2l2x20's. Same check at the port commit: job 18454742 (pending).
+* **Arms** (L1 builds, `-DL1_HARNESS=1`, p2l2x20 container; one job, one node, one pinned physical core each):
+  `ctl` (no switch), `b5` (#5), `b5w` (#5+#1a), `b5wl` (#5+#1a+#2). No single-change arms (budget).
+  Marginal value of a change = the difference of consecutive arms (#5 = b5−ctl, #1a = b5w−b5, #2 = b5wl−b5w).
+* **Prefix:** STOP_BYTES = 149,819,930 (29.9 %, = slot 24's 30 % runs), default checkpoint step (50,107 B).
+* **Correctness side check** (not a gate on bytes): the same switches built with the shipped neif container
+  (`v-ctl`, `v-b5`, `v-w`, `v-l12`), run to 18.0 MB with L1_STEP 250,000 and compared with slot 37b's EG2
+  research-build arms ctl / bitl0 / geomS / sk12 (job 18452227) at every 250,000-byte checkpoint.
+* **Conversion to full-stream ΔS** (slot 24 / slot 06 method: exact coded bytes on the stream prefix, zone split at
+  the article start, window 38 = 19.04 MB; factors from the full-run `02-report/stream_rate.tsv`):
+  ΔS = Δ_pre + Δ_art × F + 2 × Δcomp9 (release builds), with Δ_pre = arm − control at 19.04 MB (metadata, text start,
+  redirects; complete), Δ_art = the same over 19.04–149.82 MB, and three projections:
+  (a) F_bytes = 3.467 (effect ∝ coded bytes), (b) F_stream = 3.686 (∝ stream bytes),
+  (c) late rate: Δ_art + Δ(100.2–149.8 MB) × 6.295 (the rate of the last third, ∝ coded bytes: credits a cache that
+  pays more as it fills, EG2's caution). **Central = mean of (a) and (c); band = 0.75 × the smallest to 1.25 × the
+  largest of (a)–(c)** (±25 % = slot 02's calibration error of a 10 % SEMCACHE projection). EG2/37b's bands
+  (#5 −2…−8, #1a −30…−90, #2 −60…−150 KB) are the prior the result is compared against, not combined with it.
+* **Time:** exact user instructions (l1 log v2), control vs arm over the articles 19.04–149.82 MB, turned into
+  reference hours with `l1_ledger.py --profile 02-report/prof5.tsv` estimate B (SEMCACHE group CPI) scaled to
+  p2l2x20's 45.3 h; floor = Δinstr % × 45.3 h at the average CPI. Paging: Δ system seconds (log column sys_s) and
+  Δ(wall − cpu), extrapolated from the last third of the prefix to the full stream. Cycles recorded, not used.
+* **RSS:** peak process-tree RSS per arm (`rss.txt`); an arm fails the memory condition if it exceeds the control by
+  > 0.1 GiB (control ≈ p2l2x20's 9.79 GiB under the 10 GB clamp).
+* **Kill line per change** (marginal, central values): dies if its full-stream ΔS estimate is **> −20 KB**, or its
+  time cost is **> 2 h per 100 KB** (i.e. < 50 KB per reference hour, instructions + paging), or it fails the memory
+  condition. #5 is free in time (bit_head runs the same instructions), so only its byte line applies.
+* **Decision rule for the report:** the best in-limit combination = the largest stack whose changes all survive;
+  an L3 compress + decompress is recommended iff its central ΔS ≤ −50 KB and total time ≤ +5.5 reference hours
+  (≥ 3 h margin under 54.52 h). The lead decides; this slot launches no full run.
+
+## 2026-11-24T14:45Z — slot 45 — claim: headroom ledger (board/slots/45-headroom.md); PRE-REGISTRATION
+* Branch `exp/45-headroom` (worktree `$HP_WORK/wt/45`, = exp/24-build + exp/17-bitdump + a wide per-bit record),
+  runs `$HP_RUNS/45-headroom/`. Budget ≤ 200 CPU core-h, ≤ 5 GPU-h, account 2026-259. Bounds, not attempts.
+* Unit conversions (fixed now): ΔS = 0.765 · ΔCE · 487,298,491 / 8 for transformer CE (slot 24; 0.01 bits/token =
+  0.466 MB); coder-side bits convert 1:1 (bits/8); payload 85,803,957 B (p2l2x20 full run). Container bytes count ×2.
+* **Data already in hand:** p2l2x20 per-byte dump 0–49.6 MB (job 18398061), shipped per-byte dump 0–149.8 MB (job
+  18398058), shipped per-bit dump 18.93–49.6 MB (slot 17, job 18378601). Full coder stream rebuilt from the package
+  (`pkg/neif2-full/pkg/ppmd-bytes.uint8` through `vocab-bitmap.u8`, behind the first 13,023,914 B of the shipped dump):
+  501,062,281 B, sha256 c35d3073… = upstream's published stream hash.
+* **New run (one):** build `45-wide` (exp/45-headroom, `-DL1_HARNESS=1 -DL1_DUMP=1 -DL1_DUMP_WIDE=1`, p2l2x20
+  container) run to 75.0 MB (~15 %), per-byte record over the whole run, wide per-bit record (96 B: final logit, m1raw,
+  each end stage, tf/fxcm/ppmd, adaptive-depth z, the 24 stretched inputs of the final mixer) from 50.0 MB.
+  **Control:** its per-byte dump must equal job 18398061's over 0–49.6 MB in every record and its l1_progress must match
+  18398061 at every common checkpoint; otherwise the instrumentation changed the coder and nothing from it is used.
+* **M1 loss map.** Classifier on the coder stream (inverse of the final byte remap of `preprocessor.cpp`; zones by
+  offset; pages by `seiten.tsv`). Primary class, first rule that applies: metadata blocks (< 13,023,920) → *XML
+  metadata*; text start → *text start*; redirect block → *redirects*; page title line and the comment/minor lines →
+  *page head/comment*; Unicode escapes (`&\x05…`, 0x0C-escaped bytes) → *non-English/Unicode*; interlanguage link
+  lines → *non-English/Unicode*; lines inside a `{|…|}` table or starting with `|`/`!` → *tables*; bytes inside `{{…}}`
+  → *templates*; bytes inside `[…]` / `[[…]]` → *links*; digits and digit-joined `.,:-/` → *numbers/dates/IDs*;
+  literal (not dictionary-coded) letters → *rare/unknown words*; markup bytes (`'`, `=` headings, list bullets,
+  `<…>` tags, `&` entities) → *wiki markup*; everything else (dictionary codes, `@` case marks, spaces, punctuation) →
+  *prose*. A second, orthogonal token-type tag is cross-tabulated against the context. Per class: bytes, final bits
+  (share of payload), bits/byte of final / tf / fxcm / PPMd, CM gain = tf − final, share of bytes where final beats tf
+  and where each single expert is best. Primary data p2l2x20 18.9–75 MB; shipped 18.9–149.8 MB for drift; full-stream
+  figures = per-class rates × full-stream class counts, band from the rate drift between 18.9–75 and 75–150 MB (shipped).
+* **M2 hindsight mixer** on the wide per-bit dump, transformer-live article bits with a fresh layer-1 row, 50–75 MB.
+  Online reference = actual coded cost at the same stage (m1raw for re-mixes of the 24 inputs; final for re-mixes that
+  also see the final logit). Fits: H1 one global logistic weight vector over the 24 inputs + bias, fitted on the slice
+  itself (in-sample = hindsight); H2 weight sets selected by bit position × |m1raw| bucket (32 sets), in-sample and
+  2-fold cross-fitted (alternating 1-MB blocks); H3 a small gated MLP (24 inputs + bit-position one-hot → 32 hidden →
+  logit), cross-fitted and in-sample; H*f the same three with the final logit as an extra input (residual over the
+  whole deployed end chain). In-sample gains are reported raw and minus the k/2-nat noise floor. Full-stream bound =
+  slice gain fraction × article-text payload, band [cross-fitted, in-sample], plus a drift check: the 4-input version
+  (final, tf, fxcm, ppmd) on slot 17's 18.9–49.6 MB shipped slice. Decision lines: cross-fitted H3f gain < 0.1 % of
+  slice bits → "mixer at its bound"; 0.1–0.5 % "small slack"; > 0.5 % "dig".
+* **M3a quantisation split** (GPU, `qeval45.py` = slot 04's qeval.py + per-group operations + optional per-token loss
+  output), eval package s33-k40 (every 40th document of the full package, 12.46 M scored positions; whole-stream
+  sample), every group of p2l2x20 strict: (i) *deq*: that group's QAT latent float weights instead of its int4 codes;
+  (ii) *fine*: that group on a ±15 grid at half its step (one more bit per weight, same range); (iii) *ptq*: parent2
+  (bf16 1.344953) with only that group PTQ-quantised (per-row MSE step, ±7). Groups = layer × {token mixer (KDA or
+  attention projections), MLP up, MLP down} + {embeddings/prior/value embeddings, unembedding/head}; coarser
+  (layer-quartile) groups for (ii)/(iii) if the budget requires. References in the same job: p2l2x20 strict,
+  all-deq, parent2 bf16. Reported per group: ΔCE (bits/token), its stored bytes (order-0 code entropy per group, ×2),
+  ΔCE per stored KB and the ΔS of a +1-bit allocation. ≤ 5 GPU-h; stop if exceeded.
+* **M3b free-weights bound** (no training): β per e-fold from slot 28 (tie 0.124–0.168) and slot 33's ladder
+  (w15 −0.0205 full fine-tune at e16; from-scratch extrapolation −0.029), in-sample ΔCE at 1.5× and 2× parameters,
+  then break-even bits/weight b* = 0.765 · |ΔCE| · 487.3 M / (2 · ΔN).
+* **M3c** bf16 parent2 vs p2l2x20 strict per content class from the per-token losses of M3a's reference evals, the
+  same classifier run on each document's coded rows (mapped to stream offsets through the package's row layout). If
+  the mapping cannot be verified on ≥ 99.9 % of rows, M3c is reported as not measured.
+* **M4** = slot 43's result when available, else a placeholder. **M5** oracle: bits on bytes whose value is fixed by
+  syntax already seen (closers of open `[[`/`{{`/`'''`/heading `=` runs, table row separators after a row start) set
+  to 0 → upper bound of a perfect markup model. **M6** run time: restate from the p2l2x20 and baseline full runs.
+
+## 2026-11-24T14:35Z — slot 44 — PRE-REGISTRATION (before any GPU run): ladder screen of ideas 5, 6, 9, 10
+* **Code** `exp/44-ladder-arch@a0b2ee2` `harness/slot44/`: `s44.py` (features, installed right after the parent
+  loads), `rx7q_s44.py` (wrapper of upstream rx7q), `tie44.py` (layout T2K), `plan44.py`, `gpu/ladder44.sh`.
+  CPU tests (`test44.py`, k40 rung parent on CPU with fla's reference kernels): **all pass** — selective attention
+  (blocked F, blocked dense, checkpointed) equals Leviathan's O(T²) pseudocode to 1e-15 in values and gradients
+  (windows, documents, GQA), flex score_mod forward to 6e-7; vmix / vres / vmix+vres insertion bit-identical
+  (loss 2905.284180 = 2905.284180), sel insertion rel 2.4e-5 (fp32 vs bf16 sdpa); every new parameter gets a finite
+  nonzero gradient, no unused parameter (DDP); tieK ties 48 tensors (6 KDA pairs × 8), MLPs/softmax layers/convs
+  untouched; AdEMAMix with α = 0 equals FastMuon + AdamW (1e-7), state_dict round trip exact; Muon wd override.
+* **Arms** (each at k10 / k20 / k40, one A100 per arm; runs `$HP_WORK/runs/44-ladder/<rung>/<arm>`):
+  | arm | change | start | reference |
+  |---|---|---|---|
+  | sel | selective attention in the 4 softmax layers: logits −= σ_l·F, F[i,k] = Σ_{k<i'<i} relu(head-0 logit[i',k]), first token of a document never masked; σ_l (4 scalars) init 0; flex score_mod (dense blocked fallback if the smoke check fails) | parent | 33 `ftlr0.0005/ctl` |
+  | vmr | separate AttnRes read q_v for every mixer's value projection (15 × d, init = q_mix: exact) + value residual v += λ_l·v_src (softmax layers: layer 3's v; KDA: layer 0's post-conv v; 14 scalars init 0) | parent | 33 ctl |
+  | adm | AdEMAMix slow EMA on Muon (orthogonalise nesterov + α·m_slow) and AdamW; α = 5, β3 half-life 4 epochs (k10 0.99961 / k20 0.99922 / k40 0.99843; full would be 0.99968), α and β3 warm up over 4 epochs | parent | 33 ctl |
+  | wd4 / wd0 | Muon weight decay 0.4 / 0 (base 0.1; AdamW unchanged) | parent | 33 ctl |
+  | uk / tk | KDA-only aligned average start (`tavgk`, slot 08's rule restricted to T2K); uk untied control, tk tied (q/k/v/o + forget/output-gate up/down of pairs l↔l+8, l ∈ 0,1,2,4,5,6) | tavgk | uk |
+  Fine-tune arms = the control's config with only `_slot44` changed (60-epoch recovery plan, lr 5e-4, stop_at 16,
+  same parent, data order and seed); tie arms = slot 33's `tielr0.0005/u2` config (28-epoch plan) with init tavgk.
+* **Prediction rule** (slot 33 calibrated mode, fit33's `linfit`): G_k = arm − reference (in-sample bits/token of
+  the rung eval) at the **primary epoch: e16 (fine-tune; calibration targets C1/C4), e28 (tie; C5)**; OLS line in
+  x = ln(N_ctl,k / 9,285,596), read at x = 0, band ±2 SE (per-rung noise = max(residual rms, |ctl2 − ctl|)).
+  Secondary (printed, not judged): e4 / e8 (fine-tune), e8 / e16 (tie). No calibration factor applied (lr-5e-4
+  ratios 0.7–1.3).
+* **Conversion.** ΔS = K·r·ΔCE + 2·ΔB + 85 KB/h·ΔT, K = 46,597,918 B per bit/token.
+  * r = 1 for sel, vmr, tie (capacity-type; QAT retention unmeasured). Optimizer arms: reported at r = 1 (used
+    inside the QAT run) and r = 0.2 (bf16 parent only, slot 04); the kill uses r = 1.
+  * ΔB (container bytes, from slot 31's per-weight code costs for the tie): sel +8 B; vmr +5,788 B (15 × 192 bf16
+    + 14 scalars) → +11.6 KB of S; tie −1,179,648 params (12.7 %) = **−889,918 B of S** (anchor-side 896,602,
+    partner-side 883,234) → **break-even ΔCE = +0.0191 bits/token** (arch.md's +0.0197 was at a flat bit rate).
+  * ΔT (engine CPU hours, estimated): sel +0.06–0.18 h (F update + one subtraction per head ≈ 1–3 % of the 5.9 h
+    windowed attention) → +5…15 KB; vmr +16 depth reads on ≈ 0.5–1 h of depth-mixture work → +0.2–0.5 h →
+    +17…42 KB; tie and optimizer arms 0.
+* **Kill line (per idea):** the predicted full-scale ΔS band (optimistic end, costs included) does not reach
+  −0.1 MB, **or** the gap has the wrong sign at both k20 and k10 (≥ 0 for sel/vmr/adm/wd; for the tie, ΔCE above
+  break-even). Equivalent ΔCE thresholds for −0.1 MB: sel ≤ −0.0024, vmr ≤ −0.0028…−0.0034, adm/wd ≤ −0.0021
+  (r = 1), tie ≤ +0.0170 (arch.md's extra tie kill, ΔCE > +0.016, also applies). Ideas surviving go to the lead as
+  a full-scale QAT arm proposal; none is launched by this slot.
+* **Watching.** multi33.sh sidecars: watcher (alarm mode) + gate33 (`--kind ft` vs the 33 control for fine-tune
+  arms; `--kind damaged` with `watch/own_gates` for uk/tk); `runs/44-ladder/watch.single_rank` covers rank checks.
+* **Budget.** Smoke job first (1 A100, ≤ 1 h, ≈ 0.5 GPU-h: smoke44.py flex-vs-dense loss/grad/time/memory on the
+  real 131,072-position micro-batch, then every arm for 40 steps on k40). Main job: 4 A100, ≤ 5 h, est. 10–13 GPU-h
+  (21 arm-rungs, longest first). Cap 20 GPU-h on 2026-259.
+* 2026-11-24T14:40Z slot 44 job **18454933**: smoke (1 A100, ≤ 1 h; late-binding slot `s44-smoke` →
+  `exp/44-ladder-arch:harness/slot44/gpu/ladder44.sh`, MODE=smoke), out `$HP_WORK/runs/44-ladder/jobs/18454933/`.
+* 2026-11-24T14:42Z slot 44 job **18454937**: main ladder job (4 A100, ≤ 5 h), late-binding slot `s44-main`; bound only
+  after the smoke job passes (unbound at start ⇒ exits in seconds).
+* (slot 44 correction: the three slot-44 entries stamped 14:35Z / 14:40Z / 14:42Z were written at 13:35–13:42Z UTC;
+  the stamps were local CET. The pre-registration precedes every slot-44 GPU job.)
+
+## 2026-11-24T13:50Z — slot 45 — correction + jobs + M1 loss map (first result)
+* **Timestamp correction:** the slot 45 claim/pre-registration entry above is stamped 14:45Z; it was written at ≈ 13:35Z
+  (clock misread). Nothing had been measured before it.
+* Jobs (2026-259): build **18454881** (`45-wide`, p2l2x20 container, `-DL1_DUMP_WIDE=1`), L1 run **18454882** (to
+  75,160,500 B, per-bit wide records from 50.0 MB; afterok 18454881), loss-map aggregation **18454912** (36 s),
+  report via srun, GPU smoke test **18454956** (qeval45, 4 variants, stride 64, s33-k40). Classifier `classify.c`,
+  `forced.c`, `lossmap.py`, `lossmap_report.py` on exp/45-headroom (`harness/slot45/`); outputs
+  `$HP_RUNS/45-headroom/lossmap1.{json,report.txt,summary.json}`. Every dump record's byte equals the rebuilt stream (0 mismatches).
+* **M1 (p2l2x20 articles 18.9–49.6 MB; shipped to 149.8 MB for drift; full stream zone-calibrated to the
+  85,803,957 B payload):** prose 61.0 % of payload (1.60–1.74 bits/B), links 19.3 % (1.16), rare/spelled words 4.8 %
+  (1.65), templates 3.0 %, metadata blocks 2.9 % (transformer off), numbers 2.0 % (1.7–2.2 bits/B), markup 1.7 %
+  (0.6), tables 1.6 %, Unicode 1.0 %, interlanguage 1.0 %, page head/comment 0.8 %, redirects 0.5 %, text start 0.4 %.
+* **CM over transformer:** final 1.322 vs tf alone 1.369 bits/B in articles (−3.4 %); the CPU stack wins most on
+  spelled words (−0.093 bits/B, −5.6 %) and page heads (−8 %), least on prose (−2.0 %) and markup (−3 %); links take
+  39 % of the CM gain. Final beats the transformer alone on only 52 % of bytes; the transformer is the best single
+  expert on 70 % of bytes (fxcm 21 %, PPMd 9 %), the same in every class.
+* **M5 oracle:** bytes fixed by markup already seen (separator tail, matched `'''` and heading closers; 300 k bytes)
+  cost 0.005 % of the article payload (≈ 4 KB on the full stream). **No slack in deterministic markup.**
+* 2026-11-24T13:53Z slot 44: smoke 18454933 (0.2 GPU-h): vmr / adm / wd4 / wd0 / uk / tk ran 40 steps each on k40,
+  function-preserving arms equal the 33 control at step 16 (1.3444 nats), tk 48 tensors tied (28,800 params at k40);
+  **sel failed to compile** (inductor: bucketize on a sliced boundary tensor, `NotImplementedError: SliceView`) for
+  both impls. Fixed (document ids + head slicing in eager regions, `exp/44-ladder-arch@b548f99`, CPU tests pass).
+  Job **18455215**: smoke for sel only (1 A100, ≤ 0:45).
+
+## 2026-11-24T14:15Z — slot 45 — M3a first numbers; POST-HOC second GPU run (not pre-registered)
+* GPU job **18455214** (qeval45, 120 variants, s33-k40 stride 2 = 6.29 M positions, 1 A100, ≤ 3 h; smoke jobs
+  18454956 (failed at load, fixed) and 18455005 (ok, ~3 min)). References: p2l2x20 strict **1.41751**, parent2 float
+  **1.34719** (gap 0.0703, = the full package's 0.0688 within 2 %), activations float 1.41990 (+0.0024), parent2 PTQ
+  all groups (±7, per-row MSE) 1.59434 (+0.247 over float).
+* **The QAT latent weights are no float model:** all groups de-quantised (latents) 1.53263 (**+0.115**, worse), all
+  groups one bit finer on the latents 1.48144 (+0.064, worse). Extra precision without retraining does not pay
+  anywhere; the deq/fine per-group splits of run 1 measure co-adaptation, not rounding loss.
+* Hence run 2, **added after seeing these numbers**: job **18455332** (66 variants, ≤ 1:30): parent2 with one layer
+  group PTQ-quantised (others float) for all 50 groups, and the same at ±15 for the 14 quartile groups (value of
+  +1 bit per group before QAT). M3c per-token files from run 1 (B_strict, P_float), mapping to stream offsets
+  verified at 100 % on the smoke run.
+* 2026-11-24T14:03Z slot 44: smoke2 18455215 (≈ 0.25 GPU-h): sel **dense** works (k40, real 131,072-position
+  micro-batch, σ = 0.05): fwd+bwd 1.63 s vs plain 0.18 s (**9×**), peak 18.0 GB vs 6.1 GB; **flex** failed to lower
+  (inductor's flex template needs head dim ≥ 16; rung heads are 10 / 14 / 20). Fixed by zero-padding the head dim
+  (exact), CPU test passes. Job **18455368**: smoke3, flex vs dense loss/grad check (1 A100, ≤ 0:40).
+* 2026-11-24T14:13Z slot 44: smoke3 18455368 (≈ 0.2 GPU-h): flex selective attention (padded) **disagrees with the
+  dense path** (loss 952,743 vs 968,469 nats on one micro-batch with σ = 0.05; gradient relative error ≈ 1.0 on every
+  σ and on layer 3's q-projection) and is slower (7.6 s). The dense blocked path is the one verified on CPU against
+  Leviathan's pseudocode (1e-15), so **sel runs dense** (1.63 s vs 0.18 s per step, 9×; ≈ 6 GPU-h for the three
+  rungs). Main job 18454937 rebound with all 7 arms (S44_SEL_IMPL=dense; longest first). Projected total ≈ 16 GPU-h
+  of the 20 cap (smokes ≈ 0.7). Flex path not debugged further (not needed for the screen).
+
+## 2026-11-24T14:55Z — slot 40 — gate 18454574 done (post hoc): no oscillation penalty to remove; averaging (a) KILLED
+* Job 18454574 (2 A100, 55.5 min = 1.85 GPU-h), strict CE at eval_stride 4 (122,097,592 scored positions, every 4th
+  micro-batch group, paired), `$HP_WORK/runs/40-fp32/gate/table.tsv`; code MB = qeval order-0 pooled:
+  | state | bits/token (stride 4) | Δ vs e20 | code MB | Δ code KB |
+  |---|---:|---:|---:|---:|
+  | e16 | 1.4267794 | +0.00495 | 3.481097 | +44.6 |
+  | e17 | 1.4251128 | +0.00329 | 3.462455 | +26.0 |
+  | e18 | 1.4235885 | +0.00176 | 3.449369 | +12.9 |
+  | e19 | 1.4222526 | +0.00043 | 3.439939 | +3.5 |
+  | **e20 (= p2l2x20)** | **1.4218275** | 0 | 3.436466 | 0 |
+  | a18 (mean e18–e20) | 1.4238980 | +0.00207 | 3.420811 | −15.7 |
+  | aema (2^k, e15–e20) | 1.4240914 | +0.00226 | 3.418834 | −17.6 |
+  | a15 (mean e15–e20) | 1.4248190 | +0.00299 | 3.426520 | −9.9 |
+  | maj_k2 (≥2-flip codes → majority, no training) | 1.4247562 | +0.00293 | 3.430209 | −6.3 |
+* Reading: the milestone CE falls **monotonically** to e20 (spread 0.005, but it is a trend, not noise around a
+  plateau; e19→e20 −0.00043). The last iterate is the best point of the tail; averaging or majority-voting the
+  oscillating codes moves away from it. ΔS (0.765, order-0 code bytes as the container proxy): a18 ≈ +96 − 31 =
+  **+65 KB**, aema ≈ +70 KB, a15 ≈ +120 KB, maj_k2 ≈ +124 KB. **(a) killed** (no full strict / export: the gap is 4×
+  the kill line). The flips are oscillation (net ≪ sum), but they are not where the CE is lost.
+* (b) still runs (gate spread 0.005 > 0.0005 by the letter; and ctl1 measures what one more epoch at the final lr is
+  worth, extrapolated e19→e20 slope ≈ −0.0004 bits/token and −3.5 KB code ≈ −27 KB S). Job 18454609 started before the
+  slot was bound and exited unbound in 9 s; resubmitted as **18456158** (2 A100, ≤ 3 h, slot `s40-frz` → `frz.sh`).
+
+## 2026-11-24T15:00Z — slot 45 — M3a (where rounding loss sits) and M3c (by content class): measured
+* Jobs 18455214 (run 1, 3379 s) and 18455332 (run 2, post hoc, 1532 s), 1 A100 each; s33-k40 stride 2 (6.29 M
+  positions). Outputs `$HP_RUNS/45-headroom/q45/{full,ptq}/results.jsonl`, `ptq_report.txt`, `m3c_full.report.txt`.
+* **Per group, parent2 with one group PTQ-quantised (±7, per-row MSE), others float:** the 50 single-group losses sum
+  to 0.234 (all at once 0.247; nearly additive). Per stored weight, the loss differs 30×: head 0.0195 bits/token per
+  100 k weights, the attention layers' q/k/v/o (3, 7, 11) 0.007–0.012, embeddings 0.0096, layer-0 MLP 0.004–0.007,
+  middle-layer MLP down 0.0006–0.001. By type: token mixers 37 %, MLP up 33 %, MLP down 21 %, embeddings + head 10 %.
+* **+1 bit for one group (±15 vs ±7 in PTQ):** recovers 72–75 % of that group's PTQ loss everywhere. In S, at the PTQ
+  scale every group would pay; but QAT already closes 71.5 % of the PTQ gap (0.070 of 0.247) and slot 04's measured
+  all-groups ±15 QAT arm kept only ≈ 12.5 % of the PTQ +1-bit gain (0.023 of 0.184 bits/token). With that
+  calibration only **embeddings (−25 KB) and head (−23 KB)** pay; with the uniform 28.5 % ratio, emb, head and the
+  token mixers of layers 0–11 pay, ≈ −0.5 MB in all. **Mixed precision bound: −0.05 … −0.5 MB, likely low end.**
+* QAT latents are no float model (all-deq +0.115, all-fine +0.064): no gain from more bits without retraining.
+* **M3c, per class (p2l2x20 strict vs parent2 float, same 6.29 M rows, 100 % mapped to stream offsets):** gap
+  +0.070 bits/token overall; relative gap 4.0–4.2 % on numbers and prose, 5–7 % on spelled words, links, markup,
+  templates, 9–12 % on tables, interlanguage, page heads and Unicode. Prose holds 49 % of the gap, links 25 %. By the
+  bf16 model's own loss: confident tokens (< 0.1 bit, 47 % of rows) carry 8 % of the gap; 0.1–4-bit tokens carry 90 %;
+  tokens above 8 bits get *better* after rounding (−5 %).
+* GPU used: ≈ 1.45 GPU-h of the 5.
+
 ## 2026-11-24T15:05Z — slot 38 — eval0 ablation map (job 18454054): NO unit passes the pre-registered 10× gate
 * k40 package, every document (12.46 M tokens), parent2 bf16 base 1.335035; patched forward with nothing removed =
   arch.py's forward **bit-identical on GPU** (orig == base, both models). p2l2x20 strict (from the container, stride 2,
@@ -2796,11 +3118,35 @@ Float 1.24302. At matched rate (interpolated):
   implied recovery factor eval0 / predicted e16, against the 6–11× of width pruning.
 * Job 18454090 (slot `s38-ladder`, 4 A100, ≤ 3 h), released from hold now.
 
+## 2026-11-24T15:25Z — slot 45 — extra early wide-dump slice (deviation, stated before its data exist)
+* The 50–75 MB wide per-bit dump (18454882) lands ≈ 01:30Z. To have an M2 number sooner, a second run of the same
+  build dumps the wide per-bit record over **18.93–25.05 MB** (first articles; job **18456313**, 2 cores, stop
+  25,053,500) with its M2 analysis **18456314** (afterok). Same fits and decision lines as pre-registered; the
+  50–75 MB slice (job 18455444) stays the primary number, the early slice is reported beside it. M2 fits use a
+  uniform random subset of ≤ 30 M bits for fitting (costs on all bits; implementation change for run time).
+* M2 drift check on slot 17's shipped per-bit slice (18.93–49.6 MB, 216 M bits, job 18455903), re-mix of
+  {final, tf, fxcm, PPMd}: H1 global hindsight −0.0009 % (in-sample) / −0.0008 % (cross-fitted); H2 32 sets −0.0012 %
+  / 0.0000 %. **Nothing to gain by re-mixing the experts' outputs with the final** (as slot 11 found causally).
 * 2026-11-24T15:20Z slot 38: eval0 job 18454054 finished, 40.5 min × 4 A100 = **2.7 GPU-h**. Rung parents' maps
   (k40/k20/k10, no heads, stride 2): damage is smaller at the rungs (median 0.32 / 0.44 / 0.57 of parent2's, growing
   with N), rank correlation with parent2 0.74 / 0.71 / 0.76; p2l2x20 strict vs parent2 0.97. The diagnostic's units at
   the rungs: P3 +0.285 / +0.320 / +0.441 (full +0.388), L15 +0.122 / +0.096 / +0.138 (full +0.164). Evidence
   `$HP_WORK/runs/38-prune/eval0/k{40,20,10}.jsonl`.
+* (slot 45, 16:05Z) M2 drift check complete: H3 (MLP residual over H1, 24→ here 4 inputs + bit position) −0.0004 %
+  in-sample / −0.0009 % cross-fitted. All three fits ≤ 0.0012 % ≈ 1 KB of S. Job 18455903 (16 cores, 1.0 h).
+  The killed first attempt 18455246 (full-data L-BFGS, too slow) used 16 cores × 0.8 h.
+
+## 2026-11-24T16:40Z — slot 42 — correction to the pre-registration (from the lead, before any arm result was read)
+* Slot 45: p2l2x20 executes the same instructions as cmix-neif 2.0 (+0.04 %); its 55.2 h vs 59.9 h was node noise.
+  So p2l2x20's reference time is the baseline's **≈ 49.2 h**, and its headroom is **≈ 5.3 h** (limit 54.52 h), not
+  8–9 h. Changes: the time conversion uses 49.18 h (l1_ledger default) instead of 45.3 h, and the decision rule for
+  recommending an L3 run becomes **total time ≤ the 5.3 h headroom**, with the margin left stated. The kill lines are
+  unchanged.
+* 2026-11-24T15:50Z slot 44: main job 18454937 started 15:46Z and exited in 1 min (≈ 0.07 GPU-h) with "no arms":
+  **bug in slot 33's `gpu/multi33.sh`** — its `awk … "$SET" | grep -q .` check runs under `pipefail`, and once the set
+  file exceeds ~4 KB (21 lines with long paths) grep's early exit SIGPIPEs awk, so the pipeline fails. Fixed on
+  `exp/44-ladder-arch` (command-substitution test). **Slot 38 / anyone using multi33 with long sets is exposed.**
+  Resubmitted as job **18457305** (4 A100, ≤ 5 h, slot `s44-main2`, same 7 arms, sel dense).
 
 ## 2026-11-24T16:05Z — slot 38 — diagnostic ladder result (job 18454090, 46 min × 4 A100 = 3.1 GPU-h)
 * Gaps arm − matched control (`ftlr0.0005/ctl`), bits/token, k40 / k20 / k10 → ln-N prediction ± 2 SE (fit38.py,
@@ -2830,6 +3176,40 @@ Float 1.24302. At matched rate (interpolated):
   The ladder predicts +0.0252 ± 0.0286 at e4.
 * 2026-11-24 slot 38: full-P3 submitted as job **18457740** (slot `s38-full-P3` → `harness/slot38/gpu/full38.sh`, 4 A100, ≤ 1:30).
 
+## 2026-11-24T17:05Z — slot 40 — arm (b) result (post hoc): FREEZING the oscillating codes, ΔS ≈ −80 KB (unreplicated)
+* Job 18456158 (2 A100, 1:45:28 = 3.52 GPU-h), `exp/40-fp32-finish:harness/gpu/fp32fin/frz.sh` + `rx7r_freeze.py`, runs
+  `$HP_WORK/runs/40-fp32/frz/{frz1,ctl1}/`. Both = p2l2x20 resumed by rx7r (moments, C1 state, size term λ 5.4e-9 on) for
+  1 epoch (epoch 21, 544 updates) at constant lr mult 0.025; frz1 additionally holds the 1,070,937 codes with ≥ 2 flips
+  over e15–e20 at their majority value (latent reset to the cell centre after every step; CPU check: 0 frozen codes off
+  spec in the final state). Strict eval (qeval, full package, n 487,298,491); NP2 export (CPU jobs 18458932/33).
+  | arm | strict bits/token | ΔCE vs p2l2x20 | container B | ΔC B | ΔS (0.765) | train loss ep21 (bits) |
+  |---|---:|---:|---:|---:|---:|---:|
+  | p2l2x20 | 1.4137141 | 0 | 3,483,102 | 0 | 0 | (ep20: 1.4168) |
+  | **frz1** | **1.4119056** | **−0.0018085** | 3,485,393 | +2,291 | **−79.7 KB** | 1.4135 |
+  | ctl1 | 1.4141672 | +0.0004531 | 3,481,766 | −1,336 | +18.4 KB | 1.4148 |
+  frz1 vs ctl1 (same data, same start): −0.0022616 bits/token, −98.1 KB. Band for frz1: s 0.71–0.83 → −70…−87 KB;
+  with ±0.0005 bits/token of last-iterate noise (ctl1's own +0.00045 shows its size) **−47…−110 KB**. Passes the kill line
+  (ΔCE < −0.0005, ΔS < 0). Extrapolated S ≈ 93,251,989 − 79,690 = **93,172,300 (−217 KB vs cmix-neif 2.0)**, basis
+  extrapolated (no L1/L3 run of this container). Containers: frz1 sha256 8e232a98…, ctl1 79bc3fb1….
+* **The tail does not continue at the floor lr:** ctl1 (+0.00045) did not reproduce e19→e20's −0.00043; the e16→e20
+  decline is the cosine lr decay (mult 0.17→0.025), not epochs. Consistent with slot 04's l2x40 (40 epochs no better than
+  20 at matched bytes; measured S −58 vs −89 KB for l2x20). No case for "N more epochs at the floor lr".
+* Majority-vote alone (maj_k2, no training) was +0.0029 (stride 4); one epoch with the codes held turns that into
+  −0.0018: the free weights re-fit around a fixed, non-oscillating set. ΔS ≤ −30 KB ⇒ proposed to the lead (not
+  launched): frz2 (continue frz1 one more frozen epoch = replication of the direction, ≈ 1.8 GPU-h), iterative freezing
+  (re-freeze codes that flip during frz epochs), then an L1 slope check of the frz1 (or frz2) container.
+
+## 2026-11-24T17:25Z — slot 40 — PRE-REGISTRATION (lead-approved +10 GPU-h): replicate of the freeze result, frz2
+* **(1) Independent replicate:** frz1s1 / ctl1s1 = frz1 / ctl1 exactly (start p2l2x20 state, same frozen set
+  `freeze_k2.npz`, 1 epoch at lr mult 0.025, size term on) but the epoch-21 article order redrawn from
+  `default_rng(1)` (upstream draws every epoch from one `default_rng(0)` stream; `rx7r_freeze.py data_seed`). Strict eval
+  of both. **Kill: ΔCE(frz1s1 − ctl1s1) > −0.001** → the freeze gain is not trusted, (3) and (4) are not run. Expected if
+  real: ≈ −0.0023 (the seed-0 pair); also report frz1s1 vs p2l2x20 (seed-0: −0.0018).
+* **(2) frz2:** frz1 + one more epoch (epoch 22, upstream order) with the same codes frozen; strict eval + export.
+  Expected: ≥ 0 further change is possible (ctl1 showed the floor-lr tail is flat/noisy); report as measured.
+* Then, only if (1) holds: (3) iterative freezing (codes that flip during frz epochs added to the frozen set, 1–2 epochs)
+  and (4) L1 slope check (slot 24 method, 10 % of the stream) of the best frozen container on CPU. No full compress.
+
 ## 2026-11-24T17:05Z — slot 38 — full-scale P3 at e4 (job 18457740): KILL. Depth and head pruning closed (NEGATIVE)
 * full-P3 (layers 6–7 removed from warm_bf16, the recovery's own plan/seed/data on 4 A100): **e4 1.4421670 vs recovery
   1.4063027, ΔCE +0.0359** (full package, 487.3 M tokens). Pre-registered kill line +0.0245 ⇒ **KILL**. Epoch-mean train
@@ -2842,3 +3222,49 @@ Float 1.24302. At matched rate (interpolated):
 * Verdict for the slot: no layer, AttnRes pair, sub-layer or head is redundant enough. Eval0 damage is 17–3,000× the
   break-even; the two least-damaging units heal 11× (L15) and about 25× (P3), and still lose S. GPU total: 2.7 + 3.1 +
   2.7 = **8.5 GPU-h** (cap 15). Note: `docs/notes/38-depth-prune.md`; code `exp/38-depth-prune`.
+* 2026-11-24T17:50Z slot 40 job **18459453** (2 A100, ≤ 4 h, slot `s40-rep` → `frz.sh`, env `envs/rep.env`): frz1s1, ctl1s1 (epoch-21 order from default_rng(1); CPU check: first 20 epochs unchanged, 10,892 batches; epoch 21 = 544 batches, new permutation), then frz2 (from frz1's state, upstream order). Charged to the lead's +10 GPU-h.
+
+## 2026-11-24T17:15Z — slot 40 — f16s2 epoch 1 (pre-registered arm): −0.00146 bits/token, prior falsified
+* Job 18454312, rx3a's in-run full strict eval at the end of epoch 1 of the 16-epoch plan (lr mult ≈ 0.99):
+  **1.4122512** (n 487,298,491) vs p2l2x20 1.4137141 → **ΔCE −0.0014629**. Pre-registered expectation was |ΔCE| ≤ 0.0003:
+  wrong. Order-0 code size 3.436411 MB (−0.06 KB) ⇒ ΔS(e1) ≈ −68 KB (container to be exported at e2).
+* CPU (`flips.py`, `$HP_WORK/runs/40-fp32/f16s2/flips_p2l2x20_e1.json`): only 33,464 codes changed by ±1 (0.36 %; plus
+  192 = one near-dead row's sign flip); median latent move 0.00045 steps (as predicted from the LR integral); 6,248 row
+  scales changed in bf16; activation scales ≤ 1.0 % relative. So the gain comes from a few tens of thousands of
+  near-boundary flips, all in the gradient's direction (no oscillation at lr 1e-7): a greedy settling of the margin
+  that the noisy final QAT epochs never reach. Same mechanism class as frz1 (−0.0018), seen from the other side.
+
+## 2026-11-24T17:25Z — slot 40 — PRE-REGISTRATION: stack arm stk1 (lead-approved; slot budget now +15 GPU-h)
+* stk1 = upstream's 07_fp32 stage (rx3a, phase fp32, 16-epoch plan lr 1e-7 → ×1e-8, fresh optimizer, no size term)
+  started from **frz1's state** (`frz/frz1/train/state/model.tch`, p2l2x20's grid), stopped after epoch 1 (`fp32fin.sh`,
+  env `envs/stk.env`), rx3a's full strict eval at e1, then NP2 export. 4 A100, ≈ 4.4 GPU-h.
+* **Rule: additive if ΔCE(stk1) vs p2l2x20 ≤ −0.0025** (frz1 −0.0018, f16s2 e1 −0.0015). Kill as before: ΔS ≥ 0.
+* Job **18459653**? — see next line. f16s2 continues to e2 as pre-registered; e2 adds < 0.0003 over e1 ⇒ one epoch enough.
+* Correction to the line above: the stack job is **18459648** (account 2026-259, 4 A100, ≤ 3 h, slot `s40-stk`; Slurm's start estimate was 2026-11-25 ~01:50Z, 2026-167 later still). Estimated times in squeue are local CET (UTC+1).
+
+## 2026-11-24T17:35Z — slot 40 — f16s2 done (pre-registered arm): PASSES; e2 adds only −0.00024 over e1
+* Job 18454312: 4 A100, 2:19:45 = **9.32 GPU-h** (train 8,211 s incl. compile and two in-run evals). rx3a full strict evals:
+  **e1 1.4122512 (ΔCE −0.0014629)**, **e2 1.4120100 (ΔCE −0.0017042)** vs p2l2x20 1.4137141; e1→e2 −0.000241
+  (< 0.0003 ⇒ by the lead's rule one epoch is enough). Codes changed e1→e2: 28,948 (0.31 %); order-0 code MB e2 3.436588
+  (+0.12 KB). Kill line not hit (ΔCE < −0.0005); container check pending: NP2 exports of e1 and e2, CPU jobs
+  18460095 / 18460096.
+* NP2 exports (CPU 18460095/96): **e1 3,482,982 B (−120)**, **e2 3,483,154 B (+52)**. ΔS (0.765): **e1 −68.4 KB**
+  (band s 0.71–0.83: −63…−74), **e2 −79.3 KB** (−73.6…−86.1). Extrapolated S: e1 93,183,600, e2 93,172,700 (−216 KB vs
+  cmix-neif 2.0). Pre-registered kill line not hit: **f16s2 passes**. Recommendation per the lead's rule: one epoch is
+  enough (e2's extra −0.00024 is ≈ −11 KB for another 3.7 GPU-h).
+
+## 2026-11-24T18:40Z — slot 45 — M2 (early slice) and the ledger: the mixer is at its bound; mixed precision is the only tractable slack found
+* Wide per-bit dump 18.93–25.05 MB (job 18456313; control: 500/500 checkpoints equal 18398061, last differs by the
+  1-byte stop flush), analysis 18460041. 16.5 M fresh transformer-live bits (99.3 % of the coded bits). Online chain:
+  tf alone 6,820,624 bits → final mixer 6,582,473 (−3.5 %) → SSE −0.01 % → BITLSTM −1.11 % → SEMCACHE end stages
+  −0.07 % → final 6,503,993.
+* Static hindsight mixers over the final mixer's 24 inputs are **worse** than the online mixer: H1 +0.30 % / +0.37 %
+  (in-sample / cross-fitted), H2 (32 sets) +0.19 / +0.28 %, H3 (MLP) +0.20 / +0.35 %. With the final logit as an
+  extra input (residual over the whole deployed chain): H1f −0.011 / −0.008 %, H2f −0.009 / +0.011 %, H3f +0.001 /
+  −0.008 %. **Pre-registered verdict (< 0.1 %): mixer at its bound, ≈ 7–9 KB of S.** The primary 50–75 MB slice
+  (18454882 → 18460057) appends its own entry (job 18460935); the lossmap extension to 75 MB likewise (18455445 → 18460960).
+* **Ledger** (docs/notes/45-headroom.md): transformer precision bound −3.2 MB, tractable −0.05…−0.5 MB by
+  mixed-precision QAT (emb + head, then early/attention token mixers); capacity −1.3…−3.2 MB at 1.5× if weights were
+  free, ≈ 0 at today's 3.0 bits/weight (break-even 1.0–2.7); CPU stack as a whole −2.9 MB over tf alone, improving it
+  ≤ tens of KB; mixing ≈ −0.01 MB; markup oracle ≈ −4 KB; run time 5.3 h spare worth ≤ −0.25…−0.45 MB at 48–85 KB/h;
+  cache: slot 43 pending. CPU ≈ 80 core-h (incl. the queued 50–75 MB analysis), GPU 1.44 GPU-h.
