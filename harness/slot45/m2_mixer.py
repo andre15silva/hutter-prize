@@ -150,26 +150,38 @@ def apply_mlp(m, X, BP, Z0):
     return out
 
 
+FITN = 30_000_000   # fits use at most this many rows (uniform random subset of the fitting set); costs use all rows
+
+
+def sub(mask_or_none, n, seed=1):
+    idx = torch.arange(n) if mask_or_none is None else torch.nonzero(mask_or_none).squeeze(1)
+    if len(idx) > FITN:
+        g = torch.Generator().manual_seed(seed)
+        idx = idx[torch.randperm(len(idx), generator=g)[:FITN]]
+    return idx
+
+
 def run_family(name, X, y, S, BP, fold, ref_cost, res):
     nb = len(y)
     out = {}
+    ia = sub(None, nb)
     # in-sample
     for kind in ("H1", "H2", "H3"):
         t0 = time.time()
+        Z0 = torch.zeros_like(S)
         if kind == "H1":
-            W = fit_sets(X, y, torch.zeros_like(S), 1); z = apply_sets(W, X, torch.zeros_like(S)); k = X.shape[1] + 1
+            W = fit_sets(X[ia], y[ia], Z0[ia], 1); z = apply_sets(W, X, Z0); k = X.shape[1] + 1
         elif kind == "H2":
-            W = fit_sets(X, y, S, 32); z = apply_sets(W, X, S); k = 32 * (X.shape[1] + 1)
+            W = fit_sets(X[ia], y[ia], S[ia], 32); z = apply_sets(W, X, S); k = 32 * (X.shape[1] + 1)
         else:
-            Z0 = torch.zeros_like(S)
-            W = fit_sets(X, y, Z0, 1); z0 = apply_sets(W, X, Z0)
-            m = fit_mlp(X, y, BP, z0); z = apply_mlp(m, X, BP, z0)
+            W = fit_sets(X[ia], y[ia], Z0[ia], 1)
+            m = fit_mlp(X[ia], y[ia], BP[ia], apply_sets(W, X[ia], Z0[ia])); z = apply_mlp(m, X, BP, apply_sets(W, X, Z0))
             k = sum(p.numel() for p in m.parameters()) + X.shape[1] + 1
         c_in = cost_bits(z, y)
         # cross-fitted
         c_cf = 0.0
         for f in (0, 1):
-            tr, te = fold != f, fold == f
+            tr, te = sub(fold != f, nb, seed=2 + f), fold == f
             if kind == "H1":
                 Z0 = torch.zeros_like(S)
                 W = fit_sets(X[tr], y[tr], Z0[tr], 1); z = apply_sets(W, X[te], Z0[te])
