@@ -21,5 +21,5 @@ if best:
     g = best["gain_crossfit_pct"]
     verdict = "mixer at its bound" if g < 0.1 else ("small slack" if g < 0.5 else "dig")
     lines.append("* Pre-registered decision on the best cross-fitted residual mixer: %.4f %% → **%s**; full-stream"
-                 " scale ≈ %.0f KB (× 76.6 MB article payload)." % (g, verdict, g / 100 * 76.6e6 / 1e3))
+                 " scale ≈ %.0f KB (× 83.3 MB transformer-live payload)." % (g, verdict, g / 100 * 83.3e6 / 1e3))
 open(sys.argv[3], "a").write("\n".join(lines) + "\n")
