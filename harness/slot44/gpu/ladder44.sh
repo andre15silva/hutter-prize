@@ -40,7 +40,7 @@ if [ "$MODE" = smoke ]; then
     t0=$(date +%s)
     ( export PKG="$LOCAL/k40" TFT_DATA_DIR="$LOCAL/k40" PK_DUMP_DIR="$LOCAL/k40" CUDA_VISIBLE_DEVICES=0 \
         TRITON_CACHE_DIR="$LOCAL/cache/triton" TORCHINDUCTOR_CACHE_DIR="$LOCAL/cache/inductor"
-      cd "$HP_T3/tree" && timeout 40m "$HP_PY" "$L44/smoke44.py" "$CFG" "$RUN/smoke44.json" ) > "$RUN/logs/smoke44.log" 2>&1
+      cd "$HP_T3/tree" && SMOKE_SKIP_PLAIN="${SMOKE_SKIP_PLAIN:-0}" timeout 40m "$HP_PY" "$L44/smoke44.py" "$CFG" "$RUN/smoke44.json" ) > "$RUN/logs/smoke44.log" 2>&1
     echo "SMOKE44 rc=$? wall_s=$(( $(date +%s) - t0 ))" | tee -a "$RUN/stages.txt"
     grep -h '^{' "$RUN/logs/smoke44.log" | tee -a "$RUN/stages.txt"
   fi

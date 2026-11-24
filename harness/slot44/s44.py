@@ -231,9 +231,14 @@ def flex_selective(q, k, v, doc, W, scale, sigma, block_mask):
         j = torch.clamp(j, 0, WC - 1)
         return score - F2[qi, j]
 
-    return flex_attention(query=q.transpose(-2, -3), key=k.transpose(-2, -3), value=v.transpose(-2, -3),
-                          score_mod=score_mod, block_mask=block_mask, scale=scale,
-                          enable_gqa=q.size(-2) != k.size(-2)).transpose(-2, -3).contiguous()
+    D = q.shape[-1]
+    if D < 16:   # inductor's flex template needs a head dim >= 16 (rungs: 10 / 14 / 20): zero padding changes nothing
+        pad = (0, 16 - D)
+        q, k, v = Fn.pad(q, pad), Fn.pad(k, pad), Fn.pad(v, pad)
+    o = flex_attention(query=q.transpose(-2, -3), key=k.transpose(-2, -3), value=v.transpose(-2, -3),
+                       score_mod=score_mod, block_mask=block_mask, scale=scale,
+                       enable_gqa=q.size(-2) != k.size(-2)).transpose(-2, -3)
+    return o[..., :D].contiguous()
 
 
 # ============================================================================ mixer forwards (copies + changes)

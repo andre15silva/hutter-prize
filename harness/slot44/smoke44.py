@@ -79,8 +79,9 @@ def main():
     cfgj = json.load(open(sys.argv[1]))
     b = batch()
     res = {}
-    res["plain"], _ = run(cfgj, "", "", b)
-    print(json.dumps(res["plain"]), flush=True)
+    if os.environ.get("SMOKE_SKIP_PLAIN") != "1":
+        res["plain"], _ = run(cfgj, "", "", b)
+        print(json.dumps(res["plain"]), flush=True)
     grads = {}
     for impl in ("dense", "flex"):
         try:
