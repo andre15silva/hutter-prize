@@ -2687,3 +2687,37 @@ Float 1.24302. At matched rate (interpolated):
   (layer/head pruning: eval0 ablation map, then the slot 33 ladder in prune mode; ≤ 15 GPU-h). Ex-girlfriend 2.0 /
   neif 3.1 dissection running (docs/notes/37b-exgirlfriend2.md). GPU only for ideas with ceiling ≥ 0.3 MB confirmed
   on the ladder.
+
+## 2026-11-24T13:25Z — slot 43 — claim: offline SEMCACHE replay (board/slots/43-cache-replay.md); PRE-REGISTRATION
+* Bound, offline on CPU, what better cache SEARCH can gain in limits on top of today's SEMCACHE (lit review 41 idea
+  2b–d, 12). Branch `exp/43-cache-replay` (worktree `$HP_WORK/wt/43`, from `exp/24-build`), runs `$HP_RUNS/43-replay/`.
+  ≤ 150 CPU core-h on 2026-259, no GPU. Does not touch slot 42's branch or files.
+* **Data.** Dump build `43-semdump` (`-DL1_HARNESS=1 -DL1_DUMP=1 -DL1_SEMDUMP=1`, p2l2x20 container; build job
+  18454655), one L1 run from the stream start to 19.9 %: every looked-up byte's int8 key (exactly what SEMCACHE stores),
+  raw last-MLP read, layer-12 mixer read and final read (fp16), the transformer's path masses of the true byte, the
+  engine's fresh neighbour list and readout mass on the true byte; per stream byte the live/lookup/store flags and the
+  coder's own bit probabilities. No warm-up shortcut: the replay starts at the stream start like the coder; windows
+  are scored after the ring has wrapped (≈ 9 %).
+* **Control.** A C++ replay of release SEMCACHE (SimHash 16 × 2^18 × 15, 4 probes, re-rank 128, k 32, ring 2^24,
+  followers). Pass: the replay's fresh neighbour list equals the engine's on ≥ 99.9 % of lookups and its readout mass
+  on the true byte matches to 1e-5. Otherwise nothing below is reported as a replay result.
+* **Scoring.** Coded cost of the window under two proxies, both online and identical across arms: **P-tf**, a bitwise
+  logistic mixer (context-selected weights) of the transformer's bit probability with the cache readouts; **P-fin**, the
+  same mixer on top of the coder's own final bit probability (residual over the deployed coder). P-tf deltas are
+  converted to coded bytes by a slope fitted on calibration arms whose real L1 deltas exist on neif 2.0 (slot 02
+  no-SEM and lookup-0.95 to 9.9 %, slot 06 semdeep to 9.9 %, slot 16 idx2/ring2/ringh to 19.9 %), same windows.
+  Primary window 10.0–19.9 %; 4.9–9.9 % also reported. Full stream = window Δ × (stream after 10 % / window) with the
+  slot 06 −25 % correction as the low end of the band.
+* **Arms.** A1 exact top-32 cosine on the same ring/gap (with and without previous-byte conditioning; the latter on a
+  query subsample); A2 SimHash at EG2's widened search (kFlip 15, kPre 512) and EG2's full geometry (kM 63, ring 2^25)
+  as reference; A3 IVF / inverted multi-index + 4-bit PQ fast-scan codes + re-rank at ≈ 0.6 / 1.2 / 2.4 GiB; A4 post-norm
+  keys (x/rms(x); and with the last MLP's up-projection column norms as gain); A5 layer-12 key as a second cache
+  (release SimHash; and exact); A6 learned per-neighbour weighting (online logistic: same article, age, similarity
+  bucket, fresh/followed, rank, agreement); A7 search skipping when followed neighbours are alive and agree.
+* **Costs per arm:** RAM per entry and in all; µs per lookup measured on one core of the replay host (search part,
+  against the release search timed the same way), converted to hours over the full stream's lookups.
+* **Kill lines (fixed now).** An arm dies if its full-stream ΔS is > −20 KB at ≤ 1 h and ≤ 1.5 GiB extra. Family
+  lines from 41-litreview/retrieval.md: exact oracle beats release LSH by < 60 KB → no index can pay (A3 not built
+  beyond a recall curve); compact index at ≤ 1.2 GiB and ≤ release time recovers < ½ of the release→exact gap → A3
+  dies; layer-12 union < 50 KB over the best single key at equal RAM → A5 dies; post-norm < 15 KB → A4 dies;
+  per-neighbour weighting < 20 KB → A6 dies; skipping removes < 30 % of lookups at < 5 KB loss → A7 dies.
