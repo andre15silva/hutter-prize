@@ -2506,3 +2506,10 @@ Float 1.24302. At matched rate (interpolated):
   prune, and a wide model gains more than a widen).
 * GPU total ≈ 55 GPU-h (jobs listed in docs/compute.md and docs/notes/33-scaling-ladder.md §6); CPU < 1 core-h.
   Evidence: `runs/33-ladder/{results.tsv,calibration.json,fit33.out}`. Code: `exp/33-scaling-ladder@e82cde1` (harness/slot33).
+
+## 2026-11-24T01:45Z — lead — slot 33 accepted; slot 34 started (tokenizer / vocabulary screen)
+* Slot 33 result accepted as written (docs/notes/33-scaling-ladder.md): pre-registered PASS (thin), full-LR variant
+  clean but post hoc. Use the ladder at lr 5e-4, ln-N fit, 2 seeds from scratch; from-scratch magnitudes uncalibrated.
+* Slot 34: paper/CPU gate first (≤ 50 core-h, pre-registered kill line); ladder screen from scratch only if the gate
+  passes (≤ 80 GPU-h, account 259). Kill below 0.3 MB. Prior: slot 28 showed params are byte-bound, so a unit change
+  must win on bits per enwik9 byte at equal shipped bytes, not on freed time.
