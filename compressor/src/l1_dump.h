@@ -23,19 +23,46 @@ inline int coded = 0;
 inline FILE* f = nullptr;
 inline bool opened = false;
 inline bool on = false;   // main stream only (not an embedded block)
+// Slot 17 addition: per-coded-bit records (env L1_DUMP_BITS_PATH; only for stream positions >= L1_DUMP_BITS_FROM).
+//   u32 pos | u8 bit context (partial byte with leading 1) | u8 bit | u8 live | u8 0
+//   | f32 final logit (natural, of the coder's P(bit=1)) | f32 tf | f32 fxcm TRUE final input (before any L1 neutral
+//   override) | f32 ppmd            (24 B)
+inline float s_fx_true = 0;
+inline unsigned long long cur_pos = 0, bits_from = ~0ULL;
+inline FILE* fb = nullptr;
+inline bool fb_opened = false;
 
 inline double Cost(float s, int bit) {   // -log2 sigmoid(+-s)
   const double z = bit ? (double)s : -(double)s;
   return (z > 30 ? exp(-z) : log1p(exp(-z))) * 1.4426950408889634;
 }
 // in Encoder::Encode after the interval split: p1 = P(bit = 1) used by the coder
-inline void Bit(int bit, double p1) {
+inline void Bit(int bit, double p1, unsigned int ctx) {
   if (cur_live < 0) cur_live = live;
+  if (on) {
+    if (!fb_opened) {
+      fb_opened = true;
+      const char* p = getenv("L1_DUMP_BITS_PATH");
+      const char* q = getenv("L1_DUMP_BITS_FROM");
+      if (q && *q) bits_from = strtoull(q, nullptr, 10);
+      if (p && *p) fb = fopen(p, "wb");
+    }
+    if (fb && cur_pos >= bits_from) {
+      unsigned char rec[24];
+      const uint32_t ps = (uint32_t)cur_pos;
+      double pc = p1 < 1e-9 ? 1e-9 : (p1 > 1 - 1e-9 ? 1 - 1e-9 : p1);
+      const float v[4] = {(float)log(pc / (1.0 - pc)), s_tf, s_fx_true, s_pp};
+      __builtin_memcpy(rec, &ps, 4);
+      rec[4] = (unsigned char)ctx; rec[5] = (unsigned char)bit; rec[6] = (unsigned char)live; rec[7] = 0;
+      __builtin_memcpy(rec + 8, v, 16);
+      fwrite(rec, 1, 24, fb);
+    }
+  }
   c_fin += -log2(bit ? p1 : 1.0 - p1);
   c_tf += Cost(s_tf, bit); c_fx += Cost(s_fx, bit); c_pp += Cost(s_pp, bit);
   coded = 1;
 }
-inline void ByteStart() { cur_mbyte = mbyte; cur_mlen = mlen; cur_live = -1; }
+inline void ByteStart(unsigned long long pos = 0) { cur_pos = pos; cur_mbyte = mbyte; cur_mlen = mlen; cur_live = -1; }
 inline void ByteEnd(unsigned long long pos, unsigned char c) {
   if (!on) { c_fin = c_tf = c_fx = c_pp = 0; coded = 0; return; }
   if (!opened) {
@@ -56,6 +83,9 @@ inline void ByteEnd(unsigned long long pos, unsigned char c) {
   }
   c_fin = c_tf = c_fx = c_pp = 0; coded = 0;
 }
-inline void Close() { if (f) { fflush(f); fclose(f); f = nullptr; } }
+inline void Close() {
+  if (f) { fflush(f); fclose(f); f = nullptr; }
+  if (fb) { fflush(fb); fclose(fb); fb = nullptr; }
+}
 }  // namespace l1dump
 #endif

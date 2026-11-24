@@ -518,11 +518,17 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
     if (aux_pr < 0) aux_pr = 0;
     else if (aux_pr > 4095) aux_pr = 4095;
     aux_fxcm_input = aux_pr_stretched_[aux_pr];
+#if L1_DUMP
+    l1dump::s_fx_true = aux_fxcm_input;
+#endif
 #if L1_FXCM_NEUTRAL == 2
     aux_fxcm_input = fxcm_neutral_input_;
 #endif
     layers_[0].SetStretchedInputUnchecked(fxcm_model_index, aux_fxcm_input);
   } else {
+#if L1_DUMP
+    l1dump::s_fx_true = fxcm_stretched_inputs_[fxcm_raw_outputs[fxcm_model_outputs - 1] + 2047];
+#endif
 #if L1_FXCM_NEUTRAL == 1
     aux_fxcm_input = L1AuxPr();
     layers_[0].SetStretchedInputUnchecked(fxcm_model_index, aux_fxcm_input);
