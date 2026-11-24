@@ -4,6 +4,12 @@
 #if L1_DUMP
 #include "l1_dump.h"
 #endif
+#ifndef L1_SEMDUMP
+#define L1_SEMDUMP 0
+#endif
+#if L1_SEMDUMP
+#include "l1_semdump.h"
+#endif
 #include "meld.h"
 #include "predictor.h"
 #include "attributes.h"
@@ -904,6 +910,11 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   using namespace semantic_cache;
   semantic_cache::State& s = sem_;
   strom_pb &= 0xFF;   // the previous stream byte; recent_bytes_[0] is the last injected one behind an injection
+#if L1_SEMDUMP
+  if (l1dump::on) { l1semdump::Ensure(); l1semdump::Finish(strom_pb); }
+  uint8_t l1sd_fl = 0;
+  struct L1sdGuard { uint8_t* f; ~L1sdGuard() { if (l1dump::on) l1semdump::Flag(*f); } } l1sd_guard{&l1sd_fl};
+#endif
   TreffByteStart(strom_pb);   // the top-1 path stage reads nothing of the cache
   if (!s.key) SemInit();
   s.ufresh = 1;   // layer-0 input: the next byte predicted is this stream byte
@@ -973,6 +984,9 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
     for (int g = 0; g <= kG; ++g) s.fn[g] = 0;
     return;
   }
+#if L1_SEMDUMP
+  l1sd_fl |= 1;
+#endif
   // 4. top-1 of the transformer row (that of the top-1 path stage) and its
   // probability
   const float* t = &tf1_slot_->BytePredict()[0];
@@ -980,10 +994,16 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   double sum = 0.0, rest = 0.0;
   for (int i = 0; i < 256; ++i) { sum += (double)t[i]; if (i != t1) rest += (double)t[i]; }
   if (!(sum > 0.0)) return;
+#if L1_SEMDUMP
+  l1sd_fl |= 16;
+#endif
   const float cmiss = rest > 0.0 ? (float)(-semantic_cache::Log2(rest / sum)) : 64.0f;
   const double p1 = 1.0 - exp2(-(double)cmiss);
   const bool q_ok = p1 < (double)kQpE3 / 1000.0;   // looked up
   const bool s_ok = p1 < (double)kSpE3 / 1000.0;   // stored
+#if L1_SEMDUMP
+  l1sd_fl |= (q_ok ? 2 : 0) | (s_ok ? 4 : 0) | (p1 < (double)kGqE3 / 1000.0 ? 8 : 0);
+#endif
   if (!q_ok && !s_ok) return;
   // 5. key of this byte: the residual behind layer NL-2 minus its running
   // mean (frozen after kCen counted lookups), int8, +-1 projection, int8
@@ -1090,6 +1110,30 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   s.c01 = q01;
   s.c2 = q2;
   s.pend = s_ok;
+#if L1_SEMDUMP
+  if (l1dump::on) {
+    l1semdump::Rec& R = l1semdump::cur;
+    R.spos = (uint32_t)spos;
+    R.pb = (uint8_t)strom_pb;
+    R.y = 0;
+    R.t1 = (uint8_t)t1;
+    const cache_hit::State& tr = treff_;
+    R.flags = (uint8_t)((q_ok ? 1 : 0) | (s_ok ? 2 : 0) | (p1 < (double)kGqE3 / 1000.0 ? 4 : 0) | (s.kmf ? 8 : 0) |
+                        (tr.mlen > 0 ? 16 : 0) | (tr.fa >= 0 ? 32 : 0) | (tr.pa >= 0 ? 64 : 0));
+    R.p1 = (float)p1;
+    R.mbyte = (uint8_t)tr.mbyte; R.mlen = (uint8_t)(tr.mlen > 255 ? 255 : (tr.mlen < 0 ? 0 : tr.mlen));
+    R.fa = (uint8_t)tr.fa; R.pa = (uint8_t)tr.pa;
+    R.nk = 0; R.nn = 0; R.topb = 0; R.cls = 0; R.pc_y = 0.0f; R.smax0 = 0.0f;
+    memcpy(R.ck, s.ck, 128);
+    for (int j = 0; j < 32; ++j) R.kid[j] = 0xFFFFFFFFu;
+    l1semdump::Half(tf1_engine_->LastKey(), R.xl);
+    l1semdump::Half(l1semdump::g_l12, R.x12);
+    l1semdump::Half(l1semdump::g_fin, R.xf);
+    for (int i = 0; i < 256; ++i) { l1semdump::row[i] = (float)((double)t[i] / sum); l1semdump::pcache[i] = 0.0f; }
+    l1semdump::pend = true;
+    if (s.kmf) l1semdump::Meta(s.kmuf);
+  }
+#endif
   if (!q_ok) return;   // stored, not looked up
   // 6. query: the buckets in table order (own, then the flipped ones),
   // sketch distances of the valid entries at least kGap stream bytes back;
@@ -1191,6 +1235,12 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
       kid[j] = ri;
     }
   }
+#if L1_SEMDUMP
+  if (l1dump::on) {
+    l1semdump::cur.nk = (uint8_t)nk;
+    for (int j = 0; j < nk; ++j) l1semdump::cur.kid[j] = kid[j];
+  }
+#endif
   // 7. followers: a lookup below kGq starts a generation (generation 0 = the
   // fresh neighbours, the last one moves to the newest earlier generation);
   // a lookup above reads the followers as if it started one, but the
@@ -1276,6 +1326,13 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   // s_max of the lookup (smax0) gives the similarity class
   s.cls = smax0 < (double)kC1E3 / 1000.0 ? 1 : (smax0 < (double)kC2E3 / 1000.0 ? 2 : 3);
   s.agr = (topb == t1) ? 1 : 0;
+#if L1_SEMDUMP
+  if (l1dump::on) {
+    l1semdump::Rec& R = l1semdump::cur;
+    R.nn = (uint8_t)nb; R.topb = (uint8_t)topb; R.cls = (uint8_t)s.cls; R.smax0 = (float)smax0;
+    for (int u = 0; u < nu; ++u) l1semdump::pcache[used[u]] = (float)(acc[used[u]] / s.wsum);
+  }
+#endif
   // BITLSTM column: the similarity of the lookup (s_max)
   {
     const double sm = (smax0 - 0.9) * 10.0;

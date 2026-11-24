@@ -1,6 +1,12 @@
 #ifndef L1_DUMP
 #define L1_DUMP 0
 #endif
+#ifndef L1_SEMDUMP
+#define L1_SEMDUMP 0
+#endif
+#if L1_SEMDUMP
+#include "l1_semdump.h"
+#endif
 #if L1_DUMP
 #include "l1_dump.h"
 #endif
@@ -614,6 +620,9 @@ void Compress(unsigned long long input_bytes, FILE* is,
       p->SemByteStart(sem_pb);
 #if L1_DUMP
       l1dump::ByteStart();
+#if L1_SEMDUMP
+      l1semdump::nbit = 0;
+#endif
 #endif
       sem_pb = c;
       const int zw = p->Tf1ZwangByte();
@@ -648,6 +657,9 @@ void Compress(unsigned long long input_bytes, FILE* is,
       AfterStreamByte(p, c);   // the readers of the stream, mirrored in Decompress()
 #if L1_DUMP
       l1dump::ByteEnd(pos, c);
+#if L1_SEMDUMP
+      if (l1dump::on) l1semdump::ByteEnd();
+#endif
 #endif
 #if L1_HARNESS
       // the byte at pos is coded; same place as the progress tick below
@@ -672,6 +684,9 @@ l1_stop:
   e.Flush();
 #if L1_DUMP
   l1dump::Close();
+#if L1_SEMDUMP
+  l1semdump::Close();
+#endif
 #endif
 #if L1_HARNESS
   l1_harness::End(pos, e.OutputSize(), l1_stopped);

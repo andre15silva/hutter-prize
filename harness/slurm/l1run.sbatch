@@ -91,7 +91,7 @@ run_one() {
   local T0; T0=$(date +%s)
   taskset -c "$CPU" /usr/bin/time -v -o "$RES/time.txt" "${WRAP[@]}" \
     apptainer exec --cleanenv --no-home --env PYTHONNOUSERSITE=1 \
-      --env L1_LOG="$RES/l1_progress.tsv" --env L1_DUMP_PATH="$RES/l1_dump.bin" ${L1_SHUF_B:+--env L1_SHUF_B="$L1_SHUF_B"} ${L1_ORDER_IN:+--env L1_ORDER_IN="$L1_ORDER_IN"} ${L1_ORDER_OUT:+--env L1_ORDER_OUT="$L1_ORDER_OUT"} ${L1_SHUF_N:+--env L1_SHUF_N="$L1_SHUF_N"} ${L1_SHUF_SEED:+--env L1_SHUF_SEED="$L1_SHUF_SEED"} ${STOP:+--env L1_STOP="$STOP"} \
+      --env L1_LOG="$RES/l1_progress.tsv" --env L1_DUMP_PATH="$RES/l1_dump.bin" --env L1_SEMDUMP_DIR="$RES" ${L1_SHUF_B:+--env L1_SHUF_B="$L1_SHUF_B"} ${L1_ORDER_IN:+--env L1_ORDER_IN="$L1_ORDER_IN"} ${L1_ORDER_OUT:+--env L1_ORDER_OUT="$L1_ORDER_OUT"} ${L1_SHUF_N:+--env L1_SHUF_N="$L1_SHUF_N"} ${L1_SHUF_SEED:+--env L1_SHUF_SEED="$L1_SHUF_SEED"} ${STOP:+--env L1_STOP="$STOP"} \
       ${L1_STEP:+--env L1_STEP="$L1_STEP"} \
       -B /proj -B "$WD" -B "$WD/tmp:/tmp" --pwd "$WD" "$HP_SIF" $CMD \
       > "$RES/stdout.log" 2> "$RES/stderr.log" &

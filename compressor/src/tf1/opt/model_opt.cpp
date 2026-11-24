@@ -27,6 +27,12 @@
 #include "model_opt.h"
 #include "../../cold_size.h"
 #include "../../semantic_cache.h"
+#ifndef L1_SEMDUMP
+#define L1_SEMDUMP 0
+#endif
+#if L1_SEMDUMP
+#include "../../l1_semdump.h"
+#endif
 
 #include <immintrin.h>
 
@@ -812,6 +818,9 @@ struct TransformerOptImpl : ZRow {
           r[j].read(M, r[j].x);                  // x = h for the mixer (q 2l, M.ar_q_mix[l])
         }
       }
+#if L1_SEMDUMP
+      if (!kv_last && l == 12) std::memcpy(l1semdump::stage12, r->x, sizeof(float) * D);
+#endif
       if (kv_last && l == NL - 1) {              // unread rows: K/V of the last layer only
         van_layer(M.layer2van[l], r, n, true, t0);
         return;
@@ -1196,6 +1205,10 @@ struct TransformerOptImpl : ZRow {
       rms_norm_quant192(x, xn, M.unembed.s_act, q5);
     }
     std::memcpy(sc_key, sc_l2_stage, sizeof(float) * D);
+#if L1_SEMDUMP
+    std::memcpy(l1semdump::g_l12, l1semdump::stage12, sizeof(float) * D);
+    std::memcpy(l1semdump::g_fin, x, sizeof(float) * D);
+#endif
     {
       PSCOPE(PS_MM_UNEMB);
       qgemv_f32(M.unembed.m, q5, logits);  // rows_padded 208

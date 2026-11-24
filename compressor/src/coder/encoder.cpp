@@ -4,6 +4,12 @@
 #if L1_DUMP
 #include "../l1_dump.h"
 #endif
+#ifndef L1_SEMDUMP
+#define L1_SEMDUMP 0
+#endif
+#if L1_SEMDUMP
+#include "../l1_semdump.h"
+#endif
 #include "../invariants.h"
 #include "encoder.h"
 __attribute__((cold)) Encoder::Encoder(FILE* os, Predictor* p) : os_(os), x1_(0),
@@ -59,6 +65,9 @@ void Encoder::Encode(int bit) {
       (31 - __builtin_clz(p_->BbBitCtx() | 1u)) & 7)));
 #if L1_DUMP
   l1dump::Bit(bit, ((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0));
+#if L1_SEMDUMP
+  l1semdump::Bit(((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0));
+#endif
 #endif
   if (bit) {
     x2_ = xmid;
