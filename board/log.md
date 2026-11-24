@@ -2513,3 +2513,79 @@ Float 1.24302. At matched rate (interpolated):
 * Slot 34: paper/CPU gate first (≤ 50 core-h, pre-registered kill line); ladder screen from scratch only if the gate
   passes (≤ 80 GPU-h, account 259). Kill below 0.3 MB. Prior: slot 28 showed params are byte-bound, so a unit change
   must win on bits per enwik9 byte at equal shipped bytes, not on freed time.
+
+## 2026-11-24T02:35Z — slot 34 — claimed: tokenizer / vocabulary screen (board/slots/34-tokenizer.md)
+* Branch `exp/34-tokenizer` (worktree `$HP_WORK/wt/34`, from `exp/33-scaling-ladder@e82cde1`). Gate first (≤ 50 CPU
+  core-h, no GPU); kill line pre-registered here before any measurement.
+
+## 2026-11-24T02:38Z — slot 34 — PRE-REGISTRATION of the tokenizer gate (before any measurement)
+* **Coder interface (read in compressor/, not a measurement):** per completed byte the coder calls
+  `Tf1Engine::Step(ppmd_dist, byte)` and needs (a) a 208-float distribution over the next byte (`Tf1Slot::SetProbs`),
+  (b) a per-byte hidden vector (`LastHidden`/`LastKey`: BITLSTM, SEMCACHE keys), (c) the fast-weight row `FwRow`. PPMd runs
+  per byte regardless. So a multi-byte unit must still emit a per-byte distribution and a per-byte state. The dictionary
+  codes are prefix-free (lead 0x80–0xCF: 1 byte; 0xD0–0xFF: 2–3 bytes), so a unit = one code gives exact byte
+  conditionals either by marginalising a flat token head over the codes consistent with the prefix, or by a factorised
+  "local head" (global row per unit, cheap per-byte step inside the unit that also takes that byte's PPMd prior).
+* **Arms (CPU proxy, real C40 coder stream + its real per-byte PPMd priors):** B = today's unit (one row per stream byte,
+  prior embedding + prior-logit mixing); U1 = one global row per dictionary code or other byte (−16.9 % rows on the full
+  stream, slot 03), continuation bytes predicted by a local head = shared output head on rms(h + E_loc[position, previous
+  byte]) + one small local MLP, plus each byte's own PPMd prior logits. **Equal total parameters** (U1's body MLP shrunk
+  to pay for the local head), same byte windows (equal bytes of context, so the context-reach effect is excluded and
+  credited separately), same optimizer/schedule/epochs, score = in-sample total bits over the same bytes.
+  Two proxy sizes, 2 seeds each, cosine schedules ending at E = 8 and E = 32 epochs. Exact widths/slice fixed in the
+  job script before any arm output is read; any change is logged first.
+* **Conversion:** r = (bits_U1 − bits_B)/bits_B. ΔS_gross = −r × 0.765 × 85.59 MB = −r × 65.5 MB (0.655 MB per 1 %).
+  Optimistic context-reach credit +0.10 MB (slot 20: window 1024 vs 2048 retrained = +0.008 bits/token; U1 reaches
+  1.20× the bytes per 2048 rows → ≤ 0.0021 bits/token ≈ 99 KB). Freed run time (≈ 4.5 h) credited 0 (slot 28: no buyer).
+  Training-length correction: if |r| shrinks from E = 8 to E = 32, project r to ~700 epochs with the measured
+  per-doubling factor; if it grows, use r(32) as is.
+* **Kill line:** the gate FAILS (no GPU) if, at the larger proxy size, mean of 2 seeds, the projected r gives
+  ΔS = −r × 65.5 MB + 0.10 MB **< 0.30 MB** (i.e. r > −0.31 %), or the U1 − B difference is within 2× the seed spread.
+  It PASSES to the ladder screen only if ΔS ≥ 0.30 MB at the larger size and the sign agrees at the smaller size.
+  ≥ 0.8 MB (r ≤ −1.07 %) would make it a strong candidate.
+* **Flat-vocabulary designs (dedicated rows per merged token) are gated on paper:** each added vocabulary entry costs
+  ≈ 178 B per copy for input + output rows at the shipped 3.6 bits/param (slot 03: 18,166 + 18,890 B for 208 rows),
+  ≈ 280 B with value-embedding rows, ×2 copies = 356–564 B of S; and slot 08's hashed n-gram input tables (2.1 M params)
+  gained nothing. They need a gain above K × 0.36–0.56 KB on top of the U1 bar.
+
+## 2026-11-24T02:50Z — slot 34 — gate operational settings fixed (before any arm output); 8 CPU jobs submitted
+* Proxy `exp/34-tokenizer:harness/slot34/tok_proxy.py` (pure-PyTorch causal RoPE transformer, RMSNorm, ReLU² MLP, PPMd
+  prior embedding + prior-logit head, soft cap 15). Data: C40 stream positions 16.0–17.0 M (1 M bytes, 1,953 windows
+  of 512 target bytes; U1 = 0.829 global rows per byte, 17.1 % continuation bytes). Causality self-test: perturbing
+  byte k changes no target before it (0.0 exactly) and does change later ones, both arms.
+* Sizes: S1 d64 L4 m256 (B 236,608 params; U1 236,416 with body m239 + local MLP 64), S2 d96 L4 m384 (B 502,368; U1
+  502,080, body m359 + local MLP 96). AdamW lr 2e-3, batch 16 windows, 2 % warm-up, cosine to 0.025; E = 8 and 32 as
+  separate cosine runs; seeds 1, 2. Score: in-sample total bits over the same 999,936 target bytes.
+* Jobs 18441382–89 (8 cores each, ≤ 2.5 h; ≈ 30 core-h in all). Timing job 18441332 (≈ 0.4 core-h).
+
+## 2026-11-24T04:05Z — slot 34 — GATE VERDICT: FAIL (pre-registered). At equal parameters the multi-byte unit loses bits per byte
+* Jobs 18441382–89 (CPU, 8 cores each). In-sample bits per stream byte over the same 999,936 bytes (C40 16.0–17.0 M):
+
+  | size | E | B (s1, s2) | U1 (s1, s2) | r = U1/B − 1 (s1, s2; mean) | seed spread |
+  |---|---:|---|---|---|---:|
+  | S1 (237 k) | 8 | 2.1372, 2.1413 | 2.1396, 2.1405 | +0.11 %, −0.04 %; **+0.03 %** | 0.19 % |
+  | S2 (502 k) | 8 | 2.0720, 2.0730 | 2.0780, 2.0727 | +0.29 %, −0.01 %; **+0.14 %** | 0.25 % |
+  | S1 | 32 | 1.8940, (s2 straggler, rerun 18442090) | 1.8957, 1.8977 | ≈ +0.1–0.2 % | |
+  | **S2** | **32** | 1.6326, 1.6287 | 1.6516, 1.6494 | +1.16 %, +1.27 %; **+1.22 %** | 0.24 % |
+* Reading: the merged unit is neutral early and falls behind as training goes on, more so at the larger size (the
+  byte model keeps a full forward pass per continuation byte; U1 must predict continuation bytes from a one-step local
+  head: 2.77 bits on those bytes at S2 E32). Pre-registered conversion at S2: ΔS = −1.22 % × 65.5 MB + 0.10 MB
+  = **−0.70 MB (worse)**, far under the 0.30 MB kill line. No ladder screen, no GPU.
+* Agrees with the literature on the axis that binds here: byte-level models reach lower bits/byte at equal parameters,
+  subword models win at equal compute (arXiv 2610.05978); and with slot 22's sepfold proxy (fewer rows: gain fades with
+  training). Flat-vocabulary variants are worse still on paper: the top 1,024 multi-byte codes remove 8.4 % of rows and
+  cost 0.37–0.58 MB of S in tables; the top 4,096 remove 12.5 % for 1.5–2.3 MB (job 18441390, C40 stream).
+* Post hoc (not part of the verdict), trying to make U1 win: 2-layer local head at equal params (18442113), equal rows
+  instead of equal bytes = U1 sees 617 bytes per 512 global rows (18442114), and a larger size S3 d128 (18442115/16).
+
+## 2026-11-24T06:00Z — slot 34 — closed: tokenizer / vocabulary change is a no-go (write-up docs/notes/34-tokenizer.md)
+* Pre-registered gate FAILED (entry 04:05Z): at S2 E32, U1 (one row per dictionary code + local head) is +1.22 % bits/byte
+  vs the byte unit at equal params (2 seeds, spread 0.24 %) → ΔS ≈ −0.70 MB. The gap grows with size (S1 +0.21 %,
+  S2 +1.22 %, S3 d128 post hoc +1.41 %) and with training (E8 ≈ 0, E32 +1.2 %).
+* Where: S3 E32, continuation bytes B 2.088 vs U1 2.355 bits; all other bytes B 1.165 vs U1 1.132 (the merged unit's
+  global row is 2.8 % better on first bytes; the one-step local head loses 13 % on continuations).
+* Post hoc, S2 E32 seed 1 (vs B 1.6326): 2-layer local head +0.52 % (best, ≈ −0.24 MB), 4-layer +0.78 % (parameters
+  taken from the body), equal rows 617 B/window +3.1 % (confounded: 17 % fewer steps), S3 2-layer local head timed out on
+  a slow node (18442705, no result). Jobs 18442090, 18442113–16, 18442704–05.
+* No ladder screen, no GPU. CPU 59.3 core-h (gate budget 50: overrun 9.3, of which 16 core-h was the timed-out F5 and
+  5.9 the cancelled straggler 18441383). Code `exp/34-tokenizer` (harness/slot34).
