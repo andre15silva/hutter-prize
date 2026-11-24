@@ -147,5 +147,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-24T19:55Z	qat	44-vmr	-1	extrapolated	
 2026-11-24T19:55Z	qat	44-adm	-2193	extrapolated	
 2026-11-24T19:55Z	qat	44-wd4	-3456	extrapolated	
-2026-11-24T19:55Z	qat	44-wd0	709	extrapolated	^44 wd0 ladder r=1 (0.3-0.7 MB)
+2026-11-24T19:55Z	qat	44-wd0	310	extrapolated	^wd 0: bf16 ladder only (0.06-0.7 MB), QAT untested
 2026-11-24T19:55Z	qat	44-tk	-449	extrapolated	

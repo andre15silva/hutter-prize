@@ -176,8 +176,8 @@
 <text x="814.1" y="195.6" font-size="11" text-anchor="start" fill="#0b0b0b">upstream 07_fp32 stage on p2l2x20, epoch 1 of 16 (lr 1e-7): -0.00146 bits/tok, container -120 B (NP2); -68 KB vs p2l2x20</text>
 <circle cx="807.9" cy="190.4" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>40-f16s2-e2: +216 KB (extrapolated)</title></circle>
 <text x="816.9" y="194.4" font-size="11" text-anchor="start" fill="#0b0b0b">upstream 07_fp32 stage on p2l2x20, 2 epochs of 16 (pre-registered): -0.00170 bits/tok, container +52 B; -79 KB vs p2l2x20</text>
-<circle cx="807.3" cy="138.5" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>44-wd0: +709 KB (extrapolated)</title></circle>
-<text x="807.3" y="128.5" font-size="11" text-anchor="middle" fill="#0b0b0b">44 wd0 ladder r=1 (0.3-0.7 MB)</text>
+<circle cx="807.3" cy="180.5" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>44-wd0: +310 KB (extrapolated)</title></circle>
+<text x="807.3" y="170.5" font-size="11" text-anchor="middle" fill="#0b0b0b">wd 0: bf16 ladder only (0.06-0.7 MB), QAT untested</text>
 <circle cx="814.3" cy="213.3" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>44-vmr: -1 KB (extrapolated)</title></circle>
 <circle cx="821.3" cy="243.9" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>44-sel: -291 KB (extrapolated)</title></circle>
 <circle cx="828.3" cy="260.5" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>44-tk: -449 KB (extrapolated)</title></circle>
