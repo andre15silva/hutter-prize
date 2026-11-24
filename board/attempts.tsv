@@ -143,3 +143,9 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-24T17:05Z	qat	38-full-P3-e4	-339	extrapolated	
 2026-11-24T17:15Z	qat	40-f16s2-e1	205	extrapolated	upstream 07_fp32 stage on p2l2x20, epoch 1 of 16 (lr 1e-7): -0.00146 bits/tok, container -120 B (NP2); -68 KB vs p2l2x20
 2026-11-24T17:50Z	qat	40-f16s2-e2	216	extrapolated	upstream 07_fp32 stage on p2l2x20, 2 epochs of 16 (pre-registered): -0.00170 bits/tok, container +52 B; -79 KB vs p2l2x20
+2026-11-24T19:55Z	qat	44-sel	-291	extrapolated	
+2026-11-24T19:55Z	qat	44-vmr	-1	extrapolated	
+2026-11-24T19:55Z	qat	44-adm	-2193	extrapolated	
+2026-11-24T19:55Z	qat	44-wd4	-3456	extrapolated	
+2026-11-24T19:55Z	qat	44-wd0	709	extrapolated	^44 wd0 ladder r=1 (0.3-0.7 MB)
+2026-11-24T19:55Z	qat	44-tk	-449	extrapolated	

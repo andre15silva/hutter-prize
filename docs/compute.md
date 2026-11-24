@@ -126,3 +126,8 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24 | 18454881, 18454882, 18456313 | slot 45: wide-dump build (4 cores × 0.15 h) and two L1 runs of p2l2x20 with the wide per-bit dump (2 cores × ≈ 12 h to 75.2 MB, running; 2 cores × 2.3 h to 25.05 MB) | 2026-259 | ≈ 1.8 |
 | 2026-11-24 | 18454912, 18455246, 18455903, 18460041, 18460057 (queued), srun | slot 45 analyses: loss map, hindsight mixers (16 cores × 0.5 h cancelled, 16 × 0.9 h, 8 × 1.0 h, 8 × ≈ 2.5 h queued), reports (≈ 50 core-h) | 2026-259 | ≈ 3.1 |
 | 2026-11-24 | 18454956, 18455005, 18455214, 18455332 | slot 45 M3a/M3c: qeval45 smoke (failed at load, then ok), 120 + 66 quantisation variants on s33-k40 (1 A100 each: 0.02 + 0.05 + 0.94 + 0.43 h) | 2026-259 | 1.44 |
+| 2026-11-24 | 18454933 | (actual) slot 44 smoke: all arms 40 steps on k40 (1 A100, 0:11) | 2026-259 | 0.18 |
+| 2026-11-24 | 18455215 | (actual) slot 44 smoke2: selective attention dense vs flex (1 A100, 0:09) | 2026-259 | 0.14 |
+| 2026-11-24 | 18455368 | (actual) slot 44 smoke3: flex padded check; cancelled by slot 44 after the check (1 A100, 0:09) | 2026-259 | 0.15 |
+| 2026-11-24 | 18454937 | (actual) slot 44 main, exited at once (multi33 "no arms" pipefail bug) (4 A100, 0:01) | 2026-259 | 0.04 |
+| 2026-11-24 | 18457305 | (actual) slot 44 ladder: 7 arms × 3 rungs (4 A100, 3:49; k10 sel alone 3.8 h) | 2026-259 | 15.25 |

@@ -3268,3 +3268,28 @@ Float 1.24302. At matched rate (interpolated):
   free, ≈ 0 at today's 3.0 bits/weight (break-even 1.0–2.7); CPU stack as a whole −2.9 MB over tf alone, improving it
   ≤ tens of KB; mixing ≈ −0.01 MB; markup oracle ≈ −4 KB; run time 5.3 h spare worth ≤ −0.25…−0.45 MB at 48–85 KB/h;
   cache: slot 43 pending. CPU ≈ 80 core-h (incl. the queued 50–75 MB analysis), GPU 1.44 GPU-h.
+
+## 2026-11-24T19:55Z — slot 44 — RESULT: ladder screen of ideas 5, 6, 9, 10 (docs/notes/44-ladder-arch.md)
+* Job **18457305** (4 A100, 16:49–20:38 local = 15:49–19:38Z, 3:49): all 21 arm-rungs exited 0. Watcher: only soft
+  `rank_check_missing` events (the snapshot watcher of this branch predates the parent-directory `watch.single_rank`
+  rule), no hard or gate33 stop. Prediction: `exp/44-ladder-arch:harness/slot44/fit44.py` →
+  `$HP_WORK/runs/44-ladder/fit44.{out,json}`.
+* Gaps arm − reference (bits/token, primary epoch), k40 / k20 / k10 → ln-N prediction ± 2 SE → ΔS (r = 1, with
+  bytes and time) → pre-registered verdict:
+  * **sel** e16: −0.0067 / −0.0057 / −0.0020 → +0.0060 ± 0.0066 → +0.29 MB [−0.02, +0.61] → **KILL** (the gain
+    shrinks with size).
+  * **vmr** e16: −0.0000 / +0.0002 / −0.0004 → −0.0009 ± 0.0023 → +0.00 [−0.12, +0.12] → not killed (band only);
+    **null** at every rung and epoch.
+  * **tk − uk** e28: +0.0226 / +0.0257 / +0.0246 → +0.0287 ± 0.0114 (break-even +0.0191) → +0.45 [−0.08, +0.98]
+    → **KILL**.
+  * **adm** e16: −0.0055 / −0.0065 / +0.0145 → +0.047 ± 0.056 → +2.19 [−0.41, +4.80] → not killed (band only;
+    wrong sign only at k10); harmful at the top rung, dead as configured.
+  * **wd4** e16: +0.0063 / +0.0125 / +0.0314 → +0.074 ± 0.031 → +3.46 [+2.02, +4.89] → **KILL**.
+  * **wd0** e16: −0.0011 / −0.0024 / −0.0064 → **−0.0152 ± 0.0067 → −0.71 MB [−1.02, −0.40]** (r = 0.2: −0.14) →
+    **PASS**.
+* Caveat on wd0 (post hoc, not pre-registered): rung step counts grow with N (110 / 221 / 444 steps per epoch,
+  full 545), and decay acts per step. A fit on ln(steps), read at the full 8,720 steps, gives −0.0067
+  (−0.31 MB at r = 1). Band to quote: −0.3 … −0.7 MB at r ≈ 1 (used inside QAT), −0.06 … −0.14 MB at r = 0.2.
+* **Proposal to the lead:** one full-scale QAT arm with p2l2x20's recipe and Muon wd 0, against p2l2x20 (≈ 36 GPU-h;
+  or a 5-epoch screen in idea 7's shared-control batch). Close ideas 5, 6, 9 and 10a (α = 5).
+* GPU total ≈ 15.8 GPU-h of 20: smokes 0.48, main 0.04, main2 15.25.
