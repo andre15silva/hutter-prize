@@ -294,6 +294,8 @@ to the release difference (N1 section 3, N2 section 3).
 | cmix-wolf P14 | 94,677,221 | beehive | -28,370 | see 3.4 | WF |
 | cmix-views 1.0 | archive 90,515,901, comp9 3,946,605 | beehive archive | -247,891 archive | 58.3 h, 14.0 GiB | CV, VERIFICATION.md |
 | cmix-neif 2.0 | 93,388,956 | neif 1.0 / beehive | -2,525,095 (2.63 %) / -1,316,635 (1.39 %) | 49.18 h, T 1284 | N2 "Result" |
+| ex-girlfriend 2.0 | 93,040,255 | neif 2.0 | -348,701 (0.37 %) | 94.61 h, 24.29 GiB, T n/s | section 4.3 |
+| cmix-neif 3.1 | "projected" 90,969,263 (no archive) | neif 2.0 | claimed -2,419,693; its weights +1.01 bits/token (measured here) | not run | section 4.3 |
 
 ### 4.2 Technique rows
 
@@ -350,6 +352,39 @@ to the release difference (N1 section 3, N2 section 3).
 | new packer | neif 2.0 | -18,665 B S | +35 s / +31 s per start | same program | yes | N2 4.9 |
 | hints/order coder | neif 2.0 | -12.8 KB S | none | | yes | N2 3.9 |
 | program growth | neif 2.0 | +47,056 B (395,323 vs 348,267 packed) | | | n/a | N2 3.9 |
+
+### 4.3 ex-girlfriend 2.0 / neif 3.1 (added 2026-11-24, slot 37b)
+
+Details, quotes with file:line and our timing run: `docs/notes/37b-exgirlfriend2.md`. "EG2" = `U/ex-girlfriend` at
+`origin/HEAD` 3748576 (`README.md`, `verification/`); "N31" = `U/cmix-neif-3.1` at 6ca2864.
+
+**ex-girlfriend 2.0** (Ryan Landay with Claude and Codex, released 2026-11-18, LTCB only, "not a Hutter Prize entry").
+archive9 88,983,124 + comp9 4,057,131 = **S 93,040,255** (−348,701 vs neif 2.0; payload −377,960, each program
++≈ 14.6 KB of research code and no PGO). 94.61 h / 95.13 h, peak RSS 24.29 GiB, Threadripper 3970X on a shared host,
+T not stated. Same transformer container, BITLSTM weights, preprocessing and coder as neif 2.0; nothing trained. Five
+model changes, all CPU-side, frozen as constants by `PORT_ENTRY 1` (`src/port_cfg.h`, `src/cmx_meas.h EntryApply()`):
+
+| change | EG2 50 MB screen | RAM | time | isolated at full length? |
+|---|---:|---|---|---|
+| SEMCACHE geometry: 63 entries/bucket (15), 16 probes/table (4), ring 2^25 (2^24), history 2^26, re-rank 512 (128) | −5,573 B | +4.11 GiB per instance (computed) | search half alone (16 probes, re-rank 512): +1.19 % instructions ≈ one more release SEMCACHE, ≈ +0.6–2.3 h (measured here, note §4); 63-entry buckets scan ×4.2 more | no |
+| 2nd SEMCACHE instance keyed on transformer layer 12 | −5,323 B alone, −10,675 with the geometry | +2.05 GiB at release geometry (fits: RSS stays at the clamp, the PPMd pool gives it up; measured), +6.16 GiB at EG2's | +1.29 % instructions at release geometry, ≈ +0.6–2.5 h + PPMd paging (note §4) | no |
+| 3rd instance on the release key, other seed | −508 B on top | +6.16 GiB | not measured | no |
+| fast-weight head on blocks 4–15 (neif: 12–15) | −2,355 B (8 blocks −1,985) | ≈ 9 MB | EG2 "≈ 3 h (estimated)"; measured here +2.66 % instructions (8 blocks +1.17 %), ≈ +4.5–6.8 h calibrated on the 3.0 h of the 4-block head (slot 02) | no |
+| BITLSTM state no longer reset every 1,024 bits | −1,218 B, of which −761 B in the metadata blocks (measured here) | 0 | 0 (identical instruction count, measured) | no; ≈ −2 to −8 KB full stream (inference) |
+| **all, full run** | (rows sum −14.8 KB) | **24.29 GiB** = 3 × 6.16 GiB caches + 5.8 GiB rest (computed) | **≈ 95 h** | yes (bundle) |
+
+EG2's warning: "Do not add the rows to predict full-corpus savings" (the caches gain more as they fill); full/screen
+ratio ≈ 25.6 (computed). The memory overrun is entirely the three widened caches; the extra RAM is taken from the PPMd
+page pool (`ppmd_page::raum`) down to its 64 MiB floor and then the clamp is exceeded. None of its levers touches the transformer weights or the container, so they apply unchanged on top
+of a retrained transformer (inference). In-limit subset on top of our p2l2x20 (BITLSTM + search half + one layer-12 cache
+at release geometry): ≈ −135 KB (band −80 to −220 KB), ≈ +2.8 reference hours, RAM at the clamp (note §5).
+
+**cmix-neif 3.1** (Oleksandr Dreval, 2026-11-14): neif 2.0 plus a data-free lossy re-quantisation of the weights
+(`qat-snap`, container 3,744,629 → 2,535,202 B), a new container coder, a 3-bit-mantissa BITLSTM slot, a lowered RAM
+clamp (3.5 GiB, PPMd pool ≤ 1 GiB) and packer/kernel clean-ups. Claimed **"projected" S = 90,969,263**; no archive was
+produced, no full run is recorded, no submission or LTCB listing found. Measured here (2026-11-18): its weights score
+2.29 vs 1.28 bits/token, ≈ +55 MB of payload (`board/log.md` 2026-11-18, `docs/notes/03-weights-stream-anatomy.md`
+§2.1). Not credible as an entry; nothing in it is worth porting beyond two small output-neutral memory-leak fixes.
 
 ## 5. Training recipes
 
