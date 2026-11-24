@@ -31,6 +31,7 @@ cat > "$BT/kt.cpp" <<'EOF'
 #include <cstdlib>
 #include <cstring>
 #include <cstdint>
+#include <chrono>
 #include <random>
 #include <vector>
 #include "tf1/opt/qmat_dense.h"
@@ -144,6 +145,29 @@ int main() {
     for (int qm : {7, 15, 8, 3})
       for (int mode = 0; mode < 3; mode++) run_case(rng, sh[0], sh[1], qm, mode, qm > 7);
   std::printf(fails ? "KERNELS: %d FAILURES\n" : "KERNELS: ALL EXACT\n", fails);
+  // speed of the single-row kernel, narrow vs wide, on one L1/L2-resident arena (best of 5 x 20000 calls)
+  for (int d_out : {64, 192, 205}) {
+    std::vector<int8_t> q(size_t(d_out) * 192);
+    std::vector<float> fold(d_out, 1.0f);
+    for (auto& v : q) v = int8_t(int(rng() % 15) - 7);
+    uint8_t* arena = amem(qdense_bytes(d_out, 192));
+    QDense m = qdense_build(arena, q.data(), fold.data(), d_out, 192, true);
+    uint8_t* act = amem(256);
+    for (int i = 0; i < 192; i++) act[i] = uint8_t(rng());
+    std::vector<float> out(1024);
+    double best[2] = {1e30, 1e30};
+    for (int rep = 0; rep < 5; rep++)
+      for (int w = 0; w < 2; w++) {
+        m.wide = w;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int it = 0; it < 20000; it++) { qgemv_f32(m, act, out.data()); act[it & 127] ^= uint8_t(out[it & 7] > 0); }
+        const double ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - t0).count() / 20000;
+        if (ns < best[w]) best[w] = ns;
+      }
+    std::printf("speed qgemv_f32 %dx192: narrow %.1f ns, wide %.1f ns per call (x%.2f)\n", d_out, best[0], best[1], best[1] / best[0]);
+    std::free(arena);
+    std::free(act);
+  }
   return fails != 0;
 }
 EOF
