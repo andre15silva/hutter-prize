@@ -111,7 +111,7 @@ def cmd_set(out, wrapper, names):
     for r in RUNGS:
         for n in names:
             arm, cfg, ref, kind, ep = arm_cfg(r, n)
-            w = ep * COST[r] * (2.5 if n == "sel" else 1.0)
+            w = ep * COST[r] * (9.0 if n == "sel" else 1.0)
             rows.append((w, "%s %s %s %s %s PKGNAME=%s" % (arm, cfg, wrapper, ref, kind, r)))
     rows.sort(key=lambda x: -x[0])
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
