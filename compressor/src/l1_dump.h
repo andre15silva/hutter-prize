@@ -32,6 +32,20 @@ inline unsigned long long cur_pos = 0, bits_from = ~0ULL;
 inline FILE* fb = nullptr;
 inline bool fb_opened = false;
 
+// Slot 45 addition (compiled only with -DL1_DUMP_WIDE=1): the per-bit record becomes 96 B and carries every stage
+// of the end of the coder, so a mixer can be refitted offline on the final mixer's own inputs:
+//   u32 pos | u8 bit context | u8 bit | u8 live | u8 flags (b0 adaptive-depth skip, b1 byte-mixer override,
+//     b2 BITLSTM applied, b3 layer-1 row fresh for this bit)
+//   | f32 x 9: final logit (coder), m1raw (final mixer + Bayes term, logit), logit of Predict()'s p (after SSE,
+//     SseMix, ISBN/cvz clip, id_exclude), logit of the p16 after BITLSTM, logit of the floor stage's p32 (before the
+//     SEMCACHE end stages), tf, fxcm TRUE final input, ppmd, adaptive-depth z
+//   | i16 x 24: the final mixer's stretched input row (layers_[1].Inputs()[0..24): 20 layer-0 mixer outputs, fxcm
+//     final input, transformer, fast-weight head, SEMCACHE), each round(x * 2048) clamped to +-32767
+//   | u32 0 (pad)                                                                                   (96 B)
+inline float w_m1raw = 0, w_ppred = 0, w_bz = 0, w_pbitl = 0, w_pfloor = 0;
+inline int w_flags = 0;
+inline float w_row[24] = {0};
+
 inline double Cost(float s, int bit) {   // -log2 sigmoid(+-s)
   const double z = bit ? (double)s : -(double)s;
   return (z > 30 ? exp(-z) : log1p(exp(-z))) * 1.4426950408889634;
@@ -47,6 +61,27 @@ inline void Bit(int bit, double p1, unsigned int ctx) {
       if (q && *q) bits_from = strtoull(q, nullptr, 10);
       if (p && *p) fb = fopen(p, "wb");
     }
+#if L1_DUMP_WIDE
+    if (fb && cur_pos >= bits_from) {
+      unsigned char rec[96];
+      __builtin_memset(rec, 0, sizeof rec);
+      const uint32_t ps = (uint32_t)cur_pos;
+      double pc = p1 < 1e-9 ? 1e-9 : (p1 > 1 - 1e-9 ? 1 - 1e-9 : p1);
+      const float v[9] = {(float)log(pc / (1.0 - pc)), w_m1raw, w_ppred, w_pbitl, w_pfloor, s_tf, s_fx_true, s_pp,
+                          w_bz};
+      __builtin_memcpy(rec, &ps, 4);
+      rec[4] = (unsigned char)ctx; rec[5] = (unsigned char)bit; rec[6] = (unsigned char)live;
+      rec[7] = (unsigned char)w_flags;
+      __builtin_memcpy(rec + 8, v, 36);
+      for (int i = 0; i < 24; ++i) {
+        double x = w_row[i] * 2048.0;
+        x = x > 32767 ? 32767 : (x < -32767 ? -32767 : x);
+        const int16_t q = (int16_t)lrint(x);
+        __builtin_memcpy(rec + 44 + 2 * i, &q, 2);
+      }
+      fwrite(rec, 1, 96, fb);
+    }
+#else
     if (fb && cur_pos >= bits_from) {
       unsigned char rec[24];
       const uint32_t ps = (uint32_t)cur_pos;
@@ -57,6 +92,7 @@ inline void Bit(int bit, double p1, unsigned int ctx) {
       __builtin_memcpy(rec + 8, v, 16);
       fwrite(rec, 1, 24, fb);
     }
+#endif
   }
   c_fin += -log2(bit ? p1 : 1.0 - p1);
   c_tf += Cost(s_tf, bit); c_fx += Cost(s_fx, bit); c_pp += Cost(s_pp, bit);

@@ -689,6 +689,21 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
     p = id_exclude::Hard(p, c0_hd, 31 - __builtin_clz(c0_hd));
   }
   }
+#if L1_DUMP && L1_DUMP_WIDE
+  {
+    const bool fresh = !chr_skip_mix && !adepth_.skip;
+    if (fresh) {
+      const float* r1 = &layers_[1].Inputs()[0];
+      const unsigned int n1 = (unsigned int)layers_[1].Inputs().size();
+      for (unsigned int i = 0; i < 24; ++i) l1dump::w_row[i] = i < n1 ? r1[i] : 0.0f;
+      l1dump::w_m1raw = end_z_;
+    }
+    const float pq = p < 1e-7f ? 1e-7f : (p > 1 - 1e-7f ? 1 - 1e-7f : p);
+    l1dump::w_ppred = logf(pq / (1.0f - pq));
+    l1dump::w_bz = bb_z_;
+    l1dump::w_flags = (adepth_.skip ? 1 : 0) | (byte_mixer_override >= 0 ? 2 : 0) | (fresh ? 8 : 0);
+  }
+#endif
 #if L1_DUMP
   l1dump::s_tf = layers_[0].Inputs()[tf1_slot_index];
   l1dump::s_pp = layers_[0].Inputs()[mxs_ppmd_ix_];

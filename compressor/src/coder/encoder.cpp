@@ -52,11 +52,27 @@ void Encoder::Encode(int bit) {
                           p_->bitl_m1raw_, p_->bitl_override_);
     bb_bitl = p_->bitl_override_ ? 0 : 1;
   }
+#if L1_DUMP && L1_DUMP_WIDE
+  // slot 45: the same calls as below, split so the stages can be recorded
+  const uint32_t l1w_p32 = floor_.P32(p,
+      p_->bitl_override_,
+      p_->AdepthSkipped() ? 1 : 0,
+      bb_bitl, p_->bb_z_, p_->bitl_m1raw_, bit_head::MetaOff() ? 1 : 0,
+      (31 - __builtin_clz(p_->BbBitCtx() | 1u)) & 7);
+  {
+    const double q16 = p / 65536.0, q32 = (l1w_p32 + 0.5) / 4294967296.0;
+    l1dump::w_pbitl = (float)log(q16 / (1.0 - q16));
+    l1dump::w_pfloor = (float)log(q32 / (1.0 - q32));
+    l1dump::w_flags = (l1dump::w_flags & ~4) | (bb_bitl ? 4 : 0);
+  }
+  const unsigned int xmid = floor_stage::Mid(x1_, x2_, p_->SemCorrect(l1w_p32));
+#else
   const unsigned int xmid = floor_stage::Mid(x1_, x2_, p_->SemCorrect(floor_.P32(p,
       p_->bitl_override_,
       p_->AdepthSkipped() ? 1 : 0,
       bb_bitl, p_->bb_z_, p_->bitl_m1raw_, bit_head::MetaOff() ? 1 : 0,
       (31 - __builtin_clz(p_->BbBitCtx() | 1u)) & 7)));
+#endif
 #if L1_DUMP
   l1dump::Bit(bit, ((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0), p_->BbBitCtx());
 #endif
