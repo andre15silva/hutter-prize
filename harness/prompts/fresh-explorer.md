@@ -107,6 +107,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 34 (main line): transformer unit = dictionary code instead of byte (one row per code + local head for inner bytes,
   exact on the coder's byte interface): +1.2–1.4 % bits/byte at equal params, growing with size and epochs (≈ −0.7 MB);
   flat vocabularies die on table bytes. Retired, including close variants (byte decoder inside each code).
+* 35: redundancy in the weight container: gauge fixing (remaining exact symmetries ≤ 27.7 KB of S after RoPE / QK norm /
+  conv+SiLU and NP2's permutation coding), GPTQ/OBQ re-rounding of the QAT weights (+0.072 bits/token, ≈ −4.1 MB: the net
+  is fitted to its own round-to-nearest codes), soft coding of int4 codes (ceiling 55–343 KB, unmeasurable). Retired.
 Anything listed here is taken, including its close variants.
 
 ## What to do

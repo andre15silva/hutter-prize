@@ -123,3 +123,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-23T14:30Z	qat	28-p512-e16	-1007	extrapolated	
 2026-11-23T23:16Z	qat	l3-p2l2x20	137	measured	<measured: +137 KB (full run)
 2026-11-24T04:05Z	qat	34-tokenizer-U1	-700	extrapolated	
+2026-11-24T12:10Z	explore	35-gptq-latent	-4130	extrapolated	

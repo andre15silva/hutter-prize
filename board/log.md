@@ -2589,3 +2589,69 @@ Float 1.24302. At matched rate (interpolated):
   a slow node (18442705, no result). Jobs 18442090, 18442113–16, 18442704–05.
 * No ladder screen, no GPU. CPU 59.3 core-h (gate budget 50: overrun 9.3, of which 16 core-h was the timed-out F5 and
   5.9 the cancelled straggler 18441383). Code `exp/34-tokenizer` (harness/slot34).
+
+## 2026-11-24T08:40Z — slot 36 — claimed: CM stack as a residual learner (run-time-neutral retune of adaptation constants)
+* Slot file `board/slots/36-cm-retune.md`; branch `exp/36-cm-retune` (from `exp/02-l1-harness`), worktree `$HP_WORK/wt/36`.
+* Prior evidence against (landscape 4.2/7.3): neif tuned mixer learning rates (−33/−46 KB) and "mixer lr, clamps, extra
+  rows, Bayesian term: 2–7 KB each at 11 %". The fxcm (paq8-lineage) adaptation constants (APM rate schedule 6→7→8 set by
+  byte position for small files, CM3 ts rate 18, StateMap1 limit 1023, SSCM rate) were not reported as retuned.
+* First falsifier: one-at-a-time ±1-step scan of 8 run-time-neutral constants, L1 runs to 3.5 %, exact bytes vs
+  `compressor/doc/stream_rate.tsv`. Builds 18445586–94 (36-ctl, apmm1, apmp1, cm3r16, cm3r20, sma255, mxg080, mxg125,
+  sscmp1; commit 33d061c). Kill line: no single change ≥ 0.02 % of the slice's article bytes and greedy combination < 0.05 %.
+
+## 2026-11-24T10:40Z — slot 35 (fresh explorer) — claimed `35-gauge-fix`; family 1 killed by exact count (no job)
+* Claim: the int4 container pays for continuous gauge freedom of the parametrisation (V/O GL(d_head) per attention
+  layer, Q/K GL(d_head), residual O(d) with gain-free norms); gauge fixing would drop those dof at equal function class.
+* Architecture facts (shipped `strict.tch`, upstream `pysrc/model.py`): Q/K have RMS norm + RoPE (no GL freedom left);
+  KDA q/k/v pass a depthwise conv + SiLU (only permutations, which NP2 already codes by bits-back, -33.5 KB in 2.0);
+  per-tensor int8 activation scales break even the remaining freedom slightly. Remaining exact continuous freedom:
+  V/O GL(64) on the 4 softmax layers (4 x 4096 = 16,384 dof) and residual O(192) (18,336 dof).
+* Exact count on the shipped codes (order-0 entropy per tensor, 9,241,392 entries, mean 3.180 bits): V/O tensors 3.21
+  bits/entry -> 6.6 KB per copy; residual rotation 7.3 KB per copy; **ceiling 27.7 KB of S before any requantisation
+  loss**, and it needs a QAT retrain plus engine change to realise. Below the pre-registered 30 KB kill line -> killed.
+* Also killed by argument (no measurement needed): bits-back of the archive's weight copy with a decoder-computable
+  posterior needs the decoder to locate the posterior mode to within a grid step, i.e. to train; only the unembedding
+  (40 k params, <= ~1.2 KB) qualifies. External-corpus pretraining: model is capacity-limited (>5,000 tokens/param seen),
+  expected ~0 and legally unclear (docs/community.md); not pursued.
+* Next: switch to census record density modelling (values of the census metadata block, 1.39 MB of payload).
+
+## 2026-11-24T06:35Z — slot 36 — builds done; scan job 18445811 queued (correction: the claim entry above is stamped 08:40Z, it was written ~06:00Z)
+* `36-ctl` (all knobs at defaults, -DL1_HARNESS=1, commit 33d061c) has the same unpacked-image sha256 as `02-ctl`
+  (28084ca4…): the knobs are byte-neutral at their defaults, so variants are compared with `compressor/doc/stream_rate.tsv`.
+* Scan job 18445811: 10 variants (+ mxdec08/mxdec32 = lr-decay step factor ×0.5/×2, builds 18445631/32, commit 83f888b),
+  STOP_PCT=7 (to 35.07 MB: metadata + text start complete, articles 18.93–35.07 MB), 20 cores. Results `$HP_RUNS/36-scan7/`.
+* Side check (job 18445921, slot 09's dump, articles 18.93–49.6 MB): final 1.311 vs transformer-alone 1.357 bits/B on prose
+  (CPU stack worth −3.4 % of the transformer's cost ≈ −2.7 MB extrapolated to 482 MB). Not a slot-36 result.
+
+## 2026-11-24T06:50Z — slot 36 — scan resubmitted as 5 small jobs
+* 18445811 (20 cores, waiting on resources) cancelled by me before it started; same 10 runs as five 4-core jobs
+  18446165–69 (pairs: apm±1, cm3r16/20, sma255/sscmp1, mxg080/125, mxdec08/32), STOP_PCT=7, all running.
+
+## 2026-11-24T12:10Z — slot 35 — 35b loss-geometry-aware weight coding: soft-coding ceiling, coupling evidence, GPTQ re-rounding NEGATIVE
+* **Soft (relative-entropy / bits-back) coding ceiling** of the int4 codes (job 18446040, `soft35.py`, CPU 4 cores, <1 min;
+  slot 31's K-FAC factors of p2l2x20, 1.01 M tokens). K-FAC diagonal curvature calibrates against slot 31's measured
+  midpoint loss within 17 % (predicts 87.9 k nats vs 75.0 k measured). Median curvature of a one-step move is 21 bits of
+  data over the stream (1/50/99 %: 1.5 / 21 / 262 bits); 15.8 % of weights are below the rate-optimal 8.7 bits. Ceiling with
+  two copies and the container's rate table: **343 KB of S** if the continuous optimum is uniform in each rate-aware cell,
+  69 KB if it is within ±1/4 step of the code, **55 KB** if the code is at its optimum. These are overhead-free figures.
+  The one-shot channel-simulation overhead (log2(KL+1) per block) would consume most of the 0.15 bit/weight/copy unless
+  the coding is restricted to the uncertain binary choices. WEAK as an S claim: it depends on a model.
+* **Coupling evidence** (jobs 18446105, 18446130, `uvar35.py`, `coup35.py`): cross-shard products of slot 31's true-point
+  gradients give an unbiased E[u^2] (u = diagonal Newton offset, in grid steps). For mlp.up / attn out / gates / head this
+  is 2.9 / 3.0 / 2.4–3.2 / 1.3, against 1.5 / 2.1 / 1.4–1.6 / 1.2 predicted by independent rounding errors in the K-FAC
+  coupled quadratic. Excess appears in mlp.down (13.5 vs 1.8) and in KDA k/v/forget gates (26–196 vs 1.5–3.3). The model
+  says the iid rounding loss is 3.40 MB of transformer bits, and ideal input-coupled (OBQ) rounding would leave 1.67 MB of it.
+* **Test of that potential, NEGATIVE** (job 18446682, `gptq35.py`, 8 cores, cancelled at 30 min once the sign was clear;
+  failed first try 18446217 was a script bug). The latent QAT weights of p2l2x20 (train/model.tch, the latent model with
+  round-to-nearest matches the exported strict model within 0.002 bits/tok on 843 tokens) were re-rounded by GPTQ: input
+  covariance from 401 k tokens (shards 0–3, seed-31 order), damp 0.01, act-order, same grid/scales/row limits. The
+  layer-output error against the latent target fell to 0.48× (median; this matches the predicted OBQ ratio). 13 % of the
+  codes changed and order-0 entropy rose +368 KB per copy. **Held-out loss (shards 10–13, 127 k tokens, paired): all
+  layers +0.0724 bits/token, MLP only +0.0378, attention only +0.0186** (stderr ~0.002), so ΔS ≈ −4.1 MB. The QAT
+  network is co-adapted to its round-to-nearest codes, and the latent weights are not a usable continuous target. The
+  quadratic-around-latent picture fails, consistent with slot 03 ("loss grows much faster than weight error"). A rate
+  penalty in the GPTQ rule (λ=0.1) was mis-scaled and changed nothing.
+* Remaining open question: re-rounding toward the Newton target q − H⁻¹g with the full-data gradient (one GPU
+  gradient+K-FAC pass, ~2–4 GPU-h). Not requested: the GPTQ result plus slot 03 make its prior low.
+* Evidence: `$HP_RUNS/s35/` (logs, soft35.json, soft35_kappa.npz, gptq/codes_18446682_A.npz), code
+  `exp/35-gauge-fix:harness/explore35/`. CPU used so far ≈ 6 core-hours.
