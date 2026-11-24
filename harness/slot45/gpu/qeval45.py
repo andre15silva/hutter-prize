@@ -6,6 +6,7 @@ Built on slot 04's qeval.py (same model build, loading, quantizer handling, upst
   * per-group operations on weight quantizers, selected by regex on the quantizer name:
       off   the group's float weights act (for the QAT state: its latent weights; for parent2: its bf16 weights)
       fine  the group on a +-(2q+1) grid at half its step (one more bit per weight, same range)
+      grid  (parent state) the group on a +-q grid ("q" key) with per-row MSE steps (PTQ at another precision)
   * two weight states: "base" (the QAT state, e.g. p2l2x20 train/model.tch, scales as trained) and "parent"
     (a bf16-phase state, e.g. parent2, every weight scale set by per-row MSE on its own grid, as qeval's PTQ);
   * optional per-token output for M3c: for every scored row its target index in the package's token
@@ -148,11 +149,16 @@ def main():
             pat = re.compile(op["pat"])
             sel = [(n, m, w) for n, m, w in wqs if pat.search(n)]
             assert sel, ("no quantizer matches", op["pat"])
-            if main_p and op["op"] == "fine":
+            if main_p and op["op"] in ("fine", "grid"):
                 stats_before[op["pat"]] = group_code_stats(wqs, op["pat"])
             for n, m, w in sel:
                 if op["op"] == "off":
                     m.forward = types.MethodType(identity_forward, m)
+                elif op["op"] == "grid":
+                    # parent state: this group on a +-q grid with its own per-row MSE step (PTQ at q)
+                    with torch.no_grad():
+                        m.qrow.fill_(float(op["q"]))
+                    init_weight_scales([(n, m, w)], "mse", None, 1.0)
                 elif op["op"] == "fine":
                     with torch.no_grad():
                         m.qrow.mul_(2).add_(1)

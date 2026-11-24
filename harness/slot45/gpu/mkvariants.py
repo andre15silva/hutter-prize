@@ -37,7 +37,7 @@ def main():
              {"name": "B_deq_L00mix", "ops": [{"pat": layer(0, "mix"), "op": "off"}]},
              {"name": "B_fine_L00up", "ops": [{"pat": layer(0, "up"), "op": "fine"}]},
              {"name": "P_float", "state": "parent", "ops": [{"pat": ".", "op": "off"}], "aq_off": True, "dump": True}]
-    else:
+    elif mode == "full":
         v.append({"name": "B_strict", "dump": True})
         v.append({"name": "P_float", "state": "parent", "ops": [{"pat": ".", "op": "off"}], "aq_off": True,
                   "dump": True})
@@ -53,6 +53,17 @@ def main():
             # parent2 with ONLY this group quantised (every other weight quantizer off), activations float
             v.append({"name": "P_ptq_" + n, "state": "parent", "aq_off": True,
                       "ops": [{"pat": "^(?!%s)" % p.lstrip("^"), "op": "off"}]})
+    if mode == "ptq":
+        v.append({"name": "P_float", "state": "parent", "ops": [{"pat": ".", "op": "off"}], "aq_off": True})
+        # second run (added after seeing run 1: QAT latents are not a usable float model, B_alldeq +0.115):
+        # parent2 PTQ per layer group, and the value of +1 bit per group in PTQ (q 15 vs 7, others float)
+        for n, p in groups():
+            v.append({"name": "P_ptq_" + n, "state": "parent", "aq_off": True,
+                      "ops": [{"pat": "^(?!%s)" % p.lstrip("^"), "op": "off"}]})
+        for n, p in quartiles():
+            v.append({"name": "P_q15_" + n, "state": "parent", "aq_off": True,
+                      "ops": [{"pat": "^(?!%s)" % p.lstrip("^"), "op": "off"}, {"pat": p, "op": "grid", "q": 15}]})
+        v.append({"name": "P_q15_all", "state": "parent", "aq_off": True, "ops": [{"pat": ".", "op": "grid", "q": 15}]})
     json.dump(v, open(out, "w"), indent=1)
     print(len(v), "variants ->", out)
 
