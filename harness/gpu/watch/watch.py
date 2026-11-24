@@ -242,7 +242,8 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
                    "proxy_ratio": (proxy / rproxy) if proxy is not None and rproxy else None,
                    "rate_bits": num(last, "rate/rate_bits"),
                    "scale_grad_norm": num(last, "rate/scale_grad_norm")})
-    if status["loss_minus_ref"] is not None and step > T["LOSS_AFTER"] and status["loss_minus_ref"] > T["LOSS_HARD"]:
+    own_gates = os.path.exists(os.path.join(arm, "watch", "own_gates"))  # arms damaged by design carry their own gates
+    if not own_gates and status["loss_minus_ref"] is not None and step > T["LOSS_AFTER"] and status["loss_minus_ref"] > T["LOSS_HARD"]:
         A("loss_vs_ref", "hard", step, epoch, round(loss, 5), round(rloss, 5), "ref + %.3f" % T["LOSS_HARD"])
     pr = status["proxy_ratio"]
     if pr is not None and (pr < T["PROXY_LO"] or pr > T["PROXY_HI"]):

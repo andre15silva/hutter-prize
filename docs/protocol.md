@@ -141,7 +141,7 @@ Every arm declares a **reference run** (`WATCH_REF`, a finished arm with the sam
 sgn1) and its expected direction: "smaller and a little worse" is normal for a larger λ. A brand-new arm with no
 reference runs the fixed limits only. An arm that starts damaged by design (pruned or grown from the parent) fires the
 generic early gate by construction; it must carry its own pre-registered gates calibrated on its step-0 damage (as slot
-28's `gate28.py`) and mark itself with `<arm>/watch/own_gates`, which turns the generic loss-vs-reference rules (step-64/256/E1 gate, persistent loss gap) off for it; NaN, idle,
+28's `gate28.py`) and mark itself with `<arm>/watch/own_gates`, which turns the generic loss-vs-reference rules (hard loss gap, step-64/256/E1 gate, persistent loss gap) off for it; NaN, idle,
 proxy and scale rules stay on. Single-GPU arms print no DDP rank check; mark them `<arm>/watch/single_rank` (or a
 file `watch.single_rank` in a parent directory, as slot 33's ladder tree) so the rank-check-missing rule is off.
 
