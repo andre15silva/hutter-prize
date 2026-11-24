@@ -29,6 +29,7 @@
 #include <cstring>
 
 #include "isa_floor.h"
+#include "hp42_port.h"   // slot 42 switches (Ex-Girlfriend 2.0 port); all 0 = unchanged
 #include <immintrin.h>
 
 #include "bit_head_weights.h"
@@ -970,6 +971,17 @@ unsigned int Adjust(unsigned int base_p, const float* stage1, int n_stage1,
              tf_gate::ctx.pages >= (unsigned int)143227) {
     s.trig = s.i + 1;
   }
+#if HP42_BITL_NORESET
+  // Slot 42: change 5 of Ex-Girlfriend 2.0 (Ryan Landay, GPL-3.0-only; its
+  // BITL_SEQ=0): the state is zeroed at a weight-set switch only, not at the
+  // start of every window of seq bits.  The window grid (nbuf) and the switch
+  // rule are unchanged.
+  const bool hp42_switch = s.trig != 0 && s.nbuf == 0;
+  if (hp42_switch) s.NextSlot();
+  if (hp42_switch) {
+    for (int r = 0; r < s.cells; ++r) { s.h[r] = 0.0f; s.c[r] = 0.0f; }
+  }
+#else
   if (s.trig != 0 && s.nbuf == 0) s.NextSlot();
 
   // Sequence reset, as in the reference head: the recurrent state is zeroed
@@ -978,6 +990,7 @@ unsigned int Adjust(unsigned int base_p, const float* stage1, int n_stage1,
                             : ((s.i % (unsigned long long)s.seq) == 0))) {
     for (int r = 0; r < s.cells; ++r) { s.h[r] = 0.0f; s.c[r] = 0.0f; }
   }
+#endif
   // Remember the state the window starts from: the h_prev / c_prev of step 0
   // in the backward pass.
   // wsh/wsc are read by BackwardWindow() alone - a frozen head has no

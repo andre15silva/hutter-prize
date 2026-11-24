@@ -812,6 +812,13 @@ struct TransformerOptImpl : ZRow {
           r[j].read(M, r[j].x);                  // x = h for the mixer (q 2l, M.ar_q_mix[l])
         }
       }
+#if HP42_SEM_L12
+      // slot 42 / Ex-Girlfriend 2.0 change 2 (Ryan Landay, GPL-3.0-only): the
+      // key of the second semantic cache, the mixer read of layer 12 (q 24)
+      // of a read row (the only call with kv_last false is step()'s, one row)
+      static_assert(D == 192 && hp42::kL12Layer < NL, "layer-12 key buffer");
+      if (l == hp42::kL12Layer && !kv_last) std::memcpy(hp42::g_l12key, r->x, sizeof(float) * D);
+#endif
       if (kv_last && l == NL - 1) {              // unread rows: K/V of the last layer only
         van_layer(M.layer2van[l], r, n, true, t0);
         return;

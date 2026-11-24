@@ -96,6 +96,20 @@ class Predictor {
   uint32_t TreffCorrect(uint32_t p32);
   void TreffLearn(int bit);
   semantic_cache::State sem_;
+#if HP42_SEM_L12
+  // slot 42 / Ex-Girlfriend 2.0 change 2: the second cache (layer-12 key).
+  // The Sem* functions work on *sp_ (== &sem_ outside the Hp42* wrappers),
+  // with the key skey_ and the generator seed sseed_ of that instance.
+ public:
+  void Hp42SemByteStart(int pb);
+ private:
+  void Hp42SemPredBit();
+  semantic_cache::State* sp_ = &sem_;
+  semantic_cache::State* sem12_ = nullptr;
+  const float* skey_ = nullptr;
+  uint64_t sseed_ = 0x5EC0CAC4E2ULL;
+  unsigned int sem12_col_ = 0;   // its final-mixer column
+#endif
   cache_hit::State treff_;
   adaptive_depth::State adepth_;
   unsigned long long GetNumModels();

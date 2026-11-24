@@ -80,6 +80,9 @@ unsigned long long Predictor::GetNumModels() {
   num += 1;
   num += 1;
   num += 1;
+#if HP42_SEM_L12
+  num += 1;   // slot 42: the layer-12 cache's layer-0 input (the last one)
+#endif
   return num;
 }
 
@@ -237,6 +240,13 @@ unsigned int Discretize(float p) {
   ++input_size;
   ++input_size;
   ++input_size;
+#if HP42_SEM_L12
+  // slot 42 / Ex-Girlfriend 2.0 change 2: the layer-12 cache (tables at the
+  // first stream byte) and its final-mixer column, the last one
+  sem12_ = new semantic_cache::State();
+  sem12_col_ = (unsigned int)input_size;
+  ++input_size;
+#endif
   layers_[1].SetNumModels(input_size);
 
   // Final mixer with the transformer's gate zone as its context: zone 0 (not
@@ -478,7 +488,11 @@ __attribute__((noinline)) void Predictor::EndLearn(int bit) {
   Lx1TfConf();   // lx1_agree selector: transformer favourite class
   manager_.UpdateTf1Gate();   // gate zone as mixer context
   KtxSelect();   // contexts of the add rows
+#if HP42_SEM_L12
+  Hp42SemPredBit();   // slot 42: both caches (a call for a call: the CFG of Predict() is unchanged)
+#else
   SemPredBit();
+#endif
   unsigned int input_index = 0;
   auto bracket_model_output = bracket_model_->Predict()[0];
   layers_[0].SetInput(input_index++, bracket_model_output);
@@ -844,9 +858,19 @@ static void* SemTable(size_t bytes, bool reg) {
   return (void*)a;
 }
 
+// slot 42 (HP42_SEM_L12): the instance the shared Sem* functions work on
+#if HP42_SEM_L12
+#define HP42_SEM_CUR (*sp_)
+#else
+#define HP42_SEM_CUR sem_
+#endif
 __attribute__((noinline)) COLD_SIZE_ATTR void Predictor::SemInit() {
   using namespace semantic_cache;
+#if HP42_SEM_L12
+  semantic_cache::State& s = *sp_;   // slot 42: the instance being started
+#else
   semantic_cache::State& s = sem_;
+#endif
   s.key = (uint8_t*)SemTable((size_t)kN * kKB, false);
   s.val = (uint8_t*)SemTable((size_t)kN, false);
   s.slot = (Slot*)SemTable(((size_t)kL << kB) * kM * sizeof(Slot), true);
@@ -872,7 +896,11 @@ __attribute__((noinline)) COLD_SIZE_ATTR void Predictor::SemInit() {
       for (int i = 0; i < 5; ++i) memset(t[i], 0, n[i]);
   }
   // one generator, in this order: projection, table hyperplanes, sketch hyperplanes
+#if HP42_SEM_L12
+  uint64_t r = sseed_;   // slot 42: the seed of this instance (release 0x5EC0CAC4E2)
+#else
   uint64_t r = 0x5EC0CAC4E2ULL;
+#endif
   for (int a = 0; a < kD; ++a)
     for (int c = 0; c < 192; ++c) s.proj[a][c] = (SemRng(r) >> 31) ? 1 : -1;
   for (int h = 0; h < kL * kB; ++h)
@@ -902,9 +930,16 @@ __attribute__((noinline)) COLD_SIZE_ATTR void Predictor::SemInit() {
 
 __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   using namespace semantic_cache;
+#if HP42_SEM_L12
+  // slot 42: the instance *sp_; the top-1 path stage was started by
+  // Hp42SemByteStart (once per byte, before either instance)
+  semantic_cache::State& s = *sp_;
+  strom_pb &= 0xFF;
+#else
   semantic_cache::State& s = sem_;
   strom_pb &= 0xFF;   // the previous stream byte; recent_bytes_[0] is the last injected one behind an injection
   TreffByteStart(strom_pb);   // the top-1 path stage reads nothing of the cache
+#endif
   if (!s.key) SemInit();
   s.ufresh = 1;   // layer-0 input: the next byte predicted is this stream byte
   // 1. the previous byte is complete: its entry goes into the memory and
@@ -989,7 +1024,11 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   // mean (frozen after kCen counted lookups), int8, +-1 projection, int8
   // again; table hashes (moved by the previous byte, with the order of the
   // hash bits by certainty) and sketch
+#if HP42_SEM_L12
+  const float* x = skey_;   // slot 42: the key of this instance (release: tf1_engine_->LastKey())
+#else
   const float* x = tf1_engine_->LastKey();
+#endif
   float xc[192];
   {
     const bool kc_ok = p1 < (double)kCalqE3 / 1000.0;
@@ -1288,7 +1327,7 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
 // neighbour, agreement of the match byte, the fast-weight top-1 and the PPMd
 // top-1 with the cache top-1, weights of the other readouts
 __attribute__((noinline)) void Predictor::SemUtByte(int topb) {
-  semantic_cache::State& s = sem_;
+  semantic_cache::State& s = HP42_SEM_CUR;   // slot 42: *sp_ with HP42_SEM_L12, else sem_
   s.topb = topb;
   s.htopb = topb;
   s.wfg = 0;
@@ -1358,7 +1397,7 @@ __attribute__((noinline)) void Predictor::SemUtByte(int topb) {
 // class x letter-run class), mixed per bit position
 __attribute__((noinline)) uint32_t Predictor::SemUtCorrect(uint32_t p32) {
   using namespace semantic_cache;
-  semantic_cache::State& s = sem_;
+  semantic_cache::State& s = HP42_SEM_CUR;   // slot 42: *sp_ with HP42_SEM_L12, else sem_
   const unsigned int ctx = manager_.bit_context_;
   const int k = 31 - __builtin_clz(ctx | 1u);
   double* f = s.uf;
@@ -1428,7 +1467,7 @@ __attribute__((noinline)) uint32_t Predictor::SemUtCorrect(uint32_t p32) {
 
 __attribute__((noinline)) void Predictor::SemUtLearn(int bit) {
   using namespace semantic_cache;
-  semantic_cache::State& s = sem_;
+  semantic_cache::State& s = HP42_SEM_CUR;   // slot 42: *sp_ with HP42_SEM_L12, else sem_
   if (s.cell < 0) return;
   const double lr = (double)kLrE6 * 1e-6;
   SemUtStep(s.u4w[s.uc[0]], s.u4g[s.uc[0]], s.uf, kUIn, s.uz[0], bit, lr);
@@ -1450,12 +1489,35 @@ __attribute__((noinline)) uint32_t Predictor::SemCorrect(uint32_t p32) {
   s.cell = -1;
   constexpr uint32_t kSure = (uint32_t)((1000 - semantic_cache::kSureE3) * 4294967.296);
   const bool sure = p32 <= kSure || p32 >= 4294967295u - kSure;
+#if HP42_SEM_L12
+  // slot 42 / Ex-Girlfriend 2.0 change 2 (its CmxSem2Correct): the release end
+  // stage, then the layer-12 cache's end stage on the release output (the same
+  // "sure" rule on its own input), then the top-1 path stage
+  uint32_t pu = (s.nn == 0 || sure) ? p32 : SemUtCorrect(p32);
+  {
+    semantic_cache::State& t = *sem12_;
+    t.cell = -1;
+    const bool sure2 = pu <= kSure || pu >= 4294967295u - kSure;
+    if (!(t.nn == 0 || sure2)) {
+      sp_ = sem12_;
+      pu = SemUtCorrect(pu);
+      sp_ = &sem_;
+    }
+  }
+  return TreffCorrect(pu);
+#else
   const uint32_t pu = (s.nn == 0 || sure) ? p32 : SemUtCorrect(p32);
   return TreffCorrect(pu);
+#endif
 }
 
 __attribute__((noinline)) void Predictor::SemLearn(int bit) {
   SemUtLearn(bit);
+#if HP42_SEM_L12
+  sp_ = sem12_;   // slot 42: the layer-12 cache's end stage learns on its own output
+  SemUtLearn(bit);
+  sp_ = &sem_;
+#endif
   TreffLearn(bit);
 }
 
@@ -1465,7 +1527,7 @@ __attribute__((noinline)) void Predictor::SemLearn(int bit) {
 // neighbours, on a byte injected behind the stream byte (observed without
 // coding) and without a consistent neighbour
 __attribute__((noinline)) void Predictor::SemPredBit() {
-  semantic_cache::State& s = sem_;
+  semantic_cache::State& s = HP42_SEM_CUR;   // slot 42: *sp_ with HP42_SEM_L12, else sem_
   s.ux = 0.0;
   if (manager_.bit_context_ == 1u) {   // first bit of a byte
     s.uact = s.ufresh;
@@ -1517,11 +1579,47 @@ __attribute__((noinline)) void Predictor::SemPredBit() {
 __attribute__((noinline)) void Predictor::SemSetInput(unsigned int i) {
   sem_index_ = i;
   layers_[0].SetStretchedInput(i, (float)sem_.ux);
+#if HP42_SEM_L12
+  // slot 42: the layer-12 cache's log-odds, the layer-0 input behind it (the last one)
+  layers_[0].SetStretchedInput(i + 1, (float)sem12_->ux);
+#endif
 }
 __attribute__((noinline)) void Predictor::SemSetStage1() {
   layers_[1].SetStretchedInput(mixer_0_.size() + auxiliary_size_ + 1 + (4 ? 1 : 0)
                                , layers_[0].Inputs()[sem_index_]);
+#if HP42_SEM_L12
+  // slot 42: its final-mixer column (the last one), a copy of its layer-0 input
+  layers_[1].SetStretchedInput(sem12_col_, layers_[0].Inputs()[sem_index_ + 1]);
+#endif
 }
+
+#if HP42_SEM_L12
+// slot 42 / Ex-Girlfriend 2.0 change 2 (Ryan Landay, GPL-3.0-only): the byte
+// start of both caches (Compress and Decompress call this instead of
+// SemByteStart): the top-1 path stage, the release cache on the release key,
+// then the layer-12 cache on the mixer read of layer 12 (EG2's
+// CmxSem2ByteStart, behind the release byte start).  Same functions, other
+// state, key and seed.
+__attribute__((noinline)) void Predictor::Hp42SemByteStart(int pb) {
+  TreffByteStart(pb & 0xFF);
+  skey_ = tf1_engine_ ? tf1_engine_->LastKey() : nullptr;
+  sseed_ = 0x5EC0CAC4E2ULL;
+  sp_ = &sem_;
+  SemByteStart(pb);
+  skey_ = hp42::g_l12key;
+  sseed_ = hp42::kL12Seed;
+  sp_ = sem12_;
+  SemByteStart(pb);
+  sp_ = &sem_;
+}
+// the readouts of the bit about to be predicted, both caches (Predict())
+__attribute__((noinline)) void Predictor::Hp42SemPredBit() {
+  sp_ = sem12_;
+  SemPredBit();
+  sp_ = &sem_;
+  SemPredBit();
+}
+#endif
 
 namespace {
 static inline double TreffClamp(double x, double a) { return x > a ? a : (x < -a ? -a : x); }

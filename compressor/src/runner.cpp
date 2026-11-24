@@ -611,7 +611,11 @@ void Compress(unsigned long long input_bytes, FILE* is,
     if (got == 0) break;
     for (size_t i = 0; i < got; ++i) {
       unsigned char c = static_cast<unsigned char>(buffer[i]);
+#if HP42_SEM_L12
+      p->Hp42SemByteStart(sem_pb);   // slot 42: both semantic caches
+#else
       p->SemByteStart(sem_pb);
+#endif
 #if L1_DUMP
       l1dump::ByteStart();
 #endif
@@ -711,7 +715,11 @@ void Decompress(unsigned long long output_length, FILE* is,
   int sem_pb = 0;   // the previous stream byte (0 before the first)
   for(unsigned long long pos = 0; pos < output_length; ++pos) {
     int byte = 1;
+#if HP42_SEM_L12
+    p->Hp42SemByteStart(sem_pb);   // slot 42: both semantic caches
+#else
     p->SemByteStart(sem_pb);
+#endif
     const int zw = p->Tf1ZwangByte();
     if (zw >= 0) {
       for (int j = 7; j >= 0; --j) d.ObserveKnownBit((zw >> j) & 1);

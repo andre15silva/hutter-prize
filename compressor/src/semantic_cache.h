@@ -7,6 +7,8 @@
 #include <x86intrin.h>
 #include <type_traits>
 
+#include "hp42_port.h"   // slot 42 switches (Ex-Girlfriend 2.0 port); all 0 = unchanged
+
 // Semantic cache.  The match model and the context maps find earlier text by
 // exact byte contexts.  The cache adds a memory over the whole stream that is
 // addressed by the internal state of the transformer: for a byte whose
@@ -52,7 +54,11 @@ constexpr int kD = 128;                // key dimensions
 constexpr int kL = 16;                 // SimHash tables
 constexpr int kB = 18;                 // bits per table
 constexpr int kM = 15;                 // newest entries kept per bucket
+#if HP42_SEM_WIDE
+constexpr int kFlip = 15;              // slot 42 / EG2 change 1 (release 3)
+#else
 constexpr int kFlip = 3;               // extra buckets per table
+#endif
 constexpr int kProbe = kFlip + 1;      // buckets read per table
 constexpr int kNLog = 24;              // key ring of 2^kNLog entries
 constexpr uint32_t kN = 1u << kNLog;
@@ -82,7 +88,11 @@ constexpr int kWtMax = 24;             // bytes a neighbour is followed
 constexpr int kWhLog = 25;             // stream history ring of 2^kWhLog bytes
 constexpr uint64_t kHist = (uint64_t)1 << kWhLog;
 // re-ranking depth, end-stage learning rate and key mean
+#if HP42_SEM_WIDE
+constexpr int kPre = 512;              // slot 42 / EG2 change 1 (release 128)
+#else
 constexpr int kPre = 128;              // candidates re-ranked by the cosine
+#endif
 constexpr int kLrE6 = 20000;           // AdaGrad base rate of the end stage in 1e-6
 constexpr int kCalqE3 = 900;           // the running key mean counts lookups below this only
 // end stage
@@ -93,7 +103,11 @@ constexpr int kUC6 = 8 * 4 * 2 * 64;     // bit x similarity x agreement x previ
 constexpr uint32_t kUAge = 65536;        // near / far neighbours
 constexpr int kSureE3 = 990;             // a bit with P >= this / 1000 for one value skips the end stage
 constexpr int kCandMax = kL * kProbe * kM;
+#if HP42_SEM_WIDE
+constexpr int kDedupLog = 10;          // slot 42 / EG2 change 1 (release 9)
+#else
 constexpr int kDedupLog = 9;           // set of the kPre selected candidates
+#endif
 constexpr int kDedup = 1 << kDedupLog;
 constexpr int kNb = kK * (1 + kG);       // neighbours read for one byte (fresh + followed)
 static_assert(kDedup >= 2 * kPre, "candidate set");
