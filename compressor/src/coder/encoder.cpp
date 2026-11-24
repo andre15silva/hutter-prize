@@ -66,7 +66,7 @@ void Encoder::Encode(int bit) {
 #if L1_DUMP
   l1dump::Bit(bit, ((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0));
 #if L1_SEMDUMP
-  l1semdump::Bit(((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0));
+  l1semdump::Bit((31 - __builtin_clz(p_->BbBitCtx() | 1u)) & 7, ((double)xmid - (double)x1_ + 1.0) / ((double)x2_ - (double)x1_ + 1.0));
 #endif
 #endif
   if (bit) {

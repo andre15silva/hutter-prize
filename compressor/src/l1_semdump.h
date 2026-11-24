@@ -7,8 +7,8 @@
 //   bit1 looked up (p1 < kQpE3), bit2 stored (p1 < kSpE3), bit3 p1 < kGqE3 (starts a follower generation and
 //   counts into the key mean), bit4 row sum > 0.
 // sem_recs.bin: one Rec per looked-up byte (written at the NEXT byte start, when its value is known), see Rec.
-// sem_bits.bin: per stream byte 8 floats: P(bit = 1) the coder split with for the k-th coded bit of the byte
-//   (k = 0..nc-1, in coding order) and NaN behind; plus one byte nc.  33 bytes per stream byte.
+// sem_bits.bin: per stream byte 8 floats: P(bit = 1) the coder split with for bit position k (0 = most significant)
+//   and NaN for a bit that was not coded (known/forced); plus one byte: mask of coded positions.  33 B per byte.
 // sem_meta.bin: the frozen key mean (192 floats, written once when SEMCACHE freezes it).
 #include <immintrin.h>
 #include <math.h>
@@ -58,6 +58,7 @@ inline float pcache[256];
 inline float row[256];   // normalised transformer row of the pending record
 inline float bitp[8];
 inline int nbit = 0;
+inline unsigned cmask = 0;
 
 inline FILE* Open(const char* env, const char* def) {
   const char* d = getenv("L1_SEMDUMP_DIR");
@@ -96,15 +97,15 @@ inline void Finish(int y) {
 }
 inline void Flag(uint8_t fl) { if (f_flags) fputc(fl, f_flags); }
 // coder side (encoder.cpp / runner.cpp)
-inline void Bit(double p1) { if (nbit < 8) bitp[nbit] = (float)p1; ++nbit; }
+// k = bit position (0 = most significant, = number of known bits of the byte)
+inline void Bit(int k, double p1) { if (k >= 0 && k < 8) { bitp[k] = (float)p1; cmask |= 1u << k; } ++nbit; }
 inline void ByteEnd() {
   if (f_bits) {
-    for (int k = nbit; k < 8; ++k) bitp[k] = NAN;
+    for (int k = 0; k < 8; ++k) if (!(cmask & (1u << k))) bitp[k] = NAN;
     fwrite(bitp, 4, 8, f_bits);
-    const uint8_t n = (uint8_t)(nbit > 8 ? 8 : nbit);
-    fputc(n, f_bits);
+    fputc((int)cmask, f_bits);
   }
-  nbit = 0;
+  nbit = 0; cmask = 0;
 }
 inline void Meta(const float* mu) {
   if (meta_done) return;

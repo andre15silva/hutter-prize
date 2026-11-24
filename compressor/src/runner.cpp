@@ -621,7 +621,7 @@ void Compress(unsigned long long input_bytes, FILE* is,
 #if L1_DUMP
       l1dump::ByteStart();
 #if L1_SEMDUMP
-      l1semdump::nbit = 0;
+      l1semdump::nbit = 0; l1semdump::cmask = 0;
 #endif
 #endif
       sem_pb = c;
