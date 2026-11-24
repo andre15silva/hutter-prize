@@ -2668,3 +2668,22 @@ Float 1.24302. At matched rate (interpolated):
 * Paper kill of a second family (bits-back on the archive copy of the weights): odd int4 levels are nearly empty (slot 31),
   so alternatives are two steps away; ≤ ~20–50 KB. Slot 35 covers this family with a measured ceiling.
 * CPU used: ≈ 85 core-h (builds 13, runs 72). No GPU request.
+
+## 2026-11-24 — slot 37 (fresh explorer) — claim and first jobs
+* First pick "cold-start priors for the coder's online learners" (board/slots/37-cold-start.md) withdrawn after
+  reading the slots: slot 11's item G is the same family (weak negative). Now claimed: zero-byte auxiliary
+  multi-token-prediction objectives (board/slots/37-mtp-aux.md).
+* Code: branch `exp/37-mtp-aux` (worktree `$HP_WORK/wt/37`), `harness/explore37/mtp_proxy.py` = slot 32's CPU replica
+  + `--mtp {lin,seq}` aux heads (separate RNG: `--mtp none` reproduces slot 32's script to the printed digit at 4 steps).
+* Jobs (8 cores each, ~10 core-h each): 18451920 base0 rerun (pair check vs slot 32's base0), 18451921/23 lin seed 0/1,
+  18451922/24 seq seed 0/1 (6 M tokens, 8 epochs, aux weight 0.3); 18451925/26/27 memorisation regime
+  (1 M tokens, 48 epochs, same step count) none/lin/seq. Outputs `$HP_WORK/runs/s37/*.json`.
+* 2026-11-24 slot 37: cancelled own job 18451920 (base0 rerun) after 43 min with no epoch logged (lin0 on the same
+  node had 3 epochs); pairing uses slot 32's base0/base1 instead (my `--mtp none` path reproduces slot 32's script).
+
+## 2026-11-24T16:00Z — lead — new direction agreed with the user: literature search + depth/head prune screen; explorers paused
+* Fresh explorers paused after slot 37 (last dozen ≤ 30 KB; 100–300 core-h each). Started: a literature-search agent
+  (no compute; output docs/notes/39-literature.md, ranked shortlist with ceilings and first tests) and slot 38
+  (layer/head pruning: eval0 ablation map, then the slot 33 ladder in prune mode; ≤ 15 GPU-h). Ex-girlfriend 2.0 /
+  neif 3.1 dissection running (docs/notes/37b-exgirlfriend2.md). GPU only for ideas with ceiling ≥ 0.3 MB confirmed
+  on the ladder.

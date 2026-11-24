@@ -54,6 +54,9 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 | what | why | status |
 |---|---|---|
 | Full decompression of `p2l2x20` | a score counts only if the archive decompresses back to enwik9 exactly | compress measured S = 93,251,989 (−136,967 B); decompress running, ends ≈ Nov 26 |
+| Literature search for a bigger idea | about 37 slots of our own ideas are exhausted, and the award needs ≈ 0.8 MB more | one research agent, no compute: closing the 4-bit gap in small over-trained models, compressors that pay for their weights, what drove each step in the competitors' chain → ranked shortlist with ceilings and cheap first tests |
+| Removing whole layers or heads (slot 38) | only uniform MLP-width cuts were tested (negative); depth and heads may hold redundant parts | no-training ablation map first, then the calibrated ladder in prune mode for candidates near break-even (≤ 15 GPU-h) |
+| What ex-girlfriend 2.0 changed | a fork of neif 2.0 at 93.04 MB that breaks the time and memory limits | which of its changes fit the limits and whether they stack with ours |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | the collapse above was visible after 3 minutes but caught after 16 epochs | watcher script sweeps every run every 10 min (alarm-only); replay flags the collapsed runs at step 64 |
 | Fresh explorers ([protocol §6](docs/protocol.md)): agents started without the main line's reasoning | the main lines had converged on tuning one design | slots 08–19: about 25 ideas measured, all negative or ≤ 30 KB (list in [the explorer prompt](harness/prompts/fresh-explorer.md)). Slots 20–27 also retired: attention window, per-page gating of the costly text model (frees hours 17 % cheaper, but nothing yet buys hours), cheaper head, lattice codes, distillation, spelled embeddings |
 
@@ -85,7 +88,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    retraining, better parents, trained step sizes, codebooks and lattice codes have all been tried and lose or tie;
    changing *what* the network computes at equal size (short convolutions in attention, gated attention: slot 32) helps a
    small replica learn faster but not further, worth ≈ 0 on a model already trained for ~700 epochs.
-3. **Fresh explorers** keep testing structurally different ideas (protocol §6); 23 retired so far, list in
+3. **Fresh explorers** (paused after slot 37: the last dozen returned ≤ 30 KB) tested structurally different ideas (protocol §6); 23 retired so far, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md). Freed run time still has no buyer, so ideas that only save
    time score zero.
 4. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
