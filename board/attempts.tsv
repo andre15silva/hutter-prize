@@ -124,3 +124,13 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-23T23:16Z	qat	l3-p2l2x20	137	measured	<measured: +137 KB (full run)
 2026-11-24T04:05Z	qat	34-tokenizer-U1	-700	extrapolated	
 2026-11-24T12:10Z	explore	35-gptq-latent	-4130	extrapolated	
+2026-11-24T10:45Z	explore	36-cm3r20	2.5	extrapolated	
+2026-11-24T10:45Z	explore	36-sscmp1	2.0	extrapolated	
+2026-11-24T10:45Z	explore	36-sma255	0.5	extrapolated	
+2026-11-24T10:45Z	explore	36-apmm1	-0.3	extrapolated	
+2026-11-24T10:45Z	explore	36-apmp1	-3.9	extrapolated	
+2026-11-24T10:45Z	explore	36-cm3r16	-3.6	extrapolated	
+2026-11-24T10:45Z	explore	36-mxg080	-3.7	extrapolated	
+2026-11-24T10:45Z	explore	36-mxg125	-17.3	extrapolated	
+2026-11-24T10:45Z	explore	36-mxdec08	-7.4	extrapolated	
+2026-11-24T10:45Z	explore	36-mxdec32	-3.4	extrapolated	

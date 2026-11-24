@@ -2655,3 +2655,16 @@ Float 1.24302. At matched rate (interpolated):
   gradient+K-FAC pass, ~2–4 GPU-h). Not requested: the GPTQ result plus slot 03 make its prior low.
 * Evidence: `$HP_RUNS/s35/` (logs, soft35.json, soft35_kappa.npz, gptq/codes_18446682_A.npz), code
   `exp/35-gauge-fix:harness/explore35/`. CPU used so far ≈ 6 core-hours.
+
+## 2026-11-24T10:45Z — slot 36 — closed: run-time-neutral retune of the CPU stack's adaptation constants is flat (NEGATIVE)
+* One-step, one-at-a-time L1 scan of 10 variants (jobs 18446165–69, builds 18445586–94/631–632, commits 33d061c/83f888b),
+  exact bytes vs `stream_rate.tsv`. sma255/sscmp1 ran to 34.57 MB; I stopped the other four jobs at 24.6–27.6 MB (3.5 h)
+  once their deltas had settled. Table `$HP_RUNS/36-scan7/scan_table.tsv`; write-up `docs/notes/36-cm-retune.md`.
+* Articles (6–16 MB covered): every variant within ±0.025 %; full-stream estimates (metadata + text start + articles × 482 MB):
+  apm−1 +0.3 KB, apm+1 +3.9, cm3 rate 16 +3.6, cm3 rate 20 −2.5, StateMap1 limit 255 −0.5, SSCM rate +1 −2.0, mixer gain
+  ×0.8 +3.7, ×1.25 +17.3, lr-decay steps ×0.5 +7.4, ×2 +3.4 (KB of S; + = worse). Metadata zone complete: all within ±0.04 %.
+* Pre-registered kill line (single ≥ 0.02 % gain or greedy ≥ 0.05 %) not met; best combination < 10 KB if additive. The CPU
+  stack's constants are at a flat optimum with the transformer present (neif's own mixer tuning reproduced). Family closed.
+* Paper kill of a second family (bits-back on the archive copy of the weights): odd int4 levels are nearly empty (slot 31),
+  so alternatives are two steps away; ≤ ~20–50 KB. Slot 35 covers this family with a measured ceiling.
+* CPU used: ≈ 85 core-h (builds 13, runs 72). No GPU request.

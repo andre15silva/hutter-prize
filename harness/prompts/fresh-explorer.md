@@ -110,6 +110,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 35: redundancy in the weight container: gauge fixing (remaining exact symmetries ≤ 27.7 KB of S after RoPE / QK norm /
   conv+SiLU and NP2's permutation coding), GPTQ/OBQ re-rounding of the QAT weights (+0.072 bits/token, ≈ −4.1 MB: the net
   is fitted to its own round-to-nearest codes), soft coding of int4 codes (ceiling 55–343 KB, unmeasurable). Retired.
+* 36: retuning the CPU context-model constants (APM/StateMap/SSCM rates, mixer gain and LR decay) as error correctors
+  next to the transformer: every one-step change within ±0.025 % of article bytes, best −2.5 KB. Retired.
 Anything listed here is taken, including its close variants.
 
 ## What to do

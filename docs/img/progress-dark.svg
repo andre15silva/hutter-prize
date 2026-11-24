@@ -149,6 +149,16 @@
 <circle cx="751.3" cy="198.8" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"><title>l3-p2l2x20: +137 KB (measured)</title></circle>
 <text x="742.3" y="202.8" font-size="11" text-anchor="end" fill="#f0efec">measured: +137 KB (full run)</text>
 <circle cx="775.5" cy="287.0" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>34-tokenizer-U1: -700 KB (extrapolated)</title></circle>
+<circle cx="777.3" cy="212.9" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-cm3r20: +2 KB (extrapolated)</title></circle>
+<circle cx="784.3" cy="213.0" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-sscmp1: +2 KB (extrapolated)</title></circle>
+<circle cx="791.3" cy="213.2" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-sma255: +0 KB (extrapolated)</title></circle>
+<circle cx="798.3" cy="213.2" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-apmm1: -0 KB (extrapolated)</title></circle>
+<circle cx="805.3" cy="213.6" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-mxdec32: -3 KB (extrapolated)</title></circle>
+<circle cx="812.3" cy="213.6" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-cm3r16: -4 KB (extrapolated)</title></circle>
+<circle cx="819.3" cy="213.6" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-mxg080: -4 KB (extrapolated)</title></circle>
+<circle cx="826.3" cy="213.6" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-apmp1: -4 KB (extrapolated)</title></circle>
+<circle cx="833.3" cy="214.0" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-mxdec08: -7 KB (extrapolated)</title></circle>
+<circle cx="840.3" cy="215.0" r="4.2" fill="#1a1a19" stroke="#c98500" stroke-width="1.8"><title>36-mxg125: -17 KB (extrapolated)</title></circle>
 <path d="M107.0,413.0 L117.0,413.0 L112.0,420.0 Z" fill="#d95926"/>
 <path d="M194.6,413.0 L204.6,413.0 L199.6,420.0 Z" fill="#199e70"/>
 <path d="M235.1,413.0 L245.1,413.0 L240.1,420.0 Z" fill="#c98500"/>
