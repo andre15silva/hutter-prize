@@ -9,7 +9,7 @@
 # strict eval at every epoch end), eval false (no duplicate final eval) and stop_after_epochs (rx3a_stop.py: leave
 # after epoch STOP of the PLAN-epoch cosine plan). Not resumable (rx3a has no resume): a lost job restarts from zero.
 #
-# Env: ARM; PARENT_ARM (dir with train/model.tch, init/mixed_q7.npz); PKGROOT; PLAN (16); STOP (2); LR (1e-7);
+# Env: ARM; PARENT_ARM (dir with train/model.tch, init/mixed_q7.npz; or INIT_MODEL / MIXED explicitly); PKGROOT; PLAN (16); STOP (2); LR (1e-7);
 #      FINAL_MULT (1e-8); NGPU; WATCH_REF (optional)
 set -x
 set -uo pipefail
@@ -30,7 +30,7 @@ trap 'rm -rf "$LOCAL"' EXIT
 export HP_CACHE_DIR="$LOCAL/cache"
 hp_train_env "$LOCAL/pkg"
 [ -e "$PKGROOT/DONE" ] || { echo "package $PKGROOT has no DONE file" | tee -a "$RUN/stages.txt"; exit 5; }
-M0="$PARENT_ARM/train/model.tch"; NPZ="$PARENT_ARM/init/mixed_q7.npz"
+M0="${INIT_MODEL:-$PARENT_ARM/train/model.tch}"; NPZ="${MIXED:-$PARENT_ARM/init/mixed_q7.npz}"
 [ -s "$M0" ] && [ -s "$NPZ" ] || { echo "parent $M0 / $NPZ missing" | tee -a "$RUN/stages.txt"; exit 6; }
 [ -e "$A/DONE" ] && { echo "arm $ARM already done" | tee -a "$RUN/stages.txt"; exit 0; }
 STAGE_STREAMS=12 hp_stage stage 120m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" copy \
