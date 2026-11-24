@@ -2688,6 +2688,49 @@ Float 1.24302. At matched rate (interpolated):
   neif 3.1 dissection running (docs/notes/37b-exgirlfriend2.md). GPU only for ideas with ceiling ≥ 0.3 MB confirmed
   on the ladder.
 
+## 2026-11-24 — slot 38 — claim: depth and head pruning (board/slots/38-depth-prune.md)
+* Question: can removing whole layers / AttnRes block pairs, or KDA / attention heads, pay in S (weights counted twice)?
+  Slot 28 closed uniform MLP-width cuts; depth and heads were never tested.
+* Code: branch `exp/38-depth-prune` (worktree `$HP_WORK/wt/38`, from `exp/33-scaling-ladder`), `harness/slot38/`.
+  Runs: `$HP_WORK/runs/38-prune/`. Budget ≤ 15 GPU-h on 2026-259.
+
+## 2026-11-24 — slot 38 — break-even per unit (exact, no GPU) and PRE-REGISTERED eval0 gate (before any measurement)
+* Prices (`exp/38-depth-prune:harness/slot38/units38.py`, out `$HP_WORK/runs/38-prune/units38.json`): p2l2x20's exact
+  per-weight code costs (slot 31 `cost.npz`) + 2 B per int4 row scale + 2 B per non-int4 value; S = 2 × bytes;
+  break-even dCE* = S / 46.6 MB per bit/token. (The sum over the whole model is 2.6 % above the real container, so
+  these are slight over-estimates of the saving.)
+  | unit | params | S saved | dCE* (bits/token) |
+  |---|---:|---:|---:|
+  | KDA layer (mixer + MLP + 2 depth queries) | 593,347 | 441–476 KB | 0.0095–0.0102 |
+  | attention layer (+ its value-embedding table) | 505,218 | 373–381 KB | 0.0080–0.0082 |
+  | AttnRes pair (2 layers) | 1.10–1.19 M | 814–948 KB | 0.0175–0.0203 |
+  | KDA mixer / attention mixer / MLP alone | 200 k / 112 k / 393 k | 157–165 / 82–87 / 278–316 KB | 0.0034–0.0036 / 0.0018 / 0.0060–0.0068 |
+  | one KDA head (q/k/v/gate rows, o-proj columns) | 58,369 | 45–49 KB | 0.00101 |
+  | one attention query head | 24,576 | 16–19 KB | 0.00039 |
+* "Removing" under AttnRes replace (block 2): the sub-layer neither runs nor emits; its depth query is unused; the
+  other queries keep their weights and the softmax renormalises over the sources that exist; no zero source is
+  created (a zero source gets logit 0 and would take weight). A removed head = its slice of the output-projection
+  input zeroed (checked on CPU = zeroing its o-proj columns, max diff 0; patched forward with nothing removed = the
+  original arch.py forward, max diff 0, stand-in mixers). Eval0 = no training.
+* **Pre-registered gate for step 2 (ladder), written before the map is measured:**
+  1. Primary model: parent2 (bf16), k40 rung package (12.46 M tokens, every document). A unit passes if its eval0
+     dCE ≤ 10 × its break-even (slot 05 saw retraining recover ~6–7× of post-hoc damage for MLP units; slot 28's
+     p768: eval0 +0.313 → e4 +0.039, 8×).
+  2. A unit must be able to reach −0.2 MB at all: S saved > 0.2 MB. Single heads, single mixers and the 4
+     attention-head combination fail this by construction (≤ 165 KB) and are reported but never sent.
+  3. Phase-2 joint removals, rule fixed now (`specs38.py combos`): KH12 = in every KDA layer its least-damaging head
+     (12 heads, ≈ 0.57 MB); KH6 = the 6 KDA layers with the cheapest best head (≈ 0.28 MB); AH4 = every attention
+     layer's least-damaging query head (report only); L2 = the two layers with the lowest dCE / break-even, together.
+     Same gate (1)–(2).
+  4. At most 4 ladder candidates (≈ 1 GPU-h each), lowest dCE / break-even first, at most 2 of one kind
+     (layer / pair / MLP / head combo). p2l2x20 (strict, stride 2) is reported alongside; a candidate whose strict
+     ratio is > 2× its bf16 ratio is flagged in the note, not dropped.
+  5. Ladder kill (task rule): predicted full-scale e16 ΔS ≥ 0, or the ±2 SE band does not reach −0.2 MB.
+* 2026-11-24 slot 38 jobs: **18454054** eval0 map (4 A100, ≤ 2 h; slot `s38-eval0` → `harness/slot38/gpu/ablate38.sh`,
+  tasks: parent2 full map stride 1, p2l2x20 strict map stride 2, phase-2 combos for both, rung parents k40/k20/k10
+  without heads, stride 2; all on the k40 package). **18454090** = late-binding slot `s38-ladder` (4 A100, ≤ 3 h), bound
+  only after the gate is applied (unbound at start ⇒ exits in seconds).
+
 ## 2026-11-24T13:25Z — slot 43 — claim: offline SEMCACHE replay (board/slots/43-cache-replay.md); PRE-REGISTRATION
 * Bound, offline on CPU, what better cache SEARCH can gain in limits on top of today's SEMCACHE (lit review 41 idea
   2b–d, 12). Branch `exp/43-cache-replay` (worktree `$HP_WORK/wt/43`, from `exp/24-build`), runs `$HP_RUNS/43-replay/`.
@@ -2721,3 +2764,81 @@ Float 1.24302. At matched rate (interpolated):
   beyond a recall curve); compact index at ≤ 1.2 GiB and ≤ release time recovers < ½ of the release→exact gap → A3
   dies; layer-12 union < 50 KB over the best single key at equal RAM → A5 dies; post-norm < 15 KB → A4 dies;
   per-neighbour weighting < 20 KB → A6 dies; skipping removes < 30 % of lookups at < 5 KB loss → A7 dies.
+
+## 2026-11-24T15:05Z — slot 38 — eval0 ablation map (job 18454054): NO unit passes the pre-registered 10× gate
+* k40 package, every document (12.46 M tokens), parent2 bf16 base 1.335035; patched forward with nothing removed =
+  arch.py's forward **bit-identical on GPU** (orig == base, both models). p2l2x20 strict (from the container, stride 2,
+  6.29 M tokens) base 1.417483. Evidence `$HP_WORK/runs/38-prune/eval0/{parent2,p2l2x20,parent2-combos}.jsonl`.
+* Best dCE / break-even ratio per kind (bf16; strict in brackets). Gate is ≤ 10×:
+  * MLP alone: mlp6 +0.099 = 16.6× (10.9×), mlp14 18.2×, mlp11 19.2×, mlp15 20.3×; mlp0 309×, mlp3 168×;
+  * KDA head: H13.1 +0.0176 = 17.7× (10.6×), H9.2 17.8×; KDA heads range 17.7–434×;
+  * attention layer: L15 +0.164 = 20.4× (15.3×); L7 35.6×, L11 39×, L3 141×;
+  * AttnRes pair: P3 (layers 6–7) +0.388 = 22.2× (15.2×), P6 23.6×, P7 24.0×; P0 90×;
+  * KDA mixer: mix13 +0.088 = 25.9×; attention mixer: mix15 +0.042 = 24.2×;
+  * KDA layer: L13 +0.282 = 28.6× (16.4×), L6 35×, L12 36×; L0 +3.11 = 305×;
+  * attention query head: H15.0 +0.037 = 104×; every other attention head ≥ 357×.
+  * Phase-2 joint removals (pre-registered rule): L13+L15 +0.425 = 23.7×; KH6 +0.202 = 33.5×; KH12 +0.585 = 48.2×
+    (heads are super-additive: the 12 singles sum to +0.39); AH4 +0.730 = 499×.
+* The strict QAT model is consistently less damaged than bf16 (median 0.61×, correlation 0.96 across the 104 units),
+  but its best ratios (10.6–10.9×) are single heads and single MLPs, which cannot reach −0.2 MB even at dCE = 0.
+* Per the pre-registered rule: **no candidate goes to step 2.** Lowest layer index matters most (L0 / mlp0 / P0 are
+  catastrophic); the top attention layer (15) and the 6–7 pair are the least needed. No layer or head is near-redundant.
+
+## 2026-11-24T15:10Z — slot 38 — DIAGNOSTIC ladder (not a gate pass; pre-registered here before it runs)
+* Why: the gate's 10× rests on slot 05/28's recovery of *MLP-width* damage (6–11×). The layer-pruning literature
+  reports that depth can heal much better. A small test of that assumption for depth is worth ≈ 2 GPU-h of the 15.
+* Arms (prune38 spec, slot 33's lr-5e-4 ladder, k10/k20/k40, 16 epochs of the recovery plan, matched to the existing
+  `ftlr0.0005/ctl` runs; gate33 `damaged` own gates): **P3** (layers 6–7, S 814 KB; reaches −0.2 MB only if the
+  full-scale e16 dCE ≤ 0.0132, i.e. ≥ 29× recovery of eval0 +0.388) and **L15** (top attention layer, S 376 KB;
+  needs ≤ 0.0038, ≥ 43×).
+* Read: ln-N fit at e16 (and e4), ±2 SE. Kill (task rule): predicted ΔS ≥ 0 or the band does not reach −0.2 MB ⇒
+  depth closed. Otherwise: report as a candidate for a full-scale 16-epoch arm (lead's call). Also reported: the
+  implied recovery factor eval0 / predicted e16, against the 6–11× of width pruning.
+* Job 18454090 (slot `s38-ladder`, 4 A100, ≤ 3 h), released from hold now.
+
+* 2026-11-24T15:20Z slot 38: eval0 job 18454054 finished, 40.5 min × 4 A100 = **2.7 GPU-h**. Rung parents' maps
+  (k40/k20/k10, no heads, stride 2): damage is smaller at the rungs (median 0.32 / 0.44 / 0.57 of parent2's, growing
+  with N), rank correlation with parent2 0.74 / 0.71 / 0.76; p2l2x20 strict vs parent2 0.97. The diagnostic's units at
+  the rungs: P3 +0.285 / +0.320 / +0.441 (full +0.388), L15 +0.122 / +0.096 / +0.138 (full +0.164). Evidence
+  `$HP_WORK/runs/38-prune/eval0/k{40,20,10}.jsonl`.
+
+## 2026-11-24T16:05Z — slot 38 — diagnostic ladder result (job 18454090, 46 min × 4 A100 = 3.1 GPU-h)
+* Gaps arm − matched control (`ftlr0.0005/ctl`), bits/token, k40 / k20 / k10 → ln-N prediction ± 2 SE (fit38.py,
+  `$HP_WORK/runs/38-prune/fit38.json`):
+  * **L15** e4 +0.0314 / +0.0321 / +0.0279 → +0.0225 ± 0.0127; **e16 +0.0252 / +0.0256 / +0.0212 → +0.0148 ± 0.0120**
+    ⇒ ΔS **+0.32 MB** [−0.24, +0.87] (prune-calibrated /0.75: +0.55 MB). **KILL** (ΔS ≥ 0).
+  * **P3** e4 +0.0396 / +0.0422 / +0.0339 → +0.0252 ± 0.0286; **e16 +0.0287 / +0.0304 / +0.0236 → +0.0158 ± 0.0220**
+    ⇒ ΔS **−0.08 MB** [−1.10, +0.95] (/0.75: +0.17 MB). Not killed by the task rule (central < 0, band reaches −0.2),
+    but the band is wide because k20 sits above k40. Rung layer importance is idiosyncratic (eval0 rank corr 0.7),
+    so the per-rung scatter is larger than slot 33's seed noise.
+  * Implied recovery eval0 → full e16: L15 11× (as MLP width, 6–11×); P3 25×. Unlike width pruning (gap grows with N),
+    the depth gap shrinks with N (slopes −0.003 / −0.004 per e-fold).
+* Watcher: one `loss_vs_ref` hard-rule event on k20/P3 at step 80 (alarm-only mode, no action) although the arm had
+  `watch/own_gates`. The hard "ref + 0.15 nats" rule is not among those own_gates switches off; in stop mode it would
+  have killed a pre-registered prune arm. Flagged for the lead.
+
+## 2026-11-24T16:10Z — slot 38 — PRE-REGISTERED full-scale discriminator for P3 (before it runs)
+* Arm `full-P3`: warm_bf16 (the recovery run's start) with layers 6–7 removed (rx7q_prune38, spec P3), the recovery
+  run's own cfg (60-epoch b1 plan, lr 5e-4, seed, data order; 4 A100) with only name/out/_slot38/stop_at changed,
+  stop_at 4. Control: recovery e4 1.4063027 (the C2/C3 targets the ladder was calibrated on are the same setup).
+  Cost ≈ 3–4 GPU-h; total slot 38 would be ≈ 9–10 of the 15.
+* Rung e16/e4 gap ratio for P3 is 0.70–0.72 at every rung, so projected full e16 = 0.71 × e4.
+  * **KILL (depth closed)** if ΔCE(e4) > +0.0245 (projected e16 ΔS ≥ 0).
+  * **Lead's call for e16** (≈ 6 GPU-h more, beyond this slot's budget) if ΔCE(e4) ≤ +0.0186 (projected e16 band
+    reaches −0.2 MB).
+  * In between: report as sub-threshold, no more GPU.
+  The ladder predicts +0.0252 ± 0.0286 at e4.
+* 2026-11-24 slot 38: full-P3 submitted as job **18457740** (slot `s38-full-P3` → `harness/slot38/gpu/full38.sh`, 4 A100, ≤ 1:30).
+
+## 2026-11-24T17:05Z — slot 38 — full-scale P3 at e4 (job 18457740): KILL. Depth and head pruning closed (NEGATIVE)
+* full-P3 (layers 6–7 removed from warm_bf16, the recovery's own plan/seed/data on 4 A100): **e4 1.4421670 vs recovery
+  1.4063027, ΔCE +0.0359** (full package, 487.3 M tokens). Pre-registered kill line +0.0245 ⇒ **KILL**. Epoch-mean train
+  gaps 0.084 / 0.043 / 0.038 / 0.037 (flattening like slot 28's p768: 0.059 / 0.048 / 0.041 / 0.038).
+* Projected e16 with the rungs' e16/e4 ratio 0.71: +0.0255 ⇒ ΔS ≈ **+0.37 MB** (S saved 0.81 MB, cost 1.19 MB); at e4
+  itself +0.86 MB. Per byte of S, removing a pair costs more than the width cut: P3 +0.044 bits/token per MB of S
+  saved at e4, p768 +0.030.
+* The ladder predicted e4 +0.0252 ± 0.0286: the truth is inside the band at ratio 0.70, the same under-prediction as
+  the calibrated MLP prune targets (0.71 / 0.79). Applying that /0.75 to the e16 prediction gives +0.17 MB.
+* Verdict for the slot: no layer, AttnRes pair, sub-layer or head is redundant enough. Eval0 damage is 17–3,000× the
+  break-even; the two least-damaging units heal 11× (L15) and about 25× (P3), and still lose S. GPU total: 2.7 + 3.1 +
+  2.7 = **8.5 GPU-h** (cap 15). Note: `docs/notes/38-depth-prune.md`; code `exp/38-depth-prune`.

@@ -22,7 +22,7 @@ _Last updated: 2026-11-24_
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. Of 127 attempts, the best is the retrained transformer p2l2x20, measured by a full compression run at +137 KB (predicted +126 KB); everything else is at or below zero or slightly above it; none is near the award threshold at +0.93 MB." width="880">
+  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. Of 130 attempts, the best is the retrained transformer p2l2x20, measured by a full compression run at +137 KB (predicted +126 KB); everything else is at or below zero or slightly above it; none is near the award threshold at +0.93 MB." width="880">
 </picture>
 
 Each dot is one attempt, placed by when its result came in. Height is the bytes of score it would save against

@@ -25,148 +25,154 @@
 <line x1="64" x2="856" y1="107.8" y2="107.8" stroke="#e6e5e0" stroke-width="1"/>
 <text x="56" y="111.8" font-size="11" text-anchor="end" fill="#52514e">+1.0</text>
 <text transform="translate(16,258) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#52514e">S saved vs cmix-neif 2.0 (MB)</text>
-<line x1="154.1" x2="154.1" y1="424" y2="429" stroke="#bdbcb6"/>
-<text x="154.1" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 19</text>
-<line x1="274.3" x2="274.3" y1="424" y2="429" stroke="#bdbcb6"/>
-<text x="274.3" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 20</text>
-<line x1="394.5" x2="394.5" y1="424" y2="429" stroke="#bdbcb6"/>
-<text x="394.5" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 21</text>
-<line x1="514.7" x2="514.7" y1="424" y2="429" stroke="#bdbcb6"/>
-<text x="514.7" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 22</text>
-<line x1="634.8" x2="634.8" y1="424" y2="429" stroke="#bdbcb6"/>
-<text x="634.8" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 23</text>
-<line x1="755.0" x2="755.0" y1="424" y2="429" stroke="#bdbcb6"/>
-<text x="755.0" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 24</text>
+<line x1="151.4" x2="151.4" y1="424" y2="429" stroke="#bdbcb6"/>
+<text x="151.4" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 19</text>
+<line x1="268.0" x2="268.0" y1="424" y2="429" stroke="#bdbcb6"/>
+<text x="268.0" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 20</text>
+<line x1="384.5" x2="384.5" y1="424" y2="429" stroke="#bdbcb6"/>
+<text x="384.5" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 21</text>
+<line x1="501.1" x2="501.1" y1="424" y2="429" stroke="#bdbcb6"/>
+<text x="501.1" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 22</text>
+<line x1="617.6" x2="617.6" y1="424" y2="429" stroke="#bdbcb6"/>
+<text x="617.6" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 23</text>
+<line x1="734.2" x2="734.2" y1="424" y2="429" stroke="#bdbcb6"/>
+<text x="734.2" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 24</text>
+<line x1="850.7" x2="850.7" y1="424" y2="429" stroke="#bdbcb6"/>
+<text x="850.7" y="443" font-size="11" text-anchor="middle" fill="#52514e">Nov 25</text>
 <line x1="64" x2="856" y1="424" y2="424" stroke="#bdbcb6"/>
 <line x1="64" x2="856" y1="213.2" y2="213.2" stroke="#52514e" stroke-width="1.5"/>
 <text x="68" y="207.2" font-size="11.5" text-anchor="start" fill="#52514e">cmix-neif 2.0, best entry (93,388,956 B)</text>
 <line x1="64" x2="856" y1="114.8" y2="114.8" stroke="#0b0b0b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="852" y="108.8" font-size="11.5" text-anchor="end" fill="#0b0b0b">award threshold: −1 % (S ≤ 92,455,066 B)</text>
-<circle cx="101.5" cy="214.1" r="4.2" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.8"><title>c13-bf16-m5: -9 KB (extrapolated)</title></circle>
-<circle cx="108.5" cy="222.4" r="4.2" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.8"><title>c14-bf16-m4: -87 KB (extrapolated)</title></circle>
-<circle cx="115.5" cy="261.8" r="4.2" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.8"><title>c15-bf16-m3: -461 KB (extrapolated)</title></circle>
-<circle cx="122.5" cy="313.9" r="4.2" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.8"><title>c05-snap7-m0100k: -955 KB (extrapolated)</title></circle>
-<circle cx="152.5" cy="213.3" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-semfol: -1 KB (extrapolated)</title></circle>
-<circle cx="159.5" cy="213.5" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-semsp900: -2 KB (extrapolated)</title></circle>
-<circle cx="166.5" cy="214.9" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-semdeep: -16 KB (extrapolated)</title></circle>
-<circle cx="173.5" cy="216.6" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-bitl2000: -32 KB (extrapolated)</title></circle>
-<circle cx="180.5" cy="216.8" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-semq999: -34 KB (extrapolated)</title></circle>
-<circle cx="187.5" cy="217.4" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-bitl300: -39 KB (extrapolated)</title></circle>
-<circle cx="173.6" cy="217.4" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-bitl5000: -39 KB (extrapolated)</title></circle>
-<circle cx="180.6" cy="220.8" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-bitl15000: -72 KB (extrapolated)</title></circle>
-<circle cx="195.0" cy="229.4" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>07-A19-udelta: -153 KB (extrapolated)</title></circle>
-<circle cx="200.7" cy="229.8" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>07-L32-udelta-fw: -157 KB (extrapolated)</title></circle>
-<circle cx="207.7" cy="249.3" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>07-L32-gainall-g16: -342 KB (extrapolated)</title></circle>
-<text x="198.7" y="253.3" font-size="11" text-anchor="end" fill="#0b0b0b">test-time training</text>
-<circle cx="209.6" cy="242.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-l3x: -275 KB (measured)</title></circle>
-<text x="218.6" y="246.2" font-size="11" text-anchor="start" fill="#0b0b0b">retrained (QAT, 5 epochs)</text>
-<circle cx="216.6" cy="309.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-ctl: -909 KB (measured)</title></circle>
-<circle cx="223.6" cy="312.9" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-l0: -946 KB (measured)</title></circle>
-<circle cx="230.6" cy="392.1" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>qat5-h1q15: -1,697 KB (extrapolated)</title></circle>
-<text x="221.6" y="396.1" font-size="11" text-anchor="end" fill="#0b0b0b">±15 grid: not deployable, size estimated</text>
-<circle cx="230.7" cy="223.7" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>09-meta-typed: -100 KB (measured)</title></circle>
-<circle cx="233.0" cy="213.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>10-computable-numbers: +0 KB (measured)</title></circle>
-<circle cx="232.6" cy="213.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>08-specbatch: +0 KB (measured)</title></circle>
-<circle cx="240.1" cy="288.0" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-prng-frozen: -710 KB (extrapolated)</title></circle>
-<text x="231.1" y="292.0" font-size="11" text-anchor="end" fill="#0b0b0b">frozen random weights (CPU proxy)</text>
-<circle cx="249.9" cy="234.3" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-shipcont: -200 KB (measured)</title></circle>
-<circle cx="253.1" cy="310.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-markup-abstain: -920 KB (extrapolated)</title></circle>
-<circle cx="256.8" cy="324.6" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>08-tie-t2: -1,057 KB (measured)</title></circle>
-<text x="265.8" y="328.6" font-size="11" text-anchor="start" fill="#0b0b0b">weight-tied layers (T2, negative)</text>
-<circle cx="257.2" cy="402.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-xdoc-carry: -1,800 KB (extrapolated)</title></circle>
-<circle cx="261.0" cy="212.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-l2x: +11 KB (measured)</title></circle>
-<circle cx="268.1" cy="212.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-gram-mask: +3 KB (extrapolated)</title></circle>
-<circle cx="275.1" cy="228.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-succ-k2: -147 KB (extrapolated)</title></circle>
-<circle cx="266.8" cy="212.9" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>11-progsize-o2: +3 KB (measured)</title></circle>
-<circle cx="273.8" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-perwindow: +0 KB (extrapolated)</title></circle>
-<circle cx="280.8" cy="214.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-calib: -10 KB (extrapolated)</title></circle>
-<circle cx="270.2" cy="218.6" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-shipc-l2x: -51 KB (measured)</title></circle>
-<circle cx="277.2" cy="226.1" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-shipc-l3x: -122 KB (measured)</title></circle>
-<circle cx="284.2" cy="236.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-l3x: -218 KB (measured)</title></circle>
-<circle cx="291.2" cy="247.1" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-l1x: -322 KB (measured)</title></circle>
-<circle cx="282.4" cy="213.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>12-ship-once-tier1: +0 KB (measured)</title></circle>
-<circle cx="283.4" cy="235.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>12-bintree-clus: -215 KB (extrapolated)</title></circle>
-<circle cx="280.3" cy="232.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-drop-linkctx: -180 KB (extrapolated)</title></circle>
-<circle cx="287.3" cy="250.1" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-drop-post: -350 KB (extrapolated)</title></circle>
-<circle cx="294.3" cy="292.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-drop-pagerows: -750 KB (extrapolated)</title></circle>
-<circle cx="287.5" cy="419.8" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>12-shiponce-ft-c07: -1,960 KB (extrapolated)</title></circle>
-<circle cx="290.7" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>14-tmpl-params: +0 KB (extrapolated)</title></circle>
-<circle cx="297.7" cy="214.5" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>14-title-dict: -12 KB (extrapolated)</title></circle>
-<circle cx="293.3" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>13-coder-floor: +0 KB (extrapolated)</title></circle>
-<circle cx="300.3" cy="225.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>13-early-exit: -115 KB (extrapolated)</title></circle>
-<circle cx="311.7" cy="248.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>09-order-window: -336 KB (extrapolated)</title></circle>
-<circle cx="318.7" cy="259.1" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>09-order-greedy: -435 KB (extrapolated)</title></circle>
-<text x="327.7" y="263.1" font-size="11" text-anchor="start" fill="#0b0b0b">alt. article order (TF-IDF chain)</text>
-<circle cx="306.4" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>14-retr-input: +0 KB (extrapolated)</title></circle>
-<circle cx="296.5" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-bytemix: +0 KB (extrapolated)</title></circle>
-<circle cx="303.5" cy="214.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-bitl-48: -10 KB (extrapolated)</title></circle>
-<circle cx="303.1" cy="213.4" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>17-doc-steering: -2 KB (extrapolated)</title></circle>
-<circle cx="315.9" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>17-cm-screen: +0 KB (extrapolated)</title></circle>
-<circle cx="322.9" cy="213.5" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>17-doc-steering-mid: -3 KB (extrapolated)</title></circle>
-<circle cx="328.0" cy="218.9" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat40-l2x: -54 KB (measured)</title></circle>
-<circle cx="329.2" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>15-prefetch: +0 KB (extrapolated)</title></circle>
-<circle cx="336.2" cy="236.4" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>15-no-pgo: -220 KB (extrapolated)</title></circle>
-<circle cx="353.2" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>17-cm-bitscreen: +0 KB (extrapolated)</title></circle>
-<circle cx="363.4" cy="219.5" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>20-win-shrink: -60 KB (extrapolated)</title></circle>
-<circle cx="370.4" cy="236.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>20-win-extend: -223 KB (extrapolated)</title></circle>
-<circle cx="356.3" cy="209.7" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-p2l2x: +33 KB (measured)</title></circle>
-<circle cx="393.5" cy="269.1" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>19-multistream-b4: -530 KB (extrapolated)</title></circle>
-<circle cx="400.5" cy="282.8" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>19-multistream-b8: -660 KB (extrapolated)</title></circle>
-<circle cx="365.9" cy="261.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>20-win1024-trained: -456 KB (extrapolated)</title></circle>
-<circle cx="359.4" cy="213.8" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>18-skip-t9961-mask: -6 KB (extrapolated)</title></circle>
-<circle cx="366.4" cy="219.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>18-skip-t9961-skip: -58 KB (extrapolated)</title></circle>
-<circle cx="373.4" cy="285.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>18-skip-t98-mask: -683 KB (extrapolated)</title></circle>
-<circle cx="368.7" cy="212.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-ring2: +6 KB (extrapolated)</title></circle>
-<circle cx="375.7" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-idx2: -0 KB (extrapolated)</title></circle>
-<circle cx="382.7" cy="216.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-ringh: -34 KB (extrapolated)</title></circle>
-<circle cx="376.1" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>23-lattice-d4: +0 KB (extrapolated)</title></circle>
-<circle cx="376.4" cy="275.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-sgn1: -588 KB (measured)</title></circle>
-<text x="385.4" y="279.2" font-size="11" text-anchor="start" fill="#0b0b0b">rate-aware scales</text>
-<circle cx="383.4" cy="386.5" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-sgn2: -1,644 KB (measured)</title></circle>
-<circle cx="432.0" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>22-sepfold: +0 KB (extrapolated)</title></circle>
-<circle cx="429.4" cy="215.9" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-p2l15x: -26 KB (measured)</title></circle>
-<circle cx="436.4" cy="219.6" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-p2l26x: -61 KB (measured)</title></circle>
-<circle cx="471.9" cy="199.9" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>l1slope-p2l2x20: +126 KB (extrapolated)</title></circle>
-<text x="471.9" y="189.9" font-size="11" text-anchor="middle" fill="#0b0b0b">predicted: +126 KB (measured slope)</text>
-<circle cx="478.9" cy="204.8" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>l1slope-p2l26x: +80 KB (extrapolated)</title></circle>
-<circle cx="474.3" cy="271.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>23-lat-d4-qat: -550 KB (extrapolated)</title></circle>
-<circle cx="517.2" cy="226.9" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>25-loop-top2: -130 KB (extrapolated)</title></circle>
-<circle cx="523.8" cy="237.2" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>25-loop-t2-gpu: -228 KB (extrapolated)</title></circle>
-<circle cx="524.7" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>27-tables: +0 KB (extrapolated)</title></circle>
-<circle cx="576.3" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>26-kd-fp-tb: +0 KB (extrapolated)</title></circle>
-<circle cx="583.3" cy="245.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>26-kd-qat5: -310 KB (extrapolated)</title></circle>
-<circle cx="398.5" cy="259.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>21-gate-keep467: -440 KB (extrapolated)</title></circle>
-<circle cx="405.5" cy="284.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>21-gate-keep214: -674 KB (extrapolated)</title></circle>
-<circle cx="635.5" cy="213.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>29-condup-m96z20: -5 KB (extrapolated)</title></circle>
-<circle cx="642.5" cy="215.5" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>29-condup-m64z20: -22 KB (extrapolated)</title></circle>
-<circle cx="634.8" cy="281.0" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>28-p768-e4: -643 KB (extrapolated)</title></circle>
-<circle cx="649.2" cy="372.4" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>28-p512-e4: -1,510 KB (extrapolated)</title></circle>
-<circle cx="658.2" cy="218.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>30-order-bitsback-shuf64: -51 KB (extrapolated)</title></circle>
-<circle cx="657.0" cy="214.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>31-condweights-midgrad: -10 KB (extrapolated)</title></circle>
-<circle cx="693.4" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>32-blockdesign-insert-canon: +0 KB (extrapolated)</title></circle>
-<circle cx="700.4" cy="213.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>32-blockdesign-insert-sconv: -7 KB (extrapolated)</title></circle>
-<circle cx="707.4" cy="319.3" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>28-p512-e16: -1,007 KB (extrapolated)</title></circle>
-<circle cx="751.3" cy="198.8" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>l3-p2l2x20: +137 KB (measured)</title></circle>
-<text x="742.3" y="202.8" font-size="11" text-anchor="end" fill="#0b0b0b">measured: +137 KB (full run)</text>
-<circle cx="775.5" cy="287.0" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>34-tokenizer-U1: -700 KB (extrapolated)</title></circle>
-<circle cx="777.3" cy="212.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-cm3r20: +2 KB (extrapolated)</title></circle>
-<circle cx="784.3" cy="213.0" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-sscmp1: +2 KB (extrapolated)</title></circle>
-<circle cx="791.3" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-sma255: +0 KB (extrapolated)</title></circle>
-<circle cx="798.3" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-apmm1: -0 KB (extrapolated)</title></circle>
-<circle cx="805.3" cy="213.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-mxdec32: -3 KB (extrapolated)</title></circle>
-<circle cx="812.3" cy="213.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-cm3r16: -4 KB (extrapolated)</title></circle>
-<circle cx="819.3" cy="213.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-mxg080: -4 KB (extrapolated)</title></circle>
-<circle cx="826.3" cy="213.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-apmp1: -4 KB (extrapolated)</title></circle>
-<circle cx="833.3" cy="214.0" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-mxdec08: -7 KB (extrapolated)</title></circle>
-<circle cx="840.3" cy="215.0" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-mxg125: -17 KB (extrapolated)</title></circle>
-<path d="M107.0,413.0 L117.0,413.0 L112.0,420.0 Z" fill="#eb6834"/>
-<path d="M194.6,413.0 L204.6,413.0 L199.6,420.0 Z" fill="#1baf7a"/>
-<path d="M235.1,413.0 L245.1,413.0 L240.1,420.0 Z" fill="#eda100"/>
-<path d="M269.7,413.0 L279.7,413.0 L274.7,420.0 Z" fill="#eda100"/>
-<text x="283.7" y="419.0" font-size="10.5" fill="#52514e">−2.0 MB</text>
-<path d="M361.4,413.0 L371.4,413.0 L366.4,420.0 Z" fill="#eda100"/>
-<text x="375.4" y="419.0" font-size="10.5" fill="#52514e">−14 MB</text>
-<path d="M634.4,413.0 L644.4,413.0 L639.4,420.0 Z" fill="#2a78d6"/>
-<text x="648.4" y="419.0" font-size="10.5" fill="#52514e">−2.2 MB</text>
-<path d="M810.9,413.0 L820.9,413.0 L815.9,420.0 Z" fill="#eda100"/>
+<circle cx="100.0" cy="214.1" r="4.2" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.8"><title>c13-bf16-m5: -9 KB (extrapolated)</title></circle>
+<circle cx="107.0" cy="222.4" r="4.2" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.8"><title>c14-bf16-m4: -87 KB (extrapolated)</title></circle>
+<circle cx="114.0" cy="261.8" r="4.2" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.8"><title>c15-bf16-m3: -461 KB (extrapolated)</title></circle>
+<circle cx="121.0" cy="313.9" r="4.2" fill="#fcfcfb" stroke="#eb6834" stroke-width="1.8"><title>c05-snap7-m0100k: -955 KB (extrapolated)</title></circle>
+<circle cx="149.3" cy="213.3" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-semfol: -1 KB (extrapolated)</title></circle>
+<circle cx="156.3" cy="213.5" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-semsp900: -2 KB (extrapolated)</title></circle>
+<circle cx="163.3" cy="214.9" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-semdeep: -16 KB (extrapolated)</title></circle>
+<circle cx="170.3" cy="216.6" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-bitl2000: -32 KB (extrapolated)</title></circle>
+<circle cx="177.3" cy="216.8" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-semq999: -34 KB (extrapolated)</title></circle>
+<circle cx="184.3" cy="217.4" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-bitl300: -39 KB (extrapolated)</title></circle>
+<circle cx="170.2" cy="217.4" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-bitl5000: -39 KB (extrapolated)</title></circle>
+<circle cx="177.2" cy="220.8" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>06-bitl15000: -72 KB (extrapolated)</title></circle>
+<circle cx="191.1" cy="229.4" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>07-A19-udelta: -153 KB (extrapolated)</title></circle>
+<circle cx="196.5" cy="229.8" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>07-L32-udelta-fw: -157 KB (extrapolated)</title></circle>
+<circle cx="203.5" cy="249.3" r="4.2" fill="#fcfcfb" stroke="#1baf7a" stroke-width="1.8"><title>07-L32-gainall-g16: -342 KB (extrapolated)</title></circle>
+<text x="194.5" y="253.3" font-size="11" text-anchor="end" fill="#0b0b0b">test-time training</text>
+<circle cx="204.9" cy="242.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-l3x: -275 KB (measured)</title></circle>
+<text x="213.9" y="246.2" font-size="11" text-anchor="start" fill="#0b0b0b">retrained (QAT, 5 epochs)</text>
+<circle cx="211.9" cy="309.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-ctl: -909 KB (measured)</title></circle>
+<circle cx="218.9" cy="312.9" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-l0: -946 KB (measured)</title></circle>
+<circle cx="225.9" cy="392.1" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>qat5-h1q15: -1,697 KB (extrapolated)</title></circle>
+<text x="216.9" y="396.1" font-size="11" text-anchor="end" fill="#0b0b0b">±15 grid: not deployable, size estimated</text>
+<circle cx="225.7" cy="223.7" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>09-meta-typed: -100 KB (measured)</title></circle>
+<circle cx="227.9" cy="213.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>10-computable-numbers: +0 KB (measured)</title></circle>
+<circle cx="227.5" cy="213.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>08-specbatch: +0 KB (measured)</title></circle>
+<circle cx="234.8" cy="288.0" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-prng-frozen: -710 KB (extrapolated)</title></circle>
+<text x="225.8" y="292.0" font-size="11" text-anchor="end" fill="#0b0b0b">frozen random weights (CPU proxy)</text>
+<circle cx="244.3" cy="234.3" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-shipcont: -200 KB (measured)</title></circle>
+<circle cx="247.4" cy="310.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-markup-abstain: -920 KB (extrapolated)</title></circle>
+<circle cx="251.0" cy="324.6" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>08-tie-t2: -1,057 KB (measured)</title></circle>
+<text x="260.0" y="328.6" font-size="11" text-anchor="start" fill="#0b0b0b">weight-tied layers (T2, negative)</text>
+<circle cx="251.4" cy="402.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-xdoc-carry: -1,800 KB (extrapolated)</title></circle>
+<circle cx="255.1" cy="212.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-l2x: +11 KB (measured)</title></circle>
+<circle cx="261.9" cy="212.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-gram-mask: +3 KB (extrapolated)</title></circle>
+<circle cx="268.9" cy="228.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-succ-k2: -147 KB (extrapolated)</title></circle>
+<circle cx="260.5" cy="212.9" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>11-progsize-o2: +3 KB (measured)</title></circle>
+<circle cx="267.5" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-perwindow: +0 KB (extrapolated)</title></circle>
+<circle cx="274.5" cy="214.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-calib: -10 KB (extrapolated)</title></circle>
+<circle cx="263.7" cy="218.6" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-shipc-l2x: -51 KB (measured)</title></circle>
+<circle cx="270.7" cy="226.1" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat5-shipc-l3x: -122 KB (measured)</title></circle>
+<circle cx="277.7" cy="236.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-l3x: -218 KB (measured)</title></circle>
+<circle cx="284.7" cy="247.1" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-l1x: -322 KB (measured)</title></circle>
+<circle cx="275.8" cy="213.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"><title>12-ship-once-tier1: +0 KB (measured)</title></circle>
+<circle cx="276.8" cy="235.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>12-bintree-clus: -215 KB (extrapolated)</title></circle>
+<circle cx="273.6" cy="232.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-drop-linkctx: -180 KB (extrapolated)</title></circle>
+<circle cx="280.6" cy="250.1" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-drop-post: -350 KB (extrapolated)</title></circle>
+<circle cx="287.6" cy="292.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>10-drop-pagerows: -750 KB (extrapolated)</title></circle>
+<circle cx="280.8" cy="419.8" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>12-shiponce-ft-c07: -1,960 KB (extrapolated)</title></circle>
+<circle cx="283.7" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>14-tmpl-params: +0 KB (extrapolated)</title></circle>
+<circle cx="290.7" cy="214.5" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>14-title-dict: -12 KB (extrapolated)</title></circle>
+<circle cx="286.3" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>13-coder-floor: +0 KB (extrapolated)</title></circle>
+<circle cx="293.3" cy="225.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>13-early-exit: -115 KB (extrapolated)</title></circle>
+<circle cx="304.1" cy="248.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>09-order-window: -336 KB (extrapolated)</title></circle>
+<circle cx="311.1" cy="259.1" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>09-order-greedy: -435 KB (extrapolated)</title></circle>
+<text x="320.1" y="263.1" font-size="11" text-anchor="start" fill="#0b0b0b">alt. article order (TF-IDF chain)</text>
+<circle cx="299.1" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>14-retr-input: +0 KB (extrapolated)</title></circle>
+<circle cx="289.4" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-bytemix: +0 KB (extrapolated)</title></circle>
+<circle cx="296.4" cy="214.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>11-bitl-48: -10 KB (extrapolated)</title></circle>
+<circle cx="295.9" cy="213.4" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>17-doc-steering: -2 KB (extrapolated)</title></circle>
+<circle cx="308.2" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>17-cm-screen: +0 KB (extrapolated)</title></circle>
+<circle cx="315.2" cy="213.5" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>17-doc-steering-mid: -3 KB (extrapolated)</title></circle>
+<circle cx="320.0" cy="218.9" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat40-l2x: -54 KB (measured)</title></circle>
+<circle cx="321.1" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>15-prefetch: +0 KB (extrapolated)</title></circle>
+<circle cx="328.1" cy="236.4" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>15-no-pgo: -220 KB (extrapolated)</title></circle>
+<circle cx="344.5" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>17-cm-bitscreen: +0 KB (extrapolated)</title></circle>
+<circle cx="354.3" cy="219.5" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>20-win-shrink: -60 KB (extrapolated)</title></circle>
+<circle cx="361.3" cy="236.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>20-win-extend: -223 KB (extrapolated)</title></circle>
+<circle cx="347.5" cy="209.7" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-p2l2x: +33 KB (measured)</title></circle>
+<circle cx="383.5" cy="269.1" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>19-multistream-b4: -530 KB (extrapolated)</title></circle>
+<circle cx="390.5" cy="282.8" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>19-multistream-b8: -660 KB (extrapolated)</title></circle>
+<circle cx="356.8" cy="261.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>20-win1024-trained: -456 KB (extrapolated)</title></circle>
+<circle cx="350.2" cy="213.8" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>18-skip-t9961-mask: -6 KB (extrapolated)</title></circle>
+<circle cx="357.2" cy="219.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>18-skip-t9961-skip: -58 KB (extrapolated)</title></circle>
+<circle cx="364.2" cy="285.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>18-skip-t98-mask: -683 KB (extrapolated)</title></circle>
+<circle cx="359.3" cy="212.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-ring2: +6 KB (extrapolated)</title></circle>
+<circle cx="366.3" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-idx2: -0 KB (extrapolated)</title></circle>
+<circle cx="373.3" cy="216.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>16-sem-ringh: -34 KB (extrapolated)</title></circle>
+<circle cx="366.7" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>23-lattice-d4: +0 KB (extrapolated)</title></circle>
+<circle cx="366.9" cy="275.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-sgn1: -588 KB (measured)</title></circle>
+<text x="375.9" y="279.2" font-size="11" text-anchor="start" fill="#0b0b0b">rate-aware scales</text>
+<circle cx="373.9" cy="386.5" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-sgn2: -1,644 KB (measured)</title></circle>
+<circle cx="420.9" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>22-sepfold: +0 KB (extrapolated)</title></circle>
+<circle cx="418.3" cy="215.9" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-p2l15x: -26 KB (measured)</title></circle>
+<circle cx="425.3" cy="219.6" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>qat20-p2l26x: -61 KB (measured)</title></circle>
+<circle cx="459.5" cy="199.9" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>l1slope-p2l2x20: +126 KB (extrapolated)</title></circle>
+<text x="459.5" y="189.9" font-size="11" text-anchor="middle" fill="#0b0b0b">predicted: +126 KB (measured slope)</text>
+<circle cx="466.5" cy="204.8" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>l1slope-p2l26x: +80 KB (extrapolated)</title></circle>
+<circle cx="461.9" cy="271.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>23-lat-d4-qat: -550 KB (extrapolated)</title></circle>
+<circle cx="503.5" cy="226.9" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>25-loop-top2: -130 KB (extrapolated)</title></circle>
+<circle cx="510.0" cy="237.2" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>25-loop-t2-gpu: -228 KB (extrapolated)</title></circle>
+<circle cx="510.8" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>27-tables: +0 KB (extrapolated)</title></circle>
+<circle cx="560.7" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>26-kd-fp-tb: +0 KB (extrapolated)</title></circle>
+<circle cx="567.7" cy="245.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>26-kd-qat5: -310 KB (extrapolated)</title></circle>
+<circle cx="388.3" cy="259.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>21-gate-keep467: -440 KB (extrapolated)</title></circle>
+<circle cx="395.3" cy="284.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>21-gate-keep214: -674 KB (extrapolated)</title></circle>
+<circle cx="618.2" cy="213.7" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>29-condup-m96z20: -5 KB (extrapolated)</title></circle>
+<circle cx="625.2" cy="215.5" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>29-condup-m64z20: -22 KB (extrapolated)</title></circle>
+<circle cx="617.6" cy="281.0" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>28-p768-e4: -643 KB (extrapolated)</title></circle>
+<circle cx="631.6" cy="372.4" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>28-p512-e4: -1,510 KB (extrapolated)</title></circle>
+<circle cx="640.3" cy="218.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>30-order-bitsback-shuf64: -51 KB (extrapolated)</title></circle>
+<circle cx="639.2" cy="214.3" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>31-condweights-midgrad: -10 KB (extrapolated)</title></circle>
+<circle cx="674.4" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>32-blockdesign-insert-canon: +0 KB (extrapolated)</title></circle>
+<circle cx="681.4" cy="213.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>32-blockdesign-insert-sconv: -7 KB (extrapolated)</title></circle>
+<circle cx="688.0" cy="319.3" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>28-p512-e16: -1,007 KB (extrapolated)</title></circle>
+<circle cx="730.6" cy="198.8" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>l3-p2l2x20: +137 KB (measured)</title></circle>
+<text x="721.6" y="202.8" font-size="11" text-anchor="end" fill="#0b0b0b">measured: +137 KB (full run)</text>
+<circle cx="754.0" cy="287.0" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>34-tokenizer-U1: -700 KB (extrapolated)</title></circle>
+<circle cx="754.9" cy="212.9" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-cm3r20: +2 KB (extrapolated)</title></circle>
+<circle cx="761.9" cy="213.0" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-sscmp1: +2 KB (extrapolated)</title></circle>
+<circle cx="768.9" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-sma255: +0 KB (extrapolated)</title></circle>
+<circle cx="775.9" cy="213.2" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-apmm1: -0 KB (extrapolated)</title></circle>
+<circle cx="782.9" cy="213.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-mxdec32: -3 KB (extrapolated)</title></circle>
+<circle cx="789.9" cy="213.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-cm3r16: -4 KB (extrapolated)</title></circle>
+<circle cx="796.9" cy="213.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-mxg080: -4 KB (extrapolated)</title></circle>
+<circle cx="803.9" cy="213.6" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-apmp1: -4 KB (extrapolated)</title></circle>
+<circle cx="810.9" cy="214.0" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-mxdec08: -7 KB (extrapolated)</title></circle>
+<circle cx="817.9" cy="215.0" r="4.2" fill="#fcfcfb" stroke="#eda100" stroke-width="1.8"><title>36-mxg125: -17 KB (extrapolated)</title></circle>
+<circle cx="808.8" cy="201.5" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>38-ladder-P3: +111 KB (extrapolated)</title></circle>
+<circle cx="815.8" cy="243.0" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>38-ladder-L15: -283 KB (extrapolated)</title></circle>
+<circle cx="817.1" cy="248.9" r="4.2" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.8"><title>38-full-P3-e4: -339 KB (extrapolated)</title></circle>
+<path d="M105.5,413.0 L115.5,413.0 L110.5,420.0 Z" fill="#eb6834"/>
+<path d="M190.5,413.0 L200.5,413.0 L195.5,420.0 Z" fill="#1baf7a"/>
+<path d="M229.8,413.0 L239.8,413.0 L234.8,420.0 Z" fill="#eda100"/>
+<path d="M263.4,413.0 L273.4,413.0 L268.4,420.0 Z" fill="#eda100"/>
+<text x="277.4" y="419.0" font-size="10.5" fill="#52514e">−2.0 MB</text>
+<path d="M352.2,413.0 L362.2,413.0 L357.2,420.0 Z" fill="#eda100"/>
+<text x="366.2" y="419.0" font-size="10.5" fill="#52514e">−14 MB</text>
+<path d="M617.1,413.0 L627.1,413.0 L622.1,420.0 Z" fill="#2a78d6"/>
+<text x="631.1" y="419.0" font-size="10.5" fill="#52514e">−2.2 MB</text>
+<path d="M788.3,413.0 L798.3,413.0 L793.3,420.0 Z" fill="#eda100"/>
+<text x="802.3" y="419.0" font-size="10.5" fill="#52514e">−4.1 MB</text>
 </svg>

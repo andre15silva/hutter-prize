@@ -115,3 +115,6 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24 | g14 | slot 33: finish the k10 lr-5e-4 tie arm if job 18438776 stops it (1 A100, ≤ 0:50, after 18438776); usage at 02:00Z 53.4 GPU-h | 2026-259 | ≤ 0.8 |
 | 2026-11-24 | all slot 33 jobs (18437220 … 18440877) | (actual) slot 33 scaling ladder total, from sacct | 2026-259 | ≈ 55 |
 | 2026-11-24 | 18441332–90, 18442090, 18442113–16, 18442704–05 | (actual) slot 34 tokenizer gate, CPU proxy (8 cores per job; 59.3 core-h, of which 26.4 pre-registered gate, 32.9 post hoc incl. 16 core-h lost to a slow-node time-out) | 2026-259 | ≈ 3.7 |
+| 2026-11-24 | 18454054 | (actual) slot 38 eval0 ablation map: parent2 + p2l2x20 strict + 3 rung parents, 386 evaluations on the k40 package (4 A100 × 40.5 min) | 2026-259 | 2.7 |
+| 2026-11-24 | 18454090 | (actual) slot 38 diagnostic ladder P3 + L15 in prune mode (6 rung arms, 4 A100 × 46 min) | 2026-259 | 3.1 |
+| 2026-11-24 | 18457740 | (actual) slot 38 full-scale P3 prune arm to e4, matched to the recovery run (4 A100 × 40.6 min) | 2026-259 | 2.7 |

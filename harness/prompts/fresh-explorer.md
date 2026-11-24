@@ -112,6 +112,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   is fitted to its own round-to-nearest codes), soft coding of int4 codes (ceiling 55–343 KB, unmeasurable). Retired.
 * 36: retuning the CPU context-model constants (APM/StateMap/SSCM rates, mixer gain and LR decay) as error correctors
   next to the transformer: every one-step change within ±0.025 % of article bytes, best −2.5 KB. Retired.
+* 38 (main line): structured depth / head pruning (whole layers, AttnRes block pairs, mixers, MLPs, KDA and attention
+  heads, with retraining): eval0 damage ≥ 16.6× break-even for every unit; best pair (layers 6–7) at full scale e4
+  +0.036 bits/token ⇒ ≈ +0.37 MB. No layer or head is redundant. Retired.
 Anything listed here is taken, including its close variants.
 
 ## What to do
