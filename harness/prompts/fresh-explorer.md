@@ -104,6 +104,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 33 (method): calibrated scaling ladder (rungs = every 10th/20th/40th document of the real package, ln-N fit read off
   at full size; `exp/33-scaling-ladder`, docs/notes/33-scaling-ladder.md). A tool, not an idea: use it to size a redesign
   before any full-scale run (≈ 1 GPU-h from a trained parent, ≈ 40 GPU-h from scratch).
+* 34 (main line): transformer unit = dictionary code instead of byte (one row per code + local head for inner bytes,
+  exact on the coder's byte interface): +1.2–1.4 % bits/byte at equal params, growing with size and epochs (≈ −0.7 MB);
+  flat vocabularies die on table bytes. Retired, including close variants (byte decoder inside each code).
 Anything listed here is taken, including its close variants.
 
 ## What to do

@@ -22,7 +22,7 @@ _Last updated: 2026-11-24_
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. Of 115 attempts, the best is the retrained transformer p2l2x20, measured by a full compression run at +137 KB (predicted +126 KB); everything else is at or below zero or slightly above it; none is near the award threshold at +0.93 MB." width="880">
+  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. Of 116 attempts, the best is the retrained transformer p2l2x20, measured by a full compression run at +137 KB (predicted +126 KB); everything else is at or below zero or slightly above it; none is near the award threshold at +0.93 MB." width="880">
 </picture>
 
 Each dot is one attempt, placed by when its result came in. Height is the bytes of score it would save against
@@ -70,6 +70,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 | 2026-11-20 | **Quantisation-aware retraining reaches and slightly beats the shipped model**: 20 epochs from our parent +11 KB; from a parent matching upstream's (1.34495 bits/token) +33 KB. 40 epochs: no further gain. Restarting from shipped: −51 to −200 KB | board/scoreboard.tsv `L0-qat20-*`, docs/notes/04-quantisation-gap.md |
 | 2026-11-20 | The size penalty empties the odd quantisation levels (±1 used by 0.06–1.9 % of weights), so the quantiser effectively runs on a coarser grid; the per-row step sizes are not trained by the size term | board/log.md (slot 04) |
 | 2026-11-20 | **The CPU side is close to saturated**: new context models (≤ 0.05 %), larger final mixers, re-mixing, faster code, precision floors, article order, multi-stream decoding, per-document side information: all ≤ 30 KB or negative | docs/notes/09…19-*.md |
+| 2026-11-24 | **Predicting whole dictionary words instead of bytes does not pay.** One transformer row per dictionary code (with a small head for the bytes inside the code) can still give the coder exact byte probabilities, but at equal parameters it needs 1.2–1.4 % more bits per byte, and the gap grows with model size and training: ≈ 0.7 MB worse. Better first bytes (−2.8 %), much worse inner bytes (+13 %). Bigger vocabularies fail on table bytes alone (top 1,024 words: 0.37–0.58 MB of tables for 8.4 % fewer rows, and fewer rows only buy run time). CPU only, no GPU spent | docs/notes/34-tokenizer.md |
 | 2026-11-24 | **A cheap predictor for expensive redesigns works, within limits.** Train the change at 1/40, 1/20 and 1/10 of the data (document samples of the real package), fit the gap against log model size and read it off at full size. Checked against five results we already had at full scale (widen, two prunes, shorter window, weight tying): right sign on all five, within ×2 on 4 of 5 with the pre-registered settings (a thin pass); at the full model's learning rate all five within ×2 (that variant was added after the first rung, so not pre-registered). Reading the largest rung alone under-predicts by 1.5–4×. A design costs ≈ 1 GPU-h to screen from a trained model, ≈ 40 GPU-h from scratch (2 seeds + control); from-scratch magnitudes are not calibrated (sign and order only). 55 GPU-h | docs/notes/33-scaling-ladder.md |
 | 2026-11-23 | **Resizing the transformer does not reach the award.** The weights are paid twice, so a parameter must save ≈ 8 bits over the stream to pay. Matched retraining runs, each stopped by a pre-registered gate: MLP ×0.75 and ×0.5 lose more than they save at epoch 4 (+0.64, +1.51 MB; gaps still closing, so the true loss is smaller), ×1.5 gains a third of its cost at epoch 16 (+2.15 MB) and does not fit the run-time limit. A fit through the three puts the optimum at 0.9–1.0× today's width, worth 0 to −60 KB. The data is in-sample, so the loss has no useful floor of its own; the minimum that matters is S over size, and we are at or near it. The last long shot is closed too: resumed to epoch 16, the 0.5× gap stops closing at +0.071 bits/token (needed ≤ +0.062), ≈ +1.0 MB worse | board/log.md (slot 28), docs/notes/28-size-frontier.md |
 | 2026-11-23 | **The compressor cannot usefully rebuild its weight copy from the data.** Gradients computed on 5 M tokens of enwik9 predict the quantised weights' low bits 52–53 % of the time; that saves 1–3 KB of the 3.4 MB copy, and the gain stops growing with more tokens (slot 31). Article order is also near its bound (slot 30) | docs/notes/30-*.md, docs/notes/31-condweights.md |
@@ -88,8 +89,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    [the explorer prompt](harness/prompts/fresh-explorer.md). Freed run time still has no buyer, so ideas that only save
    time score zero.
 4. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
-   scratch (first candidate: the tokenizer / vocabulary) can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and
-   order of magnitude.
+   scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the
+   tokenizer, failed its CPU gate before any GPU (slot 34); no other redesign candidate is queued.
 
 Honest expectation today: the best candidate is ≈ 1/7 of the award margin. Nothing measured so far shows a path to the
 award; the size study removed one of the two big remaining hopes.
