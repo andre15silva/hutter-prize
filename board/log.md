@@ -4612,3 +4612,17 @@ Float 1.24302. At matched rate (interpolated):
   (≤ 512 B, `data/prefix.npz`), a crude stand-in for that cross-document channel. Arms: {A, B1} × {plain, -pre} ×
   seeds {0, 1}; B2 × seeds {0, 1}; A/B1 -pre at d 192 × 6 layers. Kill line unchanged; it is applied to the -pre arms
   (the fairer pair) and reported for both.
+
+## 2026-11-25T16:35Z — slot 49 — Test 1 RESULT: GLN halfspace gating of a mixer KILLED at the coder; slot done
+* L1 10 % (job 18472640, node221, build 18472494 = `exp/49-gln-sparse@f33ca03` + p2l2x20, `-DHP49_GLN=1`): control
+  8,333,072 B = slot 24's p2l2x20 output exactly. Coder bytes vs control: **F4 +207 B, F6 +659 B** (final-mixer add
+  row, ctx Sel24 × 2^m halfspace code of `LastHidden()`), **A4 +226 B, A6 +209 B** (layer-0 mixer of the fxcm
+  confidence × (2^m + 1)). Extrapolated ×10: +2.1 / +6.6 / +2.3 / +2.1 KB. Halfspace codes well spread (H = 3.91 of
+  4, 5.66 of 6 bits over 33.5 M live bytes). F gains ≈ 80 B in the first live MB, then loses steadily.
+* **Kill line (gain < 8 KB at 10 %): all four arms killed, with the wrong sign.** Time: instructions +0.02–0.03 %
+  (≈ +0.01 h); cycle deltas (+8…+32 %) are core-to-core noise on a shared node (−1.4…−8.6 % on the identical
+  pre-transformer prefix), unresolved and moot. Prediction (−1…−5 KB) wrong in sign.
+* Job 18472616 (first attempt) ran every arm as control: apptainer `--env` splits values on commas; cancelled after
+  1 min; GLN49 now uses ':'.
+* Slot 49 done: both tests killed (test 2 at 09:40Z). Compute ≈ 62.3 CPU core-h (≈ 3.9 GPU-h equivalent), no GPU.
+  Note: docs/notes/49-gln-sparse.md. Branch exp/49-gln-sparse pushed.

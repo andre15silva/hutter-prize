@@ -6,7 +6,13 @@ _2026-11-25. Branch `exp/49-gln-sparse` (worktree `$HP_WORK/wt/49`, from `exp/24
 `board/log.md` 2026-11-25T08:05Z._
 
 ## Answer
-TEST1_ANSWER
+* **Test 1 (GLN halfspace gating): killed at the coder.** Selecting a mixer's weight row additionally by m = 4 or 6
+  sign bits of seeded random projections of the transformer's last-layer state makes every arm **worse** on the real
+  coder over 10 % of the stream: final-mixer add row +207 B (m = 4) / +659 B (m = 6), fxcm-confidence layer-0 mixer
+  +226 B / +209 B, against a gain of ≥ 8 KB needed. Extrapolated ×10: **ΔS = +2.1 / +6.6 / +2.3 / +2.1 KB**. The bits
+  are informative in the sense of being well spread (3.91 of 4, 5.66 of 6 bits of entropy), but the mixers already
+  see the transformer through its probability, its path/confidence selector and the BITLSTM's 32-value projection of
+  the same state; splitting their rows only slows their learning.
 
 * **Test 2 (sparse-and-wide MLPs): killed on the CPU, before any GPU time.** On the contest core type (EPYC 9534, one
   pinned core, AVX2 as the release build), d_mlp 2048 at 50 % sparsity costs 1.5–4.6× the time per stored nonzero of
@@ -16,7 +22,51 @@ TEST1_ANSWER
 
 ## Test 1 — GLN-style gating
 
-TEST1_BODY
+### Where the state is and which mixer hosts it
+* **Mixers** (`predictor.cpp` `AddMixers`): 20 layer-0 mixers over the 563-wide input row, each with a context-selected
+  weight row (`Mixer`, hash map of ≤ 10,000 rows, overflow to one shared row), then the final mixer `mixer_1_[0]`
+  (24 inputs, keyed by the transformer gate zone) plus one add row `mixer_1_[1]` (keyed by `Sel24` = transformer path
+  state × confidence class on live bytes) and a Bayes term. The frozen BITLSTM reads stage-1 columns 0–2 and 17–21 and
+  drops 3–16.
+* **State:** `Tf1Engine::LastHidden()` = `xn` of the last step, the RMS-normed residual the unembedding reads (192
+  floats), valid until the next `Step()`. SEMCACHE hashes a different vector (`LastKey()`, the depth-mixed input of the
+  last MLP) and only on lookup rows; its code is not reused here.
+* **Hosts:** (F) the final add row: GLN at the last layer, 24 inputs, ≤ 1,552 rows; (A) layer-0 mixer #6, keyed by the
+  fxcm confidence (`auxiliary_context_`, 16 values): the only layer-0 context small enough to multiply by 2^6 + 1 under
+  the 10,000-row cap, and a column the frozen BITLSTM does not read. Other layer-0 contexts are 2^14–2^16 wide.
+
+### Method
+* Switch `-DHP49_GLN=1` (`compressor/src/gln49.h`, hooks in `KtxSelect` and `FwSetInput`, so `Predict()` keeps its PGO
+  entry), runtime `GLN49="host=F|A:m=4|6"`; unset = unmodified predictor. h = m signs of ±1 projections (splitmix64,
+  seed 0x49) of `LastHidden()` standardised by a running mean / std over live bytes (refreshed every 4,096, frozen at
+  2^20), computed once per byte on live rows (gate zone 0 and a live slot row). F: ctx = 16 + Sel24·2^m + h on live
+  bytes (gate zone otherwise, as before). A: ctx = aux·(2^m + 1) + (live ? 1 + h : 0). Rows learn by the mixer's usual
+  update and start at zero (F) or as fresh rows (A).
+* Build 18472494 (`exp/49-gln-sparse@f33ca03` + p2l2x20 container, `-DL1_HARNESS=1 -DHP49_GLN=1`). L1 to 10 %
+  (49,605,930 B), job 18472640, five arms on five pinned cores of node221. (A first job, 18472616, ran every arm as
+  control: apptainer `--env` splits its value on commas; cancelled after 1 min, the separator is now ':'.)
+* Conversion: ΔS(full) ≈ 10 × Δ(10 %) (transformer-live rows 487.3 M / 36.6 M in the prefix = 13.3, less the ≈ 25 %
+  linear-extrapolation overestimate; plain stream ratio 10.1).
+
+### Results (coder bytes at 10 %; control = 8,333,072 B, identical to slot 24's p2l2x20 dump)
+
+| arm | Δ bytes at 3.7 / 4.9 / 7.4 / 9.9 % | ΔS full (×10) | H(h) | Δ instructions | Δ cycles (noisy, see below) |
+|---|---|---:|---|---:|---:|
+| F4 final add row, m = 4 | −79 / −12 / +89 / **+207** | +2.1 KB | 3.91 / 4 | +0.02 % | +8.5 % |
+| F6 final add row, m = 6 | −77 / +130 / +319 / **+659** | +6.6 KB | 5.66 / 6 | +0.03 % | +12.6 % |
+| A4 layer-0 #6, m = 4 | +33 / +104 / +186 / **+226** | +2.3 KB | 3.91 / 4 | +0.02 % | +31.7 % |
+| A6 layer-0 #6, m = 6 | +29 / +97 / +166 / **+209** | +2.1 KB | 5.66 / 6 | +0.03 % | +14.1 % |
+
+* The transformer is off in the first 13.0 MB, so all differences start at 2.6 %. F gains ≈ 80 B in its first MB of
+  live text (fresh selector rows track the state) and loses steadily after; A is worse from the start.
+* **Time:** instructions +0.02–0.03 % (≈ +0.01 h at full length). The cycle counts cannot resolve the +0.2 h line: on
+  the identical pre-transformer prefix the five cores already differ by −1.4 … −8.6 % per interval, and the arms ran on
+  a node shared with another 30 % L1 job. Unresolved, but moot: the byte result kills every arm.
+* **Verdict: killed** (pre-registered kill: gain < 8 KB at 10 %; all four arms have the wrong sign). Prediction was
+  −1…−5 KB, P(pass) 0.2: wrong in sign, right in verdict. This is the slot 17 / 36 pattern again: the mixers are
+  saturated in what transformer side information can tell them, and more context rows cost learning speed.
+* Not tried (no case for them after this): m = 2, centring without scaling, PCA instead of random directions, other
+  hosts (the final row itself, a new layer-0 mixer would change the BITLSTM's input geometry).
 
 ## Test 2 — sparse-wide int4 MLP kernels
 
@@ -92,7 +142,13 @@ active units stays at today's ≈ 126 per row (then mlp.down is unchanged and C3
 the line at three of four pollution levels), or an AVX-512 target. The GPU ladder (≈ 40 GPU-h) is not proposed.
 
 ## Compute
-COMPUTE_BODY
+| job | what | cores × time | core-h |
+|---|---|---|---:|
+| 18472494 | build 49-gln (ltbuild, p2l2x20 container) | 4 × 0:10 | 0.67 |
+| 18472616 | L1 10 % (arms all ran as control; cancelled) | 10 × 0:01 | 0.21 |
+| 18472640 | L1 10 %: ctl, F4, F6, A4, A6 | 10 × 6:08 | 61.3 |
+| 18472579, 18472625, 18472656, 18472657 | bench49 kernel timing | 2 × ≤ 0:01.5 each | 0.14 |
+| | **total** (berzelius-2026-259, CPU only) | | **≈ 62.3 (≈ 3.9 GPU-h equivalent)** |
 
 ## Reproduce
 ```
@@ -100,7 +156,7 @@ source harness/env.sh; cd $HP_WORK/wt/49
 # test 1: build (p2l2x20 container), then L1 to 10 % with one GLN49 string per arm (':' separates, not ',')
 sbatch -A $HP_ACCOUNT --export=ALL,REV=f33ca03,NAME=49-gln,SRC=$PWD/compressor,CONTAINER=$HP_RUNS/04-qgap/full/arms/p2l2x20/export/container.np2.c5,DEFS="-DL1_HARNESS=1 -DHP49_GLN=1" $HP_WORK/wt/24-build/harness/slurm/ltbuild.sbatch
 sbatch -A $HP_ACCOUNT -c 10 -t 10:00:00 --export=ALL,TAG=49-gln-sparse/l1,BUILD=49-gln,ARMFILE=$HP_RUNS/49-gln-sparse/l1/arms.tsv,STOP_PCT=10 harness/gln49/l1run49.sbatch
-python3 $HP_REPO/harness/bin/l1_compare.py ctl=$HP_RUNS/49-gln-sparse/l1/ctl F4=... F6=... A4=... A6=...
+cd $HP_RUNS/49-gln-sparse/l1 && python3 $HP_REPO/harness/bin/l1_compare.py ctl=ctl F4=F4 F6=F6 A4=A4 A6=A6
 # test 2: build bench49 in the container (flags in the commit), then
 sbatch -A $HP_ACCOUNT --export=ALL,TOKENS=4096 harness/sparse49/bench49.sbatch
 ```

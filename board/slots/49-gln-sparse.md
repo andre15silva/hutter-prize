@@ -19,3 +19,10 @@ weightcoding.md idea 3 and arch.md idea 1 (review #4)._
    proposal.
 
 Not overlapping: slot 42 (EG2 port: BITLSTM reset, SEMCACHE search/second cache), 43 (cache replay), 47 (FW head, closed).
+
+## Status 2026-11-25T16:35Z — done (both tests killed)
+* Test 1: L1 10 % against the control (= p2l2x20, 8,333,072 B): F4 +207 B, F6 +659 B, A4 +226 B, A6 +209 B
+  (≈ +2 … +7 KB extrapolated); kill line needed ≤ −8 KB. Instructions +0.02–0.03 %.
+* Test 2: best structured pattern (4:8 shared by 8 rows, down lower bound) 1.49–1.75× per stored nonzero and
+  +4.1–7.1 h; per-row 4:8 2.2–4.6×; CSR 3.7–12×. Killed on both lines; no GPU ladder proposed.
+* Compute ≈ 62.3 CPU core-h, no GPU. Note: docs/notes/49-gln-sparse.md.
