@@ -91,7 +91,7 @@ def main():
     out = cfgj["out"]
     os.makedirs(out, exist_ok=True)
     torch.manual_seed(int(cfgj.get("seed", 1)) * 1000 + rank)
-    raw, cfg = rx3a.build_model(cfgj, "fp32", device, main_p)
+    raw, cfg = rx3a.build_model(cfgj, cfgj.get("eval_phase", "fp32"), device, main_p)  # slot 48: rungs with d_head < 16 need "qat" (flex attention)
 
     # ---- base state (QAT): strict load, mixed grids
     sd = torch.load(cfgj["base_init"], map_location="cpu", weights_only=True)
