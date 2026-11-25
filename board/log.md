@@ -3519,6 +3519,38 @@ Float 1.24302. At matched rate (interpolated):
   exact sequential form. Only if it passes: a 2–4 GPU-h ladder fine-tune (A plain CE, B + β·mix-CE), kill lines 2, 3
   of the note.
 
+## 2026-11-25T01:35Z — slot 48 — step 1 RESULT: transform coding KILLED (plain); PRE-REGISTRATION step 2 (DQ vs ECSQ, PTQ)
+* (Correction: my claim entry above is stamped 03:30Z; it was written at ≈ 00:50Z UTC.)
+* **Step 1** (jobs 18466409, 18466435; 4 cores × < 2 min; `harness/slot48/tc_audit.py` → `$HP_RUNS/48-wcode/tc_audit2.json`),
+  155 int4 matrices, sides with ≥ as many samples as dimensions (61 % of weights per side). Weighted means, b/w:
+
+  | model / side | AM/GM | shuffled null | excess | 2-fold cv | DCT | basis | **net (review formula)** |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | p2l2x20 codes, mix inputs | 0.399 | 0.324 | 0.075 | 0.020 | 0.005 | 2.00 | **−1.70** |
+  | p2l2x20 codes, mix outputs | 0.412 | 0.321 | 0.091 | 0.012 | −0.011 | 1.99 | **−1.68** |
+  | parent2, mix inputs | 0.437 | 0.323 | 0.114 | 0.026 | 0.008 | 2.00 | **−1.66** |
+  | parent2, mix outputs | 0.448 | 0.321 | 0.127 | 0.023 | −0.011 | 1.99 | **−1.64** |
+
+  Best single tensor (parent2 `embedding.last_table`): +0.008 in-sample, −0.07 cv. **Kill line (net < 0.05 b/w): killed on
+  every tensor family.** As predicted: 80 % of the in-sample gain is sample-covariance spread (the null), cv ≤ 0.026, DCT ≈ 0.
+* Not part of the kill, recorded for others: under the K-FAC input-covariance metric (slot 31, 148 layers) the optimal
+  transform would save **1.46 b/w** at 3 b/w (Gaussian reverse water-filling) — the inputs are strongly anisotropic. It is
+  not reachable at equal function with int4 kernels: the codes would live in a rotated basis and every layer input would
+  need a float d×d transform at run time (est. +10–20 h at all 192-wide sites). Per-input-column steps alone (high rate,
+  K-FAC diagonal): 0.118 b/w (PTQ upper bound; would need a per-channel gain at each norm and QAT).
+* **Step 2 pre-registration.** `harness/slot48/dq48.py`: PTQ of bf16 parent2 by RDO with the K-FAC diagonal as distortion
+  weight; per-row bf16 step = α × per-row MSE step; levels stay integers in [−7, 7] (int4 kernels unchanged).
+  Arms: ecsq (15-level symbol, per-tensor adaptive KT rate) vs dq4 (VVC table) and dq8 (best of 56 recursive 8-state
+  machines on a Laplacian source: next = ((p ⊕ h(s)) << 2) | (s >> 1), h = bits {0,1}, quantiser = bits {1,2}),
+  symbols coded with per-(tensor, state) adaptive KT contexts. Grid over α and λ on CPU (predicted K-FAC loss vs rate),
+  then 6–10 points on the GPU (qeval48 = slot 45's evaluator + weight override; s33-k40 stride 2, 6.29 M scored
+  tokens, ≈ 20 s each; ≤ 0.5 GPU-h) with float and RTN controls.
+* **Kill:** DQ < 0.003 bits/token better than ECSQ at equal bytes (interpolated CE vs coded bytes), or odd levels refill
+  with no rate gain. **Prediction: killed.** On a unit Laplacian (job 18466454) both trellises gain ≈ 0.8 dB granularly
+  but the 15-level clamp halves DQ's range at a given rate: at 2.6 b/w dq4/dq8 are 0.27/0.25 b/w *worse* than ECSQ, and
+  DQ cannot reach 3 b/w without clipping. I expect the same on the real weights (p2l2x20 already piles 3.9 % of codes at
+  ±7).
+
 ## 2026-11-25T01:40Z — slot 46 — RESULTS: ±15 killed at s = 0.5 (A −7.6, B −1.1 KB); ±3 on low-loss MLP-down passes (−115 KB); wd0 killed (−26 KB); retention ≈ 10–13 %
 * Jobs 18461198/199/200/201/967 (2 A100 each, 2:54–2:56 h, COMPLETED, no watcher alarms; rx7r_wd log: "Muon weight_decay
   forced to 0"). Exports (CPU, np2w.py) 18466337–41 (finals), 18466342–49 (m46ctl/m46wd0 milestones e1–e4); every
@@ -3536,3 +3568,12 @@ Float 1.24302. At matched rate (interpolated):
 * Engine: ENC_INT5W loader + wide dense kernels (exact int32 flush); p2l2x20 prefix encode byte-identical to slot 04's
   18387767; synthetic ±15 round trip exact (CPU 18461171/193/178/179/194/195/196, helper). Trained-container runs pending.
 * GPU total slot 46: **29.3 GPU-h** (cap 33). Note: docs/notes/46-mixed-precision.md. No 20-epoch or combined run launched.
+
+## 2026-11-25T03:10Z — lead — slot 46 screen accepted; one 20-epoch ±3 MLP-down arm approved
+* ±15 on head/embeddings/attention: killed at s = 0.5 (A −7.6, B −1.1 KB); retention of the PTQ +1-bit gain only 10–13 %.
+  wd0: −26 KB at s = 0.5, killed (marginal). ±3 on MLP-down L4/6/7/11/14: −115 KB (s 0.5) / −46 KB (s 0.765), passes.
+* Slope convention from now on: CE *gains* are scored at both 0.765 and 0.5 (slot 40 measured 0.512 on a hard-byte gain);
+  CE *losses* at 0.765 (slot 24 measured 0.73–0.79 on worse models). Under this the λ-only control is answered by the
+  existing λ series, so it is not run.
+* Approved: one 20-epoch arm, p2l2x20 recipe + ±3 MLP-down (+25 GPU-h to slot 46), then strict CE, container and an L1
+  10 % slope run. GPU used in the last 7 days ≈ 672 GPU-h (sacct), under the 750 soft cap.
