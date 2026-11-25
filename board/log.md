@@ -3463,3 +3463,16 @@ Float 1.24302. At matched rate (interpolated):
     With the same slope the other arms shrink alike (f16s2 e2 ≈ −53, frz1 ≈ −52, frz2 ≈ −62 KB) — inference, not measured.
 * Recommendation: ΔS ≤ −30 KB holds after the measured slope ⇒ an L3 full compress of the stk1 container is warranted
   (lead's call). For anything else from this family, score with s ≈ 0.5, not 0.765.
+
+## 2026-11-25T02:30Z — lead — slot 40 accepted; full L3 run of stk1 queued
+* Slot 40 final (docs/notes/40-fp32-finish.md): stk1 = frz1 + 1 epoch of upstream's 07_fp32 stage, −0.0025203 bits/token,
+  container 3,485,404 B (sha256 9f2a7d60…). Its own L1 slope is 0.512 (not 0.765), so ΔS ≈ −74 KB vs p2l2x20
+  (band −64…−83), S ≈ 93,178,000 extrapolated. Iterative freezing killed. Slot GPU total 28.3 GPU-h.
+* Lesson for every later candidate: gains concentrated on hard bytes pass through less; score with a measured L1 slope,
+  or s ≈ 0.5 for this family, not 0.765.
+* Queued on berzelius-2026-259 (CPU only), slot 24's recipe (exp/04-loader@65df74e, `ltbuild.sbatch` with DEFS empty,
+  `fullrun.sbatch`): release build 18466353 (`builds/40-rel-stk1`) → compress 18466354 (`runs/40-stk1-compress`)
+  → decompress 18466355 (`runs/40-stk1-decompress`, round trip vs enwik9 sha256). ≈ 55 h each, result ≈ Nov 29.
+* Why now, not after the combined candidate: it needs no GPU, it turns an extrapolation into a verified entry, and it
+  measures the 0.512 slope at full scale. The combined candidate (slot 46 mixed precision / wd 0 + slot 42 CPU port)
+  gets its own full run later.
