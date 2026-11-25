@@ -26,10 +26,10 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 import torch.nn.functional as Fn  # noqa: E402
 
+import rx3  # noqa: E402  (puts the upstream tree, pysrc, on sys.path)
+import rx7r  # noqa: E402
 import arch  # noqa: E402
 import fwtorch  # noqa: E402
-import rx3  # noqa: E402
-import rx7r  # noqa: E402
 from tft import runner as tftrun  # noqa: E402
 
 CFG = json.load(open(sys.argv[1]))
@@ -100,6 +100,9 @@ def fw_forward(raw, orig_forward, input_tokens, priors, loss_mask, output_tokens
     main = torch.where(mask, lossv, 0.0).sum()
 
     # ---- the FW chain over this micro-batch's scored rows, in stream order ----
+    import time as _time
+    torch.cuda.synchronize()
+    t_fw0 = _time.time()
     if G["n_mb"] % G["per_epoch"] == 0:
         G["state"].reset_()
     G["n_mb"] += 1
@@ -144,10 +147,15 @@ def fw_forward(raw, orig_forward, input_tokens, priors, loss_mask, output_tokens
                                           mix_a=MIXA, lp_main=lp_main.detach())
         ret = main
     st.detach_()
+    torch.cuda.synchronize()
+    t_fw = _time.time() - t_fw0
+    t_mb = _time.time() - G.get("t_last", t_fw0)
+    G["t_last"] = _time.time()
     if G["log"] is None:
         G["log"] = open(os.path.join(CFG["out"], "fw.r%d.jsonl" % RANK), "a")
     G["log"].write(json.dumps({"mb": G["n_mb"], "rows": int(rows.numel()), "main": float(-lp_main.detach().sum()),
-                               "fw": float(-lpf.detach().sum()), "mix": float(-lmix.detach().sum())}) + "\n")
+                               "fw": float(-lpf.detach().sum()), "mix": float(-lmix.detach().sum()),
+                               "t_fw_fwd": round(t_fw, 3), "t_since_last": round(t_mb, 3)}) + "\n")
     G["log"].flush()
     G["cap"] = {}
     G["x"] = None
