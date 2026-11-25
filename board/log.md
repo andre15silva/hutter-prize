@@ -5114,3 +5114,46 @@ Float 1.24302. At matched rate (interpolated):
   kernels (AVX-512 VNNI on a Zen 4/5 judge such as Bowery's suggested n4d) would cut attention/KDA time; but per-row
   matmuls are L3-bandwidth-bound (slot 08), so the plausible gain is a few hours, which again needs a buyer: ≤ 40 KB/h ×
   ~5 h ≈ 0.2 MB, plus the committee's choice of machine is not ours. Dead (< 0.3 MB, unenforceable).
+
+## 2026-11-25T18:30Z — slot 68 — GPU estimate for the r_train arms (lead's query)
+* Time limits (3 × 1 h k40 + 3 × 1.75 h k20 = 8.25 GPU-h) are caps, not expected use. Expected: k40 ≈ 0.33 GPU-h per arm
+  (slot 66's identical k40-sc-ctl arm, job 18481766: 20 min wall incl. bake + strict eval), k20 ≈ 0.6–0.7 GPU-h per arm
+  (≈ 2× tokens, 1.8× params) ⇒ ≈ 3.0 GPU-h total, within the 5 GPU-h cap. If the first k20 arm exceeds 1.1 GPU-h, I
+  cancel k20-c32 (least decisive: the kill line rests on c64→c128).
+
+## 2026-11-25T19:15Z — slot 69 (fresh) — first pick killed by reading; claimed "attention query heads bought with run time"; PRE-REGISTRATION
+* First pick (prefill of inserted rows as a cheaper context buyer): **dead by reading.** All inserted rows ≈ 2.7 h
+  (slot 10 §8); block cost C(n)/n ≈ 0.77–0.79 (slot 08: attention/KDA per row, block matmuls near compute floor) ⇒ prefill
+  frees ≤ 0.6 h ≈ ≤ 50 KB; the "more rows" buyer is slot 54's (killed). Cross-document carry (questions slot 10's weak
+  CPU proxy) ranked down by reading: slot 20's fixture (runs/20-reach/win_18381250.txt) has the first 512 scored rows of a
+  page at 0.948 bits/token vs 1.386 overall — no cold-start excess to recover.
+* Claimed (board/slots/69-prefill-context.md, second section). Number questioned: "transformer-side buyers of run time
+  pay ≤ 40 KB/h" (loops 25, views 53, KDA state 56). Attention was never priced as a buyer; slot 20's trained window arm
+  says attention reach is worth ≈ 140–180 KB/h at 1024→2048, and slot 38 ranks attention query heads the most valuable
+  units per byte. Query-head count (3, one shared KV head) was never varied.
+* Arm h2: +2 query heads in each softmax layer (3, 7, 11, 15), new q-proj rows at the trainer's init, new o-proj
+  columns 0 (function-preserving), same k/v (shared KV head), same q-norm gain init 1, RoPE, window. Ladder: slot 33's
+  rung parents k40/k20/k10 ctl.c128, fine-tune plan of ftlr0.0005/ctl (lr 5e-4, stop e16, same seed/data order),
+  reference = that finished control. Prediction = OLS in ln(N/N_full) through the 3 rungs at e16, N_full = 9,285,596.
+* Price: +196,608 params ≈ +157 KB of S (3.2 bits/weight, × 2); ≈ +3.9 h of run time (0.49 h per head-layer = 1/3 of a
+  layer's 1.475 h; inside the 5.3 h unspent). ΔS = 57 KB per 0.001 bits/token − 157 KB.
+* **Kill line:** dead if the predicted full-scale ΔCE (e16) is > −0.0040 bits/token (net < +0.07 MB even at QAT
+  retention 1), or if the rung gains shrink with N so that the ln-N line crosses 0 before full size. **Alive** (→ a priced
+  full-scale proposal to the lead) only if the prediction is ≤ −0.0080 (≥ 0.3 MB net at r = 1). In between: weak,
+  reported, no full-scale request. GPU cap for this test 2.5 GPU-h (expected ≈ 1.8), account 2026-259.
+
+## 2026-11-25T19:45Z — slot 69 — h2 ladder submitted (pre-registered 19:15Z)
+* exp/69-attn-heads@9c7dd72 harness/slot69 (s69.py install, rx7q_s69.py, plan69.py, gpu/ladder69.sh via bind69.sh slot
+  s69-ladder, fit69.py). CPU test (test69.py, login node, k40 parent): insertion function-preserving (loss identical to
+  the last bit for k = 1, 2, 3), +k·D·2d params per layer as expected, new q rows and o columns get finite nonzero grads,
+  no unused parameters.
+* GPU job 18482356 (1 A100, PER_GPU=3, -t 2:30, account 2026-259): arm h2 on k40/k20/k10, reference slot 33's
+  ftlr0.0005/ctl (e16 1.908242 / 1.811823 / 1.719344). Runs $HP_WORK/runs/69-heads/<rung>/h2 (watch.single_rank set).
+* 19:58Z slot 69: job 18482356 (-t 2:30, est. start 11-26 12:21) cancelled before start and resubmitted as **18482367** (-t 1:20;
+  slot 33's controls trained 6/14/29 min at k40/k20/k10, so 3 arms on one A100 fit; est. start 11-26 00:55). Same binding.
+* 18:17Z slot 69 correction: my three entries above (and the claim file's second section) carry timestamps about 1 h
+  ahead of UTC (written 17:55–18:15Z, labelled 19:15/19:45/19:58Z). The order is right: the kill line was logged before
+  any GPU submission. The resubmitted job 18482367 is pending (est. start 11-26 12:21).
+* 18:25Z slot 69: same binding also submitted on a fat node (job 18482371, -t 1:10, billing 2× thin ⇒ ≤ 2.3 thin GPU-h; est.
+  start earlier). Whichever starts first runs the arms; the other is cancelled while pending (multi33 LOCK/arm_done
+  would make a late duplicate exit anyway).

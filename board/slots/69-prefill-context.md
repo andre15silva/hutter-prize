@@ -39,3 +39,42 @@ the family is dead.
 * E. Interleaved streams sharing CM state with a batched transformer (re-test slot 19's split cost).
 * F. RAM from the temp disk (mmap cold tables) to fund a second SEMCACHE. Ceiling <= 0.17 MB, below bar.
 * G. Mixer slack per row vs the best single expert (slot 45's "~0").
+
+## 2026-11-25T19:10Z — first pick killed by reading; second family claimed (this file keeps its name for the timestamp)
+**Prefill of inserted rows: dead by reading.** All 55.97 M inserted rows cost ≈ 2.7 h (slot 10), and a block of rows
+costs C(n)/n ≈ 0.77–0.79 of single rows (slot 08: attention and KDA are per-row work; batched matmuls are near their
+compute floor). Prefill frees ≤ 0.6 h ≈ ≤ 50 KB. The buyer half (new or larger inserted-row classes) is slot 54's,
+killed by measurement. Cross-document carry (my B') ranked down by reading: slot 20's fixture puts the first 512
+scored rows of a page at 0.948 bits/token against 1.386 overall, so there is no cold-start excess to recover.
+
+## Second family (claimed): attention query heads bought with run time
+**Number questioned:** "transformer-side buyers of run time pay ≤ 40 KB/h" (slots 25/53/56; slot 68's F3 calls a
+zero-byte buyer above ≈ 70 KB/h "none known"). It was measured on loops, same-weight input views and KDA state, never
+on attention. The one trained attention number we have says attention time is worth far more: window 2048 → 1024
+retrained cost +0.0080 bits/token for 2.56 h (slot 20), ≈ 140–180 KB/h. And slot 38 found attention query heads the
+most valuable units per byte in the model (eval0 104–2,759× break-even; one 24.6 k-param head worth up to 1.1 bits).
+The leader runs 3 query heads on one shared KV head (beehive cut KV heads 3 → 1 for time); query-head count was
+never varied. Each added query head costs ≈ 24.6 k params (≈ 19 KB of S) and ≈ 0.49 h of run time (one third of a
+layer's 1.475 h of windowed attention). 5.3 h of the limit are unspent.
+
+**What changes if the number is wrong:** if heads buy ≥ 70 KB per hour net of their bytes, the unspent 5.3 h are worth
+≥ 0.3 MB on their own, and every freed-hours result that died for lack of a buyer (slot 08 batching 1.5–2 h, slot 22
+separator folding ≈ 5 h, slot 10 link context) gets a buyer.
+
+**Ceiling arithmetic.** +2 query heads in each of the 4 attention layers (8 head-layers): +196,608 params ≈ +157 KB
+of S at 3.2 bits/weight, ≈ +3.9 h (inside 5.3 h). ΔS = 57 KB × (gain in 0.001 bits/token) − 157 KB. Net ≥ 0.3 MB needs
+≥ 0.0080 bits/token. Plausible range from slot 38: removing the cheapest head of every attention layer costs +0.137
+bits/token strict at eval0; healing 11–25× (slots 05/28/38) leaves ≈ 0.0055–0.0125 retrained. Two added heads per
+layer could plausibly be worth 0.004–0.012 ⇒ ΔS ≈ +0.07 … +0.53 MB. Prior against: selective attention (≈ "2× heads"
+in its paper) died on the ladder because its gain shrank with size (slot 44).
+
+**What I deliberately do not assume:** that run time has no buyer; that the leader's 3 query heads are S-optimal (the
+choice was made with time binding); that eval0 head values say anything about added heads (they do not: measured by
+training); that a ladder gain survives QAT (retention is slot 66's question; I report r = 1 and flag it).
+
+**Falsifying experiment (≈ 1.8 GPU-h, ≤ 10 % of budget).** Slot 33's calibrated ladder in slot 44's fine-tune mode:
+arm h2 = +2 query heads per attention layer (new q rows random, new o-proj columns zero: function-preserving) on the
+k40/k20/k10 rung parents, 16 epochs at lr 5e-4, against slot 33's finished matched control ftlr0.0005/ctl; ln-N fit to
+full size (fit44.py's method). Kill line in board/log.md before submission.
+
+Branch `exp/69-attn-heads` (worktree `$HP_WORK/wt/69`, from `exp/44-ladder-arch`), runs `$HP_WORK/runs/69-heads/`.
