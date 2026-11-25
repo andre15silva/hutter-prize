@@ -4727,3 +4727,57 @@ Float 1.24302. At matched rate (interpolated):
 * Rolling 7-day use (sacct, this project's jobs only): 716 GPU-h on GPUs + 4,502 CPU core-h (≈ 281 GPU-h at 1/16)
   ≈ 997 GPU-h-equivalent, against ≈ 900 for this week (750 + the owner's one-off 150). The GPU-only figure is under the
   cap; with CPU it is over. New explorer tests are capped at ≤ 5 GPU-h without lead approval; full runs continue.
+
+## 2026-11-25T16:40Z — slot 62 (fresh explorer) — claim `62-inference-fidelity`, reading, kill line
+* Claim: `board/slots/62-inference-fidelity.md`: does the shipped C++ engine compute the function the network was
+  trained / strictly evaluated as? A constant gap g would be worth g × 47 MB of S, possibly recoverable at zero time.
+* Already known by reading (so most of the family is dead before running anything): int8 activations are free on the
+  deployed model (slot 04 H3: removing them costs +0.0030); QAT-phase vs fp32 arithmetic 0.00027 (slot 04); the engine's
+  vec_math is ≤ 3 ulp; engine Δ bits track GPU strict ΔCE across many containers (slot 03 row screen −6…+12 %, slot 24
+  region ratio 0.88–0.96). What none of these checks is an **absolute** offset common to all containers: no one has run
+  the engine and the GPU strict path on identical rows and compared totals.
+* Falsifier (CPU, < 1 core-h): slot 03's `row_ce` engine replay on exactly slot 07's A19 slice (full package docs
+  3847–4195, 1,918,387 scored rows), against slot 07's GPU strict per-row log p (`runs/07-dyneval/p1/A19/frozen.npz`,
+  1.394890 bits/token, shipped weights).
+* **Kill line:** |CE(engine) − CE(GPU strict)| < 0.002 bits/token (< 0.1 MB) on A19 → family dead. If the engine is
+  worse by ≥ 0.002, localise it per row class before claiming anything.
+
+## 2026-11-25T16:20Z — slot 62 (fresh explorer) — inference fidelity: KILLED by measurement (gap ≤ 0.0002 bits/token)
+* (Times in my claim entry above were local, CET; this one is UTC.) Notes: `docs/notes/62-inference-fidelity.md`. Code:
+  `exp/62-inference-fidelity@097dcd6` (`harness/slot62/`). Evidence: `$HP_WORK/runs/62-fidelity/`.
+* Jobs (account 2026-259, berzelius-cpu): 18481142 (row map of slice A19, 6 c, 2 min, 43 GB RSS), 18481225 (fixture +
+  `row_ce` engine replay, 6 c, 7 min); failed set-up runs 18480979 / 18481066 (cancelled), 18480982 (OOM at 4 cores),
+  18481141 (`time` wrapper bug). ≈ 1.5 core-h, 0 GPU-h.
+* Slice: slot 07's A19 (package docs 3847–4195), GPU strict per-row log p of the shipped weights (`frozen.npz`).
+  * Engine (`row_ce`, first 8,192 rows per doc, 1,360,924 scored rows): 1.416288 vs GPU 1.416222 → **+0.000066 bits/token**
+    (per-row |d| median 0.006, cancels in total).
+  * Coder's own transformer channel (slot 24 ship L1 dump, targets mapped through `dumpv2.zielspalten`, offset 13,023,914),
+    all 1,914,529 live targets: 1.39752 vs GPU 1.39770 → **−0.00018** (forced bits).
+  * Targets after an inserted block (2,856 on the slice; 1,369,215 package-wide): coder +0.014 bits/row vs GPU, the
+    unrefreshed alias-block row (neif 1.0 open item, still in 2.0); whole stream ≤ ≈ 2.4 KB. Not worth a change.
+* Kill line (|gap| < 0.002) met 10–30× over: family dead, ≤ 10 KB. By-product: GPU strict CE on a slice is a correct
+  absolute predictor of the coder's transformer channel (within 2e-4).
+* The other eight families on my pre-reading list die on measured facts (table in the note: slots 09, 12, 23/35/48, 11,
+  07/53, 11, PPMd warm start, 14/59). No family above the 0.3 MB bar left on my list; slot 62 closed.
+
+## 2026-11-25T15:55Z — slot 50 — stk1 + #5 interaction on the 10 % prefix: ADDITIVE; fallback comp9 ready
+* L1 run 18477290 (build 18477289 `50-l1-stk1-b5`, 2 cores, 5:01 h, exit 0) to 49,605,930 B → `$HP_RUNS/50-combined/l1/50-l1-stk1-b5/`.
+  References at the same checkpoints: ctl / b5 (slot 42, 18454941), stk1 (slot 40, 18462319, dump build).
+
+  | | 0–19.04 MB | 0–49.61 MB | articles 19.04–49.61 |
+  |---|---:|---:|---:|
+  | b5 − ctl (on p2l2x20) | −834 | −1,250 | −416 |
+  | (stk1+#5) − stk1 | −826 | −1,255 | −429 |
+  | **interaction I** | +8 | **−5** | −13 |
+
+  Pre-registered expectation |I| ≤ 25 % of (arm − ctl): **holds (|I| = 0.4 %)**. #5 acts on the BITLSTM state and does not
+  care which container feeds it. stk1+#5 vs ctl −6,254 B = −4,999 (stk1) − 1,250 (#5) − 5.
+* Time: instructions stk1+#5 vs slot 42's b5 (same build flags except the container) **−0.004 %** — the container
+  costs no time. Peak tree RSS 10,259,788 KiB (ctl 10,255,136; same band). System time 72 s vs b5's 62 s (other node).
+* Release build 18477288 `50-rel-stk1-b5` (rev 2f7d603, compressor tree = c94d7a2): comp9 **3,783,403 B**, sha256
+  **ff1c4eb7…**, = 40-rel-stk1 (3,783,340) + 63 B (= slot 42's #5 program delta).
+* **Predicted S for stk1 + #5 = 93,251,989 − 74.0 KB (stk1) − 8.7 KB (#5) ≈ 93,169,300 B** (band 93,157,600 …
+  93,181,600: stk1 −64 … −83 and #5 −6.4 … −11.4, added), ≈ −219.7 KB vs cmix-neif 2.0. Time 49.2 h (#5 and the
+  container add 0 instructions), RSS unchanged (9.79 GiB band).
+* Does not change the plan: hand-off = stk1 + #5, plus #2-half iff slot 42's b5h passes (a) and (b) at 29.9 %. The
+  b5h/b5wh combination run (18477216) is still running.
