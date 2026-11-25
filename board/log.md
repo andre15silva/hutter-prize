@@ -3898,3 +3898,33 @@ Float 1.24302. At matched rate (interpolated):
   the wide model's activation density halves). P(any structured pattern passes both lines) ≈ 0.15.
 * Mask cost (analytic): learned unstructured 50 % = 1 b/position = 2 b/nonzero; 4:8 per row log2(70)/8 = 0.766
   b/position; 2:4 0.646; 4:8 shared by 8 rows 0.096; seeded 0.
+
+## 2026-11-25T09:40Z — slot 49 — Test 2 RESULT: sparse-wide int4 MLP kernels KILLED on the CPU (no GPU proposal)
+* `exp/49-gln-sparse:harness/sparse49/bench49.cpp` (engine kernels + layouts, real up arenas and real up inputs / relu²
+  codes from slot 29's dump; one pinned EPYC 9534 core; AVX2 = the release's x86-64-v3). d_mlp 2048 at 50 % vs dense
+  1024, equal nonzeros; 16 layers per token, one token at a time; configurations interleaved in 8 rounds on the same
+  tokens. Jobs 18472656, 18472657 (final, interleaved, 4096 tokens); 18472579/18472625 (first sequential version,
+  superseded: ratios drifted with node load). All sparse kernels checked bit-exact against the scalar / engine result.
+* Ratios vs dense 1024 (= time per stored nonzero ratio, mean of the two jobs), at 0 / 0.25 / 1 / 4 MiB of random cache
+  pollution per token (C0 at 0 KiB: 8.6 k / 4.1 k TSC cycles per up / down call, in-situ 7.8 k / 2.9 k):
+
+  | config | up | down | total | extra h (6.9·(r_up−1) + 2.6·(r_down−1)) |
+  |---|---|---|---|---|
+  | C1 2048 dense with zeros | 2.2 / 2.5 / 5.5 / 2.1 | 3.1 / 2.5 / 2.5 / 2.0 | 2.1–4.3 | 10.5–34.9 |
+  | C2 4:8 per row (byte ctrl) | 2.2 / 2.9 / 5.4 / 2.1 | 3.9 / 3.5 / 3.5 / 2.8 | 2.2–4.6 | 12.1–36.8 |
+  | C2n 4:8 per row (nibble ctrl) | 2.2 / 2.2 / 2.6 / 1.4 | 3.7 / 3.3 / 3.1 / 2.7 | 1.7–2.8 | 7.2–16.3 |
+  | C3 4:8 shared by 8 rows; down one ctrl per layer (lower bound) | 1.29 / 1.24 / 1.73 / 1.48 | 2.42 / 1.94 / 1.79 / 1.50 | 1.49–1.75 | **4.1–7.1** |
+  | C4 CSR unstructured (scalar) | 15.9 / 15.1 / 12.9 / 4.2 | 4.7 / 3.6 / 2.7 / 2.0 | 3.7–12.3 | 25–112 |
+
+* **Verdict: killed on both lines** (pre-registered: > 1.5× per nonzero or > 2 h). Even the most favourable pattern (C3:
+  shared 8-row up pattern, and a down that ignores per-column masks) is 1.49–1.75× per nonzero and +4.1–7.1 h. The
+  down projection is the wall: its zero-skipping already works on the 12.4 % active units, so a 2× wider layer doubles
+  the active columns, and with AVX2 a pruned column costs as many vpmaddubsw as a dense one (only the bytes shrink).
+  Prediction (C2 ≈ 2× / down 2–3×, C3 up 1.1–1.3×, down ≥ 1.5×, killed): right.
+* Mask cost (analytic, 12.58 M MLP positions at d_mlp 2048): learned unstructured 50 % 1 b/position = 1.57 MB of weights
+  (3.1 MB of S); 4:8 per row 0.766 b/pos = 1.21 MB (2.4 MB S); 2:4 0.646 = 1.02 MB (2.0 MB S); 4:8 shared by 8 rows 0.096
+  = 0.15 MB (0.30 MB S); seeded 0. Today's MLP weights total ≈ 2.5 MB, so a learned per-row mask alone is ~half of that.
+* What would reopen it: a target with AVX-512 VBMI/VNNI (vpermb gathers, vpdpbusd) — not the prize's x86-64-v3 build —
+  or a wide model whose active-unit count stays at today's ≈ 127 per row (then the down is unchanged and C3's up alone
+  costs +1.7–5 h, still over the line at three of four pollution levels).
+* Compute: ≈ 0.3 core-h. No GPU.
