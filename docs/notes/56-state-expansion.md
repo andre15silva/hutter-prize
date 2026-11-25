@@ -30,5 +30,36 @@ k10 gap ≥ 0 at e16. Pass: ≤ −0.0064 (≥ 0.3 MB gross).
 All pass: general reference = pysrc's `kda_recurrent_reference` to 1e-16; insertion bit-exact for x0 / xd / xp;
 gamma gets a first-order gradient at 0; all 36 new scalars get finite gradients; no unused parameters.
 
-## Results
-(pending: GPU job 18477369, engine bench job 18477375)
+## Results — family dead (pre-registered kill fires for both arms)
+
+### GPU smoke (job 18477369, k10 parent, real fla kernels, 131,072 positions)
+Explicit path vs plain model: relative loss difference 3.5e-5 (> 2e-5), so the null arm x0@k10 was added automatically.
+fwd+bwd 0.214 s plain / 0.281 s xd / 0.412 s xp. gamma gets a gradient at 0 in both arms.
+
+### Ladder (e16 gaps vs slot 33's `ftlr0.0005/ctl`, bits/token; `$HP_WORK/runs/56-ladder/fit56.{out,json}`)
+| arm | k40 | k20 | k10 | prediction ± 2 SE | gross ΔS | ΔS with +2.7 h at 85 KB/h | verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| xd | −0.0001 | −0.0001 | −0.0005 | −0.0012 ± 0.0009 | −53 KB | +176 KB | KILL |
+| xp | −0.0000 | −0.0005 | −0.0008 | −0.0021 ± 0.0006 | −99 KB | +130 KB | KILL |
+| x0 (null path) | | | −0.0004 | | | | path effect |
+
+* The null path alone gives −0.0004 at k10, so net of the code path the state itself buys −0.0001 (xd) / −0.0004 (xp)
+  at the top rung. The predictions above are not null-corrected, i.e. generous.
+* **The gates barely open** (as slot 25's loop gates): at k10 e16, |4·gamma| ≤ 0.1 for 30 of 36 heads; the open ones sit
+  in layers 12–14 (≤ 0.46). With fixed weights the network has no use for more KDA memory.
+
+### Engine cost (CPU job 18477473, `bench/kdabench.cpp` on the shipped `src/tf1/opt/kda.cpp`)
+12 layers, distinct states, EPYC 9534, 10k tokens x 5 ABAB repeats: base 23.7 µs/token, extra 13.7 µs/token for the
+second 64-row block per head (+57.8 % of KDA time). 1.86 h on this node; scaled by the KDA share on the reference
+machine (17.4 % of 26.5 h = 4.6 h vs 3.2 h here) **+2.7 h**. Job 18477375 hung on a taskset line and timed out.
+
+## What this means
+* Run time cannot be turned into KDA memory at a useful rate: ≤ 0.1 MB gross for 2.7 h (≤ 37 KB/h), below the
+  85 KB/h the chart charges and in line with the other measured buyers (20–26 KB/h). Together with slot 25 (loops) and
+  slot 53 (input views), compute at fixed weights keeps measuring ≈ 0 on this model: it is limited by bytes of weights,
+  not by token-mixer state or FLOPs.
+* Not tried (low prior after the above): a forced-open start (gamma = 1, damaged insertion), learned extra decays,
+  4x expansion. Each would need ≥ 3x the measured top-rung effect to reach the bar.
+
+## Cost
+3.8 GPU-h (2 A100 x 1:53, account 2026-259), ~0.5 core-h.

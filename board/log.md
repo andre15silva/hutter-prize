@@ -4529,3 +4529,27 @@ Float 1.24302. At matched rate (interpolated):
   the S1 gain (shrinking with size, as slot 55's "other rows" effect: −1.3 % at d256 → +0.2 % at d384). Alive (worth a
   ladder test) only if ≥ 1.3 % at S2 and not shrinking; in between: weak, at most one follow-up (sparser/adaptive rule).
 * GPU ≤ 2 GPU-h on berzelius-2026-259, 1 A100 per job, `$HP_WORK/runs/58/watch.single_rank`.
+
+## 2026-11-25T13:25Z — slot 56 — KDA state expansion ladder: KILLED (job 18477369, 2 A100 x 1:53 = 3.8 GPU-h)
+* GPU smoke (k10 parent, real fla kernels, 131,072-position batch): explicit path vs plain model rel. loss diff
+  3.5e-5 (> 2e-5) => null arm x0@k10 added automatically. fwd+bwd 0.214 s plain, 0.281 s xd, 0.412 s xp (training
+  cost only). gamma gets a gradient at 0 for both arms.
+* Gaps arm − slot 33 `ftlr0.0005/ctl`, bits/token at e16, k40 / k20 / k10 → ln-N prediction ± 2 SE (`fit56.py`,
+  `$HP_WORK/runs/56-ladder/fit56.{out,json}`):
+  * **xd** (same key, 4x slower decay): −0.0001 / −0.0001 / −0.0005 → **−0.0012 ± 0.0009** (gross −53 KB);
+  * **xp** (pairwise product features): −0.0000 / −0.0005 / −0.0008 → **−0.0021 ± 0.0006** (gross −99 KB);
+  * **x0 null path** at k10: **−0.0004** by itself (the explicit normalisation/gate call, no extra state). Net of the
+    null, the k10 gaps are −0.0001 (xd) and −0.0004 (xp): most of the rung "gain" is the code path, not the state.
+* Pre-registered kill (pred > −0.004) fires for both arms, even before the null correction. With the measured +2.7 h
+  at 85 KB/h: ΔS ≈ +0.18 MB (xd) / +0.13 MB (xp), worse; free-headroom view ≈ −0.05 / −0.10 MB at best.
+* Gates barely opened (as slot 25's loops): at k10 e16 |4·gamma| ≤ 0.1 for 30 of 36 heads; the few open ones sit in
+  layers 12–14 (≤ 0.46). The network does not want more KDA memory at fixed weights.
+* Family dead. Budget used: 3.8 GPU-h, ~0.5 core-h. Moving down my list (log next).
+
+## 2026-11-25T13:40Z — slot 56 — next families on my list, checked against the 0.3 MB bar (no jobs)
+* Dictionary code assignment: taken by slot 52 (running). Program-bytes diet: slot 11 already measured the programs at
+  395,323 B of S with a packer 1.3–1.8 % better than paq8px -12L; dropping any CM component costs more bits than its
+  packed code (≥ 0.05 % ≈ 45 KB vs a few KB): ceiling ≪ 0.3 MB, dead by arithmetic. Within-article order, token pooling
+  (no buyer for hours), online zero-byte neural model (TTT ≤ 15 KB/h, my own state result ≤ 37 KB/h): all < 0.3 MB.
+* No remaining family on my list clears the bar; slot 56 closes here. Lesson for the buyers-of-hours search: three
+  independent fixed-weight compute levers (loops 25, input views 53, KDA state 56) all buy ≤ ~40 KB/h.

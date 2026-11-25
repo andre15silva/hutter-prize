@@ -101,7 +101,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 3. **Fresh explorers, round 3** (slots 51–58, started Nov 25): only ideas with a plausible ceiling ≥ 0.3 MB, each
    opened with a cheap test that can kill it. Closed so far: 51 (ternary/2-bit wide model), 52 (dictionary codes for
    the transformer, ≈ 0.1–0.3 MB), 53 (stream coverage, input-view ensembles), 54 (new context rows), 55 (spelled
-   rare words). Active: 56 (bigger KDA state paid with run time), 57 (richer CPU prior fed to the transformer), 58. Two directions asked for by the project owner: use the run time
+   rare words), 56 (bigger KDA state paid with run time: ≈ 0 bits, +2.7 h). Active: 57 (richer CPU prior fed to the
+   transformer), 58 (uncoded "pause" rows), 59. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).

@@ -146,7 +146,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 54: new CPU context-model rows (word/column/position contexts next to the transformer): ≈ 0. Retired.
 * 55: stateful training across windows/documents (killed by reading); spelling out rare dictionary words (dead at the
   pre-registered line; gap closes with size, post-hoc trend check only). Closing.
-* 56: zero-byte KDA state expansion paid for with run time. Active.
+* 56: zero-byte KDA state expansion paid for with run time (second state block per head: −0.001..−0.002 bits/token for
+  +2.7 h, net +0.13..+0.18 MB). Note: loops (25), input views (53) and KDA state (56) all buy ≤ 40 KB per CPU hour. Retired.
 * 57: the CPU → network prior channel (a stronger or richer per-row CPU distribution fed to the transformer). Active.
 Anything listed here is taken, including its close variants.
 

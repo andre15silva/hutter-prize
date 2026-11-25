@@ -37,3 +37,7 @@ board/log.md before running): expanded arm better than control by < 0.002 bits/t
 5. Zero-byte online-trained neural predictor (LSTM / hashed-context MLP) mixed in, bought with freed hours [dir 1], ~0.1-0.2 MB.
 6. Program-size diet: ~298 KB of non-weight bytes per program, counted twice, ~0.1-0.3 MB.
 7. Phrase entries in the word dictionary within the existing code space [dir 2], mostly time, uncertain.
+
+## Result (2026-11-25, done): KILLED
+xd −0.0012 ± 0.0009, xp −0.0021 ± 0.0006 bits/token predicted at full size (kill line −0.004); null path alone −0.0004
+at k10; gates barely open; engine cost +2.7 h. Net ΔS +0.13…+0.18 MB at 85 KB/h. 3.8 GPU-h. docs/notes/56-state-expansion.md.
