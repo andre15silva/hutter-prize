@@ -155,6 +155,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 61: keeping the article head (title, lead, current heading) visible to the softmax layers beyond 2,048 rows: already
   fed by the leader or claimed by 54; even unlimited retrained reach is ≈ 0.003–0.006 bits/token (≤ 0.27 MB before its
   attention time). Retired by reading.
+* 62: inference fidelity (engine and coder vs the trained network): gaps 0.00007–0.00018 bits/token, ≤ 10 KB. GPU strict
+  CE on a slice predicts the coder's transformer cost to 2e-4 bits/token. Retired.
 * 59: within-article layout (summary blocks such as categories and interwiki moved up to the title). Active.
 Anything listed here is taken, including its close variants.
 
