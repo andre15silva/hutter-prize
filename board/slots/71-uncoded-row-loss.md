@@ -36,7 +36,7 @@ this dies). (3) That a gain in in-sample bits/token on coded rows passes to S at
 * The judge's time allowance on an AVX-heavy workload (validity, not gain). Taken meanwhile by slot 70.
 * Encoder-side choice among equivalent parses with a deterministic decoder (≈ 0 on paper).
 
-## 2026-11-25T21:40Z — first family killed by reading; second family claimed (this file keeps its name for the timestamp)
+## 2026-11-25T21:05Z — first family killed by reading; second family claimed (this file keeps its name for the timestamp)
 **Uncoded rows in the loss: dead by reading.** The trainer already gives every inserted row zero loss weight:
 `zctx/zpaket.build_document` sets `src = -1` for everything inserted, and `zctx/zploader._make_micro_batch` scores a row
 only when its target is a body token of the original stream (`bewerte = (ziel >= schwelle) & ~unterdrueckt`; the title

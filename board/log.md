@@ -5302,3 +5302,9 @@ Float 1.24302. At matched rate (interpolated):
   seed 1) into my own run dir `$HP_WORK/runs/71-scratch/k40/p05.c128`; gap = p05.c128 − ctl.c128 (1.908414).
   **Dead if gap > +0.0285 (ρ > 0.61 and still rising at E 160).** Alive if ≤ +0.0285: next step trunks to E 256 + cooldowns
   (≈ 3.5 GPU-h, pre-registered separately). Cost ≈ 0.3–0.5 GPU-h, account berzelius-2026-259, 1 GPU, single_rank.
+* 2026-11-25T21:55Z slot 71: submitted job 18483106 (1 thin A100, ≤ 1.5 h, account 2026-259, SLOT s71-cool, branch
+  exp/71-scratch-size@d357dbe): cooldowns k40:p05.c128 (kill-line arm) and k20:p05.c128 (second rung, same rule against the k20
+  prune gap +0.0471: dead if > +0.0287) into `$HP_WORK/runs/71-scratch/`; controls are slot 33's finished ctl.c128 (k40 1.908414,
+  k20 1.810273). Slot 33's directories are read only.
+* 2026-11-25T21:17Z slot 71 — correction: my two entries above are stamped 21:40Z / 21:55Z by mistake; they were written at
+  ≈ 21:05Z / 21:10Z. Job 18483106 is pending (estimated start ≈ 01:10Z, priority).
