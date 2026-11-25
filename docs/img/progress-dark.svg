@@ -202,7 +202,7 @@
 <circle cx="550.0" cy="396.6" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>42-b5wl-sem12full (runtime): −358 KB, extrapolated</title></circle>
 <circle cx="545.9" cy="449.3" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>53-view-pre2048 (explore): −1,505 KB, extrapolated</title></circle>
 <circle cx="547.5" cy="448.8" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>51-ternary-eqN (explore): −21,900 KB, extrapolated</title></circle>
-<circle cx="548.9" cy="280.8" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46d3x20 (qat): +136 KB, extrapolated - 20-ep p2l2x20 + +-3 MLP-down L4/6/7/11/14: dCE +0.00252, dC -58.3 KB; dS +0.6 KB at s=0.765 (killed); L1 slope pending</title></circle>
+<circle cx="548.9" cy="280.0" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46d3x20 (qat): +139 KB, extrapolated - 20-ep p2l2x20 + +-3 MLP-down L4/6/7/11/14: dCE +0.00252, dC -58.3 KB; dS +0.6 KB at s=0.765 (killed); L1 slope measured 0.746 -&gt; dS -2.3 KB</title></circle>
 <circle cx="549.4" cy="277.5" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>52-dict-clu_hid (explore): +150 KB, predicted</title></circle>
 <circle cx="552.1" cy="452.5" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>51-pm3-eqN (explore): −790 KB, extrapolated</title></circle>
 <circle cx="555.0" cy="354.2" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>56-kda-xd (explore): −177 KB, extrapolated</title></circle>
@@ -280,8 +280,8 @@
 <circle cx="627.3" cy="264.6" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-f16s2-e1 (qat): +205 KB, extrapolated - upstream 07_fp32 stage on p2l2x20, epoch 1 of 16 (lr 1e-7): -0.00146 bits/tok, container -120 B (NP2); -68 KB vs p2l2x20</title></circle>
 <circle cx="633.5" cy="274.4" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46wd0 (qat): +163 KB, extrapolated - Muon wd 0 in QAT: -26 KB at s=0.5 (-48 at 0.765), killed (marginal); +7.4 KB container</title></circle>
 <circle cx="639.7" cy="278.6" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46a (qat): +145 KB, extrapolated - emb+head +-15 (5-ep screen): -7.6 KB vs 5-ep ctl at s=0.5 (-43 at 0.765), killed; added to p2l2x20 measured 137</title></circle>
-<circle cx="627.3" cy="280.3" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46b (qat): +138 KB, extrapolated - emb+head+attn3/7/11 +-15: -1.1 KB at s=0.5 (-58 at 0.765), killed; retention 9.6 %</title></circle>
-<circle cx="645.9" cy="280.8" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46d3x20 (qat): +136 KB, extrapolated - 20-ep p2l2x20 + +-3 MLP-down L4/6/7/11/14: dCE +0.00252, dC -58.3 KB; dS +0.6 KB at s=0.765 (killed); L1 slope pending</title></circle>
+<circle cx="627.3" cy="280.0" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46d3x20 (qat): +139 KB, extrapolated - 20-ep p2l2x20 + +-3 MLP-down L4/6/7/11/14: dCE +0.00252, dC -58.3 KB; dS +0.6 KB at s=0.765 (killed); L1 slope measured 0.746 -&gt; dS -2.3 KB</title></circle>
+<circle cx="645.9" cy="280.3" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46b (qat): +138 KB, extrapolated - emb+head+attn3/7/11 +-15: -1.1 KB at s=0.5 (-58 at 0.765), killed; retention 9.6 %</title></circle>
 <circle cx="621.1" cy="283.1" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>l1slope-p2l2x20 (qat): +126 KB, extrapolated - predicted: +126 KB (measured slope)</title></circle>
 <circle cx="639.7" cy="286.5" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>47-fw-e2e-fwB (qat): +112 KB, extrapolated</title></circle>
 <circle cx="633.5" cy="286.6" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>38-ladder-P3 (qat): +111 KB, extrapolated</title></circle>

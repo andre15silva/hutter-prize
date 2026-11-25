@@ -4929,3 +4929,18 @@ Float 1.24302. At matched rate (interpolated):
   shipped width buckets are used. <= ~32 KB of S even if tables were free. Family dead.
 * Evidence: $HP_WORK/runs/65-wctx/s65ctx.18481700.out, s65_shipped.tsv (per tensor); script s65_varctx.py
   (branch exp/65-wctx). CPU: < 0.05 core-h. GPU: none.
+
+## 2026-11-25T17:15Z — slot 46 — L1 slope of m46d3x20 = 0.746: kill confirmed (ΔS −2.3 KB); slot 46 closed
+* ltbuild 18477469 (exp/24-build@4249601, -DL1_HARNESS=1 -DL1_DUMP=1, m46d3x20's FNV), l1run 18477470 (STOP 49,605,930,
+  4 cores, 5:14 h, $HP_RUNS/46-slope/46-d-m46d3x20/), analysis 18481768 (`l1_slope.py` of exp/24-proxy-slope →
+  $HP_RUNS/46-slope/analysis/m46d3x20_vs_p2l2x20.*). Reference: p2l2x20's dump 18398061.
+* 49,605,931 records, stream mismatch 0, Δfxcm +1.8 B, ΔPPMd 0. **Coder output on the prefix +7,809 B**
+  (8,340,881 vs 8,333,072); transformer alone +10,848 B.
+* **Slope (articles, live): s = 0.746, 95 % CI [0.717, 0.778]**; 10-MB sub-ranges 0.764 / 0.726 / 0.750; prose 0.78,
+  structure 0.66. This confirms the lead's rule: a CE loss spread over all bytes passes through at ≈ 0.75, like slot 24's
+  worse models. Unlike stk1's gain (0.512), the loss is not concentrated on hard bytes.
+* **ΔS = 0.746 · 0.002516 · N/8 + 2 · (−58,311) = −2.3 KB** (CI −6.7 … +2.6) → the pre-registered kill (> −30 KB) stands.
+* Slot 46 closed. Final verdicts: ±15 mixed precision does not pay (retention ≈ 10–13 %). ±3 on the low-loss MLP-down
+  groups is neutral at 20 epochs: the 5-epoch screen overstated its byte saving 2×. wd0 is marginal (−26 KB at s = 0.5
+  in the 5-epoch screen). The ENC_INT5W writer and engine path stay on the branch, verified, if a ±15 use ever appears.
+  GPU 49.6 GPU-h; CPU ≈ 50 core-h (incl. helper).

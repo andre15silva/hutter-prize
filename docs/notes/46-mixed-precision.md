@@ -81,7 +81,11 @@ control closes more of its gap, so r(20) ≤ r(5) is expected. **Slot 45's mixed
   coarsened the ±7 groups (p2l2x20: 2.78 bits/weight there). The CE cost fell less: +0.0043 → +0.0025.
 * **Lesson: 5-epoch screens of anything that interacts with the size term mis-rank bytes.** The 5-epoch control's
   container is 4.31 MB against 3.48 MB at 20 epochs.
-* L1 10 % slope run: @L1@
+* **L1 10 % slope run** (build 18477469, run 18477470, analysis 18481768; vs p2l2x20's dump 18398061):
+  * The coder output on the prefix is +7,809 B (transformer alone +10,848).
+  * **s = 0.746** (95 % CI 0.717–0.778): prose 0.78, structure 0.66. A spread-out CE loss passes through at ≈ 0.75, as the
+    lead's rule assumes.
+  * **ΔS = −2.3 KB (CI −6.7 … +2.6): the kill stands.**
 
 ## Engine (C++), branch commits aa74ea9, d6135e0, decf447 (helper)
 * **Loader.** ENC_INT5W is decoded in weights_io_compressed.cpp, mirroring np2w.py. The 5-bit tree set is reset at

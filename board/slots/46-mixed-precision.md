@@ -19,3 +19,5 @@ from parent2 with the p2l2x20 recipe; ΔS = 0.765·ΔCE·N/8 + 2·Δcontainer wi
   C (+ ±3 MLP-down) −116 KB, its ±3 part −115 KB vs B; wd0 −26 KB (killed, marginal). Retention ≈ 10–13 %.
   GPU 29.3 of 33 GPU-h. Engine verified on a synthetic ±15 container; trained-container engine runs pending.
   Note: docs/notes/46-mixed-precision.md. 20-epoch / combined arms: the lead's call.
+* 2026-11-25T17:15Z: 20-epoch m46d3x20 (p2l2x20 + ±3 MLP-down) killed: ΔS +0.6 KB at s = 0.765. Measured L1 slope is 0.746,
+  giving −2.3 KB. **Slot closed.** GPU 49.6 GPU-h.
