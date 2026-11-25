@@ -105,11 +105,12 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    [the explorer prompt](harness/prompts/fresh-explorer.md).
 4. **Combined candidate** (slot 50): best transformer (stk1, or the ±3 MLP-down run with the same finish) plus the best
    in-limit CPU changes (second layer-12 cache), built for a full compress and decompress.
-4. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
+5. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
    scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the
    tokenizer, failed its CPU gate before any GPU (slot 34); no other redesign candidate is queued.
 
-Honest expectation today: the best candidate is ≈ 1/7 of the award margin. Nothing measured so far shows a path to the
+Honest expectation today: the best measured result is ≈ 1/7 of the award margin; stk1 plus the pieces in the combined
+candidate would reach roughly −0.35 MB, still well short of −0.93 MB. Nothing measured so far shows a path to the
 award; the size study removed one of the two big remaining hopes.
 
 ## How the project is organised
