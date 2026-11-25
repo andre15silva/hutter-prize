@@ -4,7 +4,9 @@
 <text x="77" y="22" font-size="12.5" fill="#f0efec">measured on the full data</text>
 <circle cx="272.0" cy="18.0" r="3.9" fill="none" stroke="#8f8e88" stroke-width="1.4"></circle>
 <text x="282.0" y="22" font-size="12.5" fill="#f0efec">extrapolated from a slice</text>
-<line x1="472.0" x2="490.0" y1="18" y2="18" stroke="#3987e5" stroke-width="2"/><text x="496.0" y="22" font-size="12.5" fill="#f0efec">best measured so far</text>
+<circle cx="477.0" cy="18.0" r="3.9" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"></circle>
+<text x="487.0" y="22" font-size="12.5" fill="#f0efec">superseded</text>
+<line x1="572.0" x2="590.0" y1="18" y2="18" stroke="#3987e5" stroke-width="2"/><text x="596.0" y="22" font-size="12.5" fill="#f0efec">best measured so far</text>
 <text x="62" y="44" font-size="12" fill="#c3c2b7">KB of S saved vs cmix-neif 2.0 (93,388,956 B). Higher is better; run time is charged at 85 KB per extra CPU-hour.</text>
 <text x="62" y="68" font-size="12" font-weight="600" fill="#c3c2b7">Over time</text>
 <text x="600" y="68" font-size="12" font-weight="600" fill="#c3c2b7">By area</text>
@@ -157,11 +159,11 @@
 <circle cx="524.0" cy="312.9" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>44-vmr (qat): −1 KB, extrapolated</title></circle>
 <circle cx="534.5" cy="451.0" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>44-adm (qat): −2,193 KB, extrapolated</title></circle>
 <circle cx="538.0" cy="455.4" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>44-wd4 (qat): −3,456 KB, extrapolated</title></circle>
-<circle cx="520.5" cy="239.9" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>44-wd0 (qat): +310 KB, extrapolated - wd 0: bf16 ladder only (0.06-0.7 MB), QAT untested</title></circle>
+<circle cx="520.5" cy="239.9" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>44-wd0 (qat): +310 KB, superseded - wd 0: bf16 ladder only (0.06-0.7 MB), QAT untested</title></circle>
 <circle cx="531.0" cy="418.0" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>44-tk (qat): −449 KB, extrapolated</title></circle>
 <circle cx="534.5" cy="261.0" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-frz1s1 (qat): +220 KB, extrapolated - post hoc replicate (other data order) of frz1: -0.00187 bits/tok, +2.2 KB container; -83 KB vs p2l2x20</title></circle>
 <circle cx="531.0" cy="257.8" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-frz2 (qat): +234 KB, extrapolated - post hoc: frz1 + 1 more frozen epoch: -0.00227, +4.5 KB; -97 KB vs p2l2x20</title></circle>
-<circle cx="527.5" cy="254.0" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-stk1 (qat): +250 KB, extrapolated - frz1 + upstream 07_fp32 stage 1 epoch: -0.00252 bits/tok, +2.3 KB; -113 KB vs p2l2x20, S ~ 93,139,200</title></circle>
+<circle cx="527.5" cy="254.0" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>40-stk1 (qat): +250 KB, superseded - frz1 + upstream 07_fp32 stage 1 epoch: -0.00252 bits/tok, +2.3 KB; -113 KB vs p2l2x20, S ~ 93,139,200</title></circle>
 <circle cx="540.8" cy="257.3" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-frz3 (qat): +236 KB, extrapolated - post hoc: frz2 + 1 more frozen epoch: -0.00235 (saturated); slope 0.765, order-0 bytes</title></circle>
 <circle cx="544.3" cy="259.6" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-frzI (qat): +226 KB, extrapolated - iterative freezing (+86,824 codes) from frz2: +0.00018 vs frz3, killed; slope 0.765, order-0 bytes</title></circle>
 <circle cx="547.8" cy="263.2" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-stk1-l1slope (qat): +211 KB, extrapolated - stk1 +211 KB; full run due ≈ Nov 29</title></circle>
@@ -229,8 +231,8 @@
 <circle cx="639.7" cy="363.8" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat20-l3x (qat): −218 KB, measured</title></circle>
 <circle cx="633.5" cy="377.2" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-l3x (qat): −275 KB, measured - retrained (QAT, 5 epochs)</title></circle>
 <circle cx="633.5" cy="388.2" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat20-l1x (qat): −322 KB, measured</title></circle>
-<circle cx="633.5" cy="239.9" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>44-wd0 (qat): +310 KB, extrapolated - wd 0: bf16 ladder only (0.06-0.7 MB), QAT untested</title></circle>
-<circle cx="633.5" cy="254.0" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-stk1 (qat): +250 KB, extrapolated - frz1 + upstream 07_fp32 stage 1 epoch: -0.00252 bits/tok, +2.3 KB; -113 KB vs p2l2x20, S ~ 93,139,200</title></circle>
+<circle cx="633.5" cy="239.9" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>44-wd0 (qat): +310 KB, superseded - wd 0: bf16 ladder only (0.06-0.7 MB), QAT untested</title></circle>
+<circle cx="633.5" cy="254.0" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>40-stk1 (qat): +250 KB, superseded - frz1 + upstream 07_fp32 stage 1 epoch: -0.00252 bits/tok, +2.3 KB; -113 KB vs p2l2x20, S ~ 93,139,200</title></circle>
 <circle cx="639.7" cy="256.1" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46c (qat): +241 KB, extrapolated - B + MLP-down L4/6/7/11/14 +-3: -104 KB vs 5-ep ctl (CE loss scored at s=0.765); the +-3 part -46 KB; 20-ep arm queued</title></circle>
 <circle cx="627.3" cy="257.3" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-frz3 (qat): +236 KB, extrapolated - post hoc: frz2 + 1 more frozen epoch: -0.00235 (saturated); slope 0.765, order-0 bytes</title></circle>
 <circle cx="645.9" cy="257.8" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>40-frz2 (qat): +234 KB, extrapolated - post hoc: frz1 + 1 more frozen epoch: -0.00227, +4.5 KB; -97 KB vs p2l2x20</title></circle>
