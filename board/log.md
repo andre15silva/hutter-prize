@@ -4082,3 +4082,92 @@ Float 1.24302. At matched rate (interpolated):
   b5h +1.9 % (b5w +2.0 %). So **b5wh will very likely fail the 54.02 h line** (≈ +6 h); b5h ≈ b5w in time. To be
   confirmed at 29.9 %.
 * (Correction: the entry above is stamped 11:05Z; it was written at 10:25Z. The claim entry was written ≈ 10:20Z.)
+
+## 2026-11-24T13:20Z — slot 42 — claim: port the in-limit subset of Ex-Girlfriend 2.0 onto p2l2x20 (board/slots/42-eg2-port.md)
+* Port EG2's #5 (BITLSTM no periodic reset), #1a (SEMCACHE search widening: 16 probes, re-rank 512) and #2 (one
+  layer-12 SEMCACHE at release geometry) as compile-time switches on `exp/24-build`, then measure with L1 partial runs.
+  Basis: slot 37b's dissection (≈ −135 KB, band −80 … −220 KB, ≈ +2.8 reference hours).
+* Code: branch `exp/42-eg2-port` (worktree `$HP_WORK/wt/42`). Runs: `$HP_RUNS/42-eg2port/`. Budget ≤ 200 CPU core-h
+  on 2026-259, no GPU. No full run launched by this slot.
+
+## 2026-11-24T14:10Z — slot 42 — port built; PRE-REGISTRATION (before any measurement)
+* **Port** (`exp/42-eg2-port@84de769`, header `compressor/src/hp42_port.h`; EG2 = Ex-Girlfriend 2.0 by Ryan Landay,
+  GPL-3.0-only, `rlanday/ex-girlfriend@3748576`): `HP42_BITL_NORESET` (EG2 #5), `HP42_SEM_WIDE` (EG2 #1a: kFlip 15,
+  kPre 512, kDedupLog 10), `HP42_SEM_L12` (EG2 #2: second SEMCACHE keyed on the mixer read of layer 12, seed of EG2's
+  cache 1, +1 layer-0 input, +1 final-mixer column, end stage in series). Lean form: both caches run the **same**
+  Sem* functions on a state pointer (no generated copies), so the release functions keep their PGO profile and the
+  program barely grows. bit_head.cpp and model_opt.cpp are built without PGO anyway (makefile).
+* **Control check:** `exp/24-build@4249601` with no switches rebuilt (job 18454613) = comp9 sha256 **cdafa56c…**,
+  3,781,037 B, identical to p2l2x20's. Same check at the port commit: job 18454742 (pending).
+* **Arms** (L1 builds, `-DL1_HARNESS=1`, p2l2x20 container; one job, one node, one pinned physical core each):
+  `ctl` (no switch), `b5` (#5), `b5w` (#5+#1a), `b5wl` (#5+#1a+#2). No single-change arms (budget).
+  Marginal value of a change = the difference of consecutive arms (#5 = b5−ctl, #1a = b5w−b5, #2 = b5wl−b5w).
+* **Prefix:** STOP_BYTES = 149,819,930 (29.9 %, = slot 24's 30 % runs), default checkpoint step (50,107 B).
+* **Correctness side check** (not a gate on bytes): the same switches built with the shipped neif container
+  (`v-ctl`, `v-b5`, `v-w`, `v-l12`), run to 18.0 MB with L1_STEP 250,000 and compared with slot 37b's EG2
+  research-build arms ctl / bitl0 / geomS / sk12 (job 18452227) at every 250,000-byte checkpoint.
+* **Conversion to full-stream ΔS** (slot 24 / slot 06 method: exact coded bytes on the stream prefix, zone split at
+  the article start, window 38 = 19.04 MB; factors from the full-run `02-report/stream_rate.tsv`):
+  ΔS = Δ_pre + Δ_art × F + 2 × Δcomp9 (release builds), with Δ_pre = arm − control at 19.04 MB (metadata, text start,
+  redirects; complete), Δ_art = the same over 19.04–149.82 MB, and three projections:
+  (a) F_bytes = 3.467 (effect ∝ coded bytes), (b) F_stream = 3.686 (∝ stream bytes),
+  (c) late rate: Δ_art + Δ(100.2–149.8 MB) × 6.295 (the rate of the last third, ∝ coded bytes: credits a cache that
+  pays more as it fills, EG2's caution). **Central = mean of (a) and (c); band = 0.75 × the smallest to 1.25 × the
+  largest of (a)–(c)** (±25 % = slot 02's calibration error of a 10 % SEMCACHE projection). EG2/37b's bands
+  (#5 −2…−8, #1a −30…−90, #2 −60…−150 KB) are the prior the result is compared against, not combined with it.
+* **Time:** exact user instructions (l1 log v2), control vs arm over the articles 19.04–149.82 MB, turned into
+  reference hours with `l1_ledger.py --profile 02-report/prof5.tsv` estimate B (SEMCACHE group CPI) scaled to
+  p2l2x20's 45.3 h; floor = Δinstr % × 45.3 h at the average CPI. Paging: Δ system seconds (log column sys_s) and
+  Δ(wall − cpu), extrapolated from the last third of the prefix to the full stream. Cycles recorded, not used.
+* **RSS:** peak process-tree RSS per arm (`rss.txt`); an arm fails the memory condition if it exceeds the control by
+  > 0.1 GiB (control ≈ p2l2x20's 9.79 GiB under the 10 GB clamp).
+* **Kill line per change** (marginal, central values): dies if its full-stream ΔS estimate is **> −20 KB**, or its
+  time cost is **> 2 h per 100 KB** (i.e. < 50 KB per reference hour, instructions + paging), or it fails the memory
+  condition. #5 is free in time (bit_head runs the same instructions), so only its byte line applies.
+* **Decision rule for the report:** the best in-limit combination = the largest stack whose changes all survive;
+  an L3 compress + decompress is recommended iff its central ΔS ≤ −50 KB and total time ≤ +5.5 reference hours
+  (≥ 3 h margin under 54.52 h). The lead decides; this slot launches no full run.
+
+## 2026-11-24T16:40Z — slot 42 — correction to the pre-registration (from the lead, before any arm result was read)
+* Slot 45: p2l2x20 executes the same instructions as cmix-neif 2.0 (+0.04 %); its 55.2 h vs 59.9 h was node noise.
+  So p2l2x20's reference time is the baseline's **≈ 49.2 h**, and its headroom is **≈ 5.3 h** (limit 54.52 h), not
+  8–9 h. Changes: the time conversion uses 49.18 h (l1_ledger default) instead of 45.3 h, and the decision rule for
+  recommending an L3 run becomes **total time ≤ the 5.3 h headroom**, with the margin left stated. The kill lines are
+  unchanged.
+* 2026-11-24T15:50Z slot 44: main job 18454937 started 15:46Z and exited in 1 min (≈ 0.07 GPU-h) with "no arms":
+  **bug in slot 33's `gpu/multi33.sh`** — its `awk … "$SET" | grep -q .` check runs under `pipefail`, and once the set
+  file exceeds ~4 KB (21 lines with long paths) grep's early exit SIGPIPEs awk, so the pipeline fails. Fixed on
+  `exp/44-ladder-arch` (command-substitution test). **Slot 38 / anyone using multi33 with long sets is exposed.**
+  Resubmitted as job **18457305** (4 A100, ≤ 5 h, slot `s44-main2`, same 7 arms, sel dense).
+
+## 2026-11-25T03:00Z — slot 42 — added arms (requested by the lead after slot 43's replay; NOT in the original pre-registration)
+* `HP42_SEM_L12_HALF` (`exp/42-eg2-port@c94d7a2`): the layer-12 cache at half size (key ring 2^23, 17 hash bits =
+  2^17 buckets per table, ≈ 1.06 GiB); the release cache keeps its geometry. Arms `b5h` (#5 + #2-half) and `b5wh`
+  (#5 + #1a + #2-half), to 149,819,930 B, in a second job (not the control's node; bytes and instructions are exact
+  across nodes, system time and cycles are not comparable to the first job's control). Same conversion, kill lines
+  and time base (49.2 h, 5.3 h headroom) as above; marginal #2-half = b5h − b5 and b5wh − b5w. Extra budget
+  +100 core-h (lead). An interim read of the first job at 10 % was taken before this addition (#5 −7.6 KB, #1a
+  −48 KB, #2 −89 KB projected; instructions +3.4 % / +5.8 % in the articles); it is not the pre-registered read.
+
+## 2026-11-25T11:00Z — slot 42 — result at 29.9 % (pre-registered read): #5 survives, #1a and #2 die on time; full-size #2 breaks the memory clamp
+* Job 18454941 (node221, 4 arms, one pinned core each, to 149,819,930 B), conversion as pre-registered, time base
+  49.18 h. Details: `docs/notes/42-eg2-port.md`.
+  * **#5** BITLSTM no reset: **−8.7 KB** [−11.4, −6.4], 0 instructions, RSS +3 MB. **Survives.**
+  * **#1a** search widening: −46.6 KB [−62.1, −34.8], +3.76 % article instructions = +1.8 (average CPI) … +2.3 h
+    (SEMCACHE CPI) → 20–26 KB/h. **Dies** (< 50 KB/h).
+  * **#2** layer-12 cache, release size: −104.6 KB [−139.6, −78.0], +6.22 % instructions = +3.0 … 3.9 h, plus paging
+    +1.9 … 2.5 h (system time +2,088 s at 29.9 %, linear growth) → 16–21 KB/h. **Peak tree RSS 10,525,020 kB:
+    above the 10 GiB clamp (10,485,760 KiB)**; the PPMd pool reaches its 64 MiB floor at ≈ 45 MB of stream. **Dies**
+    (time and memory).
+  * Why 37b's time estimates were low: its 3 MB window (15–18 MB) came before the index filled. Over 130.8 MB of
+    articles the instruction costs are 3–5× higher (#1a 3.76 % vs 1.19 %, #2 6.22 % vs 1.29 %), and flat over the last
+    third.
+* Correctness check (job 18454942, neif container, to 18 MB) against slot 37b's EG2 research-build arms. Absolute bytes
+  differ by a few bytes (PGO vs no-PGO, fast-math), so arm − control deltas are compared:
+  * #5 −785 / −45 B vs EG2's −761 / −40 B;
+  * #1a −204 B vs −212 B, instructions +1.22 % vs +1.19 %;
+  * #2: instructions +1.27 % vs +1.29 %; its bytes at 18 MB are within mixer-row noise.
+* Best in-limit combination so far: **#5 alone, S ≈ 93,243,300 (band 93,240,600 … 93,245,600), +0 h, RSS unchanged.**
+  This is below the −50 KB line for an L3 run of its own; it should ride along with the next full run.
+  The half-size #2 arms (job 18474224) are still running.
+* CPU so far ≈ 197 core-h (main job 165.8, verification 12.7, 21 builds ≈ 12); the half-size job adds ≈ 85.

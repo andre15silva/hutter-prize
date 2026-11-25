@@ -162,3 +162,6 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24/25 | 18454655, 18454879, 18456093 | (actual) slot 43: dump build + SEMCACHE dump runs (2 cores; 0.9 h cancelled, 13.2 h to 19.8 %) | 2026-259 | ≈ 1.8 (28.8 core-h) |
 | 2026-11-24/25 | 18456217, 18459579, 18460010, 18462918, 18462919 | (actual) slot 43: microbenchmark, early checks, round 1 to 9.9 % (32 cores × 1.1 h), exact run cancelled after the float-p1 fix (32 × 0.8 h) | 2026-259 | ≈ 4.1 (65.2 core-h) |
 | 2026-11-25 | 18469231–33, 18472348, 18472382 | (actual) slot 43: final replay round to 19.8 % (14 + 6 cores), exact kNN (8 cores × 3.5 h), exact replay, IVF recall (stopped) | 2026-259 | ≈ 4.6 (74.1 core-h) |
+| 2026-11-24/25 | 18454613 … 18454940, 18474159 … 18474163 | (actual) slot 42: 21 compressor builds (4 cores × ≈ 9 min each) | 2026-259 | ≈ 0.75 (12 core-h) |
+| 2026-11-24/25 | 18454941, 18454942 | (actual) slot 42: four L1 arms to 29.9 % (8 cores × 20.7 h) + EG2 check to 18 MB (8 × 1.6 h) | 2026-259 | ≈ 11.2 (178.5 core-h) |
+| 2026-11-25 | 18474224 | slot 42: half-size layer-12 arms b5h, b5wh to 29.9 % (4 cores, ≈ 21 h; extra +100 core-h granted by the lead) | 2026-259 | ≈ 5.3 (est.) |
