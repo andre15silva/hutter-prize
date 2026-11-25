@@ -13,11 +13,12 @@
 // row); otherwise the "no state" code 0 is used, else 1 + h.
 //
 // Hosts (runtime switch GLN49, read once; unset = the unmodified predictor):
-//   GLN49="host=F,m=4"  final-mixer add row: ctxa = kBase + Sel24 * 2^m + h on
+//   GLN49="host=F:m=4"  final-mixer add row: ctxa = kBase + Sel24 * 2^m + h on
 //                       live bytes (gate zone otherwise, as before)
-//   GLN49="host=A,m=6"  layer-0 mixer keyed by the fxcm confidence
+//   GLN49="host=A:m=6"  layer-0 mixer keyed by the fxcm confidence
 //                       (auxiliary_context_, 16 values): context
 //                       aux * (2^m + 1) + (live ? 1 + h : 0)
+// (any separator but a comma: apptainer --env splits its argument on commas).
 // Encoder and decoder compute the same h from the same state.
 
 #include <stdint.h>
