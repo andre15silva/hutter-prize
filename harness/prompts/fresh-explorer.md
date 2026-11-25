@@ -161,6 +161,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   low-rank arms behave like 0.72–0.76× the dense parameters, worse than dense with 20 % fewer. Retired.
 * 59: within-article layout (category/interwiki lines moved up to the title): −2.1 bits per moved line at the
   pre-registered pair, −13 at 2.76 M params; the moved lines themselves always cost more. Retired.
+* 63: exact wikitext parse state (line type, column, bracket depth, cell above) as zero-byte inputs: held-out
+  correction on the shipped logits −0.0013..−0.0017 bits/token vs control (no gain); markup is ≈ 7 % of bits. Retired.
+* 64: per-layer MLP widths at fixed bytes and time (re-tests slot 28's uniform-width optimum). Active.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

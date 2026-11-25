@@ -31,3 +31,7 @@ features vs the matched control, <= 5 GPU-h.
 
 ## Untried families (my list)
 see 63-asym-derive.md (items 2, 4, 5, 6).
+
+**Status 2026-11-25: KILLED.** Late-fusion screen on the A19 capture: features vs control -0.0013..-0.0017 bits/token
+held out (kill line +0.0015); per-value bias +0.00003. Remaining list dead by earlier slots' measurements. See
+docs/notes/63-parse-state.md.

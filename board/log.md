@@ -4842,3 +4842,22 @@ Float 1.24302. At matched rate (interpolated):
   full-scale number, which the result does not justify. Attempts rows only for the two pre-registered "-pre" arms
   (no-prefix arms on the scoreboard only, being within noise).
 * Next on my list: nothing that clears 0.3 MB and is unclaimed (see board/slots/59-int-kernel.md). Slot 59 closes.
+
+## 2026-11-25T16:30Z — slot 63 (fresh) — parse-state features: KILLED on the pre-registered late-fusion screen
+* Setup: slot 07's A19 capture (docs 3847–4195, 1,918,387 scored rows, shipped strict model). Full logits rebuilt on
+  CPU with upstream's head (`head63.py`; log p(y) matches the capture to 2e-8 nats mean, 1.3948896 bits/token).
+  Causal markup-state features from the coder stream before each target (`feat63.py`; targets checked equal to the
+  capture): line-first byte, previous line's first byte, column bucket, 'Q' (cell/parameter separator) count, '['
+  depth, L/N depth, byte above at the same column, cell-above byte at the same (Q-count, offset).
+* Screen (`fit63.py`, two-fold by document parity, zero-init corrections on the frozen logits). Held-out gain vs the
+  shipped model, bits/token: 4 epochs: ctl (MLP on the hidden state) -0.00023, +features -0.00195, features only
+  -0.00230; 1 epoch: ctl +0.00040, +features -0.00089, features only -0.00088, per-value bias tables +0.00003.
+  **features vs ctl: -0.0013 / -0.0017** (kill line: < +0.0015). Inside structured rows (Q-count > 0: 494 k rows; cell
+  above defined: 556 k rows) the per-value bias gains +0.00008 / -0.00005. In-sample (with ~10^5 free parameters)
+  features add only +0.0006..+0.0010 over ctl.
+* Reading: the shipped network already has the markup state; nothing state-conditioned generalises across documents.
+  With slot 45's class audit (tables + templates + markup ~ 7 % of article bits) the family's ceiling is < 0.05 MB.
+* Jobs 18481517 (head + features + 4-epoch fit), 18481536 (1 epoch, 4 arms), 18481537 (1 epoch lr 5e-4, ctl only:
+  +0.00034); 18481530/531 failed in 5 s (script bug). ~1.5 CPU core-h, 0 GPU-h. Evidence:
+  $HP_WORK/runs/63-parse/A19/{check.json,feats.npz,fit_e4.json,fit_e1.json,fit_e1lr5e-4.json}. Code: exp/63-parse-state.
+* (slot 63, correction) the claim entry above is stamped 17:30Z; it was written at about 16:25Z (local time used by mistake).
