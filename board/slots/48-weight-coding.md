@@ -16,4 +16,9 @@ Ideas 1, 2 and 4 of `docs/notes/41-litreview/weightcoding.md` §(b), cheapest fi
 Not touched: precision map (slot 46), int4 kernels, full compress runs.
 
 ## Status
-* 2026-11-25 claimed.
+* 2026-11-25 00:50Z claimed.
+* 01:35Z step 1 killed: transform coding net −1.6…−1.7 b/w (cv gain ≤ 0.026 b/w); K-FAC-weighted gain 1.46 b/w is not
+  reachable with int4 kernels (run-time transform).
+* 02:00Z step 2 PTQ screen passed: dq8 beats ECSQ by 0.04–0.41 bits/token at equal bytes (3.0–3.33 MB), but DQ's
+  range halves within ±7 and its advantage ends at ≈ 3.35 MB (p2l2x20: 3.41 MB). relu² gauge side test killed.
+  QAT ladder proposed, not run. Step 3 (bits-back): full-package gradient running (18466661).

@@ -3681,3 +3681,30 @@ Float 1.24302. At matched rate (interpolated):
   (3) B's main CE worse by more than its FW gain; plus: L1 B − A not < 0 beyond the slice-window noise.
 * **Prediction:** mixture B − A ≈ −0.0005 bits/token (fails line 2), main CE B − A ≈ +0.0003; P(pass) ≈ 0.25.
   Budget: ≤ 4 GPU-h for the two arms (+ a 2-step smoke, job 18466820).
+
+## 2026-11-25T01:53Z — slot 48 — step 2 RESULT: dependent quantisation PASSES the PTQ screen; gauge side test KILLED
+* PTQ of bf16 parent2 on s33-k40 stride 2 (6.29 M scored tokens, weights only, activations float; jobs 18466685 +
+  18466774, 1 A100, 0.37 GPU-h). Controls reproduce slot 45 exactly: float 1.347193, RTN ±7 per-row MSE 1.594341
+  (slot 45 P_ptq_all 1.594338). Bytes = adaptive KT code length per (tensor, context) — context = tensor for ECSQ,
+  (tensor, trellis state) for DQ. `$HP_RUNS/48-wcode/ptq/report.json`, table in docs/notes/48-weight-coding.md.
+
+  | bytes (int4 symbols) | ECSQ (RTN on a coarser step) | dq8 (8-state, K-FAC-weighted Viterbi) | Δ bits/token |
+  |---:|---:|---:|---:|
+  | 3.00 M | 2.727 | 2.320 | −0.41 |
+  | 3.10 M | 2.485 | 2.193 | −0.29 |
+  | 3.20 M | 2.262 | 2.112 | −0.15 |
+  | 3.29 M | 2.100 | 2.020 | −0.08 |
+  | 3.33 M (dq8m, plain-MSE Viterbi) | 2.064 | 2.020 | −0.04 |
+
+  **Kill line (DQ < 0.003 bits/token better at equal bytes): passed by 15–130×.** dq4 is 0.01–0.25 behind dq8. Odd
+  levels: DQ 0.45–0.48 of codes vs ECSQ 0.50 (PTQ never empties them), so the "refill" clause only applies in QAT.
+  **But the advantage shrinks with rate and ends at ≈ 3.35 MB:** with 15 levels, DQ at a given rate has half ECSQ's
+  range, and below α = 0.85 clipping wins (dq8 α 0.8: 3.375 MB, 2.128). p2l2x20's symbols take 3.41 MB.
+* Rate-distortion with the K-FAC diagonal as the distortion weight (λ = 32) is catastrophic in PTQ: ECSQ α 1, λ 32
+  saves 13 % of bytes for +0.91 bits/token (predicted ×1.9 of RTN's loss, measured ×4.7). The diagonal is no guide
+  for which weights can be zeroed (cf. slot 03's magnitude zeroing). Relevant to step 3, which uses the same model.
+* **Gauge side test killed:** equalising mlp.down's column weights through the relu² gauge is *worse* at equal bytes:
+  ecsqg +0.009 (3.60 MB) / +0.067 (3.31 MB), dq8g +0.10 (3.02 MB). The per-row ±7 range again: rescaled columns change
+  each row's maximum. Pre-registered prediction (better by 0.002–0.006) was wrong in sign.
+* Per the brief, no QAT run. Proposal (not run) in the note: a ≈ 1 GPU-h ladder QAT with STE through a batched GPU
+  Viterbi, dq8 vs scalar at matched real bytes. The range limit also suggests DQ belongs with slot 46's ±15 path.
