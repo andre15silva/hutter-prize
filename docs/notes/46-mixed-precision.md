@@ -72,6 +72,17 @@ control closes more of its gap, so r(20) ≤ r(5) is expected. **Slot 45's mixed
   3.48 MB. Hence the 20-epoch arm m46d3x20 (pre-registered in board/log.md: kill ΔS > −30 KB vs p2l2x20 at s = 0.765,
   real NP2 bytes; followed by an L1 10 % slope run).
 
+## 20-epoch confirmation: m46d3x20 = p2l2x20 + ±3 on MLP-down L4/6/7/11/14 (KILLED)
+* Job 18466519, 2 A100 × 10:10 h = 20.3 GPU-h. Pre-registered kill: ΔS > −30 KB vs p2l2x20 at s = 0.765, real NP2 bytes.
+* Strict **1.416230** vs p2l2x20 1.413714: **ΔCE +0.00252**. NP2 **3,424,791 B** vs 3,483,102: **ΔC −58.3 KB**.
+* **ΔS = +0.6 KB at s = 0.765** (band −7.8 … +10.6): **killed.** At s = 0.5 it would be −40 KB, but a CE loss is
+  scored at 0.765.
+* The 5-epoch screen overstated the byte saving about 2×: −123 → −58 KB. At 20 epochs the size term has already
+  coarsened the ±7 groups (p2l2x20: 2.78 bits/weight there). The CE cost fell less: +0.0043 → +0.0025.
+* **Lesson: 5-epoch screens of anything that interacts with the size term mis-rank bytes.** The 5-epoch control's
+  container is 4.31 MB against 3.48 MB at 20 epochs.
+* L1 10 % slope run: @L1@
+
 ## Engine (C++), branch commits aa74ea9, d6135e0, decf447 (helper)
 * **Loader.** ENC_INT5W is decoded in weights_io_compressed.cpp, mirroring np2w.py. The 5-bit tree set is reset at
   stream B.
@@ -102,7 +113,7 @@ control closes more of its gap, so r(20) ≤ r(5) is expected. **Slot 45's mixed
   * **The ±15 path costs no measurable run time or memory.**
 
 ## Not done / caveats
-* 5-epoch screen only; no replicate. The 20-epoch ±3-only arm m46d3x20 (job 18466519) is queued; its results get their own section.
+* 5-epoch screens unreplicated; the one 20-epoch arm (m46d3x20) is killed. Slot GPU total 49.6 GPU-h (cap 58).
 * No arm was compressed end to end: ΔS uses the strict CE with a slope of 0.5 or 0.765.
 * GPU: 5 arms × 2 A100 × 2.91–2.94 h = **29.3 GPU-h** (cap 33). CPU: exports and tests ≈ 7 core-h (mine) + engine
   helper ≈ 6 core-h, plus 13.2 core-h for its trained-container runs (≈ 19.3 in all).

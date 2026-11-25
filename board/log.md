@@ -4274,3 +4274,16 @@ Float 1.24302. At matched rate (interpolated):
   Nothing to unlock inside a document. The across-document version (no reset at page boundaries, trained) is slot 10's
   "cross-document carry" (dead on a CPU proxy), and slot 53's untrained view "previous document carried in" is worse
   (1.3935 vs 1.3860 bits/token). Family A dead; moving down my list (next entry).
+
+## 2026-11-25T11:50Z — slot 46 — m46d3x20 (20 epochs, p2l2x20 + ±3 MLP-down L4/6/7/11/14): ΔS +0.6 KB at s = 0.765 → KILL (pre-registered); L1 slope run queued
+* Job 18466519 (2 A100, 10:10 h = 20.3 GPU-h, COMPLETED; train 34,864 s, strict 1,264 s). Strict **1.4162299** vs p2l2x20
+  1.4137141 → **ΔCE +0.002516**. NP2 (np2w.py, export 18477468, read back BIT IDENTICAL) **3,424,791 B** (sha256 5024ea83…)
+  vs 3,483,102 → **ΔC −58,311 B**. Order-0 code MB 3.3538 vs 3.4365.
+* **ΔS (s = 0.765) = +0.6 KB** (band 0.71–0.83: −7.8 … +10.6) → **kill line (> −30 KB) hit.** For reference, s = 0.5 would
+  give −40.0 KB, but by the lead's rule a CE loss is scored at 0.765.
+* 5 → 20 epochs: the ±3 part's byte saving shrank from −123 KB (5-ep, vs B) to −58 KB. At 20 epochs the size term
+  has already pushed the ±7 groups toward coarse codes; p2l2x20 stores them at 2.78 bits/weight. The CE cost fell less:
+  +0.0043 → +0.0025. The 5-epoch screen overstated the byte saving about 2×.
+* L1 10 % slope run (pre-registered step 2) is still run, because it measures the s of this kind of loss: ltbuild 18477469
+  (exp/24-build@4249601, -DL1_HARNESS=1 -DL1_DUMP=1, container FNV), l1run 18477470 (STOP 49,605,930, 4 cores, out
+  $HP_RUNS/46-slope/), then l1_slope.py against p2l2x20's dump. It would only flip the verdict if the measured s ≤ 0.65.

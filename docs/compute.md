@@ -165,3 +165,7 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24/25 | 18454613 … 18454940, 18474159 … 18474163 | (actual) slot 42: 21 compressor builds (4 cores × ≈ 9 min each) | 2026-259 | ≈ 0.75 (12 core-h) |
 | 2026-11-24/25 | 18454941, 18454942 | (actual) slot 42: four L1 arms to 29.9 % (8 cores × 20.7 h) + EG2 check to 18 MB (8 × 1.6 h) | 2026-259 | ≈ 11.2 (178.5 core-h) |
 | 2026-11-25 | 18474224 | slot 42: half-size layer-12 arms b5h, b5wh to 29.9 % (4 cores, ≈ 21 h; extra +100 core-h granted by the lead) | 2026-259 | ≈ 5.3 (est.) |
+| 2026-11-25 | 18466519 | (actual) slot 46: 20-epoch arm m46d3x20, p2l2x20 + ±3 MLP-down (2 A100 × 10:10 h) | 2026-259 | 20.3 |
+| 2026-11-25 | 18466463–90 | (actual) slot 46 helper: engine runs on trained containers (CPU, ≈ 13.2 core-h) | 2026-259 | ≈ 0.8 |
+| 2026-11-25 | 18477468/69/70 | slot 46: export + L1 build + 10 % L1 dump run of m46d3x20 (CPU, ≈ 20 core-h est.) | 2026-259 | ≈ 1.3 (est.) |
+| 2026-11-25 | — | slot 46 total GPU: 29.3 + 20.3 | 2026-259 | **49.6** |
