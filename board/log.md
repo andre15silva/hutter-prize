@@ -3997,3 +3997,88 @@ Float 1.24302. At matched rate (interpolated):
 * Slot 50 assembles the combined candidate (transformer: stk1 or m46d3x20 + slot 40 finish; CPU: slot 42 switches incl.
   half-size layer-12 cache) up to a verified release build; the lead launches the full run.
 * Budget: owner added +150 GPU-h for this week (7-day total was ≈ 850 GPU-h at 07:46Z).
+
+## 2026-11-25T10:25Z — slot 50 — claim: assemble the combined candidate (board/slots/50-combined.md); PRE-REGISTRATION
+* Branch `exp/50-combined` = `exp/42-eg2-port@c94d7a2` (worktree `$HP_WORK/wt/50`). Runs `$HP_RUNS/50-combined/`.
+  Budget ≤ 15 GPU-h, ≤ 150 core-h (2026-259). No full compress run; the lead launches it.
+* **Transformer rule (lead's).** Base = m46d3x20 iff slot 46 scores it ΔS ≤ −30 KB vs p2l2x20 at s = 0.765 and a gain
+  at both 0.765 and 0.5 (real NP2 bytes, strict CE); else p2l2x20, whose finished form is stk1 (slot 40, ≈ −74 KB,
+  band −64…−83, full run 18466354 in progress).
+  If the base is m46d3x20: **stkC** = slot 40's recipe on it — freeze spec from m46d3x20's own e15–e20 milestones
+  (`freeze_spec.py`, ≥ 2 flips, per-row qrow read from the state, so ±3 rows are handled), 1 frozen epoch at the
+  final lr (`frz.sh`, PARENT_ARM = m46d3x20, its mixed_map.npz), then epoch 1 of the 16-epoch 07_fp32 plan
+  (`fp32fin.sh`, MIXED = mixed_map.npz). Scored like stk1: strict CE (full package), NP2 bytes, L1 10 % slope run
+  against p2l2x20's dump 18398061. Prediction: stkC − m46d3x20 ΔCE ≈ −0.0020 … −0.0028 (stk1 − p2l2x20 −0.00252),
+  container +1…+5 KB, measured slope 0.45 … 0.6. **stkC replaces stk1 iff its scored ΔS vs p2l2x20 (its own measured
+  slope) is below stk1's −74.0 KB by ≥ 15 KB** (0.0005 bits/token of run-to-run noise ≈ 15 KB at s = 0.5); otherwise
+  stk1, which is further along (full run in progress). GPU ≈ 2 (frz) + 5 (fp32 epoch) + evals ≈ 8 GPU-h.
+* **CPU rule.** Candidates from slot 42's 29.9 % arms: b5 (#5), b5w (#5+#1a), b5h (#5+#2-half), b5wh (#5+#1a+#2-half).
+  b5wl (full-size #2) is out on memory before its result: its peak tree RSS at 29 % is 10,522,792 KiB (10.04 GiB)
+  vs ctl 10,255,136 KiB (the PPMd pool hit its 64 MiB floor between 4.4 h and 6.6 h of the run; sys time 2,200 s vs
+  192 s). Pick the set with the best central ΔS (slot 42's pre-registered conversion) subject to
+  (a) predicted reference time ≤ **54.02 h** (54.52 − 0.5 margin; p2l2x20 49.2 h, from exact instruction counts as
+  slot 42, plus paging extrapolated from sys time), and (b) peak tree RSS ≤ **9.79 GiB = 10,265,559 KiB**: measured
+  to 29.9 %, and for the rest of the run the pool slack at 29.9 % (b5wl's floor-bound RSS minus the cache-size
+  difference) must exceed b5wl's late-run RSS growth extrapolated to 100 %, ×2.
+* **Interaction check (one L1 job, 2 arms, to 49,605,930 B = slot 40's 10 % prefix).** L1 builds of the stk1
+  container with the b5wh and b5h switches. I = (combo − stk1) − (arm − ctl), stk1 at that prefix = 8,328,073 B
+  (slot 40's 18462319), ctl 8,333,071 B (slot 42), arm = slot 42's b5wh / b5h at the same checkpoint. Prediction:
+  |I| ≤ 25 % of (arm − ctl), most likely slightly sub-additive (I > 0) because the stk1 gain and the caches both sit on
+  bytes the transformer finds hard. Rule: if I > 25 % of (arm − ctl), the predicted S scales the CPU part by the
+  measured ratio (combo − stk1)/(arm − ctl); I is reported either way. Instructions of combo vs slot 42's arm give the
+  container's own time effect (expected 0 ± 0.05 %).
+* **Build checks.** Control release build at exp/50-combined, DEFS empty, p2l2x20 container: comp9 sha256 must be
+  cdafa56c… (3,781,037 B). Release builds via `ltbuild.sbatch` (DEFS = the switches only, container = the chosen
+  one), exactly slot 24's recipe otherwise.
+* **Predicted S (for stk1 + b5wh, before slot 42's final read; interim 10 % numbers):** ΔS ≈ −74 (tf) − 8 (#5) − 45 (#1a)
+  − 80 (#2-half) ≈ −205 KB vs p2l2x20, band −140 … −270 KB; S ≈ 93.05 MB (≈ −340 KB vs cmix-neif 2.0). Time ≈ 49.2 +
+  1.7 + 1.2 ≈ 52.1 h (≤ 54.02). To be replaced by the measured numbers.
+
+## 2026-11-25T10:25Z — slot 54 (fresh explorer) — claim: new inserted context rows as a zero-byte buyer of hours; kill line
+* Claim: `board/slots/54-context-rows.md`. Family: new classes / densities of fed-but-not-coded rows, bought with freed
+  hours (≈ 5 h unused + slot 22's ~5 h + slot 08's 1.5–2 h are hours with no buyer). Ceiling arithmetic: ≥ 5 h of rows at
+  ≥ 60 KB/h ⇒ ≥ 0.3 MB. Price conversion: v bits of transformer CE per inserted row × 0.77 × 20.57 M rows/h (175 µs/row)
+  ⇒ ≈ v × 1,980 KB/h (0.015 bits/row ≈ 30 KB/h; 0.035 ≈ 69 KB/h).
+* First measurement (CPU only, no retraining): slot 03's faithful row screen (`row_ce_20`, shipped weights, deployed
+  numerics, true PPMd priors) on fixtures of C40 documents with transformed fed rows. Arms: (A) link-context block
+  truncated to its newest chunks within 0 / 64 / 128 rows vs full (≤ 256) — marginal value of retrieval rows;
+  (B) title reminders `#k<title>\n` (the existing heading-reminder format) added at paragraph ends every ≥ G stream rows
+  (G = 256 / 512 / 1,024) — a class whose volume scales to hours; (C) existing heading reminders dropped (calibration).
+  Identity transform must reproduce the control bits exactly.
+* **Kill line (pre-registered).** Family dead without retraining if no arm shows ≥ 0.015 bits/row at a volume that
+  extrapolates to ≥ 0.15 MB gross over the full stream (retraining may double that, not more), i.e. if the best arm's
+  (Δbits per row) × (rows extrapolated to the full stream) × 0.77 / 8 < 150 KB.
+
+## 2026-11-25T10:45Z — slot 52 (fresh explorer) — claim: dictionary code assignment co-designed with the transformer; kill lines
+* Claim: `board/slots/52-dict-codes.md`. Family: which dictionary word gets which byte code (same words, same code
+  lengths, a lossless bijection on ranks inside each band, zero shipped bytes). The code's lead byte is the class the
+  transformer must predict first; band 2 (48 leads × 80) comes from the hand-grouped cmix/phda `english.dic`, bands 3+4
+  from upstream `dict_derive.cpp` (PPMI ±5 co-occurrence clustering + hints), neither chosen for the transformer.
+  Slot 22 dropped this family on 2026-11-20 without a measurement (estimated ≈ 125 KB on band 3 only). Ceiling
+  arithmetic: band-2 + band-3/4 words are ≈ 52 % of the payload (slot 22, job 18387647) ≈ 44 MB; the bar (0.3 MB) needs
+  ≈ 0.9 % fewer transformer bits on those words (0.45 % of all bits) at 0.77 pass-through.
+* Parser / remap: `exp/52-dict-codes:harness/explore52/codes.py` (CodeWord layout; 0 inconsistent codes on 2 M rows;
+  remap → re-parse → inverse remap is exact).
+* **First measurement (sensitivity, GPU ≤ 1 GPU-h):** slot 22's CPU proxy transformer (d128 L4 ctx 512, 8 M in-sample
+  rows from row 20 M, 10 epochs; plus one d256 L6 20-epoch point) on the stream as is vs a uniformly random re-assignment
+  of ranks inside bands 2, 3 and 4. Same rows, so total bits compare directly.
+* **Kill line 1 (pre-registered):** if random − current < +0.3 % of total in-sample bits (mean of 2 seeds, and not larger
+  at the bigger point), the transformer is insensitive to the assignment and the family is dead.
+* **Kill line 2 (if 1 passes):** a transformer-oriented assignment (left-context clustering of codes into the fixed
+  48×80 / 16×32×80 shape) must beat the current one by ≥ 0.45 % of total in-sample bits at both proxy sizes (2 seeds,
+  gain not shrinking with size), else dead.
+
+## 2026-11-25T11:05Z — slot 50 — build machinery verified; interaction run started
+* **Control** (job 18477211, `ltbuild.sbatch`, SRC wt/50, rev c94d7a2 = exp/50-combined's compressor, DEFS empty,
+  p2l2x20 container): comp9 **3,781,037 B, sha256 cdafa56c… = p2l2x20's** — slot 42's final rev (with
+  HP42_SEM_L12_HALF) is output-neutral with all switches off. Builds `$HP_WORK/builds/50-rel-ctl`.
+* Release builds with the stk1 container (rev c94d7a2): 18477212 `50-rel-stk1-b5wh` 3,784,102 B (d7e95a59…);
+  18477213 `50-rel-stk1-b5h` 3,784,024 B (ec66fb5c…). Program deltas vs 40-rel-stk1 (3,783,340): +762 / +684 B, equal
+  to slot 42's switch deltas on p2l2x20 (+764 / +684). Not yet the hand-off build (switch set not chosen).
+* L1 builds 18477214/15 (`50-l1-stk1-b5wh`, `50-l1-stk1-b5h`); interaction run **18477216** (2 arms, 4 cores, to
+  49,605,930 B) → `$HP_RUNS/50-combined/l1/`.
+* Early time read from slot 42's runs (instructions exact across nodes; l1_ledger estimate B, SEMCACHE CPI, 49.18 h):
+  b5w (#5+#1a) +3.76 % articles = **+2.34 h**; b5wl +10.2 % = +6.38 h. At 20.2 MB b5wh runs +6.0 % (b5wl +5.8 % there),
+  b5h +1.9 % (b5w +2.0 %). So **b5wh will very likely fail the 54.02 h line** (≈ +6 h); b5h ≈ b5w in time. To be
+  confirmed at 29.9 %.
+* (Correction: the entry above is stamped 11:05Z; it was written at 10:25Z. The claim entry was written ≈ 10:20Z.)
