@@ -43,3 +43,11 @@ If it passes: one QAT fork at the corrected λ from the current parent (≤ 5 GP
 * Seed-dithered second weight copy as a 0-byte ensemble (≈ 0, slots 25/53).
 * Jointly trained per-document cluster code (< 0.1 MB after side info).
 * Judge-machine time conversion (GB5 vs SIMD-bound inference): headroom, not a gain.
+
+## Status 2026-11-25T18:10Z — closed
+* Claimed family (λ priced at S's rate): **dead by reading** — slot 04 swept λ ×1–×3 at full scale and slot 24 measured
+  the coder slope on those arms (0.755–0.786); optimum 5.75e-9 vs p2l2x20's 5.4e-9 (k ≈ 1.06, ≤ 10 KB left).
+* F3 (700-epoch convergence): dead by reading (QAT converged; bf16 parent gains keep ≈ 20–25 % through QAT).
+* F2 (share of tokens the network must learn): **killed at its first measurement** (GPU 18481798, 0.3 GPU-h): only
+  0.6–0.8 % of the in-sample advantage sits on rows whose PPMd prior gives p ≥ 0.9; bound 10–14 KB vs 0.3 MB.
+* Write-up: docs/notes/67-priced-objective.md.

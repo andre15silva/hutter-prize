@@ -5024,3 +5024,32 @@ Float 1.24302. At matched rate (interpolated):
 * GPU 18481798 (1 A100, ≤ 1 h, account 2026-259, eval only): exp/67-priced-objective@eeae329
   harness/explore67/heldout67.{py,sbatch}; 12 models = slot 33 ctl.c{16,32,64,128} of k40/k20/k10 on s33-k40 (in-sample
   for all) and s67-k40p1 (held-out for all). Results → $HP_WORK/runs/67/res-{ins,held}.json; analysis ana67.py.
+
+## 2026-11-25T17:45Z — slot 66 — r-QAT: from-scratch k40 pair done (r = 0.97); prune-mode arms resubmitted
+* k40 from-scratch cooled pair (jobs 18481766/67, 0.67 GPU-h), QAT 12 ep c1 λ 2.11e-7, strict in-sample:
+  bf16 ctl.c64 1.947242 / p05.c64 1.974979 (Δ +0.02774) → int4 1.970557 / 1.997519 (Δ +0.02696): **r = 0.972**.
+  QAT gaps: ctl +0.0233, p05 +0.0225. b/w 3.673 / 3.703 (code bytes 119,623 / 85,059).
+  Evidence $HP_WORK/runs/66-rqat/k40/k40-sc-{ctl,p05}/{baked/stats.json,strict/results.jsonl}.
+* The prune-mode jobs 18481764/65 failed in 20 s (parent stored only state/model.tch); k20/k10 jobs had afterok on them and
+  were cancelled by Slurm. Fixed (exp/66-r-qat@8e8df97) and resubmitted: k40 ft-ctl 18481947, ft-p05 18481948, k20 ft-ctl
+  18481949, ft-p05 18481950. k10 only if k40/k20 leave the kill line open.
+
+## 2026-11-25T17:49Z — slot 67 — F2 KILLED: in-sample memorisation sits on the rows the CPU side codes badly, not on CPU-easy rows
+* GPU 18481798 (node059, 1 A100, 18 min wall ≈ 0.3 GPU-h): 12 rung parents × {in-sample s33-k40, held-out s67-k40p1}.
+  Checks: every per-row sum equals the model's own forward loss (max rel. dev 1.6e-7 per micro-batch); k40_c128
+  reproduces slot 33's eval0 (1.908403). Analysis: `harness/explore67/ana67.py` → $HP_WORK/runs/67/ana67.json.
+* In-sample advantage (held − in, bits/token): k40 c16/32/64/128 0.069/0.085/0.101/0.116; k20 0.068/0.079/0.092/0.103;
+  k10 0.065/0.075/0.085/0.093 (grows ≈ +0.016/doubling of epochs; 4.8–5.4 bits per parameter at c128, falling with N).
+* **Share of it on rows where the PPMd prior gives the target p ≥ 0.9 (29.7 % of rows): f = 0.6–0.8 % in all 12 models**;
+  p ≥ 0.5 (46.5 % of rows): 4.6–5.7 %. 77–79 % sits on rows with prior p < 0.1 (33 % of rows: in 4.63 → held 4.85
+  bits/row at k40 c128). Difficulty control: PPMd-alone CE differs between the two document sets by ≤ 0.016 bits/row
+  in any bin (vs a 0.217 advantage in the hardest bin).
+* Pre-registered bound U = f · min(M, 2.32 MB) · 0.77 = **0.010–0.014 MB** (kill line 0.3 MB). Even uncapped
+  (M_full 4–7 MB from the rung advantage) and with f(p ≥ 0.5): ≤ 0.29 MB, and the [0.5, 0.9) rows are not CPU-free.
+  The network does not spend its in-sample capacity on what PPMd/match already give it (it reads both as inputs);
+  down-weighting CPU-easy rows cannot free capacity worth the bar. Agrees with slot 09's loss-share bound.
+* Caveat (makes the kill stronger, not weaker): held-out documents ≡ 1 mod 40 are readalike neighbours of in-sample
+  ones, so the measured advantage is if anything a lower bound on memorisation; f's split by class is what matters
+  and it is flat across N and epochs.
+* Slot 67 status: claimed family (λ price) dead by reading; F3 dead by reading; F2 dead at its first measurement.
+  Remaining list items are dead on paper (see docs/notes/67-priced-objective.md). GPU used 0.3 h, CPU < 0.1 core-h.
