@@ -105,8 +105,9 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    ≈ +220 KB), 58 (uncoded "pause" rows: worse in bits and +3.5 h), 61 (article head kept in attention reach: ≤ 0.27 MB even
    unlimited, by arithmetic), 62 (engine and coder compute the trained network exactly: ≤ 10 KB to recover), 60 (structured wide matrices at equal
    bytes behave like 0.72–0.76× the dense model), 59 (category lines moved up to the title: worse, more so at
-   larger size), 63 (exact markup parse state fed to the network: no gain). Active: 64 (per-layer MLP widths at equal
-   bytes; asked to re-test the main line's load-bearing numbers), 65 (same brief), 66. Two directions asked for by the project owner: use the run time
+   larger size), 63 (exact markup parse state fed to the network: no gain), 65 (context coding of the int4 codes: the container is
+   within 2 % of its entropy floor). Active: 64 (per-layer MLP widths at equal bytes), 66, 67; 64–67 are asked to
+   re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).

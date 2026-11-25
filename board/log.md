@@ -4861,3 +4861,71 @@ Float 1.24302. At matched rate (interpolated):
   +0.00034); 18481530/531 failed in 5 s (script bug). ~1.5 CPU core-h, 0 GPU-h. Evidence:
   $HP_WORK/runs/63-parse/A19/{check.json,feats.npz,fit_e4.json,fit_e1.json,fit_e1lr5e-4.json}. Code: exp/63-parse-state.
 * (slot 63, correction) the claim entry above is stamped 17:30Z; it was written at about 16:25Z (local time used by mistake).
+
+## 2026-11-25T17:05Z — slot 64 (fresh) — claim: per-layer MLP widths at fixed bytes; pre-registered kill lines
+* First pick (parse-state inputs) withdrawn: slot 63 claimed it 3.5 min earlier (and has since killed it). Claimed
+  instead: board/slots/64-layer-widths.md. Slot 28's width optimum is for a *uniform* d_mlp (one config value; slot
+  05 note); the allocation of the same 16,384 units across the 16 MLPs was never measured.
+* Paper checks of the lead's load-bearing numbers (details in the slot file): "weights paid twice" confirmed by
+  hrules "Relaxations" + hfaq rationale (C outputs D => L(C)+L(D)+L(A)); "price of a CPU hour" supply side: the engine
+  streams ~25 GB/s of int4 weights per core and already runs int8 activations, so no cheap kernel hours; the 5 h
+  headroom is machine-specific (neif 1.0: 96 % of the limit at T = 1707 vs 90-93 % at T = 1284-1306).
+* Prior (no job): slot 28's full-package Fisher saliency of warm_bf16 (fisher-warm_bf16.npz). Per-layer mass of the
+  128 least-salient units spans 2.9x (layers 0/1 highest, 6/14/15 lowest); KL(w || uniform) = 0.043 nats. Log-linear
+  per-layer bound on reallocation at fixed total units: B * KL = 0.0061 / 0.0074 / 0.0087 bits/token for
+  B = 0.14 / 0.17 / 0.20 (slot 28's prune slopes) = 0.28 / 0.34 / 0.40 MB of S. Prune-only analogue: the
+  saliency-allocated removal of p768's 4,096 units is predicted at 0.865x p768's cost.
+* **Screen A (eval0, kill line).** warm_bf16 (init of the recovery control and of p768), k40 package, bf16. Specs:
+  base, u<l>:128 and u<l>:256 per layer (least-salient units, p768's rule), uni:256 (= p768's exact unit set),
+  sal768 (saliency allocation of 4,096 removals). w_l from the u<l>:128 damages. **KILL if B*KL(w||uniform) at
+  B = 0.17 is < 0.3 MB (KL < 0.0379 nats)**, or if eval0(sal768) >= 0.95 x eval0(uni:256).
+* **Test B (only if A passes; <= 3.5 GPU-h).** Full-scale non-uniform prune arm pg768 (4,096 units removed with the
+  allocation from A), recovery recipe from warm_bf16, matched to slot 28's p768 (e4 dCE +0.03863 vs control
+  1.4063027). Prediction from A's w: ratio r_pred. **KILL if dCE(pg768, e4) > 0.94 x 0.03863 = +0.0363** (healing
+  erases the layer differences); alive if <= r_pred-consistent and the implied reallocation gain >= 0.15 MB.
+* Code: exp/64-layer-widths (harness/slot64/: units64.py, specs64.py, mkcfg64.py, ablate64.py, gpu/ablate64.sh).
+  Unit sets checked equal to p768's resize.json (uni:256). GPU account 2026-259, 1 A100.
+
+## 2026-11-25T17:05Z — slot 65 (fresh) — family 1 KILLED BY READING: structured lossless model of the int4 codes
+* Claim: board/slots/65-weight-code-contexts.md (questions "3.0 bits/weight of the int4 container"). Pre-registered kill:
+  best lossless model saves < 0.12 bits/weight (< ~0.3 MB of S over both copies) against the real container bytes.
+* Killed before any run by slot 03's exact ledger (docs/notes/03-weights-stream-anatomy.md §1.2): the shipped NP2 coder
+  already conditions on 24 adaptive "width bucket" contexts built from row and column magnitude sums (3.1758 b/w,
+  within 11 KB of the static entropy of its own contexts); an oracle per-row histogram with free tables saves 67 KB per
+  copy, per-column 55 KB; the 3.1 fork's 2-d/3-d neighbour coder ~40 KB per copy. Row x column or cross-matrix
+  unit contexts are bounded by the same oracles (a few tens of KB per copy realistically) => far below 0.12 b/w
+  (~140 KB per copy). The "3.0 bits/weight" is really 3.18-3.21 b/w and is the entropy floor of these codes to ~2 %.
+* Next: remaining items of my list died on reading too (int kernel = slot 08/59; ship-once = 12; width = 64;
+  inserted rows = 54; program bytes = 11). Writing a second list from the measured facts.
+
+## 2026-11-25T17:00Z — slot 64 — screen A (eval0, per-layer MLP unit removal): PASSES; test B bound
+* Job 18481566 (1 A100, 12 min, ≈ 0.25 GPU-h): warm_bf16 on the k40 package, 35 specs; orig = base = 1.3992689
+  (bit-equal). Evidence: $HP_WORK/runs/64-widths/eval0/{warm.s0.jsonl,screenA.json}; code exp/64-layer-widths
+  (analyze64.py).
+* Removing the 128 least-salient units of one layer costs +0.0045 (layer 6) … +0.0166 (layer 0) bits/token; 256 units
+  +0.0108 (6) … +0.0419 (0). Spread of the per-layer slope 3.7× (128) / 3.9× (256); lowest layers 6, 14, 15, 11; highest
+  0, 1, 3, 8, 12. Near-additive: uni:256 (p768's set) +0.3103 vs the sum of the 16 singles +0.3275 (0.95).
+* KL(w || uniform) = 0.054 (w128) / 0.069 (w256) nats ⇒ log-linear reallocation bound 0.43 / 0.55 MB at B = 0.17
+  (0.35–0.65 MB over B 0.14–0.20). Saliency allocation of 4,096 removals: eval0 +0.2420 vs uni:256 +0.3103 = **0.78×**.
+  Pre-registered kill (KL < 0.0379 or ratio ≥ 0.95): **not killed**. This is eval0 only; healing is the open question.
+* Test B bound (as pre-registered): arm `pg768` = 4,096 removals at the log-linear eval0 optimum of w256 (cap 1024):
+  widths 1024,1024,754,1024,703,831,437,659,1018,857,859,563,919,668,454,494 (12,288 units = p768's count). Recovery
+  recipe from warm_bf16, 4 A100, stop at e4. Predicted if the layer differences survive healing: 0.81 × p768 =
+  +0.031; **KILL if dCE(e4) vs control 1.4063027 > +0.0363**. Late-bound job 18481569 (slot s64-pg768), ≈ 3.3 GPU-h.
+
+## 2026-11-25T17:25Z — slot 65 — pre-registration: oracle bound for row x column scale contexts on int4 codes
+* Confirms (or reverses) the reading-kill above with an exact number. Script (scratch, copied to docs/notes/65 after):
+  s65_varctx.py on $HP_WORK/runs/03-anatomy/q1/decoded.npz (shipped container). Static entropies per tensor with
+  leave-one-out row/column RMS contexts (8x8 buckets, and 32 buckets of log row x col scale), table cost NOT counted
+  (upper bound on gain). Kill line: oracle gain vs the shipped coder's own static bucket entropy < 140 KB per copy
+  (0.12 b/w, ~0.3 MB of S over both copies). One CPU job, < 10 min.
+
+## 2026-11-25T17:40Z — slot 65 — KILLED BY MEASUREMENT: row x column scale contexts on the int4 codes (job 18481700)
+* Shipped container (decoded.npz from slot 03), 155 int4 tensors, 9,241,392 weights, static ideal code lengths, table
+  cost not counted (all numbers are upper bounds on gain), vs the shipped coder's own static bucket entropy (3.1665 b/w):
+  order-0 per tensor +15.5 KB; leave-one-out row x column RMS contexts 8x8 buckets **-15.9 KB**; 32 buckets of
+  log(row x col scale) -5.6 KB; per-row oracle -56.0 KB; per-column oracle -44.7 KB (slot 03's numbers reproduced).
+* Kill line was -140 KB per copy. The best scale-context oracle is ~9x short: the codes are nearly homoscedastic once the
+  shipped width buckets are used. <= ~32 KB of S even if tables were free. Family dead.
+* Evidence: $HP_WORK/runs/65-wctx/s65ctx.18481700.out, s65_shipped.tsv (per tensor); script s65_varctx.py
+  (branch exp/65-wctx). CPU: < 0.05 core-h. GPU: none.

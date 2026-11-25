@@ -164,6 +164,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 63: exact wikitext parse state (line type, column, bracket depth, cell above) as zero-byte inputs: held-out
   correction on the shipped logits −0.0013..−0.0017 bits/token vs control (no gain); markup is ≈ 7 % of bits. Retired.
 * 64: per-layer MLP widths at fixed bytes and time (re-tests slot 28's uniform-width optimum). Active.
+* 65: context coding of the int4 codes (row/column scale contexts): ≤ 16 KB per copy; the container is within ≈ 2 % of
+  the entropy floor of its codes (3.17 bits/weight). Bytes in the weights come only from changing them. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
