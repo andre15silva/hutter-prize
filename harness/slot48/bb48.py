@@ -128,6 +128,14 @@ def prep(gradf, outd, sigma):
         agg["gain_all_S_bits"] += float((detc - free).sum())
         agg["v1_det_gain_S_bits_pred"] += float((c_q - detc).sum())
         agg["n_kstar_ne_q"] += int((kstar != q).sum())
+        # cost of telling the decoder which weights are soft: indicator coded with a per-(tensor, q) static rate
+        mb = 0.0
+        for qv in np.unique(q):
+            sel = q == qv
+            nq, fq = int(sel.sum()), float(soft[sel].mean())
+            if 0 < fq < 1:
+                mb += nq * -(fq * math.log2(fq) + (1 - fq) * math.log2(1 - fq))
+        agg["mask_bits_cond_q"] = agg.get("mask_bits_cond_q", 0.0) + mb
         # samples
         u1 = rng1.random(q.shape)[..., None]
         u2 = rng2.random(q.shape)[..., None]
@@ -210,6 +218,12 @@ def score(outd, resf):
     hb = -(f * math.log2(f) + (1 - f) * math.log2(1 - f)) if 0 < f < 1 else 0.0
     rep["soft_fraction"] = f
     rep["mask_cost_KB_S"] = 2 * hb * a["n"] / 8 / 1e3
+    rep["mask_cost_cond_q_KB_S"] = 2 * a.get("mask_bits_cond_q", 0.0) / 8 / 1e3
+    for v in ("V2", "V3", "V4"):
+        if v in rep:
+            for k in list(rep[v].keys()):
+                if k.startswith("dS_KB_"):
+                    rep[v][k.replace("dS_KB_", "dS_KB_withmask_")] = rep[v][k] + rep["mask_cost_cond_q_KB_S"]
     rep["ideal_soft_gain_KB_S_pred"] = a["gain_soft_S_bits"] / 8 / 1e3
     rep["ideal_soft_gain_all_KB_S_pred"] = a["gain_all_S_bits"] / 8 / 1e3
     rep["v1_det_gain_KB_S_pred_sel"] = a["v1_det_gain_S_bits_pred"] / 8 / 1e3

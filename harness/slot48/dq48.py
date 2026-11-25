@@ -194,7 +194,14 @@ def bf16(x):
     return torch.tensor(np.asarray(x, np.float32)).to(torch.bfloat16).double().numpy()
 
 
-def load():
+GCLIP = 2.0
+FFLOOR = 1e-3
+
+
+def load(gauge=False):
+    """gauge: use the relu^2 MLP's per-hidden-unit scale symmetry (up row j * c_j, down column j / c_j^2: the same
+    function in float) to equalise the K-FAC input weight a_jj of mlp.down's columns, c_j = (GM(a)/a_j)^(1/4) clipped
+    to [1/GCLIP, GCLIP]; up's rows have their own step, so their codes are unaffected up to the bf16 step."""
     p2 = torch.load(P2, map_location="cpu", weights_only=True)
     par = torch.load(PAR, map_location="cpu", weights_only=True)
     A, G = {}, {}
@@ -210,14 +217,34 @@ def load():
     nrows = float(np.median([A["blocks.%d.mlp.up.weight" % b].sum() / 192.0 for b in range(16)]))
     scale = N_TOT / n_scored / math.log(2)
     names = [k[: -len(".quantize_weight.scale")] for k in p2 if k.endswith(".quantize_weight.scale")]
+    cg = {}
+    if gauge:
+        for b in range(16):
+            a = A["blocks.%d.mlp.down.weight" % b]
+            g = float(np.exp(np.mean(np.log(np.maximum(a, 1e-12 * a.max())))))
+            cg[b] = np.clip((g / np.maximum(a, 1e-12 * a.max())) ** 0.25, 1 / GCLIP, GCLIP)
     T = []
     for nm in names:
         w = par[nm + ".weight"].double().numpy()
+        gsc = None
+        if gauge and nm.startswith("blocks.") and nm.endswith(("mlp.up", "mlp.down")):
+            b = int(nm.split(".")[1])
+            if nm.endswith("mlp.up"):
+                w = w * cg[b][:, None]
+                gsc = ("row", 1.0 / cg[b] ** 2)
+            else:
+                w = w / cg[b][None, :] ** 2
+                gsc = ("col", cg[b] ** 4)
         qmax = p2[nm + ".quantize_weight.qrow"].double().numpy().reshape(-1)
         D = bf16(mse_step(w, qmax))
         key = nm + ".weight"
         if key in A:
             F = 0.5 * np.outer(G[key], A[key]) / nrows * scale     # bits of data (full stream) per unit^2
+            if gsc is not None:
+                F = F * (gsc[1][:, None] if gsc[0] == "row" else gsc[1][None, :])
+            # floor: K-FAC on 1 M tokens has exact zeros (output rows with zero gradient); without a floor every level
+            # ties there and the RDO picks an arbitrary one (bug in the first sweep). Nearest level wins ties now.
+            F = F + FFLOOR * F.mean()
         else:
             F = None
         T.append({"name": nm, "w": w, "qmax": qmax, "D": D, "F": F})
@@ -228,6 +255,9 @@ def run_tensor(args):
     i, scheme, alpha, lam = args
     t = _G["T"][i]
     w, qmax, F = t["w"], t["qmax"], t["F"]
+    if scheme.endswith("m") and F is not None:     # plain MSE inside each row (row weight kept for lambda)
+        F = np.repeat(F.mean(1, keepdims=True), F.shape[1], 1)
+        scheme = scheme[:-1]
     D = bf16(t["D"] * alpha) if F is not None else t["D"]
     D = np.where(D == 0, 1.0, D)
     if F is None or scheme == "rtn":
@@ -251,12 +281,13 @@ def init_pool(T):
 
 
 def sweep(out, scheme, alphas, lams, procs):
-    T = load()
+    T = load(scheme.endswith("g"))
+    tag, scheme = scheme, scheme[:-1] if scheme.endswith("g") else scheme
     with Pool(procs, initializer=init_pool, initargs=(T,)) as pool:
         for a in alphas:
             for lam in lams:
                 res = pool.map(run_tensor, [(i, scheme, a, lam) for i in range(len(T))])
-                tot = {"scheme": scheme, "alpha": a, "lam": lam,
+                tot = {"scheme": tag, "alpha": a, "lam": lam,
                        "rate_bytes": sum(r["rate_bits"] for r in res) / 8,
                        "rate_bytes_kfac": sum(r["rate_bits"] for r in res if r["kfac"]) / 8,
                        "n_kfac": sum(r["n"] for r in res if r["kfac"]),
@@ -272,7 +303,8 @@ def sweep(out, scheme, alphas, lams, procs):
 
 
 def make(out, scheme, alpha, lam, procs):
-    T = load()
+    T = load(scheme.endswith("g"))
+    tag, scheme = scheme, scheme[:-1] if scheme.endswith("g") else scheme
     with Pool(procs, initializer=init_pool, initargs=(T,)) as pool:
         res = pool.map(run_tensor, [(i, scheme, alpha, lam) for i in range(len(T))])
     arrs = {}
@@ -281,7 +313,7 @@ def make(out, scheme, alpha, lam, procs):
         arrs[r["name"] + ".L"] = r["L"]
         arrs[r["name"] + ".D"] = r["D"].astype(np.float32)
     np.savez(out, **arrs)
-    stats = {"scheme": scheme, "alpha": alpha, "lam": lam, "rate_bytes": sum(r["rate_bits"] for r in res) / 8,
+    stats = {"scheme": tag, "alpha": alpha, "lam": lam, "rate_bytes": sum(r["rate_bits"] for r in res) / 8,
              "pred_loss_bits": sum(r["pred_bits"] for r in res),
              "hist": np.sum([r["hist"] for r in res], 0).tolist(),
              "tensors": [{k: r[k] for k in ("name", "n", "rate_bits", "pred_bits", "hist")} for r in res]}
