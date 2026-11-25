@@ -34,8 +34,32 @@ Job 18481566, 1 A100, 12 min. warm_bf16 (the init of the recovery control and of
   the uniform set (0.78×). The pre-registered kill (KL < 0.0379 or ratio ≥ 0.95) did not fire.
 * The Fisher saliency alone (no job) already gave a 2.9× spread and KL 0.043.
 
-## Test B: does the layer difference survive retraining?
-(pending — job 18481569)
+## Test B: does the layer difference survive retraining? (bound, pending)
+Arm `pg768`: p768's unit count (12,288) with the eval0 log-linear prune-only allocation of w256 (cap 1024):
+widths 1024,1024,754,1024,703,831,437,659,1018,857,859,563,919,668,454,494. Recipe = the recovery control's cfg from
+warm_bf16 (4 A100, lr 5e-4, same seed and loader order), only init (`resize64.py`) and the per-layer MLP shapes
+(`rx7q_widths64.py`) changed; stop at e4; gate33 `damaged` + watcher sidecars. Late-bound job 18481569 (slot
+`s64-pg768`, `full64.sh`), ≈ 3.3 GPU-h. Result: `$HP_WORK/runs/64-widths/full/pg768/train/` (EVAL lines in
+`jobs/*/logs/train-1.log`).
+* Reference: slot 28's p768 (uniform), e4 ΔCE +0.03863 vs control 1.4063027 (eval0 +0.313, healed 8.1×).
+* Prediction if the eval0 layer ranking survives healing: 0.81 × p768 = +0.031.
+* **Pre-registered kill: ΔCE(e4) > +0.0363** (less than 6 % cheaper than uniform).
+* Reading: ρ = ΔCE(pg768)/ΔCE(p768). Writing w_post ∝ w_eval0^γ, γ follows from ρ; the reallocation bound is then
+  B · KL(w_post) (γ = 1 gives the 0.37 MB capped bound, γ = 0.5 about a quarter of it).
+
+## Next step if B survives (lead's call, beyond this slot's 5 GPU-h)
+Reallocation arm `r1248` at today's 16,384 units, capped at the engine's 1248: widths
+1248,1248,1050,1248,979,1157,609,918,1248,1194,1201,785,1248,930,633,688 (`resize64.py` widens with slot 05's
+"random" rule, seed 5, zero down columns). Same launcher, STOP_AT=16, matched to the recovery control
+(e16 1.3863909) and to w1536's maturation; ≈ 9–10 GPU-h on 4 A100:
+```bash
+cd $HP_WORK/wt/64 && bash harness/slot64/gpu/bind64.sh s64-r1248 full64.sh ARM=r1248 \
+  WIDTHS=1248,1248,1050,1248,979,1157,609,918,1248,1194,1201,785,1248,930,633,688 STOP_AT=16
+sbatch -A berzelius-2026-259 --gpus=4 -C thin -t 03:30:00 -J hp-gpu-64-r1248 --export=ALL,SLOT=s64-r1248 \
+  $HP_REPO/harness/slurm/gpu_slot.sbatch
+```
+Kill if ΔCE(e16) > −0.004 bits/token (≈ −0.19 MB before QAT retention). Then a QAT retention pair, the engine's
+per-layer d_mlp (msd divisor, `config.ints[5]`) and the NP2 export.
 
 ## Not verified
 * QAT retention of a reallocation (slot 46's per-tensor precision reallocation kept only 10–13 % of its gain).
