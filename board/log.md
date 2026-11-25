@@ -3518,3 +3518,21 @@ Float 1.24302. At matched rate (interpolated):
   **Prediction: b = 16 ≈ 0.9, b = 64 ≈ 0.7, b = 256 ≈ 0.4.** Kill (note's line 1): < 0.5 at b = 64 and no affordable
   exact sequential form. Only if it passes: a 2–4 GPU-h ladder fine-tune (A plain CE, B + β·mix-CE), kill lines 2, 3
   of the note.
+
+## 2026-11-25T01:40Z — slot 46 — RESULTS: ±15 killed at s = 0.5 (A −7.6, B −1.1 KB); ±3 on low-loss MLP-down passes (−115 KB); wd0 killed (−26 KB); retention ≈ 10–13 %
+* Jobs 18461198/199/200/201/967 (2 A100 each, 2:54–2:56 h, COMPLETED, no watcher alarms; rx7r_wd log: "Muon weight_decay
+  forced to 0"). Exports (CPU, np2w.py) 18466337–41 (finals), 18466342–49 (m46ctl/m46wd0 milestones e1–e4); every
+  export read back BIT IDENTICAL; m46a has 10 and m46b/c 22 ENC_INT5W tensors.
+* Strict bits/tok and NP2 bytes: ctl 1.400632 / 4,306,517; A 1.398434 / 4,336,162; B 1.397112 / 4,359,551;
+  C 1.401404 / 4,236,703; wd0 1.399282 / 4,313,964.
+* ΔS vs m46ctl, s = 0.5 (0.765): **A −7.6 (−43.1) KB → KILL; B −1.1 (−57.9) → KILL; C −116.1 (−103.6) → pass;
+  C − B (the ±3 part) −115.0 (−45.7) → pass; wd0 −26.2 (−48.0) → KILL** (lead's rule: kill line −30 KB at s = 0.5).
+* Retention of the PTQ +1-bit gain: A ≥ 13 %, B 9.6 %. The 12.5 % calibration holds, 28.5 % is falsified. Gaps are flat from
+  epoch 2 to 5 (B −0.0041 → −0.0031 train bits).
+* wd0 per epoch: NP2 +2,875 / +5,808 / +5,188 / +6,228 / +7,447 B vs ctl (e1–e5), train −0.0008 … −0.0016 bits.
+* Caveat on C: at s = 0.5 any CE-for-bytes trade gains (p2l26x re-scored at 0.5: −99 KB vs p2l2x20). C must be compared
+  with a λ step at 20 epochs before it counts as a precision-map win. Size term not converged at 5 epochs (ctl 4.31 MB vs
+  p2l2x20 3.48 MB).
+* Engine: ENC_INT5W loader + wide dense kernels (exact int32 flush); p2l2x20 prefix encode byte-identical to slot 04's
+  18387767; synthetic ±15 round trip exact (CPU 18461171/193/178/179/194/195/196, helper). Trained-container runs pending.
+* GPU total slot 46: **29.3 GPU-h** (cap 33). Note: docs/notes/46-mixed-precision.md. No 20-epoch or combined run launched.

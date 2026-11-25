@@ -140,3 +140,8 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24/25 | 18462318/19 | (actual) slot 40: L1 build (8 min) + 10 % dump run of stk1 (2 cores, 4:37 h ≈ 9.2 core-h) | 2026-259 | ≈ 0.6 |
 | 2026-11-25 | — | slot 40 total GPU: 1.85 + 3.52 + 9.32 + 5.07 + 5.01 + 3.50 | 2026-259 | **28.3** |
 | 2026-11-25 | 18466353/54/55 | (queued) lead: release build + L3 full compress + decompress of stk1 (4 cores × ≈ 55 h × 2 on CPU ≈ 440 core-h) | 2026-259 | ≈ 28 (est.) |
+| 2026-11-24 | 18461198–201 | (actual) slot 46: mixed-precision 5-epoch QAT arms m46ctl / m46a / m46b / m46c (2 A100 × 2:54–2:56 h each) | 2026-259 | 23.4 |
+| 2026-11-24/25 | 18461967 | (actual) slot 46: arm m46wd0, Muon wd 0 in QAT (2 A100 × 2:55 h) | 2026-259 | 5.8 |
+| 2026-11-24/25 | 18461089–93, 18461138/39, 18466337–49 | slot 46: NP2 writer tests + 13 NP2 exports (CPU, 2 cores × ≈ 10 min) | 2026-259 | ≈ 0.3 |
+| 2026-11-24/25 | 18461171/178/179/193/194/195/196 + trained-container runs | slot 46 helper: engine unit tests, builds, prefix enc/dec (CPU, ≈ 6 core-h so far) | 2026-259 | ≈ 0.5 |
+| 2026-11-25 | — | slot 46 total GPU | 2026-259 | **29.3** |
