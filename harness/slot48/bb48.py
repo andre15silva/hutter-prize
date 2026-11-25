@@ -58,7 +58,9 @@ def prep(gradf, outd, sigma):
     n_all, n_k = gd["n_all"], gd["n_k"]
     names = sorted(gd["q"].keys())
     rng1, rng2 = np.random.default_rng(1), np.random.default_rng(2)
-    W = {v: {} for v in ("V1", "V2", "V3", "V4")}
+    VARS = ("V1", "V2", "V3", "V4", "V4f10", "V4f01")
+    W = {v: {} for v in VARS}
+    rng3 = np.random.default_rng(3)
     tot = {v: {"rate_bits_det": 0.0, "kl_bits_soft": 0.0, "rate_q_soft": 0.0, "n_changed": 0, "n_soft": 0,
                "pred_lin_nats": 0.0, "pred_diag_nats": 0.0, "pred_kron_nats": 0.0, "pred_sel_bits": 0.0}
            for v in W}
@@ -142,20 +144,23 @@ def prep(gradf, outd, sigma):
         cr = np.cumsum(r, -1)
         k1 = np.take_along_axis(Kc, (u1 > cr).sum(-1, keepdims=True).clip(0, 4), -1)[..., 0]
         k2 = np.take_along_axis(Kc, (u2 > cr).sum(-1, keepdims=True).clip(0, 4), -1)[..., 0]
+        u3 = rng3.random(q.shape)
         Ls = {"V1": kstar, "V2": np.where(soft, k1, kstar), "V3": np.where(soft, k2, kstar),
-              "V4": np.where(soft, k1, q)}
+              "V4": np.where(soft, k1, q),
+              "V4f10": np.where(soft & (u3 < 0.10), k1, q), "V4f01": np.where(soft & (u3 < 0.01), k1, q)}
         for v, L in Ls.items():
             W[v][key] = (L * s[:, None]).astype(np.float32)
             dq = (L - q).astype(np.float64)
             delta = dq * s[:, None]
             t = tot[v]
             t["n_changed"] += int((dq != 0).sum())
-            t["n_soft"] += int(soft.sum()) if v != "V1" else 0
-            det = ~soft if v != "V1" else np.ones_like(soft)
+            sv = soft if v in ("V2", "V3", "V4") else (soft & (u3 < 0.10) if v == "V4f10" else
+                                                      (soft & (u3 < 0.01) if v == "V4f01" else np.zeros_like(soft)))
+            t["n_soft"] += int(sv.sum())
+            det = ~sv
             t["rate_bits_det"] += float((Rt[L + 7] - Rt[q + 7])[det].sum())
-            if v != "V1":
-                t["kl_bits_soft"] += float(KL[soft].sum())
-                t["rate_q_soft"] += float(Rk[..., 2][soft].sum())
+            t["kl_bits_soft"] += float(KL[sv].sum())
+            t["rate_q_soft"] += float(Rk[..., 2][sv].sum())
             t["pred_lin_nats"] += float((gk * delta).sum())
             # selection-gradient prediction for the whole stream (bits): what the RDO believed
             if F is not None:
@@ -177,7 +182,8 @@ def prep(gradf, outd, sigma):
         t["pred_slice_bits_per_tok_kron"] = (t["pred_lin_nats"] + t["pred_kron_nats"]) / n_k / LN2
     json.dump(out, open(os.path.join(outd, "prep.json"), "w"), indent=1)
     var = [{"name": "V0", "state": "base", "ops": []}] + \
-          [{"name": v, "state": "base", "ops": [], "weights": os.path.join(outd, v + ".npz")} for v in W]
+          [{"name": v, "state": "base", "ops": [], "weights": os.path.join(outd, v + ".npz")}
+           for v in ("V4f01", "V4f10", "V4", "V1")]
     json.dump(var, open(os.path.join(outd, "variants.json"), "w"), indent=1)
     print(json.dumps({k: v for k, v in out.items() if k not in ("per_tensor",)}, indent=1))
 
@@ -219,7 +225,7 @@ def score(outd, resf):
     rep["soft_fraction"] = f
     rep["mask_cost_KB_S"] = 2 * hb * a["n"] / 8 / 1e3
     rep["mask_cost_cond_q_KB_S"] = 2 * a.get("mask_bits_cond_q", 0.0) / 8 / 1e3
-    for v in ("V2", "V3", "V4"):
+    for v in ("V2", "V3", "V4", "V4f10", "V4f01"):
         if v in rep:
             for k in list(rep[v].keys()):
                 if k.startswith("dS_KB_"):
