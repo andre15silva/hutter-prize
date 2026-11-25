@@ -12,7 +12,7 @@ source "${HP_REPO:-/proj/assert-berzelius/users/x_andaf/hutter-prize}/harness/en
 WT=$HP_WORK/wt/49
 D=$HP_WORK/runs/29/dump_18423234
 OUT=$HP_RUNS/49-gln-sparse/bench/$SLURM_JOB_ID; mkdir -p "$OUT"
-TOKENS="${TOKENS:-2048}"; THRASH="${THRASH:-0 256 1024 4096}"; CFGS="${CFGS:-C0,C1,C2,C2n,C3,C4}"
+TOKENS="${TOKENS:-2048}"; THRASH="${THRASH:-0 256 1024 4096}"; CFGS="${CFGS:-C0+C1+C2+C2n+C3+C4}"
 CPU=$(taskset -cp $$ | sed 's/.*: //' | cut -d, -f1 | cut -d- -f1)
 { echo "job=$SLURM_JOB_ID"; echo "node=$(hostname)"; echo "cpu_model=$(lscpu | sed -n 's/^Model name: *//p')";
   echo "pinned_cpu=$CPU"; echo "bench_sha256=$(sha256sum $WT/harness/sparse49/bench49 | cut -d' ' -f1)";

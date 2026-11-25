@@ -18,7 +18,7 @@
 //   C4  CSR up:       unstructured 50 %, scalar CSR (u8 column index + s8 weight) for 2048 rows; down as C1
 // The wide down input = the codes of two real rows of the same layer side by side (same density).
 //
-//   bench49 <arena.bin> <mlp.bin> <tokens> <thrash_kib> <config,...>
+//   bench49 <arena.bin> <mlp.bin> <tokens> <thrash_kib> <config+config+...>   (C0 first: the reference)
 // GPL-3.0-only (includes the cmix-neif-2.0 engine kernels).
 #include "../../compressor/src/tf1/opt/qmat_dense.cpp"
 #include "../../compressor/src/tf1/opt/qmat_sparse.cpp"
@@ -625,7 +625,6 @@ int main(int argc, char** argv) {
   { volatile double z = 0; for (int i = 0; i < 20000000; i++) z = z + 1.0; }
   const double tsc_ghz = (double)(__rdtsc() - c0) / (double)(ns_now() - n0);
   printf("# tsc_ghz %.4f tokens %d thrash_kib %zu\n", tsc_ghz, T, thrash / 1024);
-  printf("config\tup_cyc\tdown_cyc\ttotal_cyc\tup_nnz_w\tdown_act_nnz\tdown_nnz_mac\n");
 
   alignas(64) uint8_t x[256];
   alignas(64) float y[2048 + 64];
@@ -636,32 +635,43 @@ int main(int argc, char** argv) {
   memset(q, 0, sizeof q);
   memset(x, 0, sizeof x);
 
-  size_t pos = 0;
-  while (pos <= cfgs.size()) {
-    size_t e = cfgs.find(',', pos);
-    if (e == std::string::npos) e = cfgs.size();
-    const std::string cfg = cfgs.substr(pos, e - pos);
-    pos = e + 1;
-    if (cfg.empty()) continue;
-    uint64_t cu = 0, cd = 0;
-    double act_nnz = 0, mac_nnz = 0;
-    for (int rep = 0; rep < 2; rep++) {   // rep 0 warms up, rep 1 is measured
-      cu = cd = 0;
-      act_nnz = mac_nnz = 0;
-      for (int t = 0; t < T; t++) {
+  // configurations, separated by ',' or '+' (sbatch --export splits on commas)
+  std::vector<std::string> CF;
+  {
+    std::string cur;
+    for (char ch : cfgs + "+") {
+      if (ch == ',' || ch == '+') { if (!cur.empty()) CF.push_back(cur); cur.clear(); }
+      else cur += ch;
+    }
+  }
+  const int NC = (int)CF.size();
+  // R rounds of B tokens; every round runs every configuration on the SAME B tokens, in a rotated order, the
+  // first W tokens of a block only warm the caches.  Ratios vs the first configuration are taken per round
+  // (so drifting node load hits all configurations alike) and summarised as mean and range.
+  const int R = 8, B = T / R, W = 8;
+  std::vector<double> CU(NC, 0), CD(NC, 0), ACT(NC, 0), MAC(NC, 0);
+  std::vector<std::vector<double>> RU(NC), RD(NC), RT(NC);
+  for (int r = 0; r < R; r++) {
+    std::vector<double> ru(NC), rd(NC);
+    for (int k = 0; k < NC; k++) {
+      const int ci = (k + r) % NC;
+      const std::string& cfg = CF[ci];
+      uint64_t cu = 0, cd = 0;
+      double act_nnz = 0, mac_nnz = 0;
+      for (int i = 0; i < B; i++) {
+        const int t = r * B + i;
+        const bool count = i >= W;
         for (int l = 0; l < 16; l++) {
           L& z = Ls[l];
           memcpy(x, &q5[l][(size_t)t * 192], 192);
-          // the down input of this row (the up output is computed and timed but the down input is the real
-          // codes: 1024 of one row, or 2048 of two rows of the same layer)
           uint64_t a = __rdtsc();
           int nnz = 0;
           if (cfg == "C0") {
             nnz = qgemv_relu2q(z.up1024, x, z.s_next, q, idx);
-          } else if (cfg == "C1" || cfg == "C1d") {
+          } else if (cfg == "C1") {
             nnz = qgemv_relu2q(z.upA, x, z.s_next, q, idx);
             const int n2 = qgemv_relu2q(z.upB, x, z.s_next, q + 1024, idx + nnz);
-            for (int k = 0; k < n2; k++) idx[nnz + k] += 1024;
+            for (int k2 = 0; k2 < n2; k2++) idx[nnz + k2] += 1024;
             nnz += n2;
           } else if (cfg == "C2" || cfg == "C2n" || cfg == "C3" || cfg == "C4") {
             if (cfg == "C2") sp48_y<0>(z.sp_row, x, y);
@@ -674,9 +684,9 @@ int main(int argc, char** argv) {
             return 2;
           }
           uint64_t b = __rdtsc();
-          cu += b - a;
+          if (count) cu += b - a;
           sink += nnz;
-          // real down input
+          // the real down input: the codes of one row (1024) or of two rows of the same layer (2048)
           const bool wide = cfg != "C0";
           if (wide) {
             memcpy(q, &qd[l][(size_t)(2 * t) * 1024], 1024);
@@ -685,39 +695,57 @@ int main(int argc, char** argv) {
             memcpy(q, &qd[l][(size_t)t * 1024], 1024);
           }
           const int dn = qsparse_make_idx(q, wide ? 2048 : 1024, idx);
-          act_nnz += dn;
           a = __rdtsc();
           if (cfg == "C0") {
             qsparse4_add(z.dn1024, q, idx, dn, resid);
-            mac_nnz += 192.0 * dn;
-          } else if (cfg == "C1" || cfg == "C1d" || cfg == "C4") {
+          } else if (cfg == "C1" || cfg == "C4") {
             qsparse4_add(z.dn2048, q, idx, dn, resid);
-            mac_nnz += 96.0 * dn;
           } else {
             alignas(64) int32_t acc[192];
             const Down4c& d = cfg == "C3" ? z.dcs : z.dc;
             const int32_t corr = cfg == "C3" ? sparse4c_accum<true, true>(d.cols, d.ctls, q, idx, dn, acc)
                                              : sparse4c_accum<false, true>(d.cols, d.ctls, q, idx, dn, acc);
             epi4_add(acc, corr, d.fold, resid);
-            mac_nnz += 96.0 * dn;
           }
           b = __rdtsc();
-          cd += b - a;
+          if (count) {
+            cd += b - a;
+            act_nnz += dn;
+            mac_nnz += (wide ? 96.0 : 192.0) * dn;
+          }
         }
         if (thrash) {
           const size_t nl = thrash / 64;
-          for (size_t k = 0; k < nl; k++) {
+          for (size_t k2 = 0; k2 < nl; k2++) {
             sink += thr[(size_t)thr_idx[thr_pos & ((1 << 20) - 1)] * 64];
             ++thr_pos;
           }
         }
       }
+      CU[ci] += cu; CD[ci] += cd; ACT[ci] += act_nnz; MAC[ci] += mac_nnz;
+      ru[ci] = (double)cu; rd[ci] = (double)cd;
     }
-    const double n = (double)T * 16;
-    const double up_w = (cfg == "C0") ? 196608.0 : (cfg == "C1" || cfg == "C1d") ? 393216.0 : 196608.0;
-    printf("%s\t%.1f\t%.1f\t%.1f\t%.0f\t%.1f\t%.0f\n", cfg.c_str(), cu / n, cd / n, (cu + cd) / n, up_w, act_nnz / n,
-           mac_nnz / n);
-    fflush(stdout);
+    for (int c = 0; c < NC; c++) {
+      RU[c].push_back(ru[c] / ru[0]);
+      RD[c].push_back(rd[c] / rd[0]);
+      RT[c].push_back((ru[c] + rd[c]) / (ru[0] + rd[0]));
+    }
   }
+  printf("# rounds %d x %d tokens (%d warm-up per block); ratios vs %s per round: mean [min, max]\n", R, B, W,
+         CF[0].c_str());
+  printf("config\tup_cyc\tdown_cyc\ttotal_cyc\tdown_act_nnz\tdown_nnz_mac\tr_up\tr_up_lo\tr_up_hi\tr_down\tr_down_lo\tr_down_hi\tr_tot\tr_tot_lo\tr_tot_hi\n");
+  const double n = (double)R * (B - W) * 16;
+  auto st = [](const std::vector<double>& v, double& m, double& lo, double& hi) {
+    m = 0; lo = 1e300; hi = -1e300;
+    for (double a : v) { m += a; lo = std::min(lo, a); hi = std::max(hi, a); }
+    m /= (double)v.size();
+  };
+  for (int c = 0; c < NC; c++) {
+    double mu, lu, hu, md, ld, hd, mt, lt, ht;
+    st(RU[c], mu, lu, hu); st(RD[c], md, ld, hd); st(RT[c], mt, lt, ht);
+    printf("%s\t%.1f\t%.1f\t%.1f\t%.1f\t%.0f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\n", CF[c].c_str(),
+           CU[c] / n, CD[c] / n, (CU[c] + CD[c]) / n, ACT[c] / n, MAC[c] / n, mu, lu, hu, md, ld, hd, mt, lt, ht);
+  }
+  fflush(stdout);
   return sink == 12345 ? 1 : 0;
 }
