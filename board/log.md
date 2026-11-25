@@ -5069,3 +5069,48 @@ Float 1.24302. At matched rate (interpolated):
   Conversion for the chart (weak, proxy): +1.29 % × 85.6 MB × 0.77 ≈ −850 KB plus 7.5 h × 85 KB/h ≈ −640 KB ⇒ ≈ −1.49 MB.
 * Slot 55 totals: CPU ≈ 0.1 core-h (job 18477334), GPU ≈ 0.9 GPU-h (18477339/40/90/91), account 2026-259.
   Write-up docs/notes/55-spell.md. No GPU request.
+
+## 2026-11-25T18:00Z — slot 68 (fresh) — claimed "training frontier"; PRE-REGISTRATION: QAT retention of a training-length gain (questions slot 04's ≈ 20 %)
+* Claim: `board/slots/68-train-frontier.md`. Number questioned: a better bf16 parent survives QAT at ≈ 20 % (slot 04, one
+  pair: parent2 vs recovery parent, Δbf16 −0.0027 → Δint4 −0.00053 at matched bytes, the size of run-to-run noise
+  0.0005, so ≈ 0–55 % at 95 %). It is what killed slot 67's F3 ("is the ~700-epoch regime converged?") and it prices every
+  "spend more offline compute" idea (longer bf16, curriculum, data order) at ≈ 0. Slot 66 measures retention of a
+  *capacity* change; this is retention of a *training-length* change at fixed width.
+* What changes if it is wrong: full-scale bf16 still falls s_FP ≈ 0.01–0.03 bits/token per doubling of epochs (upstream
+  b1→b2 −0.0025 per 100 epochs; parent2 −0.0027 per 60), so at r_train ≈ 1 a doubling is worth s_FP × 47 MB ≈ 0.5–1.4 MB
+  (≈ 1–2.5 KB of S per A100-hour for plain extra epochs), and a curriculum / data-order screen on the ladder is worth
+  running. At r_train ≈ 0.2 the family is dead for good.
+* Experiment (≤ 3.5 GPU-h, 1 A100 per arm, account 2026-259): slot 66's ladder QAT recipe verbatim
+  (`exp/68-train-frontier` harness/slot68/arm68.sh = arm66.sh@8e8df97 + own paths + watcher sidecar in alarm mode; c1 size
+  term, 12 QAT epochs, λ per stored bit as p2l2x20: k40 2.11e-7, k20 1.07e-7) from slot 33's cooled from-scratch ctl
+  parents (one constant-LR trunk, cooled over 32 epochs at E = 16/32/64/128). Arms: k40 c16, c32, c128 (c64 = slot 66's
+  k40-sc-ctl, same script, int4 1.970557); k20 c32, c64, c128. bf16 references (slot 33 results.tsv): k40 2.091059 /
+  2.008222 / 1.947242 / 1.908414; k20 – / 1.873506 / 1.835237 / 1.810273.
+* Statistic: r(E→2E) = ΔCE_int4 / ΔCE_bf16 for adjacent cooled parents, and r_S, the same with the int4 side converted
+  at the rung S-proxy (0.765·ΔCE·T/8 + 2·Δbytes, bytes = bake48 KT code length + row scales) over 0.765·ΔCE_bf16·T/8.
+* **Kill line:** dead if r(c64→c128) ≤ 0.35 on both rungs, or if r falls with E so that a line in log2 E through the
+  pairs of a rung, read at E = 1024, is ≤ 0.35 on both rungs, or if r_S ≤ 0.35 on both rungs. **Alive** (→ a ladder
+  curriculum / data-order screen and a priced full-scale proposal to the lead) only if r and r_S (c64→c128) ≥ 0.6 on
+  both rungs and the E-extrapolated r ≥ 0.5. In between: weak, reported, no GPU request. If r falls from k40 to k20
+  by > 0.15 it is also extrapolated in ln N to N = 9.29 M and that value must clear the same lines.
+
+## 2026-11-25T18:03Z — slot 68 — r_train arms submitted (pre-registered 18:00Z)
+* exp/68-train-frontier@2e4c702 harness/slot68/arm68.sh, MODE c1, 12 QAT epochs, 1 A100 each, account 2026-259, runs
+  $HP_WORK/runs/68-rtrain/<rung>/<rung>-<cE>, logs $HP_WORK/runs/68-rtrain/logs/ (watch.single_rank set).
+* k40 (λ 2.11e-7, d_mlp 160): c16 18482048, c32 18482049, c128 18482050. k20 (λ 1.07e-7, d_mlp 224): c32 18482051,
+  c64 18482052, c128 18482053. Expected ≈ 3 GPU-h; cap 3.5.
+
+## 2026-11-25T18:20Z — slot 68 — while the r_train arms queue: F3 (supply side of the 49.2 h) and F2 (judge machine) dead by reading
+* F3, number questioned: "every hour of the 49.2 h buys its keep". Already measured on the supply side: slot 02's
+  ledger (exact Δinstructions × profile IPC; ablations at 4–10 %) prices SEMCACHE 530–960 KB/h, BITLSTM ≥ 620 KB/h,
+  fast-weight head 130–220 KB/h (3.0 h; upper bound, BITLSTM not retrained), fxcm in text ≤ 130–190 KB/h, and slot 21's
+  measured per-page gating sells fxcm hours at 69 KB/h (83 uniform); slot 10's link-context rows sell at ≈ 72 KB/h.
+  The cheapest hour on sale is ≈ 70 KB/h; the best measured zero-byte buyer pays ≤ 40 KB/h (25 loops ≈ 0, 53 views,
+  56 KDA state ≈ 26 KB/h). No component is below the buyer price, so no swap gains; even the FW head at a hypothetical
+  0 KB/h would be 3 h × 40 KB/h ≤ 0.12 MB. What would change it: a buyer above ≈ 70 KB/h with no bytes (none known), or a
+  ≥ 7 h block paying < 10 KB/h (none in the profile). Dead (< 0.3 MB).
+* F2, number questioned: "≈ 5 h of the limit unused" (49.18 h × T 1,284 = 63,150 of 70,000 h·T on c2d / Zen 3, AVX2 build).
+  time × T varies by machine (neif 1.0: 91 % on c2d, 96 % on a 5950X; our shared Zen 4 nodes ≈ 60 h) and ISA-specific
+  kernels (AVX-512 VNNI on a Zen 4/5 judge such as Bowery's suggested n4d) would cut attention/KDA time; but per-row
+  matmuls are L3-bandwidth-bound (slot 08), so the plausible gain is a few hours, which again needs a buyer: ≤ 40 KB/h ×
+  ~5 h ≈ 0.2 MB, plus the committee's choice of machine is not ours. Dead (< 0.3 MB, unenforceable).
