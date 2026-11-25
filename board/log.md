@@ -3979,3 +3979,21 @@ Float 1.24302. At matched rate (interpolated):
 * Correction to the note: the run-time headroom is 5.3 h (49.2 h vs 54.52 h on the reference machine), not 8–9 h.
 * Slot 42 asked to add #5+#1a+#2-half and #5+#2-half L1 arms to 29.9 % after its current job (+100 core-h).
 * Slot 43 CPU: 168 core-h (18 over its 150 budget; one cancelled exact run, one stopped IVF run).
+
+## 2026-11-25T03:00Z — slot 42 — added arms (requested by the lead after slot 43's replay; NOT in the original pre-registration)
+* `HP42_SEM_L12_HALF` (`exp/42-eg2-port@c94d7a2`): the layer-12 cache at half size (key ring 2^23, 17 hash bits =
+  2^17 buckets per table, ≈ 1.06 GiB); the release cache keeps its geometry. Arms `b5h` (#5 + #2-half) and `b5wh`
+  (#5 + #1a + #2-half), to 149,819,930 B, in a second job (not the control's node; bytes and instructions are exact
+  across nodes, system time and cycles are not comparable to the first job's control). Same conversion, kill lines
+  and time base (49.2 h, 5.3 h headroom) as above; marginal #2-half = b5h − b5 and b5wh − b5w. Extra budget
+  +100 core-h (lead). An interim read of the first job at 10 % was taken before this addition (#5 −7.6 KB, #1a
+  −48 KB, #2 −89 KB projected; instructions +3.4 % / +5.8 % in the articles); it is not the pre-registered read.
+
+## 2026-11-25T10:20Z — lead — fresh explorers restarted (slots 51–54); combined candidate slot 50; +150 GPU-h this week
+* Owner's request: restart fresh explorers with a ≥ 0.3 MB-per-idea bar and a cheap falsifying first test; directions
+  to include: using run time differently (second model / ensembling / buying hours) and the preprocessing/transformer
+  split. harness/prompts/fresh-explorer.md updated (claimed list through slot 49, the bar, GPU ≤ 20 GPU-h each
+  self-submitted after a logged kill line).
+* Slot 50 assembles the combined candidate (transformer: stk1 or m46d3x20 + slot 40 finish; CPU: slot 42 switches incl.
+  half-size layer-12 cache) up to a verified release build; the lead launches the full run.
+* Budget: owner added +150 GPU-h for this week (7-day total was ≈ 850 GPU-h at 07:46Z).

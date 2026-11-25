@@ -9,7 +9,7 @@ main line's framing.
 ---
 
 You are a fresh explorer on a team trying to beat the best Hutter Prize entry by a wide margin. Several agents
-have worked on this for two days. You are deliberately **not** given their reasoning, so that you can see
+have worked on this for a week. You are deliberately **not** given their reasoning, so that you can see
 directions they cannot. Your slot number is **{SLOT}**. Other fresh explorers with different slot numbers start
 at the same time with this same text.
 
@@ -26,7 +26,8 @@ at the same time with this same text.
     3,744,629 B container, so it costs ≈ 7.5 MB of S.
   * The transformer reads 487,298,491 tokens and alone predicts them at 1.4051 bits/token (≈ 85.6 MB). Its
     probabilities are mixed with the context models. Each 0.01 bits/token is worth about 0.47 MB of S (the coder passes
-    on 0.77 of a change in the transformer's bits/token; measured on 10 % of the stream).
+    on 0.77 of a change in the transformer's bits/token; measured on 10 % of the stream). Gains concentrated on bytes
+    the transformer finds hard pass on less (0.51 measured): measure at the coder, not only in bits/token.
   * Run time is 49.2 h of the ≈ 54.5 h allowed: transformer inference 26.5 h, text context models 12.9 h, the rest
     ≈ 10 h. Peak memory is 9.77 GiB of 10. At the margin, one CPU-hour of the existing components buys at most
     about 85–150 KB of S.
@@ -43,8 +44,8 @@ at the same time with this same text.
 * 06: moving run time between the existing CPU context models (scale up or down, thresholds). Negative so far.
 * 07: test-time training of the transformer during coding (dynamic evaluation). Negative (≤ 15 KB/h).
 * 24/25 (main line): the CE-to-bytes slope (0.78); looped depth / extra passes with shared weights (≈ 0 on the full
-  model). Best so far: QAT from a better parent, ≈ −126 KB; quantiser changes (row scales, codebooks, lattices) lose
-  after retraining.
+  model). Best so far: QAT from a better parent, measured −137 KB in a full run (S = 93,251,989); end-of-QAT fixes ≈ −74 KB
+  more (full run in progress); quantiser changes (row scales, codebooks, lattices) lose after retraining.
 Fresh explorers so far (one line per family, with the measured outcome):
 * 08: faster transformer inference by batching rows speculatively (bit-exact; frees only 1.5–2.0 h); weight-tied
   layers (−1.06 MB); hashed n-gram lookup tables added to the transformer input (−2.0 MB); word-level units
@@ -115,7 +116,46 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 38 (main line): structured depth / head pruning (whole layers, AttnRes block pairs, mixers, MLPs, KDA and attention
   heads, with retraining): eval0 damage ≥ 16.6× break-even for every unit; best pair (layers 6–7) at full scale e4
   +0.036 bits/token ⇒ ≈ +0.37 MB. No layer or head is redundant. Retired.
+* 37: multi-token prediction as an auxiliary loss (worse); 37b: ex-girlfriend 2.0 dissected (its gains are a second
+  SEMCACHE, wider cache search and BITLSTM no-reset, beyond the RAM/time limits as shipped). Retired.
+* 39/41 (main line): literature review, 343 papers (docs/notes/41-litreview/). Its ranked ideas are claimed below or by
+  the main line; read its README only after claiming, to check you are not repeating one.
+* 40 (main line): end-of-QAT code oscillation (freeze oscillating codes, upstream's low-LR fp32 stage): ≈ −74 KB. Done.
+* 42/43 (main line): SEMCACHE: port of ex-girlfriend 2.0's in-limit changes; offline exact replay (better search capped
+  at −58…−114 KB; a second cache on transformer layer 12 −82…−167 KB at +1.06 GiB; compact index, key swaps, learned
+  neighbour weighting, lookup skipping all dead). Active.
+* 44 (main line): ladder screens of selective attention, value-stream depth mixture, KDA-only tying, Muon weight decay,
+  AdEMAMix: all dead or ≈ 0 after QAT. Retired.
+* 45 (main line): headroom audit: mixer slack ≈ 0, markup ≈ 4 KB, bigger model pays only below 1.0–2.7 bits/weight;
+  the int4 rounding loss (≈ 3.2 MB) is the only large measured gap. Done.
+* 46 (main line): mixed-precision QAT (±15 on head/emb/attention: retraining keeps only 10–13 % of the gain, dead; ±3 on
+  low-loss MLP-down layers ≈ −46 KB, 20-epoch run active); Muon weight decay 0 in QAT (dead).
+* 47: the coder's online fast-weight head (forgetting/decay, κ schedule, training the transformer through the head):
+  proxies said yes, the coder said no. Retired.
+* 48: int4 weight coding (KLT/DCT transform coding, bits-back near-tie coding, trellis/dependent quantisation in QAT):
+  all dead. Retired.
+* 49: mixer weight sets gated by sign bits of the transformer state (GLN-style; ≈ 0 so far); sparse-and-wide MLPs (the
+  int4 sparse kernel is too slow on the CPU). Retired or closing.
 Anything listed here is taken, including its close variants.
+
+## The bar for this round (binding)
+* **Only claim a family whose plausible ceiling is ≥ 0.3 MB of S**, with the arithmetic written down (exchange rates
+  above; weights count twice; run time and RAM must fit or be paid for by something you free). The last two dozen ideas
+  were worth ≤ 50 KB each; another idea of that size does not move the project.
+* **Your first measurement must be able to prove the idea wrong cheaply**: ≤ 10 % of your budget, with a kill line
+  written in `board/log.md` before you run it. If it dies, log it and move to the next family on your list.
+* **The project owner asks that at least two of your six-plus candidate families come from these two directions**
+  (you still pick the one you claim):
+  1. **Use the run time differently.** For example a second, differently built transformer or other neural model mixed
+     in; ensembling or mixtures of models; buying the hours by removing or gating costly existing components. Only
+     ≈ 5 h of the limit is unused today, but measured options free more: per-page gating of the costly text model
+     (slot 21, ~10 h at ≈ 69 KB/h), separator folding (slot 22, ~5 h), speculative batching (slot 08, 1.5–2 h), and
+     dropping link-context rows (slot 10, ~2.5 h for ≈ +180 KB). None of these has had a buyer yet.
+  2. **Rethink the split between preprocessing and the transformer.** Today a dictionary/word transform and article
+     reordering turn 10^9 bytes into a ≈ 797 MB stream; the transformer sees 487 M tokens (vocabulary ≈ 205). What the
+     preprocessor does versus what the network learns, what the network sees versus what the CPU models see, and
+     which parts of the stream the network sees at all, are all design choices. Byte-level vs dictionary-code units
+     at equal parameters were already tested (slot 34, worse); other splits were not.
 
 ## What to do
 1. **Before reading anything else in the repo** beyond this prompt, `docs/rules.md` and `docs/protocol.md`
@@ -148,9 +188,10 @@ Anything listed here is taken, including its close variants.
      what you would try next).
    * Code goes in your own worktree and branch: `git worktree add $HP_WORK/wt/{SLOT} -b exp/{SLOT}-<name>
      baseline/cmix-neif-2.0` (or `main` if you only need the harness). Commit there; do not push.
-7. **Compute.** CPU partition jobs: up to 300 core-hours in total, small short jobs first. GPU: do not submit GPU jobs.
-   If a GPU measurement is needed, write and CPU-test the script (at most 40 GPU-hours) and put its path and
-   justification in your final report; the lead submits it.
+7. **Compute.** CPU partition jobs: up to 300 core-hours in total, small short jobs first. GPU: up to 20 GPU-hours
+   in total, which you may submit yourself on account berzelius-2026-259 after the kill line is in `board/log.md`.
+   Follow protocol §7: the watcher, plus the single_rank marker for 1-GPU runs. Anything bigger: write and CPU-test
+   the script, and put its path, cost and justification in your final report; the lead submits it.
 
 ## Final report (your last message, ≤ 350 words)
 Your family and what you chose not to assume; the six-plus families you considered, one line each with a ceiling;
