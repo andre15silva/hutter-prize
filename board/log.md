@@ -3577,3 +3577,90 @@ Float 1.24302. At matched rate (interpolated):
   existing λ series, so it is not run.
 * Approved: one 20-epoch arm, p2l2x20 recipe + ±3 MLP-down (+25 GPU-h to slot 46), then strict CE, container and an L1
   10 % slope run. GPU used in the last 7 days ≈ 672 GPU-h (sacct), under the 750 soft cap.
+
+## 2026-11-25T01:05Z — slot 46 — PRE-REGISTRATION (lead-approved, before the GPU job): 20-epoch arm m46d3x20 = p2l2x20 + ±3 on MLP-down L4/6/7/11/14
+* (Correction: the slot-46 RESULTS entry above is stamped 01:40Z; it was written ≈ 00:55–01:00Z.)
+* **Arm m46d3x20:** p2l2x20's recipe exactly (parent2 + moments, λ 5.4e-9, 20 epochs, SCALE_STEPS 64, 2 A100, same data
+  order), except `MIXED_SPEC='^blocks\.(4|6|7|11|14)\.mlp\.down\.=3'`: the 983,040 weights of those five MLP-down
+  tensors on ±3 (rx7r per-row grid, scaled-max init max|row|/3), everything else ±7, no ±15. ±3 codes go through the
+  existing int4 paths (NP2 INT4W, sparse nibble kernels), so no engine change is needed. Env `full-m46d3x20.env`, slot
+  `s46-m46d3x20`, WATCH_REF p2l2x20 (same length; the ±3 groups start ≈ +0.01–0.02 nats worse, below the gates).
+* **Scoring (lead's rule):** ΔS vs p2l2x20 (strict 1.413714, NP2 3,483,102 B) = s·ΔCE·N/8 + 2·ΔC with real NP2 bytes
+  (np2w.py). A CE loss is scored at s = 0.765 only (slot 24: worse models pass 0.73–0.79 through); a CE gain at 0.765
+  and 0.5. **Kill: ΔS > −30 KB at s = 0.765.**
+* **Prediction:** at 5 epochs the ±3 part (C − B) was ΔCE +0.0043, ΔC −123 KB → −46 KB at 0.765. At 20 epochs the
+  ±7 control compresses those groups further: p2l2x20 stores them at 341 KB for 983 k weights, 2.78 bits/weight, so the
+  byte saving should shrink. The CE cost may also shrink with longer QAT. Central ΔC −70 … −110 KB, ΔCE +0.0025 … +0.0045;
+  ΔS(0.765) between ≈ −100 and +60 KB, central ≈ −30 KB. This is a coin flip on the kill line.
+* **After it finishes:** (1) strict CE + NP2 container; (2) L1 10 % prefix slope run against p2l2x20's dump (slot 40's stk1
+  procedure: ltbuild with the container's fingerprint, dump run to 49,605,930 B, analysis as in $HP_RUNS/40-slope/).
+* **Budget:** ≈ 2 A100 × 10 h ≈ 20 GPU-h of the lead's +25 (slot total cap 58; used 29.3).
+* 01:05Z slot 46 job **18466519**: m46d3x20 (2 A100, ≤ 13 h, account 2026-259; Slurm's estimate ≈ 11:30Z, 2026-167's ≈ 17:00Z).
+* Slot 46 correction (lead's scoring rule): CE losses are scored at s = 0.765 only. m46c vs m46ctl = −103.6 KB, its ±3 part
+  (m46c − m46b) = −45.7 KB (band −29…−60); the earlier "−116 / −115 KB at s = 0.5" figures are withdrawn. Note, attempts and
+  scoreboard rows updated.
+
+## 2026-11-25T01:07Z — slot 48 — PRE-REGISTRATION step 3 (bits-back coding of near-tie codes, p2l2x20)
+* (Clock correction: my two entries above are stamped 03:30Z and 01:35Z; they were written at ≈ 00:50Z and ≈ 01:05Z.)
+* GPU 1 (`harness/slot48/grad48.py`, 2 A100, ≈ 1.5–2.5 GPU-h; smoke test on s33-k40 first, job 18466531): exact
+  gradient of the summed package loss w.r.t. the deployed weights q·s of p2l2x20 over the **whole package**, kept as
+  g_all and g_4 (micro-batch groups with index ≡ 0 mod 4 = exactly the slice a stride-4 qeval48 scores).
+* CPU (`bb48.py`): per weight, alternatives k ∈ q ± {1, 2}; ΔL_k = g·δ + ½·F·δ² (F = slot 31's K-FAC diagonal,
+  rescaled to the stream), R_k = −log2 p(k) (per-tensor table of the p2l2x20 codes), S-cost c_k = 2·R_k + σ·ΔL_k with
+  σ = 0.765 (design; S also quoted at 0.5). Selection uses g_sel = g_all − g_4 (held-out from the measured slice);
+  r_k ∝ p_k·2^(−σ·ΔL_k/2); soft set = H(r) > 0.1 bit. Arms on the stride-4 slice of the full package (≈ 122 M tokens):
+  V0 p2l2x20; V1 deterministic argmin c_k everywhere (slot 35's untested full-gradient re-rounding); V2/V3 two samples
+  from r on the soft set (others at V1's codes); V4 samples from r on the soft set, others kept at q.
+* Predicted ΔCE per arm on the slice from g_4 + curvature (diagonal and K-FAC Kronecker), measured with qeval48.
+* **Kill:** measured flip cost (V2/V3/V4 − V0 on the slice) > 2× predicted, **or** net saving < 60 KB of S after the
+  block-coding overhead. Overhead is charged two ways: lit-review optimistic (5 % of the REC'd KL) and one-shot
+  (log2(KL+1)+1 bits per 20-bit block). Because the decoder cannot know which weights are near-ties (r depends on data
+  gradients), the REC has to cover a decoder-known set; I charge the cheapest of: all within-pair choices of every
+  weight, or an explicitly coded soft-set mask.
+* **Prediction: killed on net saving.** Soft gain with real gradients ≈ 60–130 KB of S (slot 35's 55–343 range), the
+  REC overhead on a decoder-known set ≥ ≈ 100 KB of S even at 5 %; measured flip cost 1.2–3× predicted. V1 (deterministic
+  re-rounding) measures worse than predicted (co-adaptation, as slot 35's GPTQ). Step budget ≤ 5 GPU-h.
+
+## 2026-11-25T01:20Z — slot 45 — M2 hindsight mixer, slice 50.0-75.2 MB (primary, pre-registered) (automatic entry from job output m2_wide_p2l2x20_50-75.json)
+* 91924035 fresh transformer-live bits; online stages (bits): m1raw 37685338, after SSE 37681975, after BITLSTM 37418059, final 37386101; tf alone 38783229.
+* row24_vs_m1raw (vs online m1raw): H1 in-sample +0.1178 % / cross-fitted +0.1182 %; H2 in-sample +0.0903 % / cross-fitted +0.0925 %; H3 in-sample +0.1020 % / cross-fitted +0.0940 % (negative = the hindsight mixer codes fewer bits).
+* row24+final_vs_final (vs online final): H1 in-sample -0.0045 % / cross-fitted -0.0043 %; H2 in-sample +0.0060 % / cross-fitted +0.0078 %; H3 in-sample -0.0023 % / cross-fitted -0.0042 % (negative = the hindsight mixer codes fewer bits).
+* Pre-registered decision on the best cross-fitted residual mixer: 0.0043 % → **mixer at its bound**; full-stream scale ≈ 4 KB (× 83.3 MB transformer-live payload).
+
+## 2026-11-25T01:25Z — slot 48 — step 2 bug + restart; side test pre-registered (relu² MLP gauge = per-column steps for free)
+* Bug in the first DQ/ECSQ sweep (jobs 18466479–81, 18466552): slot 31's K-FAC diagonal is exactly 0 on 0.14 % of
+  weights (output rows with zero gradient on its 1 M tokens), where every level ties and the RDO took level −7. The
+  RTN control evaluated to 1.6752 bits/token on s33-k40 (slot 45's identical P_ptq_all: 1.5943). PTQ eval 18466604 cancelled
+  after 2 variants (≈ 0.1 GPU-h). Fix: F ← F + 10⁻³·mean(F) per tensor (nearest level wins ties). Sweeps rerun
+  (18466648–51); old files kept in `$HP_RUNS/48-wcode/buggy_v1/`. Pre-registered kill lines unchanged.
+* Side test (not one of the three ideas, same topic): mlp is relu², so up row j × c and down column j ÷ c² is the same
+  function; up's row step absorbs c, so the gauge re-allocates mlp.down's per-column precision at zero bytes and zero
+  run time. Step-1 audit: per-column-step gain on mlp.down = 0.20 b/w (high-rate, K-FAC diagonal) ⇒ ≤ ≈ 79 KB/copy.
+  Arms `ecsqg`/`dq8g` = ecsq/dq8 after c_j = (GM(a)/a_j)^{1/4}, clipped to [½, 2]. Evaluated in the same PTQ batch.
+  Kill: ecsqg not better than ecsq by ≥ 0.003 bits/token at equal bytes in PTQ. Prediction: +0.002–0.006 better in
+  PTQ, most of which QAT already captures (QAT can move along this gauge).
+* Step 3: full-package gradient pass queued (18466661, 2 A100, est. 3.6 GPU-h; smoke 18466560 on s33-k40 ran in 13 min
+  on 1 A100, bypass check exact).
+
+## 2026-11-25T02:40Z — slot 47 — replay screen of the FW-head rule (idea 2) and chunked-update survival (idea 1 step 1)
+* Jobs 18466458 (capture → record conversion), 18466523 / 18466660 (fwrep screens, 8–9 cores, ≈ 2.5 core-h). Data:
+  `$HP_WORK/runs/47-fw-head/screen{1,2}/summary.tsv`. fwrep reproduces slot 07's fwsim: A19 base CE_fw 1.4329044 vs
+  1.4329067, mix 1.4217228 vs 1.4217236.
+* Proxy: static mix CE, arm − base, bits/token. Cold slices (dW = 0, first 20 % unscored) and B150c (B150 started from
+  the same arm's A19 end state, all rows scored).
+  | arm | A19 | B150 | B150c |
+  |---|---:|---:|---:|
+  | global decay dg 1e-7 / 3e-7 / **1e-6** / 2e-6 / 3e-6 / 1e-5 | −0.00006 / −0.00014 / **−0.00020** / −0.00005 / +0.00015 / +0.0011 | −0.00011 / −0.00029 / **−0.00053** / −0.00050 / −0.00033 / +0.0007 | −0.00028 / −0.00066 / **−0.00113** / −0.00115 / −0.00104 / −0.0002 |
+  | column decay dcm 1 (Krause RMS), dc 1e-6 | −0.00021 | −0.00051 | −0.00110 |
+  | column decay per read dcm 2, dc 1e-4 / 1e-3 | 0.00000 / +0.0018 | −0.00046 / +0.0013 | −0.00115 / +0.0004 |
+  | κ floor 0.75e-3 / 1e-3 / 2e-3 / 3e-3 (today 1.5e-3) | +0.00038 / +0.00017 / −0.00001 / +0.00014 | +0.00039 / +0.00019 / −0.00004 / +0.00010 | |
+* **Pre-registered verdict: killed on the replay line** (best A19 −0.00021 > −0.0003; B150 passes). κ is flat (dead).
+  RMS-scaled column decay = global decay (no per-feature effect). But the decay gain grows with the head's history
+  (A19 cold 2 M rows < B150 cold < B150 chained ×5), which a cold 2 M-row replay cannot see; so, **post hoc and
+  flagged as such**, dg 1e-6 is checked at the coder: L1 10 % prefix, base + dg1e-6 (job 18466737, 4 cores).
+  Decay makes the head alone *better than the main model* (dg 1e-5: −0.008…−0.017 on CE_fw) but the mixture worse:
+  the head turns into a recency model that duplicates the main one.
+* **Idea 1 step 1: passes, by far.** Value kept with chunked updates: b = 16 100 %, b = 64 99.9 % / 99.9 %, b = 256
+  99.6 % / 98.9 % (A19 / B150). Pre-registered prediction was 0.9 / 0.7 / 0.4: wrong — the head is a slowly varying
+  correction, not a short-range recency model. Position in the document (A19/B150): rows 0–64 carry ≈ 10 mbit/row,
+  but 85 % of the value sits at positions ≥ 1024 and per-row value is flat to rising with position.
