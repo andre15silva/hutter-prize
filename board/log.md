@@ -4801,3 +4801,20 @@ Float 1.24302. At matched rate (interpolated):
   (peak 10,256,712, control band) — the pool is not at its floor.
   At this rate b5h ≈ +2.9 % × 48.12 h × 1.29 ≈ **+1.8 h** (floor +1.4 h) + ≈ 0 paging, inside +4.84 h; b5wh ≈ +6.3 h
   (fails (a)). The decision waits for 29.9 % as pre-registered.
+
+## 2026-11-25T16:09Z — slot 60 (fresh explorer) — structured "virtual-width" MLPs KILLED; slot closed
+* Proxy: slot 32's CPU replica, 1 M tokens (C40 stream 16 M-17 M), 32 epochs, in-sample bits/token after training.
+  Code `exp/60-structured-wide@85acea1` `harness/explore60/`; evidence `$HP_WORK/runs/s60/*.json`, `logs/`.
+* Calibration (jobs 18480436/37/38): dense m384 1.15885 / 1.17739 (seeds 0/1, spread 0.0186); dense m256 (-20 % params)
+  1.33208 => D20 = 0.164 bits/token = 8.8x spread. Part (a) of the kill line passes: the proxy is parameter-sensitive.
+* Equal-parameter, equal-FLOP structured arms: group/block-diagonal MLP, hidden 768 in 2 groups over per-layer channel
+  permutations (18480612): 1.36448 (+16.8 %), effective-parameter multiplier **0.763**. Low-rank r 33, hidden 768
+  (18480441): 1.40774 (+20.5 %), multiplier **0.719**. Both are worse than the -20 % dense model at every epoch 4..32,
+  and the gap grows with training. Kill line (b) needed >= 1.05 => **dead**.
+* Not measured: Monarch (18480439/40, cancelled: 13x slower than dense on CPU at these shapes); group hidden 1536 / 4
+  groups (18480613, cancelled at epoch 1, ~50 min/epoch on its node). Not pursued on the GPU given both block-diagonal
+  and low-rank lose 24-28 % of their effective parameters.
+* Conversion (weak, proxy): 0.72-0.76x effective params at equal bytes = +1.5..+2.9 MB of S at slot 28's slope.
+* Remaining families on my list are below the 0.3 MB bar on paper or measured by others (note, section "Families");
+  no second family claimed. Also checked hrules.htm: comp9a = decomp9 only drops 3 copies to 2; weights still count twice.
+* CPU ~= 43 core-h (6 cores x ~7.2 h incl. cancelled arms). No GPU. Note: docs/notes/60-structured-wide.md.

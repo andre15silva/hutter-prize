@@ -2,10 +2,16 @@
 
 _2026-11-25. Code: branch `exp/60-structured-wide` (worktree `$HP_WORK/wt/60`), `harness/explore60/sw_proxy.py`
 (slot 32's CPU replica plus `--mlp monarch|lowrank|group`), `run.sbatch`, `summ.py`. Evidence: `$HP_WORK/runs/s60/*.json`,
-`logs/`. CPU ≈ CPUH_TBD core-h. GPU: none._
+`logs/`. CPU ≈ 43 core-h. GPU: none._
 
 ## Answer
-RESULT_TBD
+**Dead, by a wide margin.** In a parameter-sensitive, in-sample proxy (−20 % parameters costs 0.164 bits/token, 8.8× the
+seed spread), structured "wide" MLPs at equal parameters and equal FLOPs are much *worse* than the dense MLP: a
+block-diagonal (group) MLP with 2× hidden width behaves like **0.76×** the parameters, a low-rank MLP with 2× hidden width
+like **0.72×**. Both lose to a dense model with 20 % fewer parameters at every epoch from 4 to 32. The kill line needed
+≥ 1.05×. In the memorisation regime, stored capacity follows free parameters in dense maps; a structured map of the same
+parameter count holds less. This agrees with the lit review's reading (≈ 0 per stored parameter, held-out) and is worse
+in-sample. No GPU request.
 
 ## Question and arithmetic
 Bytes of weights, not run time, bind the transformer (slots 28, 45). Slot 28's size trade puts the in-sample value of
@@ -32,10 +38,35 @@ the literature does not cover.
   * Monarch (two-stage block-diagonal + transpose shuffle, full mixing) hidden 768 / 1536: cancelled, see below.
 
 ## Results
-RESULTS_TBD
+In-sample bits/token after 32 epochs (all 1 M positions), jobs 18480436/37/38/41/612:
+
+| arm | params | final bits/token | vs dense m384 (mean of 2) | effective-parameter multiplier |
+|---|---:|---:|---:|---:|
+| dense m384, seed 0 | 729,334 | 1.15885 | | |
+| dense m384, seed 1 | 729,334 | 1.17739 | mean 1.16812, spread 0.01855 | 1 |
+| dense m256 (−20 % params) | 581,878 | 1.33208 | +0.16396 (D20 = 8.8× spread) | 0.80 (by construction) |
+| group 2 × (36→384), hidden 768 | 729,334 | 1.36448 | +0.19636 (+16.8 %) | **0.763** |
+| low-rank r 33, hidden 768 | 730,486 | 1.40774 | +0.23962 (+20.5 %) | **0.719** |
+| group 4 groups, hidden 1536 | 729,334 | cancelled at epoch 1 (≈ 50 min/epoch on its node; would not fit 6 h) | | |
+| Monarch, hidden 768 / 1536 | 729,334 | cancelled before epoch 1 (13× slower kernel, see below) | | |
+
+Training-loss trajectories (epoch-mean train bits; same ordering at every epoch from 4 on):
+
+| epoch | m384 s0 | m384 s1 | m256 | group 768 | low-rank 768 |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 2.1223 | 2.1206 | 2.1272 | 2.1489 | 2.1447 |
+| 8 | 1.9455 | 1.9467 | 1.9616 | 2.0039 | 2.0035 |
+| 16 | 1.6099 | 1.6181 | 1.6819 | 1.7394 | 1.7580 |
+| 24 | 1.3114 | 1.3261 | 1.4489 | 1.4921 | 1.5277 |
+| 32 | 1.1709 | 1.1891 | 1.3414 | 1.3745 | 1.4174 |
+
+The gap grows with training: the structured arms are not slow learners that catch up, they hold less. The multiplier
+is exp(gain × ln(729,334 / 581,878) / D20).
 
 ## Conversion to S
-CONV_TBD
+Weak (proxy, not L0). At slot 28's slope of 5.5–8.7 MB of coded bits per e-fold of parameters, a 0.72–0.76× effective
+parameter count at equal bytes is ≈ +1.5 to +2.9 MB of S (central ≈ +1.9 MB for the group arm, +2.3 MB for low-rank).
+attempts.tsv rows use the central values. The sign is not in doubt; the size is only indicative.
 
 ## Notes on cost
 * Monarch at these shapes is a stack of tiny matmuls (stage-1 intermediate 3,072 per row for a 72→768 map at equal
@@ -45,7 +76,11 @@ CONV_TBD
 * Group-linear maps run at dense speed in training and would be a plain set of smaller dense GEMVs in the engine.
 
 ## What would change the verdict
-NEXT_TBD
+* A structured arm that beats dense at equal parameters in a regime this parameter-sensitive. Monarch (full mixing)
+  was not measured; it would need a GPU run of the proxy (≈ 0.5 GPU-h) and, if it won, a custom one-core kernel, which
+  at these shapes costs ≈ 13× dense per stored weight in PyTorch. Given that both block-diagonal and low-rank lost
+  20–28 % of their effective parameters, I do not request it.
+* Nothing on my remaining list clears the 0.3 MB bar on paper (below), so no second family is claimed.
 
 ## Families considered (written before reading the repo), with ceilings
 1. (claimed) structured / virtual-width matrices at equal bytes: 0.5–1.5 MB on paper.

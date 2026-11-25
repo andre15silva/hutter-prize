@@ -36,3 +36,11 @@ Then CPU timing of the structured kernel against the dense one.
 6. Exposure-limited memorisation: replay schedules for rare content (main-line territory).
 7. Morphological factorisation of dictionary codes (lemma + inflection) (0.1-0.3 MB).
 8. Speculative decoding with encoder-sent acceptance counts (frees hours only; adjacent to 08).
+
+## Status (2026-11-25T16:10Z): CLOSED, killed
+* Parameter-sensitive in-sample proxy (slot 32 replica, 1 M tokens, 32 epochs; -20 % params = +0.164 bits/token,
+  8.8x seed spread). At equal params and FLOPs: block-diagonal (group) MLP hidden 768 = 0.763x effective params,
+  low-rank hidden 768 = 0.719x; both worse than dense with 20 % fewer params at every epoch. Kill line needed >= 1.05x.
+* Monarch not measured (13x slower than dense on CPU at these shapes); not requested on GPU.
+* No second family claimed: the rest of my list is below 0.3 MB on paper or already measured by other slots.
+* ~43 CPU core-h, no GPU. Note: docs/notes/60-structured-wide.md. Code: exp/60-structured-wide@85acea1.

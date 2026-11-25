@@ -214,6 +214,7 @@
 <circle cx="559.2" cy="364.3" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>57-prior-channel (explore): −220 KB, extrapolated</title></circle>
 <circle cx="560.4" cy="448.8" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>58-pause-rows (explore): −1,460 KB, extrapolated</title></circle>
 <circle cx="564.4" cy="312.7" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>62-inference-fidelity (explore): +0 KB, extrapolated</title></circle>
+<circle cx="563.9" cy="446.2" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>60-structured-wide (explore): −1,900 KB, extrapolated</title></circle>
 <circle cx="148.1" cy="457.4" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-ctl (qat): −909 KB, measured</title></circle>
 <circle cx="151.6" cy="453.1" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-l0 (qat): −946 KB, measured</title></circle>
 <circle cx="144.6" cy="377.2" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-l3x (qat): −275 KB, measured - retrained (QAT, 5 epochs)</title></circle>
@@ -412,10 +413,10 @@
 <circle cx="834.5" cy="414.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>09-order-greedy (explore): −435 KB, extrapolated - alt. article order (TF-IDF chain)</title></circle>
 <circle cx="840.7" cy="415.9" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>21-gate-keep467 (explore): −440 KB, extrapolated</title></circle>
 <circle cx="828.3" cy="419.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>20-win1024-trained (explore): −456 KB, extrapolated</title></circle>
-<text x="834.5" y="455.0" font-size="11" text-anchor="middle" fill="#c3c2b7">19 below</text>
+<text x="834.5" y="455.0" font-size="11" text-anchor="middle" fill="#c3c2b7">20 below</text>
 <text x="834.5" y="481" font-size="11" text-anchor="middle" fill="#f0efec">Fresh</text>
 <text x="834.5" y="495" font-size="11" text-anchor="middle" fill="#f0efec">explorers</text>
-<text x="834.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">91 tried</text>
+<text x="834.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">92 tried</text>
 <text x="834.5" y="525" font-size="10.5" text-anchor="middle" fill="#c3c2b7">13 above 0</text>
-<text x="62" y="546" font-size="11" fill="#8f8e88">193 attempts. Results below −500 KB are clamped into the shaded band. Every row: board/attempts.tsv</text>
+<text x="62" y="546" font-size="11" fill="#8f8e88">194 attempts. Results below −500 KB are clamped into the shaded band. Every row: board/attempts.tsv</text>
 </svg>

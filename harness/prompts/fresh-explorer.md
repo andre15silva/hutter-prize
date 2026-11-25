@@ -157,6 +157,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   attention time). Retired by reading.
 * 62: inference fidelity (engine and coder vs the trained network): gaps 0.00007–0.00018 bits/token, ≤ 10 KB. GPU strict
   CE on a slice predicts the coder's transformer cost to 2e-4 bits/token. Retired.
+* 60: structured "virtual-width" matrices (group/block-diagonal, low-rank, Monarch) at equal bytes: 2×-wide group and
+  low-rank arms behave like 0.72–0.76× the dense parameters, worse than dense with 20 % fewer. Retired.
 * 59: within-article layout (summary blocks such as categories and interwiki moved up to the title). Active.
 Anything listed here is taken, including its close variants.
 
