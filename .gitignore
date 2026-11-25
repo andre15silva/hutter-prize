@@ -7,3 +7,5 @@ harness/slot43/replay
 harness/slot43/knn
 harness/slot43/knn_v4
 harness/slot43/microbench
+harness/slot43/recall
+harness/slot43/knn_v4b

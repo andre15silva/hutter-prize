@@ -63,6 +63,8 @@ int main(int argc, char** argv) {
   const int ivf = (int)ArgI("ivf", 0), nprobe = (int)ArgI("nprobe", 8), pq = (int)ArgI("pq", 0), rr = (int)ArgI("rr", 512);
   const uint64_t ntrain = (uint64_t)ArgI("train", 1 << 20);
   const int kGap = 1024;
+  const int engine_mode = Arg("mode", "") == "engine";
+  std::vector<NbRec> eng;
   RawKey rk;
   if (!Arg("metric", "").empty()) rk.LoadMetric(Arg("metric", ""));
   auto T0 = std::chrono::steady_clock::now();
@@ -98,6 +100,12 @@ int main(int argc, char** argv) {
           const uint32_t lim = r->spos >= (uint32_t)kGap ? r->spos - kGap : 0;   // epos <= spos - kGap
           uint32_t en = (uint32_t)(std::upper_bound(epos.begin(), epos.end(), lim) - epos.begin());
           if (r->spos < (uint32_t)kGap) en = 0;
+          if (engine_mode) {
+            NbRec o; memset(&o, 0, sizeof o);
+            o.spos = r->spos; o.nk = r->nk;
+            for (int j = 0; j < r->nk; ++j) o.e[j] = (uint32_t)(nins - 1 - ((nins - 1 - r->kid[j]) & (uint32_t)(N - 1)));
+            eng.push_back(o);
+          }
           qkey.insert(qkey.end(), ck, ck + 128);
           qspos.push_back(r->spos); qn_ins.push_back(nins); qenear.push_back(en); qpb.push_back(r->pb); qn2.push_back(n2);
         }
@@ -110,6 +118,11 @@ int main(int argc, char** argv) {
       }
     }
     fprintf(stderr, "[%.0fs] records %llu entries %zu queries %zu\n", el(), (unsigned long long)rd.total, epos.size(), qspos.size());
+  }
+  if (engine_mode) {
+    FILE* f = fopen(out.c_str(), "wb"); fwrite(eng.data(), sizeof(NbRec), eng.size(), f); fclose(f);
+    fprintf(stderr, "engine lists: %zu\n", eng.size());
+    return 0;
   }
   const size_t NE = epos.size(), NQ = qspos.size();
   std::vector<float> einv(NE);

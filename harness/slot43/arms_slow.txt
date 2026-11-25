@@ -1,0 +1,5 @@
+eg2_search flip=15 pre=512 dedup=10 tmax=99211861
+two_x12 key2=x12 2seed=0x5EC0CAC4E3 tmax=99211861
+two_xf key2=xf 2seed=0x5EC0CAC4E3 tmax=99211861
+two_x12_small key2=x12 2seed=0x5EC0CAC4E3 2nlog=23 2B=17 tmax=99211861
+lw2xr lw=2 xr=1 tmax=99211861

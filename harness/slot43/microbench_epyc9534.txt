@@ -1,0 +1,15 @@
+Model name:          AMD EPYC 9534 64-Core Processor
+fastscan_ns_per_code	0.889
+rerank_ns_per_candidate	37.40
+bucketscan_us_per_lookup_64x15	8.787
+coarse_ivf1024_us_per_lookup	4.842
+coarse_ivf4096_us_per_lookup	18.826
+coarse_imi2x256_us_per_lookup	1.555
+exact_stream_ns_per_entry	4.849
+fastscan_ns_per_code	0.767
+rerank_ns_per_candidate	36.62
+bucketscan_us_per_lookup_64x15	6.691
+coarse_ivf1024_us_per_lookup	4.480
+coarse_ivf4096_us_per_lookup	18.872
+coarse_imi2x256_us_per_lookup	1.590
+exact_stream_ns_per_entry	5.400

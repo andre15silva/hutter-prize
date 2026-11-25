@@ -1,0 +1,14 @@
+ctl verify=1 tmax=99211861
+cal_nosem search=none tmax=99211861
+cal_q95 qp=950 tmax=99211861
+cal_semdeep flip=5 pre=256 tmax=99211861
+cal_sp900 sp=900 tmax=99211861
+cal_sp850 sp=850 tmax=99211861
+cal_idx2 M=30 tmax=99211861
+cal_ring2 nlog=25 tmax=99211861
+cal_ringh nlog=23 tmax=99211861
+key_xl key=xl tmax=99211861
+key_pn key=pn tmax=99211861
+key_mm key=mm metric=/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/43-replay/aux/mlp15_metric.f32 tmax=99211861
+skip_1 skip=1,1000 tmax=99211861
+skip_2_500 skip=2,500 tmax=99211861

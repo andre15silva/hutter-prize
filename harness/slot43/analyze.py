@@ -10,17 +10,22 @@ import os, sys, math, glob
 
 RUNS = os.environ.get("HP_RUNS", "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs")
 WIN = 501070
+STREAM = 501062281
+CACHE_KB = 730.0   # SEMCACHE's full-run value in the leader's chain (41-litreview/retrieval.md)
+SLOPE = 1.0
+# arms that replace only a subsample of lookups: delta x this
+SCALE = {"ex_ck_s4": 4.0, "ex_c256": 256.0, "ex_nc256": 256.0}
 CTL_REAL = f"{RUNS}/16-sem20/16-ctl/l1_progress.tsv"
 # calibration arm -> (real run, window start %, window end %)
 CAL = {
     "cal_nosem": (f"{RUNS}/02-abl10-sem/02-nosem/l1_progress.tsv", 3.8, 9.9),
     "cal_q95": (f"{RUNS}/02-abl10-sem/02-semq95/l1_progress.tsv", 3.8, 9.9),
     "cal_semdeep": (f"{RUNS}/06-r10-semd/06-semdeep/l1_progress.tsv", 3.8, 9.9),
-    "cal_sp900": (f"{RUNS}/06-r20-semsp/06-semsp900/l1_progress.tsv", 9.9, 19.9),
-    "cal_sp850": (f"{RUNS}/06-r20-semsp/06-semsp850/l1_progress.tsv", 9.9, 19.9),
-    "cal_idx2": (f"{RUNS}/16-sem20/16-idx2/l1_progress.tsv", 9.9, 19.9),
-    "cal_ring2": (f"{RUNS}/16-sem20/16-ring2/l1_progress.tsv", 9.9, 19.9),
-    "cal_ringh": (f"{RUNS}/16-sem20/16-ringh/l1_progress.tsv", 9.9, 19.9),
+    "cal_sp900": (f"{RUNS}/06-r20-semsp/06-semsp900/l1_progress.tsv", 9.9, 19.8),
+    "cal_sp850": (f"{RUNS}/06-r20-semsp/06-semsp850/l1_progress.tsv", 9.9, 19.8),
+    "cal_idx2": (f"{RUNS}/16-sem20/16-idx2/l1_progress.tsv", 9.9, 19.8),
+    "cal_ring2": (f"{RUNS}/16-sem20/16-ring2/l1_progress.tsv", 9.9, 19.8),
+    "cal_ringh": (f"{RUNS}/16-sem20/16-ringh/l1_progress.tsv", 9.9, 19.8),
 }
 
 
@@ -84,16 +89,35 @@ def main():
         st = sum(p[1] * p[3] for p in sel) / max(1e-9, sum(p[1] ** 2 for p in sel))
         sf = sum(p[2] * p[3] for p in sel) / max(1e-9, sum(p[2] ** 2 for p in sel))
         print(f"# slope real/P-tf ({lab}) = {st:.3f}; real/P-fin ({lab}) = {sf:.3f}")
+    marg = [p for p in pts if p[0] != "cal_nosem"]
+    slope = sum(p[1] * p[3] for p in marg) / max(1e-9, sum(p[1] ** 2 for p in marg)) if marg else 1.0
+    globals()["SLOPE"] = slope
     print()
-    print("# arms vs control, window 9.9-19.9 % (primary) and 3.8-9.9 %; bytes of the proxy")
+    print("# arms vs control, window 9.9-19.8 % (primary) and 3.8-9.9 %; bytes of the proxy")
     print("arm\tlookups9.9-19.9\tP-tf\tP-fin\tP-tf(3.8-9.9)\tP-fin(3.8-9.9)\tP-tf base check")
     for name, R in arms.items():
-        dtf = (wsum(R, 9.9, 19.9, 3) - wsum(C, 9.9, 19.9, 3)) / 8
-        dfi = (wsum(R, 9.9, 19.9, 5) - wsum(C, 9.9, 19.9, 5)) / 8
+        dtf = (wsum(R, 9.9, 19.8, 3) - wsum(C, 9.9, 19.8, 3)) / 8
+        dfi = (wsum(R, 9.9, 19.8, 5) - wsum(C, 9.9, 19.8, 5)) / 8
         dtf2 = (wsum(R, 3.8, 9.9, 3) - wsum(C, 3.8, 9.9, 3)) / 8
         dfi2 = (wsum(R, 3.8, 9.9, 5) - wsum(C, 3.8, 9.9, 5)) / 8
-        bc = (wsum(R, 9.9, 19.9, 2) - wsum(C, 9.9, 19.9, 2)) / 8
-        print(f"{name}\t{wsum(R, 9.9, 19.9, 0):.0f}\t{dtf:+.0f}\t{dfi:+.0f}\t{dtf2:+.0f}\t{dfi2:+.0f}\t{bc:+.0f}")
+        bc = (wsum(R, 9.9, 19.8, 2) - wsum(C, 9.9, 19.8, 2)) / 8
+        # full stream: everything to 19.8 % as measured, the rest at the 9.9-19.8 % rate per stream byte, band
+        # [0.75, 1.0] of linear (slot 06: linear over-states SEMCACHE by ~25 %), times the P-tf -> coded slope
+        d0 = (wsum(R, 0, 19.8, 3) - wsum(C, 0, 19.8, 3)) / 8
+        rest = (STREAM - cp(19.8)) / (cp(19.8) - cp(9.9))
+        sc = SCALE.get(name, 1.0)
+        lo = SLOPE * sc * (d0 + 0.75 * rest * dtf) / 1000
+        hi = SLOPE * sc * (d0 + 1.0 * rest * dtf) / 1000
+        # rule B: the arm's share of the whole cache's in-window P-tf gain x the cache's full-run value (730 KB)
+        nos = arms.get("cal_nosem")
+        b = None
+        if nos is not None:
+            cg = (wsum(nos, 9.9, 19.8, 3) - wsum(C, 9.9, 19.8, 3)) / 8
+            b = sc * dtf / cg * CACHE_KB if cg else None
+        A_lo, A_hi = min(lo, hi), max(lo, hi)
+        allv = [A_lo, A_hi] + ([b] if b is not None else [])
+        print(f"{name}\t{wsum(R, 9.9, 19.8, 0):.0f}\t{dtf:+.0f}\t{dfi:+.0f}\t{dtf2:+.0f}\t{dfi2:+.0f}\t{bc:+.0f}"
+              f"\tA {A_lo:+.1f}..{A_hi:+.1f}\tB {b if b is None else round(b, 1)}\tband {min(allv):+.1f}..{max(allv):+.1f} KB")
 
 
 if __name__ == "__main__":
