@@ -4989,3 +4989,38 @@ Float 1.24302. At matched rate (interpolated):
   groups is neutral at 20 epochs: the 5-epoch screen overstated its byte saving 2×. wd0 is marginal (−26 KB at s = 0.5
   in the 5-epoch screen). The ENC_INT5W writer and engine path stay on the branch, verified, if a ±15 use ever appears.
   GPU 49.6 GPU-h; CPU ≈ 50 core-h (incl. helper).
+
+## 2026-11-25T18:10Z — slot 67 (fresh) — claimed "priced objective" (λ vs S's exchange rate): KILLED BY READING; F3 too; F2 pre-registered
+* Claim: `board/slots/67-priced-objective.md`. Question: is the size term's λ priced at S's rate (container ×2, coder
+  pass-through 0.77 / 0.51)? Pre-registered kill: implied λ within 1.9× of correct AND no existing arm re-scored at the
+  correct price beats the shipped λ by > 50 KB. Exponential rate–distortion model: λ off by k costs
+  1.70 MB·(ln k − 1 + 1/k), ≥ 0.3 MB only for k ≥ ~1.95.
+* Verdict from existing measurements (no compute): slot 04 swept λ ×1/×1.5/×2/×2.6/×3 at full scale with exact NP2
+  bytes and strict CE (docs/notes/04-quantisation-gap.md table), and slot 24 measured the coder slope **on those very
+  λ arms** (l3x20 0.768 to 30 %, p2l26x 0.786, p2l2x20 0.755). Re-ranked at the coder: optimum λ 5.75e-9 vs p2l2x20's
+  5.4e-9 (k ≈ 1.06); upstream's 2.7e-9 was off by k ≈ 2 but the measured S cost of that was only ≈ 95–130 KB (l1x20 vs
+  l2x20 / p2l2x20), i.e. the real curve is ~3× flatter than my exponential model, and the main line already harvested
+  it (p2l2x20, S = 93,251,989). The "hard bytes 0.51" worry is moot: the slope was measured on the λ arms themselves.
+  **Dead (k ≈ 1.06; residual ≤ 10 KB).**
+* F3 (is the ~700-epoch regime converged?) also dead by reading: QAT 20 vs 40 epochs no gain at matched bytes (l2x40),
+  restarting QAT from shipped +51..+200 KB, better bf16 parent survives QAT at ≈ 20–25 % (parent2), so even beehive's
+  e930→e1344 bf16 gain (~0.02 b/tok) is ≈ 0.004 b/tok ≈ 0.19 MB after QAT for ~300+ GPU-h. Below the bar.
+* **F2 pre-registration (questions "the share of the 487 M tokens the network needs to learn").** Slot 09 bounded the
+  complementary objective by the *loss/gradient share at convergence* on CPU-easy rows (1.3 % / 3.1 %). That measures
+  loss, not stored capacity: an in-sample model can hold low loss on repeated material because it memorised it with
+  weight bytes paid twice. Measure where the in-sample advantage (memorisation) sits: slot 33's rung parents
+  (k40/k20/k10, 160 bf16 epochs, documents ≡ 0 mod 40 are in-sample for all three) evaluated on the k40 package
+  (in-sample) and on a new held-out package of documents ≡ 1 mod 40 (no rung trained on them), rows split by the
+  PPMd prior's p(target) (the network's own CPU input) ≥ 0.9 / [0.5, 0.9) / < 0.5; PPMd-only CE per class on both sets
+  as a difficulty control. f = share of the total in-sample advantage on the p ≥ 0.9 rows.
+  Upper bound (generous: forgetting those rows free, redirected capacity fully efficient at s = 0.77):
+  U = f · min(M, 2.32 MB) · 0.77, M = in-sample advantage × 487.3 M / 8 (2.32 MB = 2 bits/param × 9.29 M cap).
+  **Kill line: U < 0.3 MB (i.e. f < 0.17 at the cap).** Cost: one CPU slicing job (4 cores, ≤ 2 h) + one 1-GPU eval job
+  (≤ 0.5 GPU-h, account 2026-259).
+
+## 2026-11-25T17:04:47Z — slot 67 — F2 jobs (timestamp note: my previous entry's header should read 17:05Z, not 18:10Z)
+* CPU 18481792 (slice33.py, stride 40 phase 1 of neif2-full → $HP_WORK/pkg/s67-k40p1): 4,312 documents, 12,561,884
+  scored rows, 0 dropped; check rc 0 (96 documents bit-identical to the source loader). 50 s + 72 s.
+* GPU 18481798 (1 A100, ≤ 1 h, account 2026-259, eval only): exp/67-priced-objective@eeae329
+  harness/explore67/heldout67.{py,sbatch}; 12 models = slot 33 ctl.c{16,32,64,128} of k40/k20/k10 on s33-k40 (in-sample
+  for all) and s67-k40p1 (held-out for all). Results → $HP_WORK/runs/67/res-{ins,held}.json; analysis ana67.py.
