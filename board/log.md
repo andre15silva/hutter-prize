@@ -3846,3 +3846,19 @@ Float 1.24302. At matched rate (interpolated):
 * Decoder cost had it passed (not implemented): NP2 reader keeps an 8-state register per row, contexts × 8 (or × 2
   quantiser ids), index → level map and TR[s][k & 1] per weight: ≈ 20 lines of C++ (≈ 0.3 KB in the packed decoder),
   ≈ 9.2 M table lookups (< 0.1 s), a few KB of extra contexts; decoded levels are plain int4, kernels untouched.
+
+## 2026-11-25T07:50Z — slot 47 — DONE: FW-head rule and training through the head both killed at the coder
+* **Idea 2 at the coder** (L1 10 %, job 18466737; base = slot 24's p2l2x20 control byte for byte, 8,333,072 B):
+  dg 1e-6 → **8,333,248 B (+176 B)**, identical instruction count; windows 0 / −13 / −36 / +645 / −420 B. Engine-side
+  (lite dumps, 36,581,963 FW updates) the decayed head is better alone (CE_fw 1.330616 → 1.316871) and in the static
+  mixture (1.312970 → 1.311707, −0.00126 bits/token, 4× the kill line), yet the coder does not gain. **Killed.**
+  Extrapolated ΔS by update count: +2.3 KB. κ arms: flat in the replay, not run at the coder.
+* **Idea 1 at the coder** (NP2 export → L1 10 %, jobs 18467601-03 fwA, 18467821-23 fwB): over the slice 19.0–41.5 MB
+  fwA − p2l2x20 −18,834 B, fwB − p2l2x20 −17,708 B, **fwB − fwA +1,126 B** (+0.0004 bits/token); before the slice
+  B − A +764 B. Containers +97 KB (fwA) / +139 KB (fwB) over p2l2x20 (lr ×0.1 flipped 11 % of codes). **Killed**
+  (in-sample edge = lr effect, coder disagrees with B).
+* **Lesson (for every slot valuing a coder-side part with a replay):** the static 2-way mixture CE does not predict
+  coder bytes for the FW head (−0.00126 proxy → +0.00004 coder). Check one L1 before trusting a replay.
+* Charted: 47-fw-decay-dg1e-6 (134.7 KB = p2l2x20 137.0 − 2.3), 47-fw-kappa-kf2e-3 (138.2, replay proxy only, at
+  K = 46.6 MB/bit), 47-fw-e2e-fwB (111.6 = 137.0 − 25.4, B − A over the slice scaled to the stream, container excluded).
+* Compute: ≈ 60 CPU core-h, 2.72 GPU-h (2026-259). Note: docs/notes/47-fw-head.md. Branch exp/47-fw-head pushed.

@@ -168,3 +168,6 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T03:56Z	posthoc	48-full-grad-reround	-498994	extrapolated	full-data-gradient Newton re-rounding (5.29 M codes): +10.7 bits/tok; killed
 2026-11-25T04:56Z	posthoc	48-dq8-qat-ladder-l0.03	0	extrapolated	dq8 QAT on k20 rung (3 ep): +0.14 b/w vs scalar at equal CE; killed
 2026-11-25T04:56Z	posthoc	48-dq8-qat-ladder-l0.1	0	extrapolated	dq8 QAT on k20 rung (3 ep): +0.24 b/w vs scalar at equal CE; killed
+2026-11-25T07:44Z	explore	47-fw-decay-dg1e-6	134.7	extrapolated	
+2026-11-25T07:44Z	explore	47-fw-kappa-kf2e-3	138.2	extrapolated	
+2026-11-25T07:44Z	qat	47-fw-e2e-fwB	111.6	extrapolated	

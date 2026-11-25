@@ -12,3 +12,12 @@ Note: docs/notes/47-fw-head.md. Source: ideas 1 and 2 of docs/notes/41-litreview
    b = 64: a 2–4 GPU-h ladder-style fine-tune from p2l2x20, CE vs CE + β·CE(mix(p_main, p_FW)).
 
 Not overlapping: slot 42 (EG2 port incl. BITLSTM/cache), 43 (cache replay), 46 (mixed-precision QAT).
+
+## Status 2026-11-25T07:50Z — done (both ideas killed at the coder)
+* fwrep reproduces the engine's FW head (1e-7 bits/token on 10^6 updates); the FW47 build is output-neutral.
+* Idea 2: replay best dg 1e-6 (−0.0002 A19 / −0.0005 B150; killed on the replay line). Post hoc L1 10 %: the engine's
+  head and static mixture improve (−0.0137 / −0.00126) but the coder is **+176 B** (≈ +2.3 KB extrapolated). κ flat.
+* Idea 1: chunked updates keep ~100 % (b ≤ 256), 98 % (1024). Fine-tune through the head: in-sample edge = lr effect
+  (A at 2× lr overtakes B); at the coder B − A = +1,126 B over the slice. Killed.
+* Lesson: the static 2-way mixture proxy does not predict coder gains for the FW head; use L1.
+* Compute ≈ 60 CPU core-h, 2.72 GPU-h. Note: docs/notes/47-fw-head.md.

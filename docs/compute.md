@@ -154,3 +154,8 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-25 | 18469038/39, 18469134/35, 18469287/88, 18469626 | slot 48: dq8 ladder QAT smoke tests (k20 rung; 4 failed at scale init, 1 A100 each) | 2026-259 | 0.78 |
 | 2026-11-25 | 18469770–74 | slot 48: dq8 ladder QAT arms (dq8 ×2, ecsq ×2, c1; k20, 3 epochs, 1 A100 each) | 2026-259 | 1.47 |
 | 2026-11-25 | — | slot 48 total GPU incl. the QAT ladder | 2026-259 | **7.72** |
+| 2026-11-25 | 18466820/28/86 | (actual) slot 47: GPU smokes of the FW-head fine-tune (1 A100, 2/2/4 steps) | 2026-259 | 0.26 |
+| 2026-11-25 | 18467071, 18467072 | (actual) slot 47: fwA (CE) / fwB (CE + mix through the FW head), 8 passes over a 24 M-row slice from p2l2x20 (1 A100 each) | 2026-259 | 0.56 + 0.80 |
+| 2026-11-25 | 18467832, 18468415 | (actual) slot 47, post hoc controls: fwC (head stop-gradiented), fwA2x (CE at 2× lr) (1 A100 each) | 2026-259 | 0.55 + 0.55 |
+| 2026-11-25 | 18466446 … 18469094 | (actual) slot 47 CPU: build, replay screens, verification L1, L1 10 % base/dg1e-6 (4 cores, 6.0 h), exports, L1 of fwA/fwB (2 cores, ≈ 4.9 h each), fwC/fwA2x L1 stopped early; ≈ 60 core-h | 2026-259 | ≈ 3.8 |
+| 2026-11-25 | — | slot 47 total GPU: 0.26 + 0.56 + 0.80 + 0.55 + 0.55 | 2026-259 | **2.72** |
