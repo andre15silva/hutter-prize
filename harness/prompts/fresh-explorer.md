@@ -175,6 +175,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   its own bytes). Attention width is no buyer for hours either. Retired.
 * 67: the size penalty's price (slot 04's sweep already sits at the S optimum, ≤ 10 KB left); the share of the in-sample
   advantage on rows PPMd already predicts (0.6–0.8 % on p ≥ 0.9 rows: ≤ 14 KB). Retired.
+* 70: the time/RAM limits as the committee measures them (headroom 4.4–6.2 h, 10 GiB peak RSS: no hidden slack); growing
+  the word dictionary for the transformer (≤ 98–234 KB for words of ≥ 4 letters). Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

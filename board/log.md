@@ -5229,3 +5229,27 @@ Float 1.24302. At matched rate (interpolated):
 * Test 1 (CPU, exact): spelled letter runs in `$HP_WORK/pkg/neif2-full/pkg/ppmd-bytes.uint8` (the transformer's 488 M
   rows), counted by word type. Upper bound U(K) = Σ_top-K (0.10 × 1.52 bits × letters × occurrences) − 22 bits per entry.
   **Kill: max_K U(K) < 0.3 MB.** Evidence will go to `$HP_WORK/runs/70/`.
+
+## 2026-11-25T20:55Z — slot 70 — family I (grow the word dictionary) KILLED by exact count (job 18483063)
+* `harness/explore70/spelled_runs.py` (branch exp/70-dict-grow) over the transformer's 488,038,367 rows
+  (`pkg/neif2-full/pkg/ppmd-bytes.uint8`): spelled letters 51.67 M (10.6 % of rows; 2.17 M are suffixes behind a prefix
+  code), 11.17 M standalone runs, 1,026,602 types. Output `$HP_WORK/runs/70/{summary.json,top_words.tsv}`.
+* The pre-registered statistic over all runs gives max_K U = 0.42 MB at s = 10 %, **but it is carried by 1–3-letter runs**
+  (de 180 k, tr, i, em, uk, single letters, roman numerals): a 3-byte code adds rows there, and slot 55's 5–6 % is a
+  per-word effect measured on 7.5-letter words. Restricted to words a 3-byte code shortens:
+  | min letters | s = 6 % (slot 55) | s = 10 % (generous) | best K | count at best K |
+  |---|---:|---:|---:|---:|
+  | 4 | 98 KB | 234 KB | 29–50 k | 22–29 |
+  | 5 | 84 KB | 203 KB | 26–45 k | 22–29 |
+  Inside today's code space (≤ 10,503 free 3-byte codes): 67–146 KB. 1.52 bits/letter (class mean) is generous for the
+  frequent candidates (many are repeated names and URL fragments: jewishencyclopedia, uchicago, findarticles).
+* **Killed** (realistic ceiling ≈ 0.1 MB, < 0.3 MB even at s = 10 %). The CM-era dictionary already holds every
+  frequent English word; what is missing is names, foreign words and fragments at ≤ ~500 occurrences.
+
+## 2026-11-25T21:10Z — slot 70 — slot closed below the bar (two families killed at their first test)
+* A (limits accounting): dead by reading (20:05Z). I (grow the dictionary): dead by exact count (20:55Z, job 18483063,
+  ceiling ≈ 0.1 MB at slot 55's s = 6 %, ≤ 0.23 MB at s = 10 %).
+* Remaining list items (B–H) are below 0.3 MB on facts already on the board; reasons in docs/notes/70-limits-dictionary.md.
+  Census stubs checked by decoding (`harness/explore70/decode.py`): only titles, placeholder marks and human text remain.
+* Rows: scoreboard `70-dict-grow`, attempts `70-dict-grow` (0, ceiling-type kill as 67). Code exp/70-dict-grow@3557067.
+  CPU ≈ 0.4 core-h, GPU 0.
