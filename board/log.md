@@ -5253,3 +5253,14 @@ Float 1.24302. At matched rate (interpolated):
   Census stubs checked by decoding (`harness/explore70/decode.py`): only titles, placeholder marks and human text remain.
 * Rows: scoreboard `70-dict-grow`, attempts `70-dict-grow` (0, ceiling-type kill as 67). Code exp/70-dict-grow@3557067.
   CPU ≈ 0.4 core-h, GPU 0.
+
+## 2026-11-25T21:01Z — lead — round 3 synthesis; explorer pool held at 3
+* Round 3 (slots 51–71, ≥ 0.3 MB bar): 19 slots closed, 0 above the bar; 3 live (64 per-layer widths, 68 training
+  regime, 71). Total ≈ 25 GPU-h and ≈ 250 CPU core-h for the whole round, so the round was cheap in compute.
+* What it established, beyond the dead ideas: every load-bearing number we were asked to doubt held when re-measured —
+  coder pass-through 0.75–0.77; int4 codes within 2 % of their entropy floor; size penalty at the S optimum; weights paid
+  twice; QAT keeps ≈ all of a width change's gap; time/RAM headroom 4.4–6.2 h, 10 GiB, no hidden slack; and no
+  transformer-side buyer pays > 40 KB per CPU hour (loops, views, KDA state, pause rows, attention heads).
+* The last six explorers each found nothing else above the bar on their own lists once they read the board. Rather than
+  keep four running, I hold the pool at three while 64 and 68 have live tests, and replace an explorer only when one of
+  the live tests ends. Main line unchanged: stk1 full run (≈ Nov 27–29), combined candidate (decision ≈ 01:00Z).
