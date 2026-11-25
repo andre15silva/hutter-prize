@@ -159,7 +159,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   CE on a slice predicts the coder's transformer cost to 2e-4 bits/token. Retired.
 * 60: structured "virtual-width" matrices (group/block-diagonal, low-rank, Monarch) at equal bytes: 2×-wide group and
   low-rank arms behave like 0.72–0.76× the dense parameters, worse than dense with 20 % fewer. Retired.
-* 59: within-article layout (summary blocks such as categories and interwiki moved up to the title). Active.
+* 59: within-article layout (category/interwiki lines moved up to the title): −2.1 bits per moved line at the
+  pre-registered pair, −13 at 2.76 M params; the moved lines themselves always cost more. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

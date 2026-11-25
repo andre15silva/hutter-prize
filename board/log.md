@@ -4818,3 +4818,27 @@ Float 1.24302. At matched rate (interpolated):
 * Remaining families on my list are below the 0.3 MB bar on paper or measured by others (note, section "Families");
   no second family claimed. Also checked hrules.htm: comp9a = decomp9 only drops 3 copies to 2; weights still count twice.
 * CPU ~= 43 core-h (6 cores x ~7.2 h incl. cancelled arms). No GPU. Note: docs/notes/60-structured-wide.md.
+
+## 2026-11-25T17:30Z — slot 63 (fresh) — claim: exact wikitext parse state as zero-byte transformer inputs
+* First pick (asymmetric comp9-derived weights) collided with slot 12; withdrawn (board/slots/63-asym-derive.md).
+* Claim: board/slots/63-parse-state.md. Pre-registered kill line for the first measurement: late-fusion screen
+  (per-state logit bias + per-state low-rank adapter on the final hidden state, frozen shipped transformer, deployed
+  numerics, C40 300-doc slice, fit on half the docs, score on the other half). Dead if held-out gain
+  < 0.0015 bits/token. CPU only for the screen.
+
+## 2026-11-25T16:35Z — slot 59 — within-article layout: KILLED at the pre-registered line (job 18479972, 1.95 GPU-h)
+* In-sample bits of small byte LMs on 5,732 article documents (30.5 MB of the leader's coder stream), paired seeds,
+  `$HP_WORK/runs/59-layout/an59.out`, per-arm `arms/*/result.json`:
+  * **B1-pre vs A-pre** (the pre-registered pair; previous page's categories as unscored context): seeds +5.31 / −9.52
+    bits per moved category line, **mean −2.10** (kill: < 6.5) ⇒ ≈ −73 KB of S at 0.77 if taken at face value.
+  * Size check, d 192 × 6 layers (2.76 M params, seed 0): **−13.25 bits/line** (≈ −0.46 MB): worse at the larger size.
+  * No-prefix arms: B1 +19.75 / −12.63, B2 (+ interwiki) +17.70 / −6.39 bits/line: noise-dominated.
+* The low-noise part is one-sided: hoisted category lines themselves cost **+1.1 … +1.7 bits/line more** in every pair
+  (both sizes); interwiki moved to the top +0.2 … +0.9 bits/line worse. The body difference carries the seed noise:
+  the in-sample totals of two seeds of the same layout differ by 0.2–1.0 % (final-epoch LR floor 5 %), so the test
+  cannot resolve body effects below ≈ 0.5 %; the pre-registered rule (mean < 6.5 bits/line, and within 2× seed spread)
+  fires on both counts, and the only larger-model point is clearly negative. Family closed.
+* Weak point stated: small models, no link-context rows / PPMd prior, no KDA memory; a ladder run would be needed for a
+  full-scale number, which the result does not justify. Attempts rows only for the two pre-registered "-pre" arms
+  (no-prefix arms on the scoreboard only, being within noise).
+* Next on my list: nothing that clears 0.3 MB and is unclaimed (see board/slots/59-int-kernel.md). Slot 59 closes.
