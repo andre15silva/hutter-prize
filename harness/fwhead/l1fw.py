@@ -29,7 +29,7 @@ def load(d):
 
 def mix(pm, pf):
     best = None
-    for a in np.linspace(0.05, 0.95, 91):
+    for a in np.linspace(0.05, 0.95, 19):
         c = -np.log2(a * pm + (1 - a) * pf).mean()
         if best is None or c < best[0]:
             best = (c, a)
