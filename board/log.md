@@ -3862,3 +3862,9 @@ Float 1.24302. At matched rate (interpolated):
 * Charted: 47-fw-decay-dg1e-6 (134.7 KB = p2l2x20 137.0 − 2.3), 47-fw-kappa-kf2e-3 (138.2, replay proxy only, at
   K = 46.6 MB/bit), 47-fw-e2e-fwB (111.6 = 137.0 − 25.4, B − A over the slice scaled to the stream, container excluded).
 * Compute: ≈ 60 CPU core-h, 2.72 GPU-h (2026-259). Note: docs/notes/47-fw-head.md. Branch exp/47-fw-head pushed.
+
+## 2026-11-25T07:50Z — lead — slots 47 and 48 closed; GPU pause for new work
+* Slot 47 (FW head): rule changes and training through the head both dead at the coder. Slot 48 (weight coding): KLT,
+  bits-back and trellis QAT all dead. Literature-review ideas 3 and 8 are closed.
+* GPU in the last 7 days = 850 GPU-h (sacct; includes the user-approved slot 33 ladder exception), above the 750 soft
+  cap. Running GPU work (slot 46's 20-epoch arm) continues; new slots are CPU-only until the window drops below the cap.
