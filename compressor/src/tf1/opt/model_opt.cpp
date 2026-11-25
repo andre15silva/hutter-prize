@@ -36,6 +36,14 @@
 #include <cstring>
 #include <new>
 #include <vector>
+#include <cstdlib>
+#include <string>
+#ifndef L1_DUMP
+#define L1_DUMP 0
+#endif
+#if L1_DUMP
+#include "../../l1_dump.h"
+#endif
 
 #include <sys/mman.h>
 
@@ -488,6 +496,83 @@ struct TransformerOptImpl : ZRow {
   alignas(64) float fw_logits[208],
                     fw_probs208[208];
 
+  // Slot 47 (project addition, not part of cmix-neif 2.0): switchable variants
+  // of the fast-weight rule, read once from the environment variable FW47
+  // ("key=value;..." or ","); unset = the baseline arithmetic exactly.
+  //   kf, k0, tau : kappa_t = kf + (k0 - kf) / (1 + t / tau)
+  //   dg          : global decay of dW per update, lazily as one scale fw_sig
+  //   dc, dcm     : column decay toward dW = 0, applied when a column is read:
+  //                 dcm 1: (1 - dc * sqrt(v_j)/msd_b)^(updates since its last read)
+  //                 dcm 2: (1 - dc) per read
+  //   dump, dumpn : full per-update record (inputs + p_fw[y] + p_main[y]) of the
+  //                 first dumpn updates (replay check); lite: p_fw[y], p_main[y], y
+  //                 of every update.  Dumps need -DL1_DUMP=1 (main stream only).
+  struct Fw47 {
+    bool on;
+    double kf, k0, tau, dg, dc;
+    int dcm;
+    FILE* full;
+    long long full_n;
+    FILE* lite;
+  } f47;
+  double fw_sig;                      // dW = fw_sig * stored dW (dg only)
+  int32_t fw_last[FWK][DMLP];         // update count at the column's last read (dcm)
+  uint8_t fw_code8[FWK][FW_TOPK];     // codes of the last read row (dumps only)
+  alignas(64) float fw_stage_x[D], fw_stage_pm[208], fw_stage_prior[208];
+  float fw_sdn[FWK];
+  bool fw_dumping;     // a dump is open and wants this row
+  bool fw_hdr;         // full dump header written
+  long long fw_nfull;  // full records written
+
+  COLD_SIZE_ATTR void fw47_init() {
+    f47.kf = 1500.0e-6; f47.k0 = 6000.0e-6; f47.tau = 8000.0;
+    fw_sig = 1.0;
+    const char* e = std::getenv("FW47");
+    if (!e || !*e) return;
+    f47.on = true;
+    std::string s(e);
+    size_t p = 0;
+    std::string dump, lite;
+    while (p < s.size()) {
+      size_t q = s.find_first_of(",;", p);   // ';' for apptainer --env
+      if (q == std::string::npos) q = s.size();
+      const std::string kv = s.substr(p, q - p);
+      const size_t eq = kv.find('=');
+      if (eq != std::string::npos) {
+        const std::string k = kv.substr(0, eq), v = kv.substr(eq + 1);
+        if (k == "kf") f47.kf = std::strtod(v.c_str(), nullptr);
+        else if (k == "k0") f47.k0 = std::strtod(v.c_str(), nullptr);
+        else if (k == "tau") f47.tau = std::strtod(v.c_str(), nullptr);
+        else if (k == "dg") f47.dg = std::strtod(v.c_str(), nullptr);
+        else if (k == "dc") f47.dc = std::strtod(v.c_str(), nullptr);
+        else if (k == "dcm") f47.dcm = std::atoi(v.c_str());
+        else if (k == "dump") dump = v;
+        else if (k == "dumpn") f47.full_n = std::atoll(v.c_str());
+        else if (k == "lite") lite = v;
+      }
+      p = q + 1;
+    }
+    std::fprintf(stderr, "FW47 kf=%.6g k0=%.6g tau=%.6g dg=%.6g dc=%.6g dcm=%d dump=%s n=%lld lite=%s\n",
+                 f47.kf, f47.k0, f47.tau, f47.dg, f47.dc, f47.dcm, dump.c_str(), f47.full_n,
+                 lite.c_str());
+#if L1_DUMP
+    if (!dump.empty() && f47.full_n > 0) f47.full = std::fopen(dump.c_str(), "wb");
+    if (!lite.empty()) f47.lite = std::fopen(lite.c_str(), "wb");
+    fw_dumping = f47.full != nullptr || f47.lite != nullptr;
+#endif
+  }
+
+  // dump header: the head's constants, as the replay (harness/fwhead/fwrep.cpp) reads them
+  void fw47_header(const float* s_dn) {
+    const uint32_t hd[4] = {0x34375746u, uint32_t(V), uint32_t(D), uint32_t(FWK)};
+    std::fwrite(hd, 4, 4, f47.full);
+    const float su = M.unembed.s_act;
+    std::fwrite(&su, 4, 1, f47.full);
+    std::fwrite(s_dn, 4, FWK, f47.full);
+    std::fwrite(M.plm_w, 4, D, f47.full);
+    std::fwrite(M.unembed_f32, 4, size_t(V) * D, f47.full);
+  }
+
   // The object (0.9 MB, members aligned to 64) comes from
   // MapNull (arena_build.h): page aligned and zero-filled, so neither the
   // aligned new/delete of the library nor member initialisers are needed;
@@ -515,6 +600,7 @@ struct TransformerOptImpl : ZRow {
     else
       kvi = reinterpret_cast<AttnKV*>(spool.p + kda_sz);
     for (int i = 0; i < NKIMI; i++) kda_layer_reset(kst[i]);
+    fw47_init();
   }
 
   void begin(int64_t rope_position_offset) {
@@ -913,10 +999,41 @@ struct TransformerOptImpl : ZRow {
   // x stays untouched, the delta goes to fw_dx; block 0 runs first in every
   // read row and starts it from zero.  64 columns at a time with the
   // accumulators in registers; a column with a pending dW step gets it first.
+  // slot 47, column decay (f47.dcm): the read columns of block b get their
+  // pending step and then the decay factor, in place; fw_apply then only reads.
+  __attribute__((noinline)) void fw47_col_decay(int b, const uint16_t* lst, int nnz) {
+    float* const dWb = fw_dW + size_t(b) * DMLP * D;
+    for (int k = 0; k < nnz; k++) {
+      const int j = lst[k];
+      float* col = dWb + size_t(j) * D;
+      if (fw_pt[b][j] >= 0) {
+        fw_col_step(col, fw_pc[b][j], fw_gxr[fw_pt[b][j] & (FWR - 1)]);
+        fw_pt[b][j] = -1;
+      }
+      double f;
+      if (f47.dcm == 1) {
+        const int32_t e = fw_u - fw_last[b][j];
+        const double r = fw_msd[b] > 0.0f ? std::sqrt(double(fw_v[b][j])) / double(fw_msd[b]) : 1.0;
+        const double base = std::max(0.0, 1.0 - f47.dc * r);
+        f = e > 0 ? std::exp(double(e) * std::log(std::max(base, 1e-300))) : 1.0;
+      } else {
+        f = 1.0 - f47.dc;
+      }
+      fw_last[b][j] = fw_u;
+      const float ff = float(f);
+      for (int i = 0; i < D; i++) col[i] *= ff;
+    }
+  }
+
   __attribute__((noinline)) void fw_apply(int b, int nnz, float s) {
     const uint16_t* const lst = fw_topk(nnz);
     float* const h = fw_h[b];
     for (int k = 0; k < nnz; k++) h[k] = float(q768[lst[k]]) * s;
+    if (fw_dumping) {
+      for (int k = 0; k < nnz; k++) fw_code8[b][k] = q768[lst[k]];
+      fw_sdn[b] = s;
+    }
+    if (f47.dcm) fw47_col_decay(b, lst, nnz);
     float* const dWb = fw_dW + size_t(b) * DMLP * D;
     int32_t* const pt = fw_pt[b];
     const float* const pc = fw_pc[b];
@@ -953,7 +1070,16 @@ struct TransformerOptImpl : ZRow {
   // The second head from x + dW h into its own buffers; the static head
   // (xn, q5, logits, probs208, last_hidden()) stays untouched.
   __attribute__((noinline)) void fw_head() {
+    if (f47.dg != 0.0) {
+      const float sg = float(fw_sig);
+      for (int i = 0; i < D; i++) fw_x2[i] = x[i] + sg * fw_dx[i];
+    } else
     for (int i = 0; i < D; i++) fw_x2[i] = x[i] + fw_dx[i];
+    if (fw_dumping) {
+      std::memcpy(fw_stage_x, x, sizeof(fw_stage_x));
+      std::memcpy(fw_stage_pm, probs208, sizeof(fw_stage_pm));
+      std::memcpy(fw_stage_prior, prior_f32, sizeof(fw_stage_prior));
+    }
     rms_norm_quant192(fw_x2, fw_xn, M.unembed.s_act, fw_q);
     float sx = 0.0f, sn = 0.0f;
     for (int i = 0; i < D; i++) {
@@ -973,7 +1099,61 @@ struct TransformerOptImpl : ZRow {
   // the frozen unembedding (float copy) and the RMS norm to x, then one NLMS
   // step on all dW_b with per-feature RMS preconditioning and the step
   // schedule kappa_t = 1.5e-3 + 4.5e-3 / (1 + t / 8000).
+  // slot 47 dumps of the row about to be updated with target y
+  __attribute__((noinline)) void fw47_dump(uint8_t y) {
+#if L1_DUMP
+    if (!l1dump::on) return;
+    const float pf = fw_probs208[y], pm = fw_stage_pm[y];
+    if (f47.lite) {
+      unsigned char rec[12] = {};
+      std::memcpy(rec, &pf, 4);
+      std::memcpy(rec + 4, &pm, 4);
+      rec[8] = y;
+      std::fwrite(rec, 1, 12, f47.lite);
+    }
+    if (f47.full && fw_nfull < f47.full_n) {
+      if (!fw_hdr) { fw47_header(fw_sdn); fw_hdr = true; }
+      // 2048-byte record: u32 u | u8 y | u8 nnz[4] | 3 pad | f32 pfw_y | f32 pmain_y |
+      // f32 x[192] | f32 prior[208] | u16 idx[4][32] | u8 code[4][32] | pad
+      alignas(16) unsigned char rec[2048] = {};
+      const uint32_t uu = uint32_t(fw_u);
+      std::memcpy(rec, &uu, 4);
+      rec[4] = y;
+      for (int b = 0; b < FWK; b++) rec[5 + b] = uint8_t(fw_nnz[b]);
+      std::memcpy(rec + 12, &pf, 4);
+      std::memcpy(rec + 16, &pm, 4);
+      std::memcpy(rec + 20, fw_stage_x, 4 * D);
+      std::memcpy(rec + 20 + 4 * D, fw_stage_prior, 4 * 208);
+      unsigned char* pi = rec + 20 + 4 * D + 4 * 208;
+      for (int b = 0; b < FWK; b++) std::memcpy(pi + 64 * b, fw_idx[b], 2 * size_t(fw_nnz[b]));
+      unsigned char* pcd = pi + 64 * FWK;
+      for (int b = 0; b < FWK; b++) std::memcpy(pcd + 32 * b, fw_code8[b], size_t(fw_nnz[b]));
+      std::fwrite(rec, 1, 2048, f47.full);
+      if (++fw_nfull == f47.full_n) { std::fclose(f47.full); f47.full = nullptr; }
+    }
+    fw_dumping = f47.full != nullptr || f47.lite != nullptr;
+#else
+    (void)y;
+#endif
+  }
+
+  // slot 47, global decay: flush every pending step, fold fw_sig into dW
+  __attribute__((noinline)) void fw47_renorm() {
+    for (int b = 0; b < FWK; b++)
+      for (int j = 0; j < DMLP; j++)
+        if (fw_pt[b][j] >= 0) {
+          fw_col_step(fw_dW + (size_t(b) * DMLP + j) * D, fw_pc[b][j],
+                      fw_gxr[fw_pt[b][j] & (FWR - 1)]);
+          fw_pt[b][j] = -1;
+        }
+    const float sg = float(fw_sig);
+    const size_t n = size_t(FWK) * DMLP * D;
+    for (size_t i = 0; i < n; i++) fw_dW[i] *= sg;
+    fw_sig = 1.0;
+  }
+
   __attribute__((noinline)) void fw_update(uint8_t y) {
+    if (fw_dumping) fw47_dump(y);
     // The ring slot of this update; steps of update u - FWR
     // that are still pending need its gx, so they go now.
     const int32_t u = fw_u++;
@@ -1046,8 +1226,9 @@ struct TransformerOptImpl : ZRow {
     for (int i = 0; i < D; i++) m += gxn[i] * fw_xn[i];
     m *= (1.0f / float(D));
     for (int i = 0; i < D; i++) gx[i] = fw_denom * (gxn[i] - fw_xn[i] * m);
-    const double kap =
-        (1500.0e-6 + (6000.0e-6 - 1500.0e-6) / (1.0 + double(fw_t) / 8000.0))
+    const double kap = f47.on
+        ? (f47.kf + (f47.k0 - f47.kf) / (1.0 + double(fw_t) / f47.tau))
+        : (1500.0e-6 + (6000.0e-6 - 1500.0e-6) / (1.0 + double(fw_t) / 8000.0))
         ;
     fw_t++;
     float hsh = 0.0f;
@@ -1066,7 +1247,11 @@ struct TransformerOptImpl : ZRow {
         hsh += h[k] * sh[k];
       }
     }
-    const float step = float(kap) / (1.0f + hsh);
+    float step = float(kap) / (1.0f + hsh);
+    if (f47.dg != 0.0) {   // dW_{u+1} = (1 - dg) dW_u - step: stored dW = dW / fw_sig
+      fw_sig *= (1.0 - f47.dg);
+      step = float(double(step) / fw_sig);
+    }
     // the dW step itself stays pending (see the members)
     for (int b = 0; b < FWK; b++) {
       const uint16_t* const idx = fw_idx[b];
@@ -1080,6 +1265,7 @@ struct TransformerOptImpl : ZRow {
         fw_pc[b][j] = step * sh[k];
       }
     }
+    if (f47.dg != 0.0 && fw_sig < 1e-4) fw47_renorm();
   }
 
   static_assert(PaketArenas::DIN_LAST == 32 && PaketArenas::DIN_MATCH == 32 && D % 8 == 0,
