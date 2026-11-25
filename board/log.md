@@ -3483,3 +3483,38 @@ Float 1.24302. At matched rate (interpolated):
 * Slot 48: cheaper int4 weight coding. Transform-coding audit, then dependent (trellis) quantisation vs scalar at
   matched bytes (PTQ), then bits-back coding of near-tie codes. ≤ 40 core-h, ≤ 10 GPU-h.
 * Both briefs say to score CE changes at slope 0.765 and 0.5, or to measure at the coder.
+
+## 2026-11-25T03:30Z — slot 48 — claimed; PRE-REGISTRATION step 1 (transform-coding audit, CPU)
+* Claim: board/slots/48-weight-coding.md (lit-review weightcoding ideas 1, 2, 4). Branch exp/48-weight-coding.
+* Step 1: `harness/slot48/tc_audit.py` on p2l2x20 codes and on parent2 (rows / RMS), all 155 int4 matrices, both sides
+  (transform mixing inputs within a row; mixing output channels). Gains reported as 0.5·log2 G: AM/GM of eig (the review's
+  definition, generous), GM(diag)/GM(eig) (entropy-coded, the real gain over one step per row), 2-fold cross-validated,
+  fixed DCT (no basis), a shuffled-entries null, and K-FAC-A-weighted (slot 31 factors, p2l2x20).
+* Net = gain − 0.10 b/w − basis (8 bit × d(d−1)/2 per tensor). **Kill: weighted-mean net < 0.05 b/w** (on the review's
+  AM/GM definition; if even that fails the idea is dead). Prediction: net ≤ 0 everywhere; in-sample gain ≈ the shuffled
+  null (Marchenko–Pastur spread), cv gain ≤ 0.03 b/w, DCT ≈ 0 (slot 03: codes locally i.i.d.; slot 23: no gain
+  beyond space filling). ≈ 0.1 core-h.
+
+## 2026-11-25T01:05Z — slot 47 — claimed; PRE-REGISTRATION (FW head: rule upgrade, chunked-update survival)
+* Claim: board/slots/47-fw-head.md (lit-review nncompress ideas 1, 2). Branch exp/47-fw-head (from exp/24-build, so
+  every arm can also run as an L1 coder prefix run). Code: `harness/fwhead/` (fwrep.cpp = C++ replay of the engine's
+  fw_apply / fw_head / fw_update with the arms as switches; cap2rec.py; l1run47.sbatch) and an engine switch `FW47`
+  in model_opt.cpp (unset = the baseline arithmetic; output-neutral check below).
+* **Replay check first** (before any arm is read): the slot-47 build dumps the engine's own FW-head inputs and
+  p_fw[y] for the first 10^6 updates of a p2l2x20 L1 run (job 18466446 build); fwrep replays them. Pass: mean
+  |Δ ln p_fw| ≤ 1e-3 and CE(engine) − CE(replay) ≤ 1e-4 bits/token. The same run's coder checkpoints must equal slot
+  24's p2l2x20 control (18398061) byte for byte (dump-only FW47 = neutral).
+* Proxy (as slot 07, kill line of the note): static best mixture CE(a·p_main + (1−a)·p_fw) on the A19 / B150 captures
+  (shipped model, dW from 0, first 20 % of each slice not scored), arm minus baseline rule. Head value today ≈ 0.005.
+* **Idea 2 arms** (a) lazy global decay dg ∈ {1e-6, 1e-5, 1e-4}/update; (b) column decay toward dW = 0 at read,
+  dcm 1 (rate dc·√v_j/msd per update, Krause RMS-norm prior) and dcm 2 (dc per read); (c) κ floor kf ∈ {0.75, 1, 2,
+  3}e-3 (today 1.5e-3), then the best decay × best kf. **Prediction: best arm −0.0001 to −0.0002 bits/token, i.e.
+  the kill line (−0.0003 on both slices) is hit (P(pass) ≈ 0.2)**: ex-girlfriend's own head screens moved ≤ 156 B
+  per 20 MB, and constant-κ NLMS already forgets by overwriting.
+  If an arm passes: L1 coder run of that arm vs the p2l2x20 control to 10 %; ΔS extrapolated by FW-update count
+  (prefix → full stream); kill there if > −14 KB or if it adds > 0.3 h (instruction count vs control).
+* **Idea 1, step 1**: same replay with the updates of b = 16 / 64 / 256 consecutive rows applied together at the
+  chunk end (prediction and gradient at the chunk-start dW). Survival = head value (CE_main − mix CE) at b / at b = 1.
+  **Prediction: b = 16 ≈ 0.9, b = 64 ≈ 0.7, b = 256 ≈ 0.4.** Kill (note's line 1): < 0.5 at b = 64 and no affordable
+  exact sequential form. Only if it passes: a 2–4 GPU-h ladder fine-tune (A plain CE, B + β·mix-CE), kill lines 2, 3
+  of the note.
