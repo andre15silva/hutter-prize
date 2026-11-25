@@ -34,3 +34,11 @@ coded tokens, or < 0.15 % per 10 % of added rows.
 6. rotated-basis (Hadamard) int4 QAT;
 7. bits-back over alternative dictionary parses;
 8. longer retrained attention reach bought with freed hours.
+
+## Status
+* 2026-11-25T15:10Z **killed** at the pre-registered line (GPU jobs 18479682–85, diagnostic 18480446; row cost CPU job
+  18479709). One pause row after every space (+21.8 % rows) makes the prior-equipped proxy **worse**: +0.95 / +1.53 %
+  (S1, 2 seeds) and +1.76 % (S2) total bits vs the equal-steps control, worse even on the targets right after the pause
+  and with the window widened to equal text. Shipped kernel: a (space, pause) block costs 0.65–0.71 row per pause row
+  (3.4–3.7 h). ≈ −330 KB/h gross. Write-up docs/notes/58-pause-rows.md. No third family: the rest of my list is below
+  the 0.3 MB bar (2: hours without a buyer; 3, 4, 5, 7, 8 ≤ 0.1–0.26 MB; 6 is slot 48's transform coding).

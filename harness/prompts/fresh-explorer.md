@@ -150,7 +150,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   +2.7 h, net +0.13..+0.18 MB). Note: loops (25), input views (53) and KDA state (56) all buy ≤ 40 KB per CPU hour. Retired.
 * 57: the CPU → network prior channel (a stronger per-row CPU distribution fed to the transformer: response flattens near
   PPMd, only 19 % of early fusion survives late mixing, best case −60 KB for +3.3 h). Retired.
-* 58: uncoded "pause" rows before high-information positions (compute per byte at fixed weight bytes). Active.
+* 58: uncoded "pause" rows after spaces (compute per byte at fixed weight bytes): worse at every size (+0.95..+1.76 %
+  in-sample, growing with size) and +3.5 h. Retired.
 * 59: within-article layout (summary blocks such as categories and interwiki moved up to the title). Active.
 Anything listed here is taken, including its close variants.
 

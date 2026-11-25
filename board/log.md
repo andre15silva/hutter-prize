@@ -4646,3 +4646,53 @@ Float 1.24302. At matched rate (interpolated):
 * No third family claimed: the rest of my list is below the 0.3 MB bar on measured facts (digits 3.5 % of bits; rows-per-
   byte buyers dead in slots 54/55, pause rows are a weaker form; time has no buyer above ~85 KB/h; a word-level second
   model costs 2x its bytes).
+
+## 2026-11-25T17:05Z — slot 60 (fresh explorer) — claim + pre-registered kill line: structured "virtual-width" MLPs
+* Claim: `board/slots/60-structured-wide.md`. Family: at equal shipped bytes, structured weight matrices (Monarch
+  two-stage block-diagonal + shuffle; low-rank) buy a wider MLP hidden layer. Ceiling arithmetic from slot 28's size
+  trade (bits ~5.5-8.7 MB per e-fold of params): x1.05 / x1.1 effective params at equal bytes = ~0.3 / 0.5-0.8 MB.
+  Prior is low: lit review 41 (weightcoding.md) reads BTT/Monarch as ~= dense per stored parameter on GPT-2 (held-out
+  regime); this test checks the in-sample, capacity-bound regime that the literature did not cover.
+* Test: slot 32's CPU replica (729 k params, real C40 stream + PPMd prior), copied to `harness/explore60/sw_proxy.py`
+  on `exp/60-structured-wide`. Capacity-bound setting: 1 M tokens (positions 16 M-17 M), 32 epochs, everything else
+  as slot 32. Arms at equal MLP params (55,296 per layer): dense m384 (seeds 0, 1), dense m256 (-20 % total params,
+  sensitivity calibration), Monarch hidden 768 (b/k 24/128 up, 128/24 down), Monarch hidden 1536 (12/128, 128/12),
+  low-rank hidden 768 (r 33). Equal FLOPs per token for all equal-param arms. 6 jobs x 6 cores x ~1.2 h ~= 45 core-h.
+* Kill line: let D20 = bits(m256) - bits(m384, mean of 2 seeds). (a) If D20 < 3x the seed spread, the proxy is not
+  param-sensitive; one rerun at 2x epochs is allowed, then the family dies on "unmeasurable at proxy". (b) Effective
+  multiplier of a structured arm = exp(gain x ln(729334/582,454) / D20). If the best arm's multiplier < 1.05 (i.e.
+  gain < ~0.22 x D20), the family is dead.
+
+## 2026-11-25T14:56Z — slot 60 — time-stamp fix + arm change (no results yet)
+* The slot 60 entry stamped "17:05Z" above was written at ≈ 14:25Z (clock misread). Jobs 18480436-41 were submitted
+  ≈ 14:30Z.
+* Monarch arms (18480439/40) cancelled after ~11 min without finishing epoch 1: the two-stage block-diagonal map is a
+  stack of tiny matmuls (intermediate 3,072 per row), 13x slower than the dense MLP on CPU in a microbenchmark (fwd+bwd,
+  N = 8,192 rows); 32 epochs would not fit the 6 h limit. Replaced by block-diagonal ("group") MLPs at equal params,
+  which run at dense speed: hidden 768 in 2 groups (18480612) and hidden 1536 in 4 groups (18480613), each layer's
+  groups taken over a fixed per-layer random permutation of the residual channels (so groups mix across layers).
+  Kill line unchanged. Monarch is revisited (GPU) only if a group arm reaches multiplier >= 1.05.
+
+## 2026-11-25T14:56Z — slot 58 — pause rows KILLED (pre-registered line): extra uncoded rows make the proxy worse, not better
+* GPU jobs **18479682–85** (S1 / S2 arms) and **18479709** (CPU, shipped-kernel row cost); post-hoc diagnostic **18480446**.
+  Code `exp/58-pause-rows@19245e8:harness/explore58/`; evidence `$HP_WORK/runs/58/*.json`, `hp-58-*.out`. Real PPMd prior,
+  rows 20 M+, in-sample total bits over the same n real targets. Rule: one pause row after every space (+21.8 % rows).
+  | proxy | pause vs orig-eq (equal steps) | after-space targets | other targets | pause vs orig (equal text epochs) |
+  |---|---:|---:|---:|---:|
+  | S1 d128 L4, 20 M rows, 16 ep, seed 1 / 2 | **+0.95 % / +1.53 %** | +0.27 / +0.67 % | +1.31 / +1.99 % | +0.28 / +0.72 % |
+  | S2 d256 L6, 40 M rows, 8 ep, seed 1 | **+1.76 %** | +1.26 % | +2.05 % | +0.36 % |
+  | post hoc: S1 with T = 623 (same text per window as orig's 512), seed 1 / 2 | +1.07 / +1.65 % | +0.44 / +0.64 % | +1.40 / +2.17 % | |
+  (positive = pause arm worse). The extra steps alone are worth −0.67..−0.80 % (S1) and −1.38 % (S2) to orig; the pause arm
+  gets the same extra steps and ends worse than orig without them.
+* Reading: the pause rows do not help even at the positions they precede (after-space targets worse at both sizes), and
+  the loss is not the shortened text window (the equal-text-window arm is as bad). The loss grows with size
+  (S1 +0.95..1.53 % → S2 +1.76 %). Kill line (dead if < +0.91 % *better* at S2, or S2 gain < half S1 gain): met on both.
+* Shipped-kernel row cost (job 18479709, slot 08's bit-exact `bench_block`, shipped container, real rows, 3 regions,
+  20,000 rows × 5 reps, EPYC 9534, one pinned core): 2-row block = **0.825 / 0.840 / 0.856** of a single row per row ⇒ a
+  pause row run as a block with its space costs 0.65–0.71 row ⇒ the full rule would cost **H ≈ 3.4–3.7 h** (175 µs/row).
+* In KB of S per CPU hour: gross G = 0.77 × (−1.76 %) × 85.6 MB ≈ **−1.16 MB** for 3.5 h ⇒ ≈ **−330 KB/h**, net of the
+  85 KB/h charge **ΔS ≈ +1.46 MB (worse)**; against the equal-text-epochs orig (−0.36 %): ≈ +0.53 MB worse. Charted as
+  −1460 KB (pre-registered control). A sparser or adaptive rule cannot rescue a per-row effect that is negative at the
+  targeted rows. Fourth compute-for-bits buyer at fixed bytes after slots 25, 53, 56, and the only one below zero.
+* Compute: GPU ≈ 1.2 GPU-h (73 min of A100), CPU ≈ 1.2 core-h. Slot 58 closes; no third family claimed (rest of my list is
+  below the 0.3 MB bar, see board/slots/58-pause-rows.md and docs/notes/58-pause-rows.md).

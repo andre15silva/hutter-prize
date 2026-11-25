@@ -102,7 +102,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    opened with a cheap test that can kill it. Closed so far: 51 (ternary/2-bit wide model), 52 (dictionary codes for
    the transformer, ≈ 0.1–0.3 MB), 53 (stream coverage, input-view ensembles), 54 (new context rows), 55 (spelled
    rare words), 56 (bigger KDA state paid with run time: ≈ 0 bits, +2.7 h), 57 (richer CPU prior fed to the transformer: net
-   ≈ +220 KB). Active: 58 (uncoded "pause" rows), 59 (summary blocks moved up to the title), 60. Two directions asked for by the project owner: use the run time
+   ≈ +220 KB), 58 (uncoded "pause" rows: worse in bits and +3.5 h). Active: 59 (summary blocks moved up to the
+   title), 60, 61. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).
