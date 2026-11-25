@@ -48,3 +48,7 @@ own rules: case marks, partial-word prefix codes ≥ 7 letters), costs zero byte
 assignment) and slot 34 (coarser units). Not assumed: that more rows help (slot 22: removing 13 % space rows was
 ≈ neutral); that the PPMd prior and CPU models are indifferent (they are not in the proxy; L1 needed if the proxy passes).
 Kill line and proxy design: board/log.md, 2026-11-25T12:45Z entry. Code: exp/55-spell `harness/explore55/`.
+
+## Status 2026-11-25T17:51Z — done
+Family A dead by reading (no job). Family C (spell bands 3+4) dead: P2 +0.01/+1.03 %, P3 +1.29 % in-sample vs
+kill line −0.78 % (jobs 18477339/40/90/91). Write-up docs/notes/55-spell.md. ≈ 0.9 GPU-h, 0.1 CPU core-h.

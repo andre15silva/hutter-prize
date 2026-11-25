@@ -5053,3 +5053,19 @@ Float 1.24302. At matched rate (interpolated):
   and it is flat across N and epochs.
 * Slot 67 status: claimed family (λ price) dead by reading; F3 dead by reading; F2 dead at its first measurement.
   Remaining list items are dead on paper (see docs/notes/67-priced-objective.md). GPU used 0.3 h, CPU < 0.1 core-h.
+
+## 2026-11-25T17:51Z — slot 55 — post-hoc trend check (jobs 18477390, 18477391): family C CLOSED; slot 55 done
+* Evidence `$HP_WORK/runs/55/{p2-*-s2,p3-*,p4-*}.json`, `hp-55-spell-1847739{0,1}.out`; same proxy, same 8 M-row text.
+  | proxy | in-sample total (spell − orig) | spelled-word rows | other rows | held-out |
+  |---|---:|---:|---:|---:|
+  | P2 d256 L6 20 ep, seed 2 | +1.03 % | +6.1 % | −0.27 % | +2.50 % |
+  | (P2 mean of seeds 1, 2) | **+0.52 %** (spread 1.0 %) | | | +2.61 % |
+  | P3 d384 L8 20 ep, seed 1 | **+1.29 %** | +5.5 % | +0.22 % | +1.83 % |
+  | P4 d256 L6, 40 M rows, 8 ep | invalid: the spelled arm diverged late (train loss 2.05 → 3.31 bits/row at lr 2e-3; orig arm stable at ≈ 2.3); +56.6 % not read | | | |
+* Rule (13:15Z): hand over a ladder test only if P3 and P4 are both ≤ −0.78 %. P3 is +1.29 % and P4 is invalid, so the
+  family is **closed**. P1 → P2's apparent closing trend (+3.9 % → +0.01 %) was mostly seed noise (P2 seeds differ by
+  1.0 %), and it reverses at P3. Spelled words cost 5–6 % more bits than their 3-byte codes at every size above the smallest. The
+  extra compute per byte helps the surrounding rows only at the smallest size (−1.2…−1.5 %), not at P3 (+0.2 %).
+  Conversion for the chart (weak, proxy): +1.29 % × 85.6 MB × 0.77 ≈ −850 KB plus 7.5 h × 85 KB/h ≈ −640 KB ⇒ ≈ −1.49 MB.
+* Slot 55 totals: CPU ≈ 0.1 core-h (job 18477334), GPU ≈ 0.9 GPU-h (18477339/40/90/91), account 2026-259.
+  Write-up docs/notes/55-spell.md. No GPU request.
