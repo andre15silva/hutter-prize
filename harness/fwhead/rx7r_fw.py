@@ -9,7 +9,8 @@ cfg["_fw"] = {
   "beta": b,              0 = control (arm A: the FW head only runs under no_grad, for the log); > 0 = arm B: loss
                           CE_main + b * CE(mix_a p_main + (1 - mix_a) p_fw), the gradient going through the head's
                           chunked recursion (harness/fwhead/fwtorch.py) into the transformer
-  "mix_a": 0.6, "chunk": 512, "kf": 1.5e-3, "layers": [12, 13, 14, 15]
+  "mix_a": 0.6, "chunk": 512, "kf": 1.5e-3, "layers": [12, 13, 14, 15],
+  "detach": 0             1 = arm C: the mixture term with the head stop-gradiented (gradient only through p_main)
 }
 The returned loss VALUE is CE_main in both arms (the extra term enters only the gradient), so the trainer's log and the
 watcher see the main loss. Per micro-batch sums go to <out>/fw.r<rank>.jsonl: rows, CE main / fw / mix (nats).
@@ -38,6 +39,7 @@ BETA = float(FW.get("beta", 0.0))
 MIXA = float(FW.get("mix_a", 0.6))
 CHUNK = int(FW.get("chunk", 512))
 LAYERS = tuple(FW.get("layers", (12, 13, 14, 15)))
+DETACH = bool(FW.get("detach", 0))
 E0 = int(FW["from_epoch"])
 D0, D1 = (int(v) for v in FW["slice"])
 RANK = int(os.environ.get("LOCAL_RANK", "0"))
@@ -137,7 +139,15 @@ def fw_forward(raw, orig_forward, input_tokens, priors, loss_mask, output_tokens
     uw = raw.unembedding.weight
     unemb_w = (uq(uw, initialize_scales_steps=None, return_ints=False) if uq is not None else uw).float()
     st = G["state"]
-    if BETA > 0:
+    if BETA > 0 and DETACH:
+        # arm C: the same mixture loss, but the head is a constant (no gradient through x, h, the head or the
+        # recursion): the gradient reaches the model only through p_main (mixture-aware training, no E2E)
+        with torch.no_grad():
+            lpf, _ = fwtorch.run_chain(st, x.detach(), idx, hv.detach(), y, head, unemb_w.detach(), chunk=CHUNK)
+        lmix = torch.logaddexp(lp_main + math.log(MIXA), lpf + math.log(1 - MIXA))
+        extra = -lmix.sum()
+        ret = main + BETA * (extra - extra.detach())
+    elif BETA > 0:
         lpf, lmix = fwtorch.run_chain(st, x, idx, hv, y, head, unemb_w, chunk=CHUNK, mix_a=MIXA, lp_main=lp_main)
         extra = -lmix.sum()
         ret = main + BETA * (extra - extra.detach())

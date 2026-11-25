@@ -8,7 +8,7 @@
 # arm A (control, beta 0) and arm B (CE + beta * CE of the mixture with the coder's FW head, trained through the head's
 # chunked recursion: harness/fwhead/rx7r_fw.py). 1 GPU (single_rank), lr multiplier LRM constant, size term as p2l2x20.
 #   sbatch -A $HP_ACCOUNT --export=ALL,ARMS="fwA:0 fwB:1",P=8,LRM=0.1[,SMOKE=2] fwtrain.sbatch
-# SMOKE=N: stop after N optimizer steps (no state save), arms go to <name>-smoke.
+# ARMS entries name:beta[:detach] (detach 1 = arm C, head stop-gradiented). SMOKE=N: stop after N optimizer steps (no state save), arms go to <name>-smoke.
 set -x
 set -uo pipefail
 source /proj/assert-berzelius/users/x_andaf/hutter-prize/harness/env.sh
@@ -35,7 +35,7 @@ hp_train_env "$LOCAL/pkg"
 hp_stage stage-link 10m bash "$HPG/stage_pkg.sh" "$PKGROOT" "$LOCAL/pkg" link || exit 5
 PE=20; TE=$(( PE + P ))
 for spec in $ARMS; do
-  IFS=: read -r NAME BETA <<< "$spec"
+  IFS=: read -r NAME BETA DET <<< "$spec"; DET="${DET:-0}"
   [ -n "$SMOKE" ] && NAME="$NAME-smoke"
   A="$B/$NAME"; RUN="$A/jobs/$JOB"; mkdir -p "$A/watch" "$A/train" "$RUN/logs"
   touch "$A/watch/single_rank"; echo "$JOB" >> "$A/watch/owner"
@@ -48,7 +48,7 @@ for spec in $ARMS; do
   E="$E"'c["anneal"]={"from_mult": '"$LRM"', "to_mult": '"$LRM"'}; '
   E="$E"'c["plan_transition"]=["epochs", "total_batches", "cosine_exact", "anneal", "world", "accum"]; c["stop_at"]='"$TE"'; '
   E="$E"'c["eval_epochs"]=[]; c["keep_epochs"]=[]; c["keep_every"]=1; c["state_every"]=1; '
-  E="$E"'c["_fw"]={"slice": ['"$D0"', '"$D1"'], "from_epoch": '"$PE"', "beta": '"$BETA"', "mix_a": '"$MIXA"', "chunk": '"$CHUNK"', "kf": 1.5e-3}; '
+  E="$E"'c["_fw"]={"slice": ['"$D0"', '"$D1"'], "from_epoch": '"$PE"', "beta": '"$BETA"', "mix_a": '"$MIXA"', "chunk": '"$CHUNK"', "kf": 1.5e-3, "detach": '"$DET"'}; '
   [ -n "$SMOKE" ] && E="$E"'c["stop_step"]=10892+'"$SMOKE"'; '
   hp_cfg "$PARENT/cfg.json" "$A/cfg.json" "$E" || exit 6
   cp "$A/cfg.json" "$RUN/cfg-$NAME.json"
