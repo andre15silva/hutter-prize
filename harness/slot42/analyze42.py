@@ -22,8 +22,9 @@ import os
 WIN = 501070
 ART = 38 * WIN          # 19,040,660
 LATE = 200 * WIN        # 100,214,000
-ARMS = ['ctl', 'b5', 'b5w', 'b5wl']
-CHANGES = [('#5', 'ctl', 'b5'), ('#1a', 'b5', 'b5w'), ('#2', 'b5w', 'b5wl')]
+ARMS = ['ctl', 'b5', 'b5w', 'b5wl', 'b5h', 'b5wh']
+CHANGES = [('#5', 'ctl', 'b5'), ('#1a', 'b5', 'b5w'), ('#2', 'b5w', 'b5wl'), ('#2h|b5', 'b5', 'b5h'),
+           ('#2h|b5w', 'b5w', 'b5wh')]
 
 
 def load(d):
@@ -61,8 +62,11 @@ def main():
     ap.add_argument('--at', type=int)
     ap.add_argument('--ref', default=os.path.join(os.environ.get('HP_RUNS', ''), '02-report/stream_rate.tsv'))
     ap.add_argument('--comp9', nargs='*', default=[])
+    ap.add_argument('--arms', help='comma list of arms to use (default: all present)')
     a = ap.parse_args()
     R = {k: load(os.path.join(a.runs, k)) for k in ARMS if os.path.exists(os.path.join(a.runs, k, 'l1_progress.tsv'))}
+    if a.arms:
+        R = {k: v for k, v in R.items() if k in a.arms.split(',')}
     common = sorted(set.intersection(*(set(v) for v in R.values())))
     P = a.at or max(p for p in common if p % WIN == 0)
     fb, fs, fl = factors(a.ref, P)
