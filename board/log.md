@@ -3708,3 +3708,14 @@ Float 1.24302. At matched rate (interpolated):
   each row's maximum. Pre-registered prediction (better by 0.002–0.006) was wrong in sign.
 * Per the brief, no QAT run. Proposal (not run) in the note: a ≈ 1 GPU-h ladder QAT with STE through a batched GPU
   Viterbi, dq8 vs scalar at matched real bytes. The range limit also suggests DQ belongs with slot 46's ±15 path.
+
+## 2026-11-25T03:45Z — slot 47 — replay check passed; slot-47 build output-neutral; idea-1 arms launched
+* Verification L1 run (job 18466545, build 18466446 = exp/47-fw-head@c16942d, p2l2x20 container, FW47 = dumps only,
+  stop 3 %): the per-byte L1 dump is **byte-identical** to slot 24's control 18398061 over all 14,531,030 records
+  (instruction ratio 1.0001).
+* **fwrep reproduces the engine's FW head:** replay of the engine's own inputs for the first 10^6 FW updates (from
+  the stream start, κ schedule from t = 0): mean |Δ ln p_fw| 1.3e-4 (max 0.018), CE engine 1.3999544 vs replay
+  1.3999545 bits/token. (Early text: head alone 1.400 < main 1.411; static mix 1.3965.)
+* GPU smoke (18466820/28/86; 1 A100): resume + plan transition fine, 23.7 GB peak; 1.05 s (A) / 1.55 s (B) per
+  131 k-token micro-batch. Full arms: fwA 18467071, fwB 18467072 (1 A100 each, ≤ 2.5 h).
+* L1 10 % runs of the decay arm (base + dg 1e-6, job 18466737) running.
