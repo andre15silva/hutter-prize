@@ -145,3 +145,9 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24/25 | 18461089–93, 18461138/39, 18466337–49 | slot 46: NP2 writer tests + 13 NP2 exports (CPU, 2 cores × ≈ 10 min) | 2026-259 | ≈ 0.3 |
 | 2026-11-24/25 | 18461171/178/179/193/194/195/196 + trained-container runs | slot 46 helper: engine unit tests, builds, prefix enc/dec (CPU, ≈ 6 core-h so far) | 2026-259 | ≈ 0.5 |
 | 2026-11-25 | — | slot 46 total GPU | 2026-259 | **29.3** |
+| 2026-11-25 | 18466409–18468297 (CPU) | slot 48: transform audit, DQ/ECSQ sweeps and weight files, bits-back prep (≈ 30 small jobs) | 2026-259 | ≈ 0.3 (4.8 core-h) |
+| 2026-11-25 | 18466531, 18466560 | slot 48: gradient smoke tests on s33-k40 (1 A100; first one OOM) | 2026-259 | 0.28 |
+| 2026-11-25 | 18466604, 18466685, 18466774 | slot 48: PTQ evals DQ vs ECSQ on s33-k40 stride 2 (1 A100; first one cancelled, bug) | 2026-259 | 0.34 |
+| 2026-11-25 | 18466661 | slot 48: full-package exact gradient of p2l2x20 (2 A100, 1:56:34) | 2026-259 | 3.89 |
+| 2026-11-25 | 18468298 | slot 48: bits-back flip test, full package stride 4 (2 A100, 28:52) | 2026-259 | 0.96 |
+| 2026-11-25 | — | slot 48 total GPU | 2026-259 | **5.47** |

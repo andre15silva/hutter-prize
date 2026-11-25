@@ -2,7 +2,20 @@
 
 _2026-11-25. Code: branch `exp/48-weight-coding` (worktree `$HP_WORK/wt/48`), `harness/slot48/`. Runs:
 `$HP_RUNS/48-wcode/`. Ideas 1, 2 and 4 of `docs/notes/41-litreview/weightcoding.md` §(b), cheapest first. Pre-registrations
-and every job id are in board/log.md (slot 48 entries of 2026-11-25)._
+and every job id are in board/log.md (slot 48 entries of 2026-11-25). GPU 5.47 GPU-h, CPU 4.8 core-h (account 2026-259)._
+
+## Answer
+
+| test | measured | ΔS | verdict vs kill line |
+|---|---|---|---|
+| 1. transform coding (KLT/DCT per matrix) | net −1.64 … −1.70 b/w; cross-validated gain ≤ 0.026 b/w | none (worse) | **killed** (line: net < 0.05 b/w) |
+| 2. 8-state dependent quantisation vs scalar, PTQ on parent2 | dq8 − ECSQ = −0.41 / −0.15 / −0.08 / −0.04 bits/token at 3.00 / 3.20 / 3.29 / 3.33 MB | PTQ only; no deployable model | **passes** the PTQ line (≥ 0.003) by 15–130×; QAT ladder proposed, not run |
+| side: relu² gauge (free per-column steps in mlp.down) | +0.009 … +0.10 bits/token worse at equal bytes | none (worse) | **killed** |
+| 3. bits-back coding of near-tie codes, p2l2x20 | 15.6 k flips: +0.0005 measured vs −0.0008 predicted; 158 k: +0.113; whole soft set: +8.45 | ≥ +26 KB of S even with free signalling (s 0.765; +18 at 0.5) | **killed** on both lines |
+
+**Stacking with slot 46.** Nothing here changes the precision map. If the dq8 QAT ladder passes, DQ composes with any
+per-tensor alphabet (±3 rows: Q0 = {0, ±2}, Q1 = {0, ±1, ±3}), and the main weakness measured here (DQ halves the
+usable range inside ±7) disappears with ±15 rows, so DQ and slot 46's wide-alphabet engine path belong together.
 
 ## 1. Transform-coding audit (idea 4) — KILLED
 
@@ -118,3 +131,54 @@ range again dominates the high-rate picture.
   scalar arm's with no rate gain (slot 23's D4 failure).
 * **Combination with slot 46:** DQ works for any per-tensor alphabet (±3: Q0 = {0, ±2}, Q1 = {0, ±1, ±3}). The range
   handicap measured here argues for pairing DQ with ±15 rows: then DQ has ECSQ ±7's range at about its rate.
+
+## 3. Bits-back (free-energy) coding of near-tie codes (idea 2) — KILLED
+
+**Gradient.** `grad48.py` takes the exact gradient of the summed package loss with respect to the deployed weights
+q·s of p2l2x20 over the whole package (job 18466661, 2 A100, 1:56:34 = 3.89 GPU-h). The weight quantisers are bypassed at
+the dequantised values and the int8 activation quantisers stay on (their gradient is the STE one). The pass reproduces
+p2l2x20's strict 1.4137141 bits/token exactly. It keeps the gradient of all micro-batch groups and of the groups ≡ 0 mod 4,
+which is exactly the slice that a stride-4 evaluation scores (122,097,592 tokens).
+
+**Code distribution** (`bb48.py`). Per weight, the alternatives are k ∈ q ± {1, 2}. The model is:
+* ΔL_k = g·δ + ½·F·δ², with g the selection gradient (all groups minus the measured slice, rescaled) and F slot 31's
+  K-FAC diagonal;
+* R_k from the per-tensor table of the p2l2x20 codes;
+* c_k = 2R_k + 0.765·ΔL_k, and r_k ∝ p_k·2^(−0.765·ΔL_k/2), which minimises 2·KL(r‖p) + σ·E_r[ΔL].
+
+The soft set (H(r) > 0.1 bit) is 2,656,388 weights (29 %), and the predicted free-energy gain on it is **208 KB of S**
+before any overhead.
+
+**Flip test** (job 18468298, 0.96 GPU-h; V2/V3 of the pre-registration dropped, two subset arms added, logged before
+the measurement):
+
+| arm | codes changed | predicted Δ bits/token (diag / Kronecker K-FAC) | measured Δ | ratio |
+|---|---:|---:|---:|---:|
+| V4f01: r-samples on a random 1 % of the soft set | 15,651 | −0.00078 / −0.00074 | **+0.00050** | wrong sign |
+| V4f10: random 10 % of the soft set | 157,727 | −0.0078 / −0.0037 | **+0.113** | wrong sign |
+| V4: whole soft set, others kept (pre-registered) | 1,574,619 | −0.078 / +0.33 | **+8.45** | 26× Kronecker |
+| V1: deterministic argmin c_k (full-gradient Newton re-rounding) | 5,287,710 | −1.33 / +15.3 | **+10.69** | 0.7× Kronecker |
+
+* **Kill line "measured flip cost > 2× predicted": killed at every scale.** Even 15.6 k flips (0.17 % of the weights),
+  where diagonal and Kronecker predictions agree, go the wrong way.
+* **Kill line "net saving < 60 KB of S": killed.**
+  * The decoder has to know which codes are soft, because r depends on data gradients it does not have.
+  * Signalling the set costs 1.89 MB of S (indicator per (tensor, q)). REC over every weight at the review's
+    optimistic 5 % costs ≈ 340 KB.
+  * Both exceed the 208 KB the model promises, and the measured data cost of the flips is positive anyway: +26 KB of S
+    for V4f01 with signalling counted as free.
+* **Slot 35's open question answered:** re-rounding toward the full-data Newton target (V1) destroys the model
+  (+10.7 bits/token). At p2l2x20 neither the exact gradient (through the activation-quantiser STE) nor K-FAC curvature
+  predicts the effect of a one-step code change. The codes are co-adapted far beyond the quadratic model.
+* The step used 5.1 GPU-h, 0.1 over its line, because of the two smoke tests (the first one ran out of memory without
+  activation checkpointing).
+
+## What is left
+* **Only the dq8 QAT ladder** (§2 proposal, ≈ 1 GPU-h). PTQ says the trellis beats scalar quantisation at equal bytes
+  below ≈ 3.3 MB. The risks are QAT erasing the gain (slot 23's D4), DQ's halved range at p2l2x20's 3.41 MB, and the GPU
+  Viterbi's step time. Worth trying with ±15 rows if slot 46's engine path ships.
+* Do not reopen: transform coding with int4 kernels, gauge re-allocation inside ±7, bits-back / soft coding or
+  gradient-guided re-rounding of the QAT codes, and K-FAC-weighted RDO zeroing (ECSQ λ 32: +0.91 bits/token in PTQ).
+* Reusable tools: `qeval48.py` (evaluate any weight file over parent2 or p2l2x20, 20 s per variant on s33-k40), `grad48.py`
+  (exact full-package gradient, 3.9 GPU-h; `$HP_RUNS/48-wcode/grad-full/grad.pt` holds it for p2l2x20), `dq48.py`
+  (ECSQ / DQ quantisers, KT rate model calibrated to NP2 within 0.2 %).

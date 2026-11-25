@@ -3736,3 +3736,43 @@ Float 1.24302. At matched rate (interpolated):
   * Enc user instructions: ctl 19,055.5e9, a 19,056.6e9, b 19,053.2e9, c 19,052.5e9 (±0.02 %). MaxRSS 10.23 GB in all,
     equal within 2 MB.
   * Wide ±15 sites (13 in b/c) cost no measurable run time or memory. No |q| > 7 tensor reaches a sparse site.
+
+## 2026-11-25T03:25Z — slot 48 — step 3: gradient done; net saving fails on CPU; flip test re-scoped (deviation, logged before measuring)
+* Full-package gradient 18466661 (2 A100, 1:55:55 = 3.86 GPU-h): loss at the deployed point **1.4137141 bits/token =
+  p2l2x20's strict value exactly**; stride-4 slice 1.4218275 (122,097,592 tokens).
+* bb48 prep (σ = 0.765, selection gradient held out from the slice): soft set H(r) > 0.1 = **2,656,388 weights (29 %)**;
+  ideal free-energy gain on it **207.7 KB of S** (diagonal model); KL of the soft codes 9.57 Mbit/copy.
+  Decoder-realisable costs of telling the decoder where the soft codes are: an indicator coded per (tensor, q) costs
+  **1.89 MB of S**; REC over every weight at the review's optimistic 5 % costs ≈ 340 KB of S. Only an oracle soft set at
+  5 % overhead nets +88 KB, and that rests on the diagonal ΔL. **Kill line "net < 60 KB of S" is met on CPU numbers
+  for every realisable design.**
+* The cost model itself is broken at full scale: with the exact gradient, the diagonal quadratic says re-rounding 5.29 M
+  weights (V1) gains 1.33 bits/token on the slice; the K-FAC Kronecker quadratic says +15.3. Per weight the gradient is
+  large against the diagonal curvature (QAT leaves codes far from their Newton targets, as slot 35's E[u²] showed), and
+  the flips are coherent, so interactions dominate.
+* Deviation (budget): V2/V3 (= V1 plus sampling) dropped. Eval (18468298, stride 4, 2 A100, ≈ 1 GPU-h): V0, V1, V4
+  (soft set sampled, others q: 1.57 M flips) and V4 restricted to random 10 % / 1 % of the soft set (≈ 157 k / 16 k
+  flips), to see where the predictor holds. Kill "measured > 2× predicted" judged per arm against the diagonal
+  prediction (the one r was built on); Kronecker reported too. Prediction: V4f01 within 2× of predicted, V4/V1 far off.
+
+## 2026-11-25T03:56Z — slot 48 — step 3 RESULT: bits-back coding of near-tie codes KILLED (both lines); slot closed
+* Flip test 18468298 (stride-4 slice of the full package, 122,097,592 tokens, 2 A100, 28:52 = 0.96 GPU-h); V0 = 1.4218275
+  (= the gradient pass's slice value exactly). `$HP_RUNS/48-wcode/bb-full/score.json`.
+
+  | arm | codes changed | predicted Δ (diag / Kronecker) | **measured Δ bits/token** | ΔS vs p2l2x20 (s 0.765 / 0.5), no overhead |
+  |---|---:|---:|---:|---:|
+  | V4f01: r-samples on 1 % of the soft set | 15,651 | −0.00078 / −0.00074 | **+0.00050** | +26 / +18 KB |
+  | V4f10: 10 % of the soft set | 157,727 | −0.0078 / −0.0037 | **+0.113** | +5.3 / +3.5 MB |
+  | V4: whole soft set (pre-registered) | 1,574,619 | −0.078 / +0.33 | **+8.45** | +394 / +258 MB |
+  | V1: deterministic argmin c_k (slot 35's full-gradient re-rounding) | 5,287,710 | −1.33 / +15.3 | **+10.69** | +499 MB |
+
+* **Kill line 1 (measured flip cost > 2× predicted): killed at every scale** — the predicted sign is wrong even for 15.6 k
+  flips (0.17 % of the weights). **Kill line 2 (net < 60 KB of S): killed** — the free-energy gain the model promises is
+  208 KB of S before any overhead, the cheapest decoder-realisable soft-set signal costs 1.89 MB, and the measured data
+  cost of the flips is positive anyway.
+* Reading: at p2l2x20 the exact full-data gradient (through the STE of the int8 activation quantisers) and the K-FAC
+  curvature do not predict what a one-step code flip does; the network is co-adapted to its codes far beyond the
+  quadratic model (slot 35's GPTQ lesson, now with the exact gradient). Slot 35's open "Newton re-rounding with the
+  full-data gradient" (V1) is answered: it destroys the model.
+* Budget: GPU 5.47 GPU-h in all (step 3: 5.1, 0.1 over its 5 GPU-h line because of the 2-pass smoke test); CPU 4.8
+  core-h. Note: docs/notes/48-weight-coding.md. Next: only the dq8 QAT ladder (proposal in the note; lead's call).

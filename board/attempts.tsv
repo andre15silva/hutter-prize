@@ -159,3 +159,10 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T01:40Z	qat	46-m46b	138	extrapolated	emb+head+attn3/7/11 +-15: -1.1 KB at s=0.5 (-58 at 0.765), killed; retention 9.6 %
 2026-11-25T01:40Z	qat	46-m46c	241	extrapolated	B + MLP-down L4/6/7/11/14 +-3: -104 KB vs 5-ep ctl (CE loss scored at s=0.765); the +-3 part -46 KB; 20-ep arm queued
 2026-11-25T01:40Z	qat	46-m46wd0	163	extrapolated	Muon wd 0 in QAT: -26 KB at s=0.5 (-48 at 0.765), killed (marginal); +7.4 KB container
+2026-11-25T01:35Z	posthoc	48-transform-audit	0	extrapolated	transform (KLT/DCT) coding of int4 matrices: net -1.7 b/w, cv gain <= 0.026; killed
+2026-11-25T02:00Z	posthoc	48-dq8-ptq	0	extrapolated	8-state trellis vs scalar, PTQ parent2: -0.04..-0.41 bits/tok at equal bytes; passes PTQ screen, no QAT yet
+2026-11-25T02:00Z	posthoc	48-relu2-gauge-ptq	0	extrapolated	relu2 gauge per-column steps, PTQ: +0.009..+0.067 bits/tok at equal bytes; killed
+2026-11-25T03:56Z	posthoc	48-bb-flip1pct	111	extrapolated	bits-back near-tie flips, 15.6 k codes: +0.0005 measured vs -0.0008 predicted; killed (no REC overhead counted)
+2026-11-25T03:56Z	posthoc	48-bb-flip10pct	-5179	extrapolated	bits-back near-tie flips, 158 k codes: +0.113 bits/tok; killed
+2026-11-25T03:56Z	posthoc	48-bb-softset	-393845	extrapolated	bits-back: whole soft set sampled (1.57 M codes): +8.45 bits/tok; killed
+2026-11-25T03:56Z	posthoc	48-full-grad-reround	-498994	extrapolated	full-data-gradient Newton re-rounding (5.29 M codes): +10.7 bits/tok; killed

@@ -22,3 +22,6 @@ Not touched: precision map (slot 46), int4 kernels, full compress runs.
 * 02:00Z step 2 PTQ screen passed: dq8 beats ECSQ by 0.04–0.41 bits/token at equal bytes (3.0–3.33 MB), but DQ's
   range halves within ±7 and its advantage ends at ≈ 3.35 MB (p2l2x20: 3.41 MB). relu² gauge side test killed.
   QAT ladder proposed, not run. Step 3 (bits-back): full-package gradient running (18466661).
+* 03:56Z step 3 killed: near-tie flips measured worse than predicted at every scale (15.6 k flips +0.0005 vs −0.0008
+  predicted; whole soft set +8.45); signalling the soft set costs 1.89 MB of S vs 208 KB ideal gain. Full-gradient
+  re-rounding +10.7 bits/token. GPU 5.47 GPU-h, CPU 4.8 core-h. **Slot closed**; open: dq8 QAT ladder (lead's call).
