@@ -3476,3 +3476,10 @@ Float 1.24302. At matched rate (interpolated):
 * Why now, not after the combined candidate: it needs no GPU, it turns an extrapolation into a verified entry, and it
   measures the 0.512 slope at full scale. The combined candidate (slot 46 mixed precision / wd 0 + slot 42 CPU port)
   gets its own full run later.
+
+## 2026-11-25T02:45Z — lead — slots 47 and 48 started (review ideas 3 and 8)
+* Slot 47: the coder's fast-weight head. First a better online rule (decay, κ schedule; CPU replay), then train the
+  transformer through the head if the chunked update keeps ≥ 50 % of its value. ≤ 80 core-h, ≤ 12 GPU-h.
+* Slot 48: cheaper int4 weight coding. Transform-coding audit, then dependent (trellis) quantisation vs scalar at
+  matched bytes (PTQ), then bits-back coding of near-tie codes. ≤ 40 core-h, ≤ 10 GPU-h.
+* Both briefs say to score CE changes at slope 0.765 and 0.5, or to measure at the coder.
