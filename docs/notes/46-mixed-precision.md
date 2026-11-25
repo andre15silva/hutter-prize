@@ -13,9 +13,8 @@ and a real NP2 container exported with np2w.py._
 * **Retention is ≈ 10–13 %, not 28.5 %.** A keeps 13 % and B 9.6 % of slot 45's PTQ +1-bit gain. Slot 04's 12.5 % was right; slot
   45's upper ledger value (−0.5 MB) does not hold.
 * **The opposite direction pays: ±3 on the five lowest-loss MLP-down groups.** C − B: +0.0043 bits/token for −123 KB of
-  container, ΔS −115 KB at s = 0.5 (−46 KB at 0.765). C vs control −116 KB at s = 0.5. Caveat: a lower slope rewards
-  every trade of CE for bytes, so part of this is "more size pressure", which a larger λ on the ±7 control would
-  also buy. The λ optimum at s = 0.5 has not been re-measured.
+  container. CE *losses* are scored at s = 0.765 (lead's rule, see below), which gives ΔS −46 KB (band −29…−60); C vs the
+  control is −104 KB. A 20-epoch confirmation (m46d3x20, p2l2x20 + ±3 only) is pre-registered and queued.
 * **wd0 (Muon weight decay 0 in QAT): −26 KB at s = 0.5, so it is killed (line −30 KB)**, −48 KB at 0.765. ΔCE −0.00135; the undecayed
   weights cost only +7.4 KB of container, and the byte gap grows slowly over the epochs (+2.9 → +7.4 KB).
 
@@ -25,11 +24,13 @@ and a real NP2 container exported with np2w.py._
 | m46ctl | p2l2x20 recipe, 5 epochs, ±7 | 1.400632 | — | 4,306,517 | — | — | — | — |
 | m46a | emb + head ±15 | 1.398434 | −0.002197 | 4,336,162 | +29,645 | −7.6 KB | −43.1 (−35.7 … −51.8) | **KILL** |
 | m46b | A + attention 3/7/11 ±15 | 1.397112 | −0.003520 | 4,359,551 | +53,034 | −1.1 KB | −57.9 (−46.1 … −71.9) | **KILL** |
-| m46c | B + MLP-down 4/6/7/11/14 ±3 | 1.401404 | +0.000773 | 4,236,703 | −69,814 | **−116.1 KB** | −103.6 (−100.6 … −106.2) | pass |
-| m46c vs m46b | the ±3 part alone | | +0.004292 | | −122,848 | **−115.0 KB** | −45.7 (−28.7 … −60.1) | pass |
+| m46c | B + MLP-down 4/6/7/11/14 ±3 | 1.401404 | +0.000773 | 4,236,703 | −69,814 | (loss: 0.765 only) | **−103.6** (−100.6 … −106.2) | pass |
+| m46c vs m46b | the ±3 part alone | | +0.004292 | | −122,848 | (loss: 0.765 only) | **−45.7** (−28.7 … −60.1) | pass |
 | m46wd0 | Muon wd 0 (rx7r: 0.1), ±7 | 1.399282 | −0.001349 | 4,313,964 | +7,447 | −26.2 KB | −48.0 (−43.5 … −53.3) | **KILL** (marginal) |
 
-Break-even ΔCE at s = 0.5: A −0.00195, B −0.00348, wd0 −0.00049. Noise: the 20-epoch run-to-run spread 0.0005
+Scoring rule (lead, 2026-11-25): a CE *gain* is scored at s = 0.765 and at 0.5, because slot 40 measured 0.512 for a
+gain concentrated on hard bytes. A CE *loss* is scored at 0.765 only, because slot 24's worse models passed 0.73–0.79
+through. The kill line for the gain arms (A, B, wd0) is −30 KB at s = 0.5. Break-even ΔCE at s = 0.5: A −0.00195, B −0.00348, wd0 −0.00049. Noise: the 20-epoch run-to-run spread 0.0005
 bits/token is ≈ 15 KB at s = 0.5; no 5-epoch replicate was run. "emb" = embedding.* + value_embeddings.0–3;
 prior_embedding stayed ±7 (it is a sparse nibble site).
 
@@ -61,14 +62,15 @@ control closes more of its gap, so r(20) ≤ r(5) is expected. **Slot 45's mixed
 * The ±3 groups are the five where rounding hurts least per weight (slot 45: 0.00063–0.00097 bits/token per
   100 k weights).
 * Their 983 k weights drop from ±7 to ±3: −123 KB of container for +0.0043 bits/token.
-* At s = 0.5 one bit/token is worth 30.5 MB of S. That trade gives about −115 KB; at 0.765 about −46 KB.
-* It is a per-group size-term choice the uniform λ cannot make. Whether it beats simply raising λ is open: the λ
-  bracket (slot 04: p2l15x/p2l2x20/p2l26x) was fitted at s = 0.93/0.765.
-* At s = 0.5 that bracket's optimum moves to larger λ. Re-scoring p2l26x (ΔCE +0.00735, ΔC −161,234 B vs p2l2x20) at
-  s = 0.5 gives −98 KB vs p2l2x20, the same order as C.
-* So the next screen should compare a per-group precision map with a λ step on equal terms. Both should be measured at
-  20 epochs, because the size term is far from converged at 5 epochs: the control's container is 4.31 MB against
-  p2l2x20's 3.48 MB.
+* Scored at 0.765 (a CE loss), the trade gives about −46 KB.
+* It is a per-group size-term choice the uniform λ cannot make.
+* At 0.765 slot 04's λ series (p2l15x / p2l2x20 / p2l26x, re-ranked by slot 24) already shows that a global λ step does
+  not beat p2l2x20. So C's gain is not just "more size pressure".
+* (An earlier version of this note said a CE-for-bytes trade pays at s = 0.5 regardless. That is withdrawn: 0.5 is the
+  pass-through of hard-byte gains, not of losses.)
+* The 5-epoch numbers are far from the converged size term: the control's container is 4.31 MB against p2l2x20's
+  3.48 MB. Hence the 20-epoch arm m46d3x20 (pre-registered in board/log.md: kill ΔS > −30 KB vs p2l2x20 at s = 0.765,
+  real NP2 bytes; followed by an L1 10 % slope run).
 
 ## Engine (C++), branch commits aa74ea9, d6135e0, decf447 (helper)
 * **Loader.** ENC_INT5W is decoded in weights_io_compressed.cpp, mirroring np2w.py. The 5-bit tree set is reset at
@@ -84,22 +86,32 @@ control closes more of its gap, so r(20) ≤ r(5) is expected. **Slot 45's mixed
     (build 18461178, enc 18461179).
   * The synthetic ±15 container (13 wide sites) round-trips exactly (18461194/95/96) at unchanged speed (node noise).
   * Single-row kernel: ×1.07–1.22 on the wide sites, ≈ 0.4 µs per token in all.
-* **Trained containers:** @ENGINE@
+* **Trained containers:** measured, engine rev aa74ea9, prefix STOP 15,032,100, berzelius-cpu 2 cores (EPYC 9534), helper
+  jobs 18466463–90:
+
+  | arm | wide dense sites | enc wall / user s | MaxRSS KB | user instructions (enc) | dec wall / user s | round trip |
+  |---|---:|---|---:|---:|---|---|
+  | m46ctl | 0 | 2891 / 2825 | 10,225,652 | 19,055.5e9 | – | (loader dump = raw.bin) |
+  | m46a | 1 | 2824 / 2751 | 10,227,724 | 19,056.6e9 | – | loader dump = raw.bin |
+  | m46b | 13 | 3215 / 3131 | 10,226,348 | 19,053.2e9 | 4207 / 4055 (node222) | **EXACT** |
+  | m46c | 13 | 2608 / 2554 | 10,225,444 | 19,052.5e9 | 3645 / 3589 (node222) | **EXACT** |
+
+  * Instruction counts are equal within ±0.02 %. The wall-time spread (±10 %) is node noise.
+  * RSS is equal within 2 MB, and the arenas have the same size (8,497,536 B).
+  * m46c's five ±3 mlp.down tensors reach the sparse path with max|q| 3. No |q| > 7 tensor reaches a sparse site.
+  * **The ±15 path costs no measurable run time or memory.**
 
 ## Not done / caveats
-* 5 epochs only; no replicate; no 20-epoch arm. The lead decides on a 20-epoch confirmation of C (and of a ±3-only arm
-  without the ±15 part, which is the cleaner test and needs no engine change), and on any combined arm.
+* 5-epoch screen only; no replicate. The 20-epoch ±3-only arm m46d3x20 (job 18466519) is queued; its results get their own section.
 * No arm was compressed end to end: ΔS uses the strict CE with a slope of 0.5 or 0.765.
 * GPU: 5 arms × 2 A100 × 2.91–2.94 h = **29.3 GPU-h** (cap 33). CPU: exports and tests ≈ 7 core-h (mine) + engine
-  helper ≈ 6 core-h, plus its trained-container runs.
+  helper ≈ 6 core-h, plus 13.2 core-h for its trained-container runs (≈ 19.3 in all).
 
 ## Recommendation
 * Drop ±15 (A/B): it does not pay at s = 0.5, and at 0.765 it is marginal (−43 / −58 KB).
 * The cheap live direction is coarser grids on the low-loss groups. The next step, for the lead to decide:
-  * a 20-epoch pair from parent2: p2l2x20 + ±3 on the five MLP-down groups (no ±15, no engine change), against
-    p2l2x20;
-  * plus one λ-only arm at the λ that s = 0.5 implies, so the per-group map is compared with plain size pressure.
-  * About 20 GPU-h per arm.
+  * the lead approved one 20-epoch arm, p2l2x20 + ±3 on the five MLP-down groups (no ±15, no engine change), against
+    p2l2x20 (≈ 20 GPU-h). The λ-only arm is skipped, because at 0.765 the λ series already answers that question.
 * wd0 sits just under the line (−26 KB at s = 0.5). Its 20-epoch effect should be larger (4× the decay integral),
   but so is its byte cost. Combine it with the winner only if the lead wants a cheap rider; it is not worth an arm of
   its own.

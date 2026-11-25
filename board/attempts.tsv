@@ -157,5 +157,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T01:00Z	qat	40-stk1-l1slope	211	extrapolated	^stk1 re-scored with its own measured L1 slope 0.512 (10 % prefix, -4,999 B coded): -74 KB vs p2l2x20
 2026-11-25T01:40Z	qat	46-m46a	145	extrapolated	emb+head +-15 (5-ep screen): -7.6 KB vs 5-ep ctl at s=0.5 (-43 at 0.765), killed; added to p2l2x20 measured 137
 2026-11-25T01:40Z	qat	46-m46b	138	extrapolated	emb+head+attn3/7/11 +-15: -1.1 KB at s=0.5 (-58 at 0.765), killed; retention 9.6 %
-2026-11-25T01:40Z	qat	46-m46c	253	extrapolated	B + MLP-down L4/6/7/11/14 +-3: -116 KB at s=0.5 (-104 at 0.765); 5-ep only, vs lambda step untested
+2026-11-25T01:40Z	qat	46-m46c	241	extrapolated	B + MLP-down L4/6/7/11/14 +-3: -104 KB vs 5-ep ctl (CE loss scored at s=0.765); the +-3 part -46 KB; 20-ep arm queued
 2026-11-25T01:40Z	qat	46-m46wd0	163	extrapolated	Muon wd 0 in QAT: -26 KB at s=0.5 (-48 at 0.765), killed (marginal); +7.4 KB container

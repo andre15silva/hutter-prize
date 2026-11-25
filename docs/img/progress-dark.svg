@@ -193,8 +193,8 @@
 <text x="825.0" y="193.4" font-size="11" text-anchor="start" fill="#f0efec">iterative freezing (+86,824 codes) from frz2: +0.00018 vs frz3, killed; slope 0.765, order-0 bytes</text>
 <circle cx="823.0" cy="191.0" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>40-stk1-l1slope: +211 KB (extrapolated)</title></circle>
 <text x="823.0" y="181.0" font-size="11" text-anchor="middle" fill="#f0efec">stk1 re-scored with its own measured L1 slope 0.512 (10 % prefix, -4,999 B coded): -74 KB vs p2l2x20</text>
-<circle cx="808.6" cy="186.5" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>46-m46c: +253 KB (extrapolated)</title></circle>
-<text x="817.6" y="190.5" font-size="11" text-anchor="start" fill="#f0efec">B + MLP-down L4/6/7/11/14 +-3: -116 KB at s=0.5 (-104 at 0.765); 5-ep only, vs lambda step untested</text>
+<circle cx="808.6" cy="187.8" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>46-m46c: +241 KB (extrapolated)</title></circle>
+<text x="817.6" y="191.8" font-size="11" text-anchor="start" fill="#f0efec">B + MLP-down L4/6/7/11/14 +-3: -104 KB vs 5-ep ctl (CE loss scored at s=0.765); the +-3 part -46 KB; 20-ep arm queued</text>
 <circle cx="815.6" cy="196.0" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>46-m46wd0: +163 KB (extrapolated)</title></circle>
 <text x="824.6" y="200.0" font-size="11" text-anchor="start" fill="#f0efec">Muon wd 0 in QAT: -26 KB at s=0.5 (-48 at 0.765), killed (marginal); +7.4 KB container</text>
 <circle cx="822.6" cy="197.9" r="4.2" fill="#1a1a19" stroke="#3987e5" stroke-width="1.8"><title>46-m46a: +145 KB (extrapolated)</title></circle>

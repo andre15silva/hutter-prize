@@ -3730,3 +3730,9 @@ Float 1.24302. At matched rate (interpolated):
   the same mixture loss with the head stop-gradiented (gradient only through p_main). B − C isolates training through
   the head; C − A is mixture-aware (boosting-like) training. Neither passes on in-sample training sums alone: the
   pre-registered readout is the coder (L1 10 % runs of the exported containers: fwA 18467601-03, fwB 18467821-23).
+* Slot 46 engine on the trained containers (helper; CPU 18466463–90, ≈ 13.2 core-h; prefix STOP 15,032,100):
+  * Loader dumps equal raw.bin for m46ctl/a/b/c.
+  * m46b and m46c enc → dec round trips are **EXACT**.
+  * Enc user instructions: ctl 19,055.5e9, a 19,056.6e9, b 19,053.2e9, c 19,052.5e9 (±0.02 %). MaxRSS 10.23 GB in all,
+    equal within 2 MB.
+  * Wide ±15 sites (13 in b/c) cost no measurable run time or memory. No |q| > 7 tensor reaches a sparse site.
