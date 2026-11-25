@@ -3719,3 +3719,14 @@ Float 1.24302. At matched rate (interpolated):
 * GPU smoke (18466820/28/86; 1 A100): resume + plan transition fine, 23.7 GB peak; 1.05 s (A) / 1.55 s (B) per
   131 k-token micro-batch. Full arms: fwA 18467071, fwB 18467072 (1 A100 each, ≤ 2.5 h).
 * L1 10 % runs of the decay arm (base + dg 1e-6, job 18466737) running.
+
+## 2026-11-25T05:05Z — slot 47 — idea 1 arms fwA / fwB done (in-sample); a control for a confound added (post hoc)
+* fwA 18467071 (0.56 GPU-h), fwB 18467072 (≈ 0.8 GPU-h): 8 in-order passes over docs 3847–9142, epoch-28 states saved.
+  Training-time sums (each micro-batch scored before its own step; fixed mix 0.6/0.4; bits/token), pass 8:
+  A main 1.411483, fw 1.428898, mix 1.407489; B main 1.409214, fw 1.425570, mix 1.404317 → **B − A: mix −0.0032,
+  main −0.0023, fw −0.0033** (pass 1: mix +0.00002, main +0.00055).
+* Confound: B's extra term also sends gradient through p_main, so B fits the slice faster (larger effective step on the
+  main path); its main CE is better too. That is not "training through the head". **Post hoc control fwC** (job below):
+  the same mixture loss with the head stop-gradiented (gradient only through p_main). B − C isolates training through
+  the head; C − A is mixture-aware (boosting-like) training. Neither passes on in-sample training sums alone: the
+  pre-registered readout is the coder (L1 10 % runs of the exported containers: fwA 18467601-03, fwB 18467821-23).
