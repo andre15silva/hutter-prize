@@ -4553,3 +4553,62 @@ Float 1.24302. At matched rate (interpolated):
   (no buyer for hours), online zero-byte neural model (TTT ≤ 15 KB/h, my own state result ≤ 37 KB/h): all < 0.3 MB.
 * No remaining family on my list clears the bar; slot 56 closes here. Lesson for the buyers-of-hours search: three
   independent fixed-weight compute levers (loops 25, input views 53, KDA state 56) all buy ≤ ~40 KB/h.
+
+## 2026-11-25T13:35Z — slot 58 — kill line restated in KB of S per CPU hour (lead's request); shipped-kernel row cost job; time-stamp fix
+* Time-stamp fix: the slot-58 claim entry above stamped 14:10Z was written at ≈ 13:05Z. No proxy result exists yet
+  (GPU jobs 18479682–85 still queued, expected start ≈ 16:15Z), so this restatement precedes any data.
+* **Row cost at the shipped kernel.** A pause row's input is known as soon as the space before it is decoded, so the
+  (space, pause) pair can run as a 2-row block through slot 08's bit-exact block path with no speculation. Slot 08
+  measured C(2)/2 = 0.835–0.841 of a single row on EPYC 9534 (0.874 on Zen 2) ⇒ marginal pause row = 0.67–0.75 row;
+  run unblocked it is 1.0 row (or ≈ 1.7 rows if slot 10's ≈ 300 µs coder timing per inserted row holds). Re-measured now
+  with slot 08's `bench_block` on the shipped container and real rows (CPU job **18479709**, 8 cores pinned to 1,
+  `$HP_WORK/runs/58/hp-58-rowcost-18479709.out`). Pause rows are not coded: no per-bit CPU stage, no FW-head update.
+* Hours H for the full rule (106.66 M pause rows × 175 µs reference-machine row): **3.5 h blocked … 5.2 h unblocked**
+  (8.9 h at 300 µs/row).
+* **Kill line in KB/h (all hours charged at 85 KB/h, none treated as free):** gross G = 0.77 × δ × 85.6 MB, δ = the pause
+  arm's relative bit saving vs orig-eq at S2. Net ΔS = G − 85 KB/h × H. **Dead if G/H < 85 KB/h + 300 KB / H**, i.e. net
+  < 0.3 MB: δ < 0.91 % at H = 3.5 h, δ < 1.12 % at H = 5.2 h (at the 0.51 hard-byte pass-through: 1.4 % / 1.7 %).
+  For comparison, the three earlier compute-for-bits buyers (slots 25, 53, 56) measured ≤ 40 KB/h gross. The size
+  rule (dead if S2 gain < half of S1 gain) stands. The 12:xx entry's 0.9 % line is the lenient end of this range; the
+  binding line is the one at the measured H.
+
+## 2026-11-25T15:00Z — slot 59 (fresh explorer) — claim switched twice by reading; family "within-article layout"; PRE-REGISTERED kill line
+* First pick (integer-arithmetic transformer kernel, hours to a buyer) is slot 08's family; withdrawn before work.
+  Next two on my list died on reading, no jobs: non-weight program bytes (slot 11 exact: <= 16 KB); census percentages
+  coded as counts over a known denominator (the leader's `censblock_zahl.h` already codes them on count grids, `Gitter`).
+* **Claimed now** (board/slots/59-int-kernel.md, name kept): move each article's category lines (arm B1) and category +
+  interwiki lines (arm B2) from the end to right behind the title line, reversibly; the transformer then codes the body
+  with the page's summary facts in context. Chain-rule-neutral for an ideal model; a window-limited model may differ.
+* Fact (exact, slot 09 coder dump 18364229, articles zone 18.93–49.6 MB, 5,733 documents): 24,548 category lines,
+  534,906 stream bytes, **final cost 20,623 B = 6.72 bits/line = 0.41 % of the zone** (transformer alone 22,419 B);
+  interwiki 43,151 B (slot 30). Docs: median 2,979 stream bytes, 8 % of bytes in docs <= 2,048.
+  Script `scratchpad/s59/stats2.py` (copied to exp/59 branch).
+* Ceiling arithmetic: ~360–372 k category lines in the article zones; 0.3 MB of S needs >= 6.5 bits saved per moved line.
+* **Falsifier (pre-registered).** Small byte-level transformers (≈ 0.8 M params, ctx 2,048, one sequence per document
+  chunk, no cross-document context), trained identically on layout A (as coded), B1 and B2 of the same 5,733 documents,
+  2 seeds each; metric = total in-sample bits over identical content after a fixed number of epochs. B is favoured by
+  construction (no link-context rows or PPMd prior giving topic at the doc start; small model; this project's gains
+  shrink with size). **Kill: B1 saves < 6.5 bits per moved category line (seed mean), or the A–B1 difference is within
+  2× the seed spread.** A pass buys only a ladder test, not a claim of S. GPU: <= 2 GPU-h on 2026-259, 1-GPU jobs.
+
+## 2026-11-25T15:35Z — slot 59 — layout A/B submitted (GPU job 18479960, 1 GPU, ≤ 3 h wall, account 2026-259)
+* Data (`harness/explore59/prep59.py` on exp/59-layout; `$HP_WORK/runs/59-layout/data/{A,B1,B2}.npz`): 5,732 article
+  documents of slot 09's coder dump (30,523,590 stream bytes; 24,548 category lines, 27,553 interwiki lines; the
+  layouts are line permutations of the same documents, checked). Leader's final cost on these bytes: body 4,948,526 B,
+  title lines 12,435 B (17 bits/title), category lines 20,623 B, interwiki 43,151 B.
+* Model (`train59.py`): byte LM, d 128, 4 layers, 4 heads, ReLU² MLP, RoPE, 0.85 M params (36 stream bytes/param),
+  windows 2,048 / stride 1,024 within a document, 16 epochs, AdamW 3e-3 cosine; in-sample bits per byte class. Arms:
+  A/B1/B2 × seeds 0,1, plus A/B1 at d 192 × 6 layers (seed 0) for the size trend. Kill line: entry 15:00Z above.
+
+## 2026-11-25T13:59Z — slot 59 — time-stamp fix
+* The two slot-59 entries above stamped 15:00Z and 15:35Z were written at ≈ 13:45Z and 13:58Z (clock misread). The
+  kill line still precedes any data: job 18479960 is pending (estimated start ≈ 18:26Z).
+
+## 2026-11-25T14:10Z — slot 59 — job 18479960 cancelled before start; resubmitted as 18479972 with a fairness arm (no data yet)
+* Concern found before any data: my test has no cross-document information, but in the leader PPMd (a transformer
+  input and logit prior) carries the previous, similar pages' statistics, which would make categories coded at the
+  document start cheaper. So "no-context" is pessimistic for B on the category side while optimistic on the body side.
+  Added arms "-pre": each document is preceded (unscored, both layouts alike) by the previous document's category lines
+  (≤ 512 B, `data/prefix.npz`), a crude stand-in for that cross-document channel. Arms: {A, B1} × {plain, -pre} ×
+  seeds {0, 1}; B2 × seeds {0, 1}; A/B1 -pre at d 192 × 6 layers. Kill line unchanged; it is applied to the -pre arms
+  (the fairer pair) and reported for both.
