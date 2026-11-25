@@ -3,8 +3,10 @@
 #   85 KB per extra CPU-hour (what freeing an hour costs: slot 06, fxcm parse-only); changes that free time are not credited.
 # basis: measured = full data (all 487,298,491 transformer positions, exact container bytes);
 #   extrapolated = measured on a slice/prefix (C40 probe, 10 % coder prefix, GPU slices) and projected to the full stream.
-# label: usually empty. At most one label per group and cluster of points, under ~35 characters; a leading "<" puts it
-#   left of the dot, a leading "^" above it. Render the chart and look at it before committing (labels are not collision-checked).
+# label: usually empty. Only for the few points a reader must find (a new best, the current candidate), under ~40 characters.
+#   A leading "^" puts it above the dot, "<" left of it (it may float up with a leader line); without a prefix it goes
+#   right of the dot. Labels that would overlap are dropped, and over 48 characters are cut (prefixed) or not drawn
+#   (plain: a note). The best measured result is labelled automatically. Render the chart and look at it before committing.
 # Evidence for every row: board/scoreboard.tsv and board/log.md.
 time_utc	group	id	saved_kb	basis	label
 2026-11-18T15:35Z	posthoc	c13-bf16-m5	-8.8	extrapolated	
@@ -154,7 +156,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-24T20:30Z	qat	40-stk1	250	extrapolated	frz1 + upstream 07_fp32 stage 1 epoch: -0.00252 bits/tok, +2.3 KB; -113 KB vs p2l2x20, S ~ 93,139,200
 2026-11-25T01:00Z	qat	40-frz3	236	extrapolated	post hoc: frz2 + 1 more frozen epoch: -0.00235 (saturated); slope 0.765, order-0 bytes
 2026-11-25T01:00Z	qat	40-frzI	226	extrapolated	iterative freezing (+86,824 codes) from frz2: +0.00018 vs frz3, killed; slope 0.765, order-0 bytes
-2026-11-25T01:00Z	qat	40-stk1-l1slope	211	extrapolated	^stk1 re-scored with its own measured L1 slope 0.512 (10 % prefix, -4,999 B coded): -74 KB vs p2l2x20
+2026-11-25T01:00Z	qat	40-stk1-l1slope	211	extrapolated	^stk1 +211 KB; full run due ≈ Nov 29
 2026-11-25T01:40Z	qat	46-m46a	145	extrapolated	emb+head +-15 (5-ep screen): -7.6 KB vs 5-ep ctl at s=0.5 (-43 at 0.765), killed; added to p2l2x20 measured 137
 2026-11-25T01:40Z	qat	46-m46b	138	extrapolated	emb+head+attn3/7/11 +-15: -1.1 KB at s=0.5 (-58 at 0.765), killed; retention 9.6 %
 2026-11-25T01:40Z	qat	46-m46c	241	extrapolated	B + MLP-down L4/6/7/11/14 +-3: -104 KB vs 5-ep ctl (CE loss scored at s=0.765); the +-3 part -46 KB; 20-ep arm queued

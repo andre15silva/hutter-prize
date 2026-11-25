@@ -22,16 +22,16 @@ _Last updated: 2026-11-25_
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Scatter plot of every attempt over time: bytes of S saved versus cmix-neif 2.0. Of 142 attempts, the best measured is the retrained transformer p2l2x20 at +137 KB from a full compression run; two end-of-training fixes (freezing oscillating weights, upstream's low-learning-rate stage) are extrapolated at about +216 KB; none is near the award threshold at +0.93 MB." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart of all 164 attempts, as KB of S saved versus cmix-neif 2.0, over time and by area. The best measured result, held since Nov 23, is the retrained transformer p2l2x20 at +137 KB from a full compression run, 797 KB short of the award threshold at +934 KB. The best candidate, stk1, is extrapolated at +211 KB; its full run is due about Nov 29. By area, retraining the transformer: 52 tried, 21 above zero; editing shipped weights: 25 tried, 1 above zero; spending run time: 13 tried, none above zero; fresh-context explorers: 74 tried, 8 above zero. 45 attempts lost more than 500 KB." width="880">
 </picture>
 
-Each dot is one attempt, placed by when its result came in. Height is the bytes of score it would save against
-the current best entry (a measured proxy, not a full compression run). Above the dashed line would win the prize.
-**The retrained transformers are now slightly above the baseline.** Measured on 10 % of the stream with the real
-coder, the coder passes on 0.77 (not 0.93) of a change in the transformer's bits/token, because the CPU models absorb
-part of it. Re-ranked with that, the best candidate (`p2l2x20`, smaller weights at a slightly worse bits/token) was predicted to
-save ≈ 132 KB; **the full compression run measured 136,967 B**, about one seventh of the award margin. Everything else, including about 30 fresh-explorer ideas on the
-CPU side, is at or below zero: the leader's CPU models are close to saturated, and the transformer is the lever. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
+**How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
+better; the dashed line is the award). On the left, dots sit at the time the result came in; on the right, the same dots
+are grouped by area. **Filled blue** = measured on the full data; **hollow** = extrapolated from a slice, which can
+still move by tens of KB (`stk1` fell from +250 to +211 KB once scored with the real coder). The blue step line is the
+best measured result so far: +137 KB (`p2l2x20`, full compression run), 797 KB short of the award. Results worse than
+−500 KB are clamped into the shaded band at the bottom. Every gain beyond a few KB has come from the transformer;
+the CPU-side ideas sit at or below zero. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
 
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
 recipe: a classical context-mixing compressor (the cmix lineage) plus a small transformer that was
