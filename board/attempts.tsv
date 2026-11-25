@@ -166,3 +166,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T03:56Z	posthoc	48-bb-flip10pct	-5179	extrapolated	bits-back near-tie flips, 158 k codes: +0.113 bits/tok; killed
 2026-11-25T03:56Z	posthoc	48-bb-softset	-393845	extrapolated	bits-back: whole soft set sampled (1.57 M codes): +8.45 bits/tok; killed
 2026-11-25T03:56Z	posthoc	48-full-grad-reround	-498994	extrapolated	full-data-gradient Newton re-rounding (5.29 M codes): +10.7 bits/tok; killed
+2026-11-25T04:56Z	posthoc	48-dq8-qat-ladder-l0.03	0	extrapolated	dq8 QAT on k20 rung (3 ep): +0.14 b/w vs scalar at equal CE; killed
+2026-11-25T04:56Z	posthoc	48-dq8-qat-ladder-l0.1	0	extrapolated	dq8 QAT on k20 rung (3 ep): +0.24 b/w vs scalar at equal CE; killed

@@ -151,3 +151,6 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-25 | 18466661 | slot 48: full-package exact gradient of p2l2x20 (2 A100, 1:56:34) | 2026-259 | 3.89 |
 | 2026-11-25 | 18468298 | slot 48: bits-back flip test, full package stride 4 (2 A100, 28:52) | 2026-259 | 0.96 |
 | 2026-11-25 | — | slot 48 total GPU | 2026-259 | **5.47** |
+| 2026-11-25 | 18469038/39, 18469134/35, 18469287/88, 18469626 | slot 48: dq8 ladder QAT smoke tests (k20 rung; 4 failed at scale init, 1 A100 each) | 2026-259 | 0.78 |
+| 2026-11-25 | 18469770–74 | slot 48: dq8 ladder QAT arms (dq8 ×2, ecsq ×2, c1; k20, 3 epochs, 1 A100 each) | 2026-259 | 1.47 |
+| 2026-11-25 | — | slot 48 total GPU incl. the QAT ladder | 2026-259 | **7.72** |

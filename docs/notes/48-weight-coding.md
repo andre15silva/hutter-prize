@@ -2,20 +2,21 @@
 
 _2026-11-25. Code: branch `exp/48-weight-coding` (worktree `$HP_WORK/wt/48`), `harness/slot48/`. Runs:
 `$HP_RUNS/48-wcode/`. Ideas 1, 2 and 4 of `docs/notes/41-litreview/weightcoding.md` §(b), cheapest first. Pre-registrations
-and every job id are in board/log.md (slot 48 entries of 2026-11-25). GPU 5.47 GPU-h, CPU 4.8 core-h (account 2026-259)._
+and every job id are in board/log.md (slot 48 entries of 2026-11-25). GPU 7.72 GPU-h (5.47 for the three ideas, 2.25 for the approved QAT ladder), CPU 4.8 core-h (account 2026-259)._
 
 ## Answer
 
 | test | measured | ΔS | verdict vs kill line |
 |---|---|---|---|
 | 1. transform coding (KLT/DCT per matrix) | net −1.64 … −1.70 b/w; cross-validated gain ≤ 0.026 b/w | none (worse) | **killed** (line: net < 0.05 b/w) |
-| 2. 8-state dependent quantisation vs scalar, PTQ on parent2 | dq8 − ECSQ = −0.41 / −0.15 / −0.08 / −0.04 bits/token at 3.00 / 3.20 / 3.29 / 3.33 MB | PTQ only; no deployable model | **passes** the PTQ line (≥ 0.003) by 15–130×; QAT ladder proposed, not run |
+| 2. 8-state dependent quantisation vs scalar, PTQ on parent2 | dq8 − ECSQ = −0.41 / −0.15 / −0.08 / −0.04 bits/token at 3.00 / 3.20 / 3.29 / 3.33 MB | PTQ only; no deployable model | **passes** the PTQ line (≥ 0.003) by 15–130× |
+| 2b. dq8 ladder QAT (k20 rung, approved follow-up) | at equal CE dq8 needs **+0.14 / +0.24 b/w more** than scalar; odd share rises each epoch with the rate | none (worse) | **killed** (line: dq8 saves < 0.043 b/w) |
 | side: relu² gauge (free per-column steps in mlp.down) | +0.009 … +0.10 bits/token worse at equal bytes | none (worse) | **killed** |
 | 3. bits-back coding of near-tie codes, p2l2x20 | 15.6 k flips: +0.0005 measured vs −0.0008 predicted; 158 k: +0.113; whole soft set: +8.45 | ≥ +26 KB of S even with free signalling (s 0.765; +18 at 0.5) | **killed** on both lines |
 
-**Stacking with slot 46.** Nothing here changes the precision map. If the dq8 QAT ladder passes, DQ composes with any
-per-tensor alphabet (±3 rows: Q0 = {0, ±2}, Q1 = {0, ±1, ±3}), and the main weakness measured here (DQ halves the
-usable range inside ±7) disappears with ±15 rows, so DQ and slot 46's wide-alphabet engine path belong together.
+**Stacking with slot 46.** Nothing here changes the precision map, so nothing combines with slot 46's arms. DQ inside
+±7 is dead (§4). The one untested variant is DQ on ±15 rows, where its range handicap disappears; given that QAT
+reversed the PTQ edge here, I would not spend GPU on it before slot 46's ±15 path pays on its own.
 
 ## 1. Transform-coding audit (idea 4) — KILLED
 
@@ -118,7 +119,7 @@ high-rate bound). Equalising the K-FAC column weights (c clipped to [½, 2]) is 
 (3.60 MB), +0.067 (3.31 MB); dq8g +0.10 (3.02 MB). Rescaled columns change each row's maximum, and the ±7 per-row
 range again dominates the high-rate picture.
 
-### Proposal (not run): a ladder QAT of dq8, ≈ 1 GPU-h
+### Proposal (as written before the approval; run in §4 with the changes noted there)
 * **Fake quantiser:** follow slot 23's `lattice_fq.py`. The forward maps each row to s·L, with L from a batched GPU
   Viterbi of the 8-state machine on w/s (tensors grouped by d_in, so ≈ 5 sequential scans of ≤ 1,024 steps per
   optimiser step; an estimated +0.3–1 s per step before a fused kernel). Cost = MSE + λ·(state-context bits), with
@@ -173,12 +174,58 @@ the measurement):
 * The step used 5.1 GPU-h, 0.1 over its line, because of the two smoke tests (the first one ran out of memory without
   activation checkpointing).
 
+## 4. dq8 ladder QAT (approved follow-up) — KILLED
+
+**Setup** (`harness/slot48/qat/`).
+* `dq_fq.py` is a rate-aware fake quantiser for upstream's rx7r.
+  * Every optimiser step it recomputes the levels of all 155 int4 tensors at once (batched by d_in), so dq8's GPU
+    Viterbi adds ≈ 20 % per step. The Viterbi equals dq48's CPU Viterbi exactly on a test matrix.
+  * Cost per weight: (x − L)² + λ·bits, with adaptive rate tables (one per trellis state for dq8).
+  * The backward is LSQ/STE as in slot 23's lattice_fq.
+* Arms: dq8 and the matched scalar control ecsq use the same mechanism and λ units. c1 is upstream scalar QAT with the
+  C1 size term, i.e. the project's recipe. All arms are plain ±7.
+* Rung: slot 33's k20 (494 k params, 24.6 M scored tokens). Parent is its cooled trunk ctl.c128. Recipe is upstream
+  06_qat (lr 5e-4, cosine 1 → 0.025, the parent's optimiser moments) for 3 epochs, with slot 33's one micro-batch per
+  step and scale init over 64 batches.
+* Deployed codes: `bake48.py` (dq8: Viterbi with the final tables). Bytes = KT per (tensor, context).
+* Strict in-sample evaluation: qeval48 in QAT-phase arithmetic. The fp32 flex attention needs d_head ≥ 16 and k20 has
+  14; slot 04 measured the two arithmetics within 0.0003.
+* Jobs 18469770–74, 1.47 GPU-h. The smoke tests (0.78 GPU-h; four failed at scale init) were 18469038/39, 18469134/35,
+  18469287/88 and 18469626.
+
+| arm | bits/token | b/w | odd e1 → e2 → e3 | b/w e1 → e3 | zeros | ±7 |
+|---|---:|---:|---|---|---:|---:|
+| c1 λ 2e-7 | 1.8518 | 3.611 | 0.514 → 0.516 → 0.516 | 3.594 → 3.611 | 0.142 | 0.048 |
+| ecsq λ 0.1 | 1.8630 | 3.640 | 0.512 → 0.510 → 0.516 | 3.606 → 3.640 | 0.134 | 0.047 |
+| ecsq λ 0.4 | 1.9208 | 2.773 | 1.000 (collapsed: zero-free odd grid) | 2.654 → 2.773 | 0.000 | 0.089 |
+| dq8 λ 0.03 | 1.9222 | 2.891 | 0.466 → 0.470 → 0.471 | 2.851 → 2.891 | 0.162 | 0.061 |
+| dq8 λ 0.1 | 1.9292 | 2.886 | 0.467 → 0.472 → 0.474 | 2.846 → 2.885 | 0.160 | 0.062 |
+
+* **At equal CE dq8 needs +0.14 b/w (λ 0.03) and +0.24 b/w (λ 0.1) more than the scalar line.**
+  * Directly: ecsq λ 0.4 is 0.0014 bits/token better than dq8 λ 0.03 with 0.118 b/w fewer.
+  * c1 sits 0.2 b/w below the ecsq line at its own CE, so the project's recipe beats dq8 by more still.
+  * **Kill line (dq8 saves < 0.043 b/w): killed, wrong sign.**
+* **Slot 23's failure mode repeats.** dq8's odd share rises every epoch while its rate rises. The trellis keeps the odd
+  quantiser Q1 populated, the network adapts to the coarse even grid, and the state-coupled choice no longer buys
+  rate. So the PTQ edge of §2 does not survive training.
+* Caveats:
+  * 3 epochs only: C1 has not yet emptied the odd levels on the rung, where the full-scale 20-epoch arms do.
+  * Forward-RDO rate tables can collapse onto a self-reinforcing alphabet (ecsq λ 0.4 → odd levels only).
+  * dq8's λ barely moves its rate (0.03 vs 0.1), so its curve is two nearly coincident points.
+  * One rung.
+* **Decoder cost, had it passed** (not implemented):
+  * The NP2 reader keeps an 8-state register per row and conditions its existing contexts on the state (× 8, or × 2
+    on the quantiser id).
+  * Per weight it maps the index to a level (2k, or 2k − sgn k) and steps the state with TR[s][k & 1].
+  * Size: ≈ 20 lines of C++ (≈ 0.3 KB in the packed decoder) and a few KB of extra adaptive contexts.
+  * Time: ≈ 9.2 M table lookups at load, < 0.1 s.
+  * The decoded tensors are ordinary int4 levels, so the kernels are untouched. The Viterbi lives only in the export
+    tool.
+
 ## What is left
-* **Only the dq8 QAT ladder** (§2 proposal, ≈ 1 GPU-h). PTQ says the trellis beats scalar quantisation at equal bytes
-  below ≈ 3.3 MB. The risks are QAT erasing the gain (slot 23's D4), DQ's halved range at p2l2x20's 3.41 MB, and the GPU
-  Viterbi's step time. Worth trying with ±15 rows if slot 46's engine path ships.
-* Do not reopen: transform coding with int4 kernels, gauge re-allocation inside ±7, bits-back / soft coding or
-  gradient-guided re-rounding of the QAT codes, and K-FAC-weighted RDO zeroing (ECSQ λ 32: +0.91 bits/token in PTQ).
+* Nothing in this topic. Do not reopen: dependent / trellis quantisation inside ±7 (§4), transform coding with int4
+  kernels, gauge re-allocation inside ±7, bits-back / soft coding or gradient-guided re-rounding of the QAT codes, and K-FAC-weighted RDO zeroing (ECSQ λ 32: +0.91 bits/token in PTQ).
 * Reusable tools: `qeval48.py` (evaluate any weight file over parent2 or p2l2x20, 20 s per variant on s33-k40), `grad48.py`
   (exact full-package gradient, 3.9 GPU-h; `$HP_RUNS/48-wcode/grad-full/grad.pt` holds it for p2l2x20), `dq48.py`
   (ECSQ / DQ quantisers, KT rate model calibrated to NP2 within 0.2 %).
+  `qat/` (rate-aware fake quantisers for rx7r, rung QAT arm runner with per-epoch code statistics).

@@ -3812,3 +3812,37 @@ Float 1.24302. At matched rate (interpolated):
   subject to the coder check: L1 10 % of fwA (18467603), fwB (18467823) and fwA2x (18469092-94, replaces fwC's L1,
   cancelled 18468424 after 12 min to stay inside 80 core-h). GPU so far ≈ 2.7 GPU-h (smokes 0.26, A 0.56, B 0.80,
   C 0.55, A2x 0.55).
+
+## 2026-11-25T04:35Z — slot 48 — dq8 ladder QAT: smoke done, arms fixed (pre-registration complement)
+* Smoke tests (k20, 1 epoch, 1 A100 each; first two attempts failed on scale-init batches (256 steps × 8 accumulation >
+  an epoch) → scale_steps 64 and slot 33's one-micro-batch-per-step env; strict fp32 flex attention needs d_head ≥ 16,
+  so the in-sample strict eval runs in QAT-phase arithmetic, which slot 04 measured within 0.0003 of fp32):
+  dq8 λ 0.1 → 2.80 b/w, 1.9829 bits/token; c1 λ 1e-7 → 3.58 b/w, 1.8775 (k20 bf16 parent 1.8103). Epoch ≈ 380–460 s;
+  dq8's batched Viterbi costs ≈ +20 % per step.
+* Arms (k20, **3 epochs** each so that 5 arms fit the 4 GPU-h cap): dq8 λ ∈ {0.03, 0.1}; ecsq λ ∈ {0.1, 0.4};
+  c1 λ 2e-7. Kill lines and prediction as pre-registered above.
+
+## 2026-11-25T04:56Z — slot 48 — dq8 ladder QAT RESULT: KILLED (dq8 costs more bytes than scalar at equal CE)
+* k20 rung (494 k params, 24.6 M scored tokens, in-sample strict eval in QAT-phase arithmetic), 3 epochs of upstream
+  06_qat from slot 33's cooled trunk. Jobs 18469770–74 (1 A100 each, 1.47 GPU-h); smokes 0.78 GPU-h; **total 2.25 of 4**.
+  Bytes = KT per (tensor, context) of the deployed codes. Report: `$HP_RUNS/48-wcode/qat/k20/report.json`.
+
+  | arm | bits/token | b/w | odd e1 → e3 | zeros | ±7 |
+  |---|---:|---:|---|---:|---:|
+  | c1 λ 2e-7 (project recipe) | 1.8518 | 3.611 | 0.514 → 0.516 | 0.142 | 0.048 |
+  | ecsq λ 0.1 | 1.8630 | 3.640 | 0.512 → 0.516 | 0.134 | 0.047 |
+  | ecsq λ 0.4 | 1.9208 | 2.773 | 1.000 (all odd: collapsed to a zero-free grid) | 0.000 | 0.089 |
+  | dq8 λ 0.03 | 1.9222 | 2.891 | 0.466 → 0.471 | 0.162 | 0.061 |
+  | dq8 λ 0.1 | 1.9292 | 2.886 | 0.467 → 0.474 | 0.160 | 0.062 |
+
+* **At equal CE dq8 needs +0.14 b/w (λ 0.03) and +0.24 b/w (λ 0.1) more than the scalar control** (ecsq line through
+  its two arms; ecsq λ 0.4 itself is 0.0014 bits/token better than dq8 λ 0.03 at 0.118 b/w fewer). Kill line (dq8 saves
+  < 0.043 b/w at equal CE): **killed**, with the wrong sign. Second line also met: dq8's odd-level share rises every
+  epoch (0.466 → 0.471) while its rate rises too (2.85 → 2.89 b/w). This is slot 23's pattern again. c1 is the strongest
+  scalar here (0.2 b/w below the ecsq line at its CE), so dq8 loses to the project recipe by more.
+* Prediction (killed; −0.01 … +0.03 b/w) was right on the verdict, too optimistic on the size: QAT reverses the PTQ edge.
+* Caveats: 3 epochs only (C1 has not yet emptied the odd levels on the rung); forward-RDO rate tables can collapse
+  (ecsq λ 0.4 → odd levels only); one rung.
+* Decoder cost had it passed (not implemented): NP2 reader keeps an 8-state register per row, contexts × 8 (or × 2
+  quantiser ids), index → level map and TR[s][k & 1] per weight: ≈ 20 lines of C++ (≈ 0.3 KB in the packed decoder),
+  ≈ 9.2 M table lookups (< 0.1 s), a few KB of extra contexts; decoded levels are plain int4, kernels untouched.

@@ -25,3 +25,6 @@ Not touched: precision map (slot 46), int4 kernels, full compress runs.
 * 03:56Z step 3 killed: near-tie flips measured worse than predicted at every scale (15.6 k flips +0.0005 vs −0.0008
   predicted; whole soft set +8.45); signalling the soft set costs 1.89 MB of S vs 208 KB ideal gain. Full-gradient
   re-rounding +10.7 bits/token. GPU 5.47 GPU-h, CPU 4.8 core-h. **Slot closed**; open: dq8 QAT ladder (lead's call).
+* 04:56Z dq8 ladder QAT (coordinator-approved, cap 4 GPU-h; used 2.25): **killed**. At equal CE dq8 needs
+  +0.14 / +0.24 b/w more than scalar (k20 rung, 3 epochs); odd share rises with rate (slot 23's pattern).
+  Slot total GPU 7.72 GPU-h. **Slot closed.**
