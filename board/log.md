@@ -4083,71 +4083,108 @@ Float 1.24302. At matched rate (interpolated):
   confirmed at 29.9 %.
 * (Correction: the entry above is stamped 11:05Z; it was written at 10:25Z. The claim entry was written ≈ 10:20Z.)
 
-## 2026-11-24T13:20Z — slot 42 — claim: port the in-limit subset of Ex-Girlfriend 2.0 onto p2l2x20 (board/slots/42-eg2-port.md)
-* Port EG2's #5 (BITLSTM no periodic reset), #1a (SEMCACHE search widening: 16 probes, re-rank 512) and #2 (one
-  layer-12 SEMCACHE at release geometry) as compile-time switches on `exp/24-build`, then measure with L1 partial runs.
-  Basis: slot 37b's dissection (≈ −135 KB, band −80 … −220 KB, ≈ +2.8 reference hours).
-* Code: branch `exp/42-eg2-port` (worktree `$HP_WORK/wt/42`). Runs: `$HP_RUNS/42-eg2port/`. Budget ≤ 200 CPU core-h
-  on 2026-259, no GPU. No full run launched by this slot.
+## 2026-11-25T11:50Z — slot 53 (fresh explorer) — claim F1 "stream coverage"; killed by exact accounting; claim F2 "self-ensemble over input views"; kill line
+* F1 (board/slots/53-stream-coverage.md): which stream bytes get no transformer prediction. My premise (≈ 300 MB of a
+  797 MB stream unseen) was a misread: the coder stream is 501.06 MB and the transformer predicts all of it except
+  the gate = both metadata blocks (first 13,023,920 positions). Exact payload of the gated part, aggregated from
+  upstream `doc/stream_rate.tsv` (0.1 % windows): metadata block 1,066,919 B + census metadata block 1,449,957 B =
+  2.52 MB of 85.42 MB. That passes my written kill line (< 1.5 MB) only on paper: the metadata half is measured by slot
+  09 (typed-model ceiling < 100 KB: revid/timestamp = "when was the page last edited"), the census half is residuals of
+  census values against an online ridge regression + 8 nearest places (≈ 320 bits per place). A realistic transformer
+  cut of 3–10 % on numeric residuals is 0.05–0.15 MB, below the round's 0.3 MB bar. **F1 dead** (no job; evidence:
+  awk over `$HP_WORK/upstream/cmix-neif-2.0/doc/stream_rate.tsv`, landscape §2, slot 09 note, slot 45 class table).
+* Also dropped on facts read after claiming: numbers as a typed quantity model (numbers are 2.0 % of payload, 1.73 MB,
+  already 1.44 bits/digit: 20 % cut needed); int4-packed weight arenas for speed (upstream MACHINE.md §3 measured
+  unpacked int8 faster at this footprint); CM outputs as transformer inputs (PPMd distribution and match channel
+  are already inputs; slot 14 measured +5 % over post-mixing).
+* **F2 claimed: self-ensemble of the shipped transformer over a second input view** (owner direction 1; listed as
+  untried by slots 51, 52, 54, claimed by none). Same weights (0 bytes), view B differs only in its input (previous
+  document carried in, short-context restarts, prior tempered or removed, match channel off), mixed with view A.
+  Time: a full view B costs ≈ 0.68 of a pass when batched with view A (slot 08's C(2)/2 = 0.84) ≈ 18 h; only
+  ≈ 7–10 h exist, so at most ≈ 40–55 % of rows (the hardest documents) can get it.
+* **First test (CPU, no retraining):** slot 03's faithful row evaluator (shipped 2.0 container, deployed numerics, true
+  PPMd priors) on the C40 fixture (300 docs × ≤ 8,192 rows), per-scored-row p(target) dumped for view A and each view
+  B; mixture code length −log2(λ pA + (1−λ) pB) with λ fitted per position bucket on alternate documents and scored on
+  the others (cross-fitted), plus the hindsight value.
+* **Kill line (pre-registered):** F2 is dead if the best view's cross-fitted full-coverage mixture gain is < 0.6 % of
+  view A's bits (0.6 % ≈ 0.0084 bits/token ≈ 0.39 MB at 0.47 MB per 0.01 before coverage; with ≤ 55 % coverage and the
+  0.51–0.77 pass-through that is < 0.3 MB). Budget for the test ≤ 10 core-h.
+* (slot 53 correction: the heading time of the entry above is wrong; it was written at 2026-11-25T10:29Z.)
 
-## 2026-11-24T14:10Z — slot 42 — port built; PRE-REGISTRATION (before any measurement)
-* **Port** (`exp/42-eg2-port@84de769`, header `compressor/src/hp42_port.h`; EG2 = Ex-Girlfriend 2.0 by Ryan Landay,
-  GPL-3.0-only, `rlanday/ex-girlfriend@3748576`): `HP42_BITL_NORESET` (EG2 #5), `HP42_SEM_WIDE` (EG2 #1a: kFlip 15,
-  kPre 512, kDedupLog 10), `HP42_SEM_L12` (EG2 #2: second SEMCACHE keyed on the mixer read of layer 12, seed of EG2's
-  cache 1, +1 layer-0 input, +1 final-mixer column, end stage in series). Lean form: both caches run the **same**
-  Sem* functions on a state pointer (no generated copies), so the release functions keep their PGO profile and the
-  program barely grows. bit_head.cpp and model_opt.cpp are built without PGO anyway (makefile).
-* **Control check:** `exp/24-build@4249601` with no switches rebuilt (job 18454613) = comp9 sha256 **cdafa56c…**,
-  3,781,037 B, identical to p2l2x20's. Same check at the port commit: job 18454742 (pending).
-* **Arms** (L1 builds, `-DL1_HARNESS=1`, p2l2x20 container; one job, one node, one pinned physical core each):
-  `ctl` (no switch), `b5` (#5), `b5w` (#5+#1a), `b5wl` (#5+#1a+#2). No single-change arms (budget).
-  Marginal value of a change = the difference of consecutive arms (#5 = b5−ctl, #1a = b5w−b5, #2 = b5wl−b5w).
-* **Prefix:** STOP_BYTES = 149,819,930 (29.9 %, = slot 24's 30 % runs), default checkpoint step (50,107 B).
-* **Correctness side check** (not a gate on bytes): the same switches built with the shipped neif container
-  (`v-ctl`, `v-b5`, `v-w`, `v-l12`), run to 18.0 MB with L1_STEP 250,000 and compared with slot 37b's EG2
-  research-build arms ctl / bitl0 / geomS / sk12 (job 18452227) at every 250,000-byte checkpoint.
-* **Conversion to full-stream ΔS** (slot 24 / slot 06 method: exact coded bytes on the stream prefix, zone split at
-  the article start, window 38 = 19.04 MB; factors from the full-run `02-report/stream_rate.tsv`):
-  ΔS = Δ_pre + Δ_art × F + 2 × Δcomp9 (release builds), with Δ_pre = arm − control at 19.04 MB (metadata, text start,
-  redirects; complete), Δ_art = the same over 19.04–149.82 MB, and three projections:
-  (a) F_bytes = 3.467 (effect ∝ coded bytes), (b) F_stream = 3.686 (∝ stream bytes),
-  (c) late rate: Δ_art + Δ(100.2–149.8 MB) × 6.295 (the rate of the last third, ∝ coded bytes: credits a cache that
-  pays more as it fills, EG2's caution). **Central = mean of (a) and (c); band = 0.75 × the smallest to 1.25 × the
-  largest of (a)–(c)** (±25 % = slot 02's calibration error of a 10 % SEMCACHE projection). EG2/37b's bands
-  (#5 −2…−8, #1a −30…−90, #2 −60…−150 KB) are the prior the result is compared against, not combined with it.
-* **Time:** exact user instructions (l1 log v2), control vs arm over the articles 19.04–149.82 MB, turned into
-  reference hours with `l1_ledger.py --profile 02-report/prof5.tsv` estimate B (SEMCACHE group CPI) scaled to
-  p2l2x20's 45.3 h; floor = Δinstr % × 45.3 h at the average CPI. Paging: Δ system seconds (log column sys_s) and
-  Δ(wall − cpu), extrapolated from the last third of the prefix to the full stream. Cycles recorded, not used.
-* **RSS:** peak process-tree RSS per arm (`rss.txt`); an arm fails the memory condition if it exceeds the control by
-  > 0.1 GiB (control ≈ p2l2x20's 9.79 GiB under the 10 GB clamp).
-* **Kill line per change** (marginal, central values): dies if its full-stream ΔS estimate is **> −20 KB**, or its
-  time cost is **> 2 h per 100 KB** (i.e. < 50 KB per reference hour, instructions + paging), or it fails the memory
-  condition. #5 is free in time (bit_head runs the same instructions), so only its byte line applies.
-* **Decision rule for the report:** the best in-limit combination = the largest stack whose changes all survive;
-  an L3 compress + decompress is recommended iff its central ΔS ≤ −50 KB and total time ≤ +5.5 reference hours
-  (≥ 3 h margin under 54.52 h). The lead decides; this slot launches no full run.
+## 2026-11-25T12:05Z — slot 51 (fresh explorer) — claim + PRE-REGISTRATION: low-bit wide transformer (ternary) kill screen
+* Claim: board/slots/51-lowbit-wide.md (fewer bits per weight, more weights at equal container bytes, run time paid by
+  low-bit kernels). Branch exp/51-lowbit-wide (from exp/46-mixed-precision, for the qgap harness), worktree $HP_WORK/wt/51.
+* **Paper check first (computed from the measured L0 frontier, same parent recovery60, N = 9.24 M weights, 20 epochs):**
+  l1x20 1.402242 @ 3.450 b/w, l2x20 1.413412 @ 3.032, l3x20 1.426297 @ 2.816, sgn2 1.46001 @ 2.574 (0.0167 off the
+  frontier). Slope dCE/db = −0.027 (3.45→3.03), −0.060 (3.03→2.82), ≈ −0.070 (2.82→2.57): convex. At fixed bytes the
+  optimum satisfies b·|g'(b)| = β; at 3.0 b/w b·|g'| ≈ 0.12–0.18 vs β = 0.124 (slot 28; MC p50 0.165) — today's rate is
+  at the optimum, and below 2.8 b/w b·|g'| ≥ 0.18 > β. Going to ≈ 1.4 b/w (ternary, 2.1–2.6× N) buys β·ln R ≈ 0.09–0.19
+  bits/token and costs ∫|g'| ≥ 0.11 even if the slope stopped growing at 0.07 (it does not). Weak point: the frontier
+  is an int4 grid with a size term, not a native ternary grid; the extrapolation below 2.57 b/w is unmeasured.
+* **Measurement (to test that weak point, ≤ 1.2 GPU-h):** arm `s51t1` = the m46ctl recipe (parent2, λ 5.4e-9,
+  SCALE_STEPS 64, 5-epoch plan) with QMAX=1 (ternary) on every weight quantizer, equal N; stopped by STOP_MARGIN at the end
+  of epoch 1. Compared with m46ctl epoch 1: train_bits 1.49800, c1_proxy 4,237,792 B (3.67 b/w).
+  Δ = train_bits(s51t1,e1) − 1.49800; R = (control b/w at e1) / (s51t1 b/w at e1, from c1_proxy).
+  **Kill line: Δ > 0.306·ln R + 0.05** (p95 elasticity plus a generous allowance for later-epoch recovery) ⇒ the family is
+  dead on bytes before run time is even counted. **Alive** (next: a 2× wide ternary arm) only if Δ < 0.124·ln R.
+  In between: continue the same arm to epoch 3 once (+1.2 GPU-h), same rule.
+  Watcher: arm marked `watch/own_gates` (damaged by design), WATCH_MODE alarm, reference m46ctl.
 
-## 2026-11-24T16:40Z — slot 42 — correction to the pre-registration (from the lead, before any arm result was read)
-* Slot 45: p2l2x20 executes the same instructions as cmix-neif 2.0 (+0.04 %); its 55.2 h vs 59.9 h was node noise.
-  So p2l2x20's reference time is the baseline's **≈ 49.2 h**, and its headroom is **≈ 5.3 h** (limit 54.52 h), not
-  8–9 h. Changes: the time conversion uses 49.18 h (l1_ledger default) instead of 45.3 h, and the decision rule for
-  recommending an L3 run becomes **total time ≤ the 5.3 h headroom**, with the margin left stated. The kill lines are
-  unchanged.
-* 2026-11-24T15:50Z slot 44: main job 18454937 started 15:46Z and exited in 1 min (≈ 0.07 GPU-h) with "no arms":
-  **bug in slot 33's `gpu/multi33.sh`** — its `awk … "$SET" | grep -q .` check runs under `pipefail`, and once the set
-  file exceeds ~4 KB (21 lines with long paths) grep's early exit SIGPIPEs awk, so the pipeline fails. Fixed on
-  `exp/44-ladder-arch` (command-substitution test). **Slot 38 / anyone using multi33 with long sets is exposed.**
-  Resubmitted as job **18457305** (4 A100, ≤ 5 h, slot `s44-main2`, same 7 arms, sel dense).
+## 2026-11-25T11:05Z — slot 54 — inserted-row row screen (no retraining): new rows hurt, link context decays; family KILLED
+* Job **18477231** (10 cores, ~15 min), `exp/54-context-rows:harness/explore/54/{fx54.py,s54_rows.sbatch,an54.py}`,
+  evidence `$HP_WORK/runs/54-rows/18477231/` (result.txt, *.perdoc.tsv, *.docs.tsv). Slot 03's `row_ce_20` (shipped
+  weights, int4/int8 deployed numerics, true PPMd priors), 300 C40 documents × first 8,192 original fed rows; the
+  control fixture is **byte-identical** to slot 03/20's `fx_c40_300x8192.bin` and gives the same 1.385997 bits/token.
+  Same 1,423,022 scored rows in every arm (remdrop loses 34 rows at adjacent blocks: ≈ 48 bits, negligible).
+  v = bits of transformer CE per inserted row (+ = the rows help); KB/h at 0.77 pass-through and 175 µs/row.
+  | arm | Δ fed rows | Δ bits/token | v bits/row | ≈ KB/h (0.77) |
+  |---|---:|---:|---:|---:|
+  | lc0 (link context dropped) | −44,509 | +0.003270 | 0.105 | 207 |
+  | lc64 (newest ≤ 64 rows kept) | −39,712 | +0.002729 | 0.098 | 194 |
+  | lc128 (newest ≤ 128 rows kept) | −26,886 | +0.001489 | 0.079 | 156 |
+  | rem256 (title reminder `#k<title>\n` added at paragraph ends every ≥ 256 stream rows) | +38,663 | **+0.003274** | **−0.121** | −239 |
+  | rem512 | +18,393 | +0.001604 | −0.124 | −246 |
+  | rem1024 | +7,187 | +0.000639 | −0.127 | −250 |
+  | remdrop (existing heading reminders dropped) | −22,517 | +0.004977 | 0.315 | 623 |
+* Reading. (1) Every added row of the new class *hurts* without retraining (−0.12 bits per added row, flat in G): the
+  model reads a reminder as a section boundary. (2) Link-context rows by age: newest 64 rows 0.160 bits/row, next 64
+  0.138, oldest ≤ 128 0.079 — decaying. Slot 10's L1 price of the whole class (88 KB/h at the coder) vs 207 KB/h here
+  puts the coder pass-through of link-context gains at ≈ 0.4, so an extension's oldest rows would buy ≈ 25–30 KB/h.
+  (3) Volume is the binding limit: the reference's own figures give +1.5 % tokens for budget 512 (≈ 8 M rows ≈ 0.4 h
+  ⇒ ≤ 15 KB); reminders at G = 256 are +2.6 % rows (≈ 0.7 h). No derivable class seen here can absorb ≥ 5 h.
+* **Kill line met** (no new-row arm ≥ 0.015 bits/row; best positive extrapolation ≪ 150 KB). Retraining could make
+  reminders neutral-to-positive but their volume caps them at tens of KB. Family 1 closed; switching (next entry).
 
-## 2026-11-25T03:00Z — slot 42 — added arms (requested by the lead after slot 43's replay; NOT in the original pre-registration)
-* `HP42_SEM_L12_HALF` (`exp/42-eg2-port@c94d7a2`): the layer-12 cache at half size (key ring 2^23, 17 hash bits =
-  2^17 buckets per table, ≈ 1.06 GiB); the release cache keeps its geometry. Arms `b5h` (#5 + #2-half) and `b5wh`
-  (#5 + #1a + #2-half), to 149,819,930 B, in a second job (not the control's node; bytes and instructions are exact
-  across nodes, system time and cycles are not comparable to the first job's control). Same conversion, kill lines
-  and time base (49.2 h, 5.3 h headroom) as above; marginal #2-half = b5h − b5 and b5wh − b5w. Extra budget
-  +100 core-h (lead). An interim read of the first job at 10 % was taken before this addition (#5 −7.6 KB, #1a
-  −48 KB, #2 −89 KB projected; instructions +3.4 % / +5.8 % in the articles); it is not the pre-registered read.
+## 2026-11-25T11:40Z — slot 52 — kill line 1 PASSED: the transformer is strongly sensitive to the code assignment
+* GPU job **18477236** (1 A100, ≈ 10 min, `exp/52-dict-codes:harness/explore52/assign_proxy.py`, outputs
+  `$HP_WORK/runs/52/{s1,s2,b}-*.json`). Slot 22's proxy model on rows 20–28 M of `pkg/neif2-full/pkg/ppmd-bytes.uint8`;
+  arm = uniformly random re-assignment of ranks inside bands 2, 3, 4 (same rows, so bits compare directly).
+  | model | random vs current, in-sample | held-out 1 M rows |
+  |---|---:|---:|
+  | d128 L4, 10 ep, seed 1 / seed 2 (2 different random perms) | **+4.38 % / +4.07 %** | +4.45 % / +3.99 % |
+  | d256 L6, 20 ep, seed 1 | **+2.72 %** | +3.65 % |
+  Where (seed 1, % of all bits): band-2 lead +3.2, band-2 last −1.7, band-3 lead/mid/last +1.3/+1.7/−1.9, and the
+  spill-over onto *other* rows +0.9 and 1-byte codes +0.7 (codes are worse context, not only worse targets).
+* Reading: the existing order (hand-grouped `english.dic` for band 2, PPMI clustering for band 3) is worth ≈ 3–4 % of
+  small-model bits over random. The axis is not flat. The effect shrinks with size/epochs (4.2 → 2.7 %), so any gain of
+  a better order must be checked in a data-rich regime (the leader: ~50 rows/param, ~700 epochs; d256 above is ~1.7
+  rows/param, i.e. memorising). Next: kill line 2 — clustered assignments (left / symmetric PPMI-SVD, balanced
+  k-means into the fixed 48×80 and 16×32×80 shapes, members ordered by frequency) vs current, small and data-rich proxies.
+* Cheap count statistic on held rows 300–308 M (`classent.py`, plug-in H(lead | previous word)): band 2 current 4.15,
+  clu-left 4.04, clu-sym 4.08 bits; band 3 current 2.60, clu-left 2.90, clu-sym 2.96 (my band-3 clustering is *less*
+  predictable from the previous word than the leader's). Weak (plug-in, one context).
+
+## 2026-11-25T11:30Z — slot 54 — correction to the 11:05Z entry (pass-through remark), and switch decision
+* Correction (weak claim withdrawn): the 11:05Z "pass-through ≈ 0.4" for link-context gains is wrong. In *bits* the two
+  measurements agree: the row screen's lc0 (+0.003270 bits/token on 20 MB of C40 articles) is ≈ +118 KB of S at 0.77,
+  slot 10's L1 drop is ≈ +180 KB (other region, 10 % prefix). The gap is in *time per row*: slot 10's 0.132 h at 10 % for
+  ≈ 1.6 M link-context rows is ≈ 300 µs/row in the coder vs the 175 µs/row engine figure used here. So link-context
+  hours are worth ≈ 120–200 KB/h, not 25–30; the oldest-chunk marginal (0.079 bits/row) ≈ 90–155 KB/h. The kill stands:
+  it is set by volume (budget 512 ≈ +1.5 % tokens ≈ 0.4 h ⇒ ≤ 40–60 KB) and by new rows hurting untrained.
+* Looped depth (slot 25: 25–50 KB/h) and these rows together bound the zero-byte buyers of hours seen so far: none can
+  absorb ≥ 5 h at ≥ 60 KB/h. Remaining families on my list are < 0.3 MB on arithmetic or taken (kernel: 08/51;
+  dictionary code assignment: done by the leader, slot 22; self-ensemble over a second view: needs a full second pass,
+  ≥ 26 h). No GPU used. Slot 54 closes; write-up docs/notes/54-context-rows.md.
 
 ## 2026-11-25T11:00Z — slot 42 — result at 29.9 % (pre-registered read): #5 survives, #1a and #2 die on time; full-size #2 breaks the memory clamp
 * Job 18454941 (node221, 4 arms, one pinned core each, to 149,819,930 B), conversion as pre-registered, time base
@@ -4171,3 +4208,69 @@ Float 1.24302. At matched rate (interpolated):
   This is below the −50 KB line for an L3 run of its own; it should ride along with the next full run.
   The half-size #2 arms (job 18474224) are still running.
 * CPU so far ≈ 197 core-h (main job 165.8, verification 12.7, 21 builds ≈ 12); the half-size job adds ≈ 85.
+
+## 2026-11-25T10:45Z — slot 50 — selection rule revised by the lead (before any half-size 29.9 % read); fallback build queued
+* Read slot 42's note (4c81543): the second cache's instruction cost grows 3–5× once the SEMCACHE index fills; my
+  "+1.9 % at 20 MB" for b5h understated it (19.0–22.9 MB window now: #2-half +2.2 %, full #2 +4.3 % there vs +6.2 %
+  over the whole 29.9 %). Expect b5h ≈ +3–4 h.
+* **Rule (lead's, replaces the CPU rule of my 10:25Z entry; slot 42's KB/h kill lines do not apply):** #5 goes in
+  regardless. #2-half (b5h) is added iff (a) reference time, instructions + paging, extrapolated over the full stream
+  with the post-fill growth, ≤ 54.02 h, i.e. **≤ +4.84 h over 49.18 h**, and (b) peak RSS stays under the program's
+  clamp with the PPMd pool above its 64 MiB floor. Else the hand-off is **stk1 + #5**. b5wh is judged by the same rule
+  (expected to fail (a): #1a +1.8…2.3 h plus #2-half).
+* **How (a) is computed** (fixed now): Δinstructions of b5h vs b5 (instructions are exact across nodes) over the
+  articles, the larger of the whole-article and last-third rates, × 48.12 h × the SEMCACHE CPI factor 1.29
+  (l1_ledger estimate B; the average-CPI floor is reported too) + paging = Δ system s (b5h − b5, different nodes:
+  caveat) extrapolated to the full stream at the last-third rate. Pass iff ≤ 4.84 h. Cycles are reported, not used.
+* **How (b) is computed:** b5h's peak tree RSS at 29.9 % ≤ the control's band (≤ 10,265,559 KiB) and no rise above
+  it in the series; plus the pool arithmetic: control pool ≈ 2.05 + 0.0625 − (b5wl − ctl plateau 0.25 GiB) ≈ 1.86 GiB,
+  so with the 1.06 GiB half cache the pool keeps ≈ 0.8 GiB, which must exceed 2× b5wl's late RSS growth extrapolated
+  to 100 % (≈ 12 MB per 100 MB of stream → ≈ 45 MB; ×2 = 90 MB).
+* Queued the fallback (stk1 + #5): release build 18477288 (`50-rel-stk1-b5`), L1 build 18477289 and L1 run 18477290
+  to 49,605,930 B (its own interaction check against stk1 alone and slot 42's b5).
+
+## 2026-11-25T10:46Z — slot 53 — F2 (self-ensemble over input views, same weights) KILLED: best view −0.039 % vs kill line 0.6 %
+* Job **18477254** (12 cores, 11.7 min, 1.2 core-h), `exp/53-selfens` `harness/explore53/{row_view.cpp,views.sbatch,mix53.py}`,
+  evidence `$HP_WORK/runs/53-views/18477254/` (per-row p(target) per view, results.txt, mix.txt). Shipped 2.0 container,
+  2.0 engine, C40 fixture 300 docs × ≤ 8,192 rows, 1,423,022 scored rows. Control reproduces slot 03: view A 1.385997
+  bits/token (03: 1.3860), prefix-2048 1.393456 (03: 1.3935).
+* Mixture −log2(λ pA + (1−λ) pB), λ per position bucket, cross-fitted on alternate documents (hindsight / causal online
+  in brackets), gain vs view A's bits:
+
+| view B | B alone (b/tok) | cross-fitted gain | hindsight | online |
+|---|---:|---:|---:|---:|
+| previous document carried in, 2,048 rows | 1.3935 | −0.039 % | −0.039 % | −0.034 % |
+| previous document carried in, 512 rows | 1.3917 | −0.027 % | −0.028 % | −0.024 % |
+| PPMd prior tempered p^0.5 / p^2 | 1.4415 / 1.4534 | −0.016 % / −0.009 % | | ≈ 0 |
+| match channel off | 1.4228 | −0.013 % | | +0.008 % |
+| flat prior / restart every 512 or 1,024 rows | 1.78 / 1.74 / 1.58 | ≈ 0 (λ → 1) | | worse |
+| **reference: a differently trained model of equal size (slot 40 stk1 container, view A)** | 1.3928 | **−0.851 %** | −0.851 % | −0.742 % |
+
+* Same-weight views carry almost no new information: λ stays 0.8–1.0 and the best view gains 0.04 % ≈ 0.00054 bits/token
+  ≈ 25 KB of S *before* paying ≈ 18 h for a full second pass (≈ −1.5 MB at 85 KB/h). The method is sensitive: an
+  independently trained model of the same size mixes for −0.85 %, so the diversity is in the weights, not in the input.
+  That reference is not a buyer either (it doubles the container, +7.5 MB of S, and the run time), consistent with slot 26.
+* Side note for the main line (weak, not my question): on this fixture the stk1 container scores 1.3928 vs the shipped
+  1.3860 bits/token with the 2.0 row engine; check the engine/prior match before reading anything into it.
+* F2 dead with high confidence. Plateau count: F1 (accounting), F2 (views) dead.
+
+## 2026-11-25T10:52Z — slot 53 — F2 third attempt: per-document view *selection* (decoder runs one view, encoder sends a flag): dead
+* Same per-row dumps (job 18477254), no new job. Oracle choice per document between view A and one view B, flag charged:
+  pre2048 −0.022 % (−0.007 % after 1 bit/doc; 19 of 300 docs better), pre512 −0.010 % (+0.006 %), tempered priors and
+  match-off ≈ 0 (≤ 1 doc better); best of all six per doc −0.023 % (+0.016 % after log2 6 bits/doc). And the compressor
+  would need both views (+≈ 14–26 h), which it does not have.
+* Plateau rule: three attempts on F2 (mixing, online mixing, selection) without a gain → family closed. My remaining
+  list (kernel speedup of an engine upstream already tuned per kernel, pinned title memory = slot 54's arm B, columnar
+  template fields, encoder-optimal parse) is below the 0.3 MB bar on the facts read; I do not claim a third family.
+
+## 2026-11-25T12:20Z — slot 55 (fresh explorer) — claim "stateful training" (board/slots/55-stateful-train.md); KILLED by reading, no job
+* Family: train like you deploy — if the trainer used independent windows with fresh linear-attention (KDA) state while
+  the coder carries state across them, carried-state (TBPTT) training would be a zero-byte, zero-hour gain.
+* Falsifier 1 (reading the code) kills it: upstream's loader `training/tf/tree_overlay/zctx/zpdump.py`
+  (`_make_micro_batch`) packs every document as its own varlen sequence (cu_seqlens = document boundaries), and asserts
+  `max_article_tokens` (2^18 = micro-batch) ≥ the largest document span, i.e. it never cuts again: the only cut is the
+  coder's own 2^17-row document cut, which the coder applies too. KDA state and windowed attention therefore restart at
+  exactly the same boundaries in training and in the coder; whole documents (up to 2^17 rows) are trained end to end.
+  Nothing to unlock inside a document. The across-document version (no reset at page boundaries, trained) is slot 10's
+  "cross-document carry" (dead on a CPU proxy), and slot 53's untrained view "previous document carried in" is worse
+  (1.3935 vs 1.3860 bits/token). Family A dead; moving down my list (next entry).

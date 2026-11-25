@@ -181,6 +181,11 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T08:45Z	runtime	43-key-pn	-2.5	extrapolated	
 2026-11-25T08:45Z	runtime	43-nbweight	-7.3	extrapolated	
 2026-11-25T08:45Z	runtime	43-skip	-177.0	extrapolated	
+2026-11-25T11:05Z	explore	54-rem256	-212.0	extrapolated	
+2026-11-25T11:05Z	explore	54-rem512	-102.0	extrapolated	
+2026-11-25T11:05Z	explore	54-rem1024	-41.0	extrapolated	
+2026-11-25T11:05Z	explore	54-lc128	-70.0	extrapolated	
 2026-11-25T11:00Z	runtime	42-b5-bitlnoreset	145.7	extrapolated	
 2026-11-25T11:00Z	runtime	42-b5w-semwide	13.8	extrapolated	
 2026-11-25T11:00Z	runtime	42-b5wl-sem12full	-357.6	extrapolated	
+2026-11-25T10:46Z	explore	53-view-pre2048	-1505.0	extrapolated	

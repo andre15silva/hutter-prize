@@ -246,7 +246,7 @@ def evaluate(arm, ref, T, max_step=None, now=None, replay=False):
     if not own_gates and status["loss_minus_ref"] is not None and step > T["LOSS_AFTER"] and status["loss_minus_ref"] > T["LOSS_HARD"]:
         A("loss_vs_ref", "hard", step, epoch, round(loss, 5), round(rloss, 5), "ref + %.3f" % T["LOSS_HARD"])
     pr = status["proxy_ratio"]
-    if pr is not None and (pr < T["PROXY_LO"] or pr > T["PROXY_HI"]):
+    if not own_gates and pr is not None and (pr < T["PROXY_LO"] or pr > T["PROXY_HI"]):
         A("proxy_ratio", "hard", step, epoch, round(proxy, 1), round(rproxy, 1),
           "ratio in [%.2f, %.2f], observed %.3f" % (T["PROXY_LO"], T["PROXY_HI"], pr))
 
