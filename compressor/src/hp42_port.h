@@ -35,6 +35,16 @@
 #ifndef HP42_SEM_L12
 #define HP42_SEM_L12 0
 #endif
+// HP42_SEM_L12_HALF (with HP42_SEM_L12): the layer-12 instance at half size, key ring 2^23 and 2^17 buckets per
+// SimHash table (17 hash bits; about 1.06 GiB instead of 2.05), as slot 43's replay suggested; the release
+// instance keeps its geometry.  SemInit / SemByteStart then read the ring size and the hash bits of the
+// instance from Predictor::snlog_ / sb_.
+#ifndef HP42_SEM_L12_HALF
+#define HP42_SEM_L12_HALF 0
+#endif
+#if HP42_SEM_L12_HALF && !HP42_SEM_L12
+#error "HP42_SEM_L12_HALF needs HP42_SEM_L12"
+#endif
 
 #if HP42_SEM_L12
 namespace hp42 {
@@ -42,6 +52,7 @@ namespace hp42 {
 // src/tf1/opt/model_opt.cpp, read at the next byte start); 192 = D
 inline float g_l12key[192];
 constexpr int kL12Layer = 12;
+constexpr int kL12HalfNLog = 23, kL12HalfB = 17;
 constexpr unsigned long long kL12Seed = 0x5EC0CAC4E2ULL ^ 1ULL * 0x9E3779B97F4A7C15ULL;
 }  // namespace hp42
 #endif

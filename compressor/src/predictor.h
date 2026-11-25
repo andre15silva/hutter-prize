@@ -109,6 +109,10 @@ class Predictor {
   const float* skey_ = nullptr;
   uint64_t sseed_ = 0x5EC0CAC4E2ULL;
   unsigned int sem12_col_ = 0;   // its final-mixer column
+#if HP42_SEM_L12_HALF
+  int snlog_ = semantic_cache::kNLog;   // geometry of the instance *sp_ (SemInit, SemByteStart)
+  int sb_ = semantic_cache::kB;
+#endif
 #endif
   cache_hit::State treff_;
   adaptive_depth::State adepth_;

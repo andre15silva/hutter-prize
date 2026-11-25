@@ -866,6 +866,11 @@ static void* SemTable(size_t bytes, bool reg) {
 #endif
 __attribute__((noinline)) COLD_SIZE_ATTR void Predictor::SemInit() {
   using namespace semantic_cache;
+#if HP42_SEM_L12_HALF
+  // slot 42: the geometry of this instance (Hp42SemByteStart sets it): ring 2^snlog_, 2^sb_ buckets per table
+  const uint32_t kN = 1u << snlog_;
+  const int kB = sb_;
+#endif
 #if HP42_SEM_L12
   semantic_cache::State& s = *sp_;   // slot 42: the instance being started
 #else
@@ -930,6 +935,11 @@ __attribute__((noinline)) COLD_SIZE_ATTR void Predictor::SemInit() {
 
 __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   using namespace semantic_cache;
+#if HP42_SEM_L12_HALF
+  // slot 42: the geometry of this instance (Hp42SemByteStart sets it): ring 2^snlog_, 2^sb_ buckets per table
+  const uint32_t kN = 1u << snlog_;
+  const int kB = sb_;
+#endif
 #if HP42_SEM_L12
   // slot 42: the instance *sp_; the top-1 path stage was started by
   // Hp42SemByteStart (once per byte, before either instance)
@@ -1089,11 +1099,11 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   size_t bix[kL * kProbe];
   {
     const uint32_t part = (uint32_t)((((uint64_t)strom_pb + 1u) * 0x9E3779B97F4A7C15ull) >> (64 - kB));
-    int32_t dh[kL * kB];
+    int32_t dh[kL * semantic_cache::kB];   // (slot 42: sized for the largest geometry)
     SemDotPm1<kD>(&s.hyp[0][0], kL * kB, s.ck, dh);
     for (int tb = 0; tb < kL; ++tb) {
       uint32_t h = 0;
-      int32_t ad[kB];   // |dot| per bit position (position kB-1-j for hyperplane j)
+      int32_t ad[semantic_cache::kB];   // |dot| per bit position (position kB-1-j for hyperplane j)
       for (int j = 0; j < kB; ++j) {
         const int32_t d = dh[tb * kB + j];
         h = (h << 1) | (d > 0 ? 1u : 0u);
@@ -1102,7 +1112,7 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
       h ^= part;
       s.chb[tb] = h;
       // the kFlip least certain positions, ties to the lower position
-      int ord[kB];
+      int ord[semantic_cache::kB];
       for (int pp = 0; pp < kB; ++pp) {
         int j = pp;
         while (j > 0 && ad[ord[j - 1]] > ad[pp]) { ord[j] = ord[j - 1]; --j; }
@@ -1604,10 +1614,18 @@ __attribute__((noinline)) void Predictor::Hp42SemByteStart(int pb) {
   TreffByteStart(pb & 0xFF);
   skey_ = tf1_engine_ ? tf1_engine_->LastKey() : nullptr;
   sseed_ = 0x5EC0CAC4E2ULL;
+#if HP42_SEM_L12_HALF
+  snlog_ = semantic_cache::kNLog;
+  sb_ = semantic_cache::kB;
+#endif
   sp_ = &sem_;
   SemByteStart(pb);
   skey_ = hp42::g_l12key;
   sseed_ = hp42::kL12Seed;
+#if HP42_SEM_L12_HALF
+  snlog_ = hp42::kL12HalfNLog;   // slot 42 / slot 43: the half-size layer-12 cache
+  sb_ = hp42::kL12HalfB;
+#endif
   sp_ = sem12_;
   SemByteStart(pb);
   sp_ = &sem_;
