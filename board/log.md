@@ -4696,3 +4696,27 @@ Float 1.24302. At matched rate (interpolated):
   targeted rows. Fourth compute-for-bits buyer at fixed bytes after slots 25, 53, 56, and the only one below zero.
 * Compute: GPU ≈ 1.2 GPU-h (73 min of A100), CPU ≈ 1.2 core-h. Slot 58 closes; no third family claimed (rest of my list is
   below the 0.3 MB bar, see board/slots/58-pause-rows.md and docs/notes/58-pause-rows.md).
+
+## 2026-11-25T15:40Z — slot 61 (fresh explorer) — claim `61-doc-head` and kill by reading + measured arithmetic
+* Claim: `board/slots/61-doc-head.md` (pinned document head — title, lead, current heading — kept visible to the four
+  softmax-attention layers for rows beyond their 2,048-row window; zero bytes, retrained).
+* Pre-registered kill line (written with the claim): dead if the measured long-reach value available to the softmax
+  layers beyond 2,048 rows cannot carry 0.3 MB of S.
+* Killed by reading, no compute spent:
+  1. The leader already feeds what the head would carry: title rows (losing them costs a trained model 0.8–0.9 MB),
+     heading reminders (1.0), text-start head lines (2.0), aliases, link context (docs/landscape.md §1.3).
+  2. The 12 KDA layers carry whole-document state; documents are trained as single sequences (slot 55's reading).
+  3. Upper bound from measured reach curves: retrained 1024→2048 is worth 0.008 bits/token (slot 20, job 18382148);
+     untrained halvings shrink ~3.4× per doubling (512: +0.062, 1024: +0.018), so retrained 2048→∞ ≲ 0.008/3.4 ×
+     (1 + 1/3.4 + …) ≈ 0.0034 bits/token ≈ 0.16 MB of S even for unlimited reach of all four layers; neif 1.0's trained
+     2048→2560 point (≈ −33 KB full-stream) agrees in scale. A K = 64–128-row head is a subset of that reach. Ceiling
+     ≈ 30–100 KB < 0.3 MB. Moving to the next family on my list.
+
+## 2026-11-25T15:55Z — slot 61 — slot closed, no second family above the bar
+* Collision found after claiming: slot 54's arm B (title-reminder rows, job 18477231) covers the same family; kill stands.
+* Refined bound (power-law fit to slot 20's untrained 512/1024/1536 points, 44 % retention from its retrained 1024 arm):
+  unlimited softmax reach beyond 2,048 rows is worth ≈ 0.003–0.006 bits/token ≈ 0.15–0.27 MB of S gross. Applies to any
+  "longer retrained reach" idea, not only to mine.
+* The other seven families on my pre-reading list die on facts already measured (table in docs/notes/61-doc-head.md:
+  slot 08 int kernel, slot 59 layout, 48/23 weight coding, page id already fed, dictionary already shipped once).
+* Compute: 0 CPU core-h, 0 GPU-h.

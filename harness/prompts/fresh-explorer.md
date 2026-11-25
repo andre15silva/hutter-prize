@@ -152,6 +152,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   PPMd, only 19 % of early fusion survives late mixing, best case −60 KB for +3.3 h). Retired.
 * 58: uncoded "pause" rows after spaces (compute per byte at fixed weight bytes): worse at every size (+0.95..+1.76 %
   in-sample, growing with size) and +3.5 h. Retired.
+* 61: keeping the article head (title, lead, current heading) visible to the softmax layers beyond 2,048 rows: already
+  fed by the leader or claimed by 54; even unlimited retrained reach is ≈ 0.003–0.006 bits/token (≤ 0.27 MB before its
+  attention time). Retired by reading.
 * 59: within-article layout (summary blocks such as categories and interwiki moved up to the title). Active.
 Anything listed here is taken, including its close variants.
 
