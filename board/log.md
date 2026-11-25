@@ -4721,7 +4721,7 @@ Float 1.24302. At matched rate (interpolated):
   slot 08 int kernel, slot 59 layout, 48/23 weight coding, page id already fed, dictionary already shipped once).
 * Compute: 0 CPU core-h, 0 GPU-h.
 
-## 2026-11-25T16:30Z — lead — round 3 status and compute
+## 2026-11-25T15:40Z — lead — round 3 status and compute
 * Round 3 closed so far: 51, 52, 53, 54, 56, 57, 58 (measured) and 61 (by reading). All below the 0.3 MB bar; the four
   compute-for-bits ideas (25, 53, 56, 58) each buy ≤ 40 KB per CPU hour or lose bits outright. Slot 62 started.
 * Rolling 7-day use (sacct, this project's jobs only): 716 GPU-h on GPUs + 4,502 CPU core-h (≈ 281 GPU-h at 1/16)
