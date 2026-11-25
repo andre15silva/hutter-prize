@@ -32,3 +32,15 @@ If it survives: a ladder-rung variational QAT run (≤ 5 GPU-h) at equal coded b
 7. canonical (case/entity/whitespace-normalised) transformer view + CM residual (0.1–0.3 MB);
 8. metadata into the transformer (≈ 0.3 MB, likely 09/53);
 9. price of an hour via a faster transformer kernel (contingent on buyers, ≤ 0.5 MB).
+
+## 2026-11-25T17:00Z — first pick killed by reading; second family claimed
+Per-weight precision died on slot 48/46 measurements (K-FAC diagonal no guide: ×4.7 vs ×1.9; flips wrong sign; REC
+overhead > ideal gain; int4-bandwidth kernel; 10–13 % QAT retention). See board/log.md 17:00Z.
+
+**Second family (claimed): QAT retention r of a capacity change.** Questions the r = 1 that closed the size axis
+(slot 28) and that slot 64's reallocated widths will also need. Measured on slot 33's ladder with slot 48's QAT
+harness: matched {ctl, ×0.5-MLP} pairs, prune mode at k10/k20/k40 and from scratch at k40, QAT 12 epochs at the
+p2l2x20 price per stored bit; r = ΔCE_int4 / ΔCE_bf16. Kill line in board/log.md 17:05Z (dead if r ≥ 0.75 with no
+fall in ln N; survives if extrapolated r ≤ 0.60). Not assumed: that QAT cannot change a capacity gap because it adds
+no parameters; that smaller models are less quantisation-robust (LLM lore, held-out regime).
+Branch exp/66-r-qat (worktree $HP_WORK/wt/66), runs $HP_WORK/runs/66-rqat/.

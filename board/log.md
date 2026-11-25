@@ -4930,6 +4930,51 @@ Float 1.24302. At matched rate (interpolated):
 * Evidence: $HP_WORK/runs/65-wctx/s65ctx.18481700.out, s65_shipped.tsv (per tensor); script s65_varctx.py
   (branch exp/65-wctx). CPU: < 0.05 core-h. GPU: none.
 
+## 2026-11-25T17:00Z — slot 66 (fresh) — first pick KILLED BY READING: per-weight precision by sensitivity (variational / REC weights)
+* Claim: board/slots/66-per-weight-precision.md (questions "3.0 bits/weight": every weight in a row has the same step;
+  water-filling over per-weight sensitivity + space-filling 0.254 b/w, coded at KL cost without side info).
+* Killed on slot 48's and 46's measurements, no compute spent: (1) slot 48 ran the per-weight sensitivity allocation in
+  PTQ (ECSQ with K-FAC-diagonal RDO, λ 32): the K-FAC diagonal predicts ×1.9 of RTN's loss, measured ×4.7, i.e. the
+  diagonal Fisher is no guide to which weights can be coarse; one-step code flips predicted by gradient + K-FAC go the
+  wrong sign even at 15.6 k flips ("codes co-adapted far beyond the quadratic model"); REC over every weight costs
+  ≈ 340 KB of overhead against a ≤ 208 KB ideal free-energy gain. (2) The 1.46 b/w K-FAC-weighted gain lives in rotated
+  bases (+10–20 h of run-time transforms); the diagonal part (per-input-column steps) is 0.118 b/w at high rate and the
+  free relu² gauge version measured worse at equal bytes. (3) Per-weight precision below the row needs finer-than-int4
+  weights in the kernel; the transformer is bandwidth-bound on its int4 weights (~25 GB/s, slot 64's arithmetic), so
+  int8 storage roughly doubles the 26.5 h. (4) Precision reallocation by sensitivity keeps 10–13 % after QAT (slot 46).
+  Best case 0.118 b/w × ≤ 0.28 retention ≈ ≤ 75 KB of S. Below the 0.3 MB bar.
+* The rest of my first list also died on reading: paid-twice (slot 64 read hrules/hfaq), program bytes (slot 11, ≤ 16 KB),
+  complement objective (slot 09 measured ≤ 3 % of training effort redirectable), epoch scaling (slot 28: training length
+  saturated at this size), canonical views / markup (slot 45: ≈ 4 KB), hours (slot 45: ≤ 0.25–0.45 MB if every hour sold).
+
+## 2026-11-25T17:05Z — slot 66 — second family claimed + PRE-REGISTRATION: QAT retention r of a capacity change (questions r = 1)
+* Number questioned: slot 28 closed the size axis with bf16 prune gaps (×0.5: +0.071 at e16; ×0.75: +0.027…+0.036
+  projected) converted at r = 1, where r = (int4 gap after QAT) / (bf16 gap before QAT) between two widths. 28 itself
+  called r "the decisive unmeasured assumption" (r = 0.6 ⇒ −1.14 MB at d ≈ 280); slot 33 §5 lists QAT retention as
+  something the ladder cannot see. Every other bf16→QAT transfer measured here was far below 1 (training-state gain 20 %,
+  precision reallocation 10–13 %, Muon wd0 ≈ 5 %, PTQ lattice/trellis gains reversed). If the int4 gap scales with the
+  bf16 capacity (memorised detail QAT cannot hold), a smaller model loses less in QAT and r < 1.
+* What changes if r is wrong: ΔS(×0.5) = 3.31·r − 2.2 MB and ΔS(×0.75) = 1.49·r − 1.1 MB (container ×2 at equal b/w,
+  s 0.765, before freed run time: ×0.5 frees ≈ 6.5 h at 46 s/unit). r = 0.5 ⇒ −0.55 / −0.36 MB; r = 1 ⇒ +1.1 / +0.4.
+  It also decides whether slot 64's reallocated widths (pg768) can pay after QAT.
+* Experiment (≤ 5 GPU-h, account 2026-259, 1 A100 per arm): slot 48's ladder QAT harness (upstream 06_qat, c1 size term),
+  12 QAT epochs, λ = 5.4e-9 × 487.3 M / T_rung (same price per stored bit as p2l2x20: k40 2.11e-7, k20 1.07e-7,
+  k10 5.30e-8), parents = slot 33's matched prune-mode pairs ftlr0.0005 {ctl, p05} at e16 on k10/k20/k40, plus the
+  from-scratch cooled pair k40 {ctl.c64, p05.c64}. Per pair: ΔCE_bf16 from results.tsv; ΔCE_int4 = strict in-sample
+  bits/token of the baked models; Δbytes from bake48's KT code lengths; r = ΔCE_int4 / ΔCE_bf16; rung S-proxy
+  0.765·ΔCE_int4·T/8 + 2·Δbytes.
+* **Kill line:** r ≥ 0.75 on every prune-mode pair and no fall of r with ln N (ln-N fit at N = 9.29 M ≥ 0.75) ⇒ dead (both
+  widths ≥ +0.0 MB). **Survives** only if the ln-N extrapolated r ≤ 0.60 (≤ −0.2 MB on 28's measured gaps before
+  freed hours); 0.60–0.75 is reported as weak, no full-scale request. A smaller model taking ≥ 0.2 b/w more than the
+  control at the same λ counts against it through the S-proxy.
+
+## 2026-11-25T17:15Z — slot 66 — r-QAT arms submitted (pre-registered 17:05Z)
+* Runner harness/slot66/arm66.sh on exp/66-r-qat@ace4eee (slot 48's arm48.sh + PARENT/DMLP), MODE c1, 12 QAT epochs,
+  1 A100 each, account 2026-259. Runs $HP_WORK/runs/66-rqat/<rung>/<arm>, logs $HP_WORK/runs/66-rqat/logs/.
+* k40 (λ 2.11e-7): ft-ctl 18481764, ft-p05 18481765, sc-ctl 18481766 (scratch ctl.c64), sc-p05 18481767 (p05.c64).
+* k20 (λ 1.07e-7): ft-ctl 18481769, ft-p05 18481770; k10 (λ 5.30e-8): ft-ctl 18481771, ft-p05 18481772 (afterok 18481764).
+* Expected ≈ 3 GPU-h in total; cap 5 GPU-h.
+
 ## 2026-11-25T17:15Z — slot 46 — L1 slope of m46d3x20 = 0.746: kill confirmed (ΔS −2.3 KB); slot 46 closed
 * ltbuild 18477469 (exp/24-build@4249601, -DL1_HARNESS=1 -DL1_DUMP=1, m46d3x20's FNV), l1run 18477470 (STOP 49,605,930,
   4 cores, 5:14 h, $HP_RUNS/46-slope/46-d-m46d3x20/), analysis 18481768 (`l1_slope.py` of exp/24-proxy-slope →
