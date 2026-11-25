@@ -19,6 +19,13 @@
 #include "mix_select.h"
 #include "final_mix.h"
 #include <cmath>
+#ifndef HP49_GLN
+#define HP49_GLN 0
+#endif
+#if HP49_GLN
+#include "gln49.h"
+namespace gln49 { State st; unsigned long long ctx_aux = 0; }
+#endif
 
 #include "transformer_gate_ctx.h"
 #include <vector>
@@ -218,7 +225,12 @@ unsigned int Discretize(float p) {
   AddMixer(0, manager_.line_break_, 0.0007);
   AddMixer(0, manager_.longest_match_, 0.0005);
   AddMixer(0, manager_.mx19cxt, 0.002);
+#if HP49_GLN
+  gln49::Init();
+  AddMixer(0, gln49::ctx_aux, 0.0005);   // slot 49: auxiliary_context_ x halfspace code (FwSetInput)
+#else
   AddMixer(0, manager_.auxiliary_context_, 0.0005);
+#endif
   AddMixer(0, manager_.mx18, 0.001);
   AddMixer(0,manager_.mx7, 0.001);
   AddMixer(0, manager_.wordscxt, 0.005);
@@ -284,6 +296,13 @@ __attribute__((noinline)) float Predictor::L1AuxPr() {
 }
 #endif
 __attribute__((noinline)) void Predictor::FwSetInput(unsigned int i) {
+#if HP49_GLN
+  // slot 49: the context of the layer-0 mixer of auxiliary_context_ (set just
+  // before this call in Predict(), read by Prime() just after it)
+  gln49::ctx_aux = gln49::st.host == 2
+      ? manager_.auxiliary_context_ * ((1ull << gln49::st.m) + 1ull) + gln49::st.code
+      : manager_.auxiliary_context_;
+#endif
   fw_index_ = i;
   layers_[0].SetInput(i, fw_slot_output);
 }
@@ -354,6 +373,15 @@ __attribute__((noinline)) void Predictor::KtxSelect() {
   // their form; gated zones and bytes without a row keep the zone row.
   const bool live = manager_.tf1_gate_ctx1 == 0 && tf1_slot_->KtxLive();
   // selector: path state x confidence class
+#if HP49_GLN
+  if (manager_.bit_context_ == 1u)   // first bit of a byte: the halfspace code of the state
+    gln49::Byte(live, tf1_engine_ ? tf1_engine_->LastHidden() : nullptr);
+  if (gln49::st.host == 1 && live) {
+    mix_select::ctxa = mix_select::kBase
+        + (unsigned long long)tf_path::Sel24() * (1ull << gln49::st.m) + (gln49::st.code - 1u);
+    return;
+  }
+#endif
   mix_select::ctxa = live ? mix_select::kBase + (unsigned int)tf_path::Sel24()
                            : manager_.tf1_gate_ctx1;
 }
