@@ -3408,3 +3408,58 @@ Float 1.24302. At matched rate (interpolated):
   SRC = exp/24-build@4249601, `-DL1_HARNESS=1 -DL1_DUMP=1 -DFX_WEIGHTS_FNV=<stk1>`, builds/40-d-stk1), run 18462319
   (`l1run.sbatch` of exp/24-build, 2 cores, STOP_BYTES 49,605,930 = p2l2x20's dump 18398061), out `$HP_RUNS/40-slope/`;
   then `l1_slope.py` against the p2l2x20 and ship dumps. ≈ 15 core-h.
+
+## 2026-11-24T22:36Z — slot 45 — M1 loss map extended to p2l2x20 49.6–75.2 MB (automatic entry; full table in /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/45-headroom/lossmap2.report.txt)
+### articles — p2l2x20, range 49.6-75.2 (25.55 MB of stream, final 4766221 B, 1.4921 bits/B; tf alone 1.5475)
+| class | bytes % | final bits % | bits/B final | tf | fxcm | PPMd | CM gain tf-final (bits/B) | share of CM gain | bytes final<tf % | best single expert tf/fx/pp % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| page head/comment lines | 0.98 | 0.71 | 1.086 | 1.193 | 1.371 | 1.942 | 0.107 | 1.9 % | 44.8 | 72/20/8 |
+| non-English: Unicode | 1.94 | 0.90 | 0.695 | 0.730 | 1.055 | 1.389 | 0.035 | 1.2 % | 37.2 | 80/14/6 |
+| non-English: interlang links | 2.08 | 1.42 | 1.017 | 1.078 | 1.480 | 2.413 | 0.062 | 2.3 % | 51.6 | 71/21/8 |
+| tables | 1.60 | 0.95 | 0.881 | 0.944 | 1.153 | 1.971 | 0.064 | 1.8 % | 53.7 | 69/24/6 |
+| templates/infobox | 5.39 | 2.56 | 0.709 | 0.764 | 0.950 | 1.703 | 0.055 | 5.4 % | 55.7 | 72/22/6 |
+| links | 21.30 | 19.01 | 1.332 | 1.420 | 1.735 | 2.536 | 0.088 | 33.9 % | 55.8 | 66/26/9 |
+| numbers/dates/IDs | 1.28 | 1.82 | 2.124 | 2.170 | 2.683 | 3.594 | 0.046 | 1.1 % | 52.9 | 65/24/12 |
+| rare/unknown words (spelled) | 7.39 | 7.24 | 1.463 | 1.561 | 1.876 | 2.807 | 0.098 | 13.0 % | 58.1 | 66/26/8 |
+| wiki markup | 4.04 | 2.01 | 0.742 | 0.764 | 1.056 | 1.971 | 0.022 | 1.6 % | 48.6 | 76/18/6 |
+| prose | 54.00 | 63.38 | 1.751 | 1.790 | 2.323 | 2.962 | 0.039 | 37.8 % | 51.1 | 70/20/10 |
+| **all** | 100 | 100 | 1.492 | 1.548 | 1.974 | 2.692 | 0.055 | 100 % | 52.5 | 69/22/9 |
+
+### articles — ship, range 18.9-49.6 (30.67 MB of stream, final 5043312 B, 1.3154 bits/B; tf alone 1.3604)
+| class | bytes % | final bits % | bits/B final | tf | fxcm | PPMd | CM gain tf-final (bits/B) | share of CM gain | bytes final<tf % | best single expert tf/fx/pp % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| page head/comment lines | 0.83 | 0.69 | 1.090 | 1.181 | 1.400 | 1.923 | 0.092 | 1.7 % | 45.1 | 73/19/7 |
+| non-English: Unicode | 0.93 | 0.48 | 0.687 | 0.712 | 1.113 | 1.481 | 0.025 | 0.5 % | 35.8 | 83/12/5 |
+| non-English: interlang links | 1.02 | 0.63 | 0.806 | 0.856 | 1.197 | 2.048 | 0.050 | 1.1 % | 52.1 | 73/19/8 |
+| tables | 4.18 | 1.74 | 0.548 | 0.592 | 0.728 | 1.321 | 0.044 | 4.1 % | 51.1 | 75/20/5 |
+| templates/infobox | 5.63 | 3.21 | 0.749 | 0.790 | 1.030 | 1.658 | 0.041 | 5.1 % | 53.5 | 74/20/6 |
+| links | 25.75 | 22.19 | 1.133 | 1.201 | 1.466 | 2.096 | 0.068 | 38.9 % | 53.9 | 68/24/8 |
+| numbers/dates/IDs | 1.58 | 2.00 | 1.663 | 1.688 | 2.110 | 2.899 | 0.025 | 0.9 % | 50.8 | 69/20/11 |
+| rare/unknown words (spelled) | 4.77 | 5.71 | 1.576 | 1.668 | 2.001 | 2.765 | 0.091 | 9.7 % | 55.5 | 68/23/9 |
+| wiki markup | 4.82 | 2.10 | 0.572 | 0.589 | 0.865 | 1.688 | 0.017 | 1.9 % | 49.6 | 77/18/5 |
+| prose | 50.49 | 61.26 | 1.596 | 1.628 | 2.152 | 2.737 | 0.032 | 36.1 % | 51.1 | 71/20/9 |
+| **all** | 100 | 100 | 1.315 | 1.360 | 1.757 | 2.380 | 0.045 | 100 % | 51.9 | 71/21/8 |
+* Control: the wide build per-byte dump equals job 18398061 over all 49,605,930 records.
+
+## 2026-11-25T01:00Z — slot 40 — iterative freezing KILLED; L1 slope of stk1 = 0.51 (not 0.765): stk1 ≈ −74 KB
+* Job 18462119 (2 A100, 1:45:03 = 3.50 GPU-h), from frz2, epoch 23: **frzI** (k2 + 86,824 codes that flipped in both
+  frz epochs) 1.4115417 vs **frz3** (k2 only) 1.4113659: **frzI − frz3 = +0.00018 > −0.0005 ⇒ killed** (pre-registered).
+  frz3 vs frz2 −0.00008: the frozen continuation has saturated (frz1 −0.00181, frz2 −0.00227, frz3 −0.00235 vs
+  p2l2x20). Order-0 code bytes: frz3 +5.1 KB, frzI +5.9 KB vs p2l2x20 (not exported).
+* **L1 (4): stk1 container, 10 % prefix** (build 18462318, run 18462319: 2 cores, 4:37 h, out
+  `$HP_RUNS/40-slope/40-d-stk1/`, analysis `l1_slope.py`/`l1_slope_report.py` of exp/24-proxy-slope →
+  `$HP_RUNS/40-slope/analysis/stk1_vs_p2l2x20.json`), reference = p2l2x20's dump 18398061 (same stop, 49,605,931
+  records, stream mismatch 0; Δfxcm +14.9 B, ΔPPMd 0, Δfinal on tf-off bytes 0):
+  * **measured coder output on the prefix: 8,328,073 vs 8,333,072 B = −4,999 B**; transformer alone −9,447 B.
+  * **slope (articles, live): s = 0.512 [95 % CI 0.476, 0.547]**, 10-MB sub-ranges 0.547 / 0.497 / 0.493; redirects
+    0.62; prose 0.53, structure 0.46. d tf/token in articles −0.00228 (0.90 of the full-package ΔCE).
+  * Why lower than 0.765: the gain sits on bytes the transformer finds hard (> 4 bits: −20.1 KB of Δtf) where fxcm is
+    best-but-unsure (s 0.23–0.38 there); on easy bytes the new model is slightly worse (+2.6 / +6.8 KB of Δtf). The
+    re-settled codes trade small losses on confident bytes for gains on surprising ones, and the mix absorbs most of
+    the latter. Slot 24's slopes came from *worse* models (s 0.73–0.79) plus one better (l1x20, 0.85): an improvement
+    of this kind passes through much less.
+  * **Re-extrapolated stk1: ΔS = 0.512 · −0.0025203 · N/8 + 2 · 2,302 = −74.0 KB** (CI −68.5…−79.4; with slot 24's
+    ±0.06 systematic for the unmeasured 90 %: −64…−83 KB). **S ≈ 93,178,000 (−211 KB vs cmix-neif 2.0), extrapolated.**
+    With the same slope the other arms shrink alike (f16s2 e2 ≈ −53, frz1 ≈ −52, frz2 ≈ −62 KB) — inference, not measured.
+* Recommendation: ΔS ≤ −30 KB holds after the measured slope ⇒ an L3 full compress of the stk1 container is warranted
+  (lead's call). For anything else from this family, score with s ≈ 0.5, not 0.765.

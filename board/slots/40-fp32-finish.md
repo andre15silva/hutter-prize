@@ -20,3 +20,7 @@ p2l2x20 never had it. Does the stage improve p2l2x20, and by how much S?
 * stk1 (freeze + 1 fp32-stage epoch): −0.00252, −113 KB, S ≈ 93,139,200 (extrapolated). L1 check running.
 * Averaging milestones: killed (+65…+124 KB). Running: iterative freezing (18462119), L1 (18462319).
 * Note: docs/notes/40-fp32-finish.md.
+
+## Status 2026-11-25T01:10Z (slot done unless the lead extends it)
+* Iterative freezing killed (+0.00018 vs frz3). L1 of stk1: slope 0.512, −4,999 B on the 10 % prefix ⇒ stk1 ≈ −74 KB,
+  S ≈ 93,178,000 (extrapolated). Recommended: L3 full compress of the stk1 container (lead's call). GPU total 28.3 h.

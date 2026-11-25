@@ -1,6 +1,6 @@
 # Slot 40 — upstream's final low-LR "fp32" stage, and freezing the oscillating codes
 
-_Status 2026-11-24T21:10Z. Code: branch `exp/40-fp32-finish` (worktree `$HP_WORK/wt/40`), `harness/gpu/fp32fin/`.
+_Status 2026-11-25T01:10Z. Code: branch `exp/40-fp32-finish` (worktree `$HP_WORK/wt/40`), `harness/gpu/fp32fin/`.
 Runs: `$HP_WORK/runs/40-fp32/`, `$HP_WORK/runs/40-slope/`. Every number names its job; ΔS uses the slot-24 slope 0.765 and
 real NP2 container bytes: ΔS = 0.765 · ΔCE · 487,298,491 / 8 + 2 · ΔC; "extrapolated" = no L1/L3 coder run of that
 container (yet)._
@@ -13,8 +13,13 @@ container (yet)._
   **replicated**: 1.07 M codes that flipped ≥ 2 times over e15–e20, fixed at their majority value, plus one epoch at
   the final lr: −0.00181 (seed 0) and −0.00187 (other data order). The same epoch without the freeze is *worse*
   (+0.00045, +0.00062), so frozen vs unfrozen is −0.0023 / −0.0025.
-* The two partly stack: **stk1 = freeze epoch + 1 fp32-stage epoch: −0.00252 bits/token, container +2.3 KB,
-  ΔS −112.8 KB (band −104…−122), S ≈ 93,139,200 (−250 KB vs cmix-neif 2.0), extrapolated.** L1 check running.
+* The two partly stack: **stk1 = freeze epoch + 1 fp32-stage epoch: −0.00252 bits/token, container +2.3 KB.**
+  At the standard slope 0.765 that is −112.8 KB, but **the L1 check measured this container's own slope at 0.512**
+  [0.476, 0.547] (10 % prefix: −4,999 B coded vs p2l2x20). **Re-scored: ΔS ≈ −74 KB (−64…−83), S ≈ 93,178,000
+  (−211 KB vs cmix-neif 2.0), extrapolated.** The gain sits on bytes the transformer finds hard, where fxcm absorbs
+  most of it. Other arms of this family should be scored with s ≈ 0.5 (f16s2 e2 ≈ −53, frz1 ≈ −52 KB; inference).
+* Iterative freezing (adding codes that oscillate during the frozen epochs) does not help (+0.00018, killed); the
+  frozen continuation saturates after 2 epochs (frz3 −0.00008 over frz2).
 * Averaging the milestones (a18, aema, a15) or majority-voting the codes without training is **worse** (+0.002 to
   +0.003): the last iterate is the best point of the tail.
 * More epochs at the floor lr without freezing do not help (ctl1/ctl1s1 +0.0005). The e16→e20 decline was the cosine lr
@@ -79,10 +84,19 @@ order-0 code bytes are 6–18 KB smaller, net ΔS +65…+124 KB: killed.
 * "More epochs at the floor lr" is not a lever on its own (ctl1, ctl1s1 both worse). Slot 04's l2x40 (no gain from 40 vs
   20 epochs at matched bytes) is the same finding.
 
-## 5. Open / next (lead decides GPU and the full compress)
-* Iterative freezing (pre-registered, job 18462119): from frz2, frzI (k2 + 86,824 codes that flipped in both frz
-  epochs) vs frz3 (k2 only); kill if frzI − frz3 > −0.0005.
-* L1 slope check of the stk1 container (build 18462318, run 18462319): Δcoder / Δtransformer vs p2l2x20 on 0–49.6 MB.
+| frz3 | frz2 + 1 more frozen epoch | 18462119 | 1.4113659 | −0.00235 | (order-0 +5.1 KB) | | |
+| frzI | frz2 + 1 epoch, k2 + 86,824 iterative codes frozen | 18462119 | 1.4115417 | −0.00217 | (order-0 +5.9 KB) | killed | |
+
+## 5. L1 check of stk1 (slot-24 method; build 18462318, run 18462319, 10 % prefix vs p2l2x20's dump 18398061)
+Coder output on 0–49.6 MB: 8,328,073 vs 8,333,072 B (**−4,999 B**); transformer alone −9,447 B; Δfxcm +14.9 B,
+ΔPPMd 0. Slope (articles, live bytes) **0.512 [0.476, 0.547]**, flat over 10-MB sub-ranges (0.547/0.497/0.493);
+redirects 0.62; prose 0.53, structure 0.46. By the transformer's own cost: bytes > 4 bits carry −20.1 KB of Δtf, while
+confident bytes get slightly worse (+9.4 KB). The coder passes on gains on surprising bytes poorly (fxcm best-but-unsure
+bins s 0.23–0.38). Slot 24's 0.765 was measured on *worse* models; it overstates this kind of gain by 1.5×.
+
+## 6. Open / next (lead decides GPU and the full compress)
+* **L3 full compress of the stk1 container** (`$HP_WORK/runs/40-fp32/stk1/export/container.np2.c5`): ΔS ≈ −74 KB
+  after the measured slope, past the −30 KB line.
 * Untested: the fp32 stage on frz2 (or on an iterative-freeze result); a freeze threshold other than ≥ 2 flips; the
   freeze applied inside the QAT schedule (progressive freezing at e15+), which would avoid the extra epoch entirely.
 
@@ -100,4 +114,4 @@ sbatch -A $HP_ACCOUNT --gpus=<n> -t <hh:mm:ss> -J hp-gpu-40-<x> --export=ALL,SLO
 # export: sbatch $HP_WORK/wt/04-qgap/harness/gpu/qgap/export/export_arm.sbatch <arm dir> <model.tch> [outsubdir]
 ```
 Best container: `$HP_WORK/runs/40-fp32/stk1/export/container.np2.c5` (3,485,404 B, sha256 9f2a7d60…); its model
-`stk1/train/milestones/e0001/model.tch`. GPU used by this slot: ≈ 24.8 GPU-h so far (ledger: docs/compute.md).
+`stk1/train/milestones/e0001/model.tch`. GPU used by this slot: 28.3 GPU-h (15 + the lead's +15 extension; 13.6 of it used) (ledger: docs/compute.md).

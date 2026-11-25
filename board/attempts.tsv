@@ -152,3 +152,6 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-24T20:30Z	qat	40-frz1s1	220	extrapolated	post hoc replicate (other data order) of frz1: -0.00187 bits/tok, +2.2 KB container; -83 KB vs p2l2x20
 2026-11-24T20:30Z	qat	40-frz2	234	extrapolated	post hoc: frz1 + 1 more frozen epoch: -0.00227, +4.5 KB; -97 KB vs p2l2x20
 2026-11-24T20:30Z	qat	40-stk1	250	extrapolated	frz1 + upstream 07_fp32 stage 1 epoch: -0.00252 bits/tok, +2.3 KB; -113 KB vs p2l2x20, S ~ 93,139,200
+2026-11-25T01:00Z	qat	40-frz3	236	extrapolated	post hoc: frz2 + 1 more frozen epoch: -0.00235 (saturated); slope 0.765, order-0 bytes
+2026-11-25T01:00Z	qat	40-frzI	226	extrapolated	iterative freezing (+86,824 codes) from frz2: +0.00018 vs frz3, killed; slope 0.765, order-0 bytes
+2026-11-25T01:00Z	qat	40-stk1-l1slope	211	extrapolated	^stk1 re-scored with its own measured L1 slope 0.512 (10 % prefix, -4,999 B coded): -74 KB vs p2l2x20

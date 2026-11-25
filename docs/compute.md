@@ -136,3 +136,6 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-24 | 18462086–89 | (actual) slot 40: NP2 exports frz1s1, ctl1s1, frz2, stk1 (CPU) | 2026-259 | ≈ 0.05 |
 | 2026-11-24 | 18462318/19 | slot 40: L1 build + 10 % dump run of the stk1 container (CPU, 2 cores, ~8 h) | 2026-259 | ≈ 1 |
 | 2026-11-24 | 18462119 | slot 40: iterative freezing frzI vs frz3 (2 A100, ≤ 3 h) | 2026-259 | ≤ 3.4 (est.) |
+| 2026-11-24/25 | 18462119 | (actual) slot 40: iterative freezing frzI + control frz3, 1 epoch each + strict evals (2 A100, 1:45:03) | 2026-259 | 3.50 |
+| 2026-11-24/25 | 18462318/19 | (actual) slot 40: L1 build (8 min) + 10 % dump run of stk1 (2 cores, 4:37 h ≈ 9.2 core-h) | 2026-259 | ≈ 0.6 |
+| 2026-11-25 | — | slot 40 total GPU: 1.85 + 3.52 + 9.32 + 5.07 + 5.01 + 3.50 | 2026-259 | **28.3** |
