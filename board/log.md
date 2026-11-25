@@ -5265,3 +5265,40 @@ Float 1.24302. At matched rate (interpolated):
 * The last six explorers each found nothing else above the bar on their own lists once they read the board. Rather than
   keep four running, I hold the pool at three while 64 and 68 have live tests, and replace an explorer only when one of
   the live tests ends. Main line unchanged: stk1 full run (≈ Nov 27–29), combined candidate (decision ≈ 01:00Z).
+
+## 2026-11-25T21:50Z — slot 68 — r_train measured: 0.69–0.74 at c64→c128, falling with epochs; WEAK by the pre-registered lines, family closed below the bar
+* Jobs 18482048–53 (1 A100 each, 20 min k40 / 35 min k20 incl. bake + strict eval; **2.76 GPU-h**). Analysis
+  exp/68-train-frontier harness/slot68/r68.py → $HP_WORK/runs/68-rtrain/r68.json. k40 c64 = slot 66's k40-sc-ctl (same script).
+  | rung | E | bf16 | int4 (QAT 12 ep) | QAT gap | KT bytes |
+  |---|---:|---:|---:|---:|---:|
+  | k40 | 16 / 32 / 64 / 128 | 2.09106 / 2.00822 / 1.94724 / 1.90841 | 2.09012 / 2.01908 / 1.97056 / 1.94194 | −0.0009 / +0.0109 / +0.0233 / +0.0335 | 124,929 / 125,773 / 126,476 / 126,847 |
+  | k20 | 32 / 64 / 128 | 1.87351 / 1.83524 / 1.81027 | 1.89557 / 1.86516 / 1.84805 | +0.0221 / +0.0299 / +0.0378 | 227,242 / 227,922 / 229,738 |
+* r(E→2E) k40: 0.858 / 0.796 / **0.737**; k20: 0.795 / **0.685**. r_S (bytes-aware): k40 0.840 / 0.776 / **0.721**; k20 0.780 / **0.624**.
+  Line in log2 E read at E = 1024: k40 r 0.53 (r_S 0.52), k20 r 0.31 (r_S 0.09).
+* Verdict against the 18:00Z lines: not dead (c64→c128 ≥ 0.6 on both rungs; k40's E-extrapolation 0.53 > 0.35), not alive
+  (k20's E-extrapolation 0.31 < 0.5). **WEAK.** No GPU request, as pre-registered.
+* Reading: the QAT gap grows ≈ linearly in log E (+0.011/doubling at k40, +0.008 at k20): the extra epochs buy mostly
+  memorised detail that int4 at ≈ 3.6 b/w does not keep. Extrapolated to E ≈ 1024 the rung gaps are 0.068 (k40) and 0.062
+  (k20) vs the full model's measured 0.069 (parent2 1.3450 → p2l2x20 1.4137), a consistency check on this picture. So
+  slot 04's ≈ 20 % at full scale is plausible (rung extrapolations 0.09–0.53), and slot 67's F3 kill stands with a measured
+  basis instead of one noisy pair.
+* What it is worth: one more doubling of full-scale bf16 training (≈ 1,000 epochs ≈ 500 A100-h + 20 QAT) at s_FP ≈
+  0.01–0.02 bits/token per doubling × r 0.1–0.5 × 47 MB ≈ **0.05–0.47 MB, central ≈ 0.2 MB, ≈ 0.4 KB per GPU-h**.
+  A curriculum / data-order change would have to be worth more than a doubling of compute to clear the bar, and
+  its gain would be taxed by the same falling r. Family closed below the bar.
+* Remaining families on my list are dead on paper (18:20Z entry for F2/F3; F4 train/coder mismatch: slots 55/62; F7 weight
+  averaging: slot 40 +65…+124 KB; F6 second online model: the ≤ 40 KB/h buyer class; F5 raw-text CM view: the whole CM
+  side is ≈ 3.3 % of article bits and slots 17/54 found new CM views ≈ 0). Slot 68 done.
+
+## 2026-11-25T21:40Z — slot 71 — family 1 dead by reading; family 2 claimed with kill line (size optimum from scratch vs prune mode)
+* Family 1 (uncoded inserted rows in the training loss): dead by reading. `zctx/zpaket.build_document` gives every inserted
+  row `src = -1`; `zctx/zploader._make_micro_batch` scores a row only if its target is a body token of the stream
+  (`bewerte = (ziel >= schwelle) & ~unterdrueckt`), and `pysrc/model.py:1347` sums CE under that mask. Ceiling 0. No compute.
+* Family 2 (board/slots/71-uncoded-row-loss.md, second section): is slot 28's prune-mode size optimum also the optimum for a
+  smaller model trained from scratch? Existing k40 cooled from-scratch pairs (slot 33, results.tsv): p05 − ctl = +0.0113 (E 20),
+  +0.0202 (E 40), +0.0277 (E 80); prune-mode k40 p05 e16 (lr 5e-4) +0.0468 ⇒ ρ = 0.24 / 0.43 / 0.59, rising ~+0.17 per doubling.
+  ≥ 0.3 MB of S needs ρ ≤ 0.6 at the full model's training length (~600+ epochs).
+* **Pre-registered kill line:** cool slot 33's k40 p05 trunk at e0128 with ctl.c128's exact recipe (32 epochs, lr 4e-3 → 0.025×,
+  seed 1) into my own run dir `$HP_WORK/runs/71-scratch/k40/p05.c128`; gap = p05.c128 − ctl.c128 (1.908414).
+  **Dead if gap > +0.0285 (ρ > 0.61 and still rising at E 160).** Alive if ≤ +0.0285: next step trunks to E 256 + cooldowns
+  (≈ 3.5 GPU-h, pre-registered separately). Cost ≈ 0.3–0.5 GPU-h, account berzelius-2026-259, 1 GPU, single_rank.

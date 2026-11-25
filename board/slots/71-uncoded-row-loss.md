@@ -35,3 +35,35 @@ this dies). (3) That a gain in in-sample bits/token on coded rows passes to S at
 * Zero-byte online second neural model mixed in, run in freed hours (0.1-0.2 MB).
 * The judge's time allowance on an AVX-heavy workload (validity, not gain). Taken meanwhile by slot 70.
 * Encoder-side choice among equivalent parses with a deterministic decoder (≈ 0 on paper).
+
+## 2026-11-25T21:40Z — first family killed by reading; second family claimed (this file keeps its name for the timestamp)
+**Uncoded rows in the loss: dead by reading.** The trainer already gives every inserted row zero loss weight:
+`zctx/zpaket.build_document` sets `src = -1` for everything inserted, and `zctx/zploader._make_micro_batch` scores a row
+only when its target is a body token of the original stream (`bewerte = (ziel >= schwelle) & ~unterdrueckt`; the title
+is masked too, it comes from the title list). `pysrc/model.py:1347` sums the loss under that mask. Ceiling 0.
+Also dead by reading on my list: program bytes (slot 11: 395 KB in S, the entry's packer beats paq8px -12L, the code is
+the CM itself), int8 activations (slot 04: free on the deployed model), longer retrained softmax reach (≤ 0.28 MB before
+its hours: slot 61 and neif 1.0's trained 2048→2560 ≈ −33 KB).
+
+## Second family (claimed): the size optimum measured on pruned parents vs on models trained from scratch
+**Number questioned:** slot 28's size verdict ("today's width is the S-optimum; shrinking closed": p512 +0.0712 at e16,
+p768 +0.039 at e4, against break-even +0.0496 / +0.0248). Every full-scale point is *prune mode*: a Fisher-pruned copy
+of a ~700-epoch parent retrained 4–16 epochs, against the parent continuing. Slot 33's ladder found that mode
+overstates a width cut: a from-scratch half-MLP model loses much less than a pruned one at the same rung (k40: cooled
+from-scratch +0.0277 at E 80 vs prune +0.0468). Slot 66 then judged shrinking on prune-mode gaps ("the size verdict must
+keep coming from full-scale gaps"). Nobody has measured whether a smaller model *trained from scratch to convergence*
+keeps that advantage.
+
+**What changes if it is wrong.** With ρ = (from-scratch gap at convergence) / (prune-mode gap): S(×0.5 MLP) − S(today)
+≈ (ρ·0.0712 − 0.0496) × 46.6 MB, and ×0.75 ≈ (ρ·0.032 − 0.0248) × 46.6 MB. ρ ≤ 0.6 gives ≤ −0.3 MB (ρ = 0.4: −1.0 MB at
+×0.5); ρ ≥ 0.75 gives nothing. No run time, no new code in the coder beyond the d_mlp engine changes slot 28 listed.
+
+**What I deliberately do not assume.** That prune-mode gaps measure capacity (they include unhealed damage); that the
+rung from-scratch advantage survives long training (smaller models converge sooner, so it may be an under-training
+artefact); that the rungs' epoch axis maps to the full model's (tokens per parameter per epoch are matched, 0.0195 vs
+0.0191, so I take E as comparable, and flag it).
+
+**Falsifying experiment (≤ 0.5 GPU-h).** The existing k40 cooled pairs give ρ(E) = 0.24 / 0.43 / 0.59 at E = 20 / 40 / 80
+(gaps +0.0113 / +0.0202 / +0.0277 vs prune +0.0468), rising. One more doubling: cool slot 33's p05 trunk milestone e0128
+exactly as its ctl.c128 (32 epochs to 0.025×, lr 4e-3, same seed and data order) and compare with ctl.c128 (1.908414).
+Kill line in board/log.md before submission.

@@ -169,7 +169,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   the entropy floor of its codes (3.17 bits/weight). Bytes in the weights come only from changing them. Retired.
 * 66: per-weight precision by sensitivity (dead by reading: slots 46/48); QAT retention r of a width change (r = 0.81–0.97
   on the ladder, rising with size, ≈ 1 at full size: the r = 1 behind slot 28's resizing verdict holds). Retired.
-* 68: is training still compute-limited (curriculum, data order, epochs)? Active.
+* 68: is training still compute-limited? Extra bf16 epochs keep 69–74 % of their gain through QAT at 64→128 epochs,
+  falling with length (≈ 0.3–0.5 extrapolated to ~1,024); the bf16–int4 gap grows 0.008–0.011 bits/token per doubling,
+  i.e. extra epochs buy memorised detail that int4 does not keep. One more doubling ≈ 0.2 MB for ~500 A100-h. Retired.
 * 69: batched prefill of inserted context rows (dead by reading: frees ≤ 0.6 h); extra query heads in the 4 softmax layers
   bought with spare hours (+2 heads: −0.0003 ± 0.0049 bits/token at full size, gain shrinks with size; does not repay
   its own bytes). Attention width is no buyer for hours either. Retired.

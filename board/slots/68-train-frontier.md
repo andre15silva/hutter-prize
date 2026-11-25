@@ -54,3 +54,8 @@ board/log.md before submission.
 machine and ISA; the leader's 49.2 h is on Zen 3 with an AVX2 build; worth something only with a buyer of hours);
 F3 "every component buys its hours" (supply side; the landscape's component list suggests all pay ≥ 70 KB/h, so
 ≤ 0.3 MB unless ~8 h pay ≈ 0).
+
+## 2026-11-25T21:50Z — result: WEAK, family closed below the bar
+r_train (c64→c128) 0.74 (k40) / 0.69 (k20), falling ≈ 0.06–0.11 per doubling of epochs; extrapolated to E ≈ 1024: 0.31–0.53
+(r_S 0.09–0.52). The QAT gap grows +0.008–0.011 per doubling of epochs and extrapolates to the full model's 0.069. One more
+full-scale bf16 doubling ≈ 0.05–0.47 MB for ≈ 500 A100-h. No GPU request. Notes: docs/notes/68-train-frontier.md.
