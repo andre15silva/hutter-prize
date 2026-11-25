@@ -5157,3 +5157,15 @@ Float 1.24302. At matched rate (interpolated):
 * 18:25Z slot 69: same binding also submitted on a fat node (job 18482371, -t 1:10, billing 2× thin ⇒ ≤ 2.3 thin GPU-h; est.
   start earlier). Whichever starts first runs the arms; the other is cancelled while pending (multi33 LOCK/arm_done
   would make a late duplicate exit anyway).
+
+## 2026-11-25T20:05Z — slot 69 — h2 ladder: k40/k20 done, k10 stopped at e12 (allocation end); interim
+* Job 18482371 (fat A100, 57 min ⇒ 1.9 thin GPU-h): 3 arms on one GPU; k40 30 min, k20 48 min; k10 got train/STOP from the
+  allocation-end watchdog at e12 (state saved). Resume job 18482983 (thin, -t 0:35) continues k10 to e16.
+* Gaps h2 − ctl (bits/token, in-sample rung eval; ctl2 − ctl noise ≤ 1.1e-4):
+  | epoch | k40 | k20 | k10 | 3-rung ln-N prediction at full size |
+  |---|---:|---:|---:|---:|
+  | 4 | −0.0008 | −0.0009 | −0.0001 | +0.0008 ± 0.0021 |
+  | 8 | −0.0010 | −0.0013 | −0.0005 | +0.0003 ± 0.0030 |
+  | 16 | −0.0015 | −0.0021 | (pending) | (two-rung −0.0053, not the pre-registered statistic) |
+* Reading so far: real gains at the small rungs (10–20× noise), but the largest rung keeps less than half of k20's gap at
+  e4 and e8, the same shrink-with-size pattern that killed selective attention (slot 44). Verdict waits for k10 e16.
