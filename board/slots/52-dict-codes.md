@@ -1,6 +1,6 @@
 # Slot 52 — dictionary code assignment co-designed with the transformer (fresh explorer)
 
-Status: claimed 2026-11-25.
+Status: claimed 2026-11-25; closed at proxy level the same day (≈ 0.10–0.30 MB projected, below the bar; see docs/notes/52-dict-codes.md).
 
 ## Approach
 The word transform maps dictionary words to short byte codes, and the transformer predicts those code bytes one row at

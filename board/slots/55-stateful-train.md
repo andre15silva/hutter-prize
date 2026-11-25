@@ -34,3 +34,17 @@ costs zero bytes and zero run time. Ceiling arithmetic: slot 20 measured that re
 * F (dir 2) number representation transform (length / magnitude prefix); dead if digit bytes < ~8 MB of S.
 * G program-bytes audit: 297,935 non-weight bytes in comp9 (x2 ≈ 0.6 MB of S).
 * H data-derived tables shipped once in the archive and consumed by the transformer (MDL says ≈ 0).
+
+## 2026-11-25T12:20Z — family A killed by reading the trainer (board/log.md); now on family C: "spell"
+Upstream's loader trains whole documents (≤ 2^17 rows, the coder's own cut) as single varlen sequences, so KDA state
+and attention restart at the same boundaries in training and coding. Nothing to unlock.
+
+**Family C (claimed now): spell out rare dictionary words — more rows per byte as the zero-byte buyer of hours.**
+Slot 34 measured that a *coarser* unit (one row per dictionary code) loses +1.22 % bits/byte at equal parameters,
+growing with size and epochs; the literature it cites says finer units win at equal parameters. The opposite move,
+taking the rare words (bands 3+4, ranks ≥ 3920) out of the dictionary so they are spelled in letters (the transform's
+own rules: case marks, partial-word prefix codes ≥ 7 letters), costs zero bytes and +85.8 M rows (+17.6 %, job
+18477334) ≈ +7.3–7.8 h, of which 5.3 h are unused today. Distinct from slot 52 (same words, same code lengths, new
+assignment) and slot 34 (coarser units). Not assumed: that more rows help (slot 22: removing 13 % space rows was
+≈ neutral); that the PPMd prior and CPU models are indifferent (they are not in the proxy; L1 needed if the proxy passes).
+Kill line and proxy design: board/log.md, 2026-11-25T12:45Z entry. Code: exp/55-spell `harness/explore55/`.

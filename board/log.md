@@ -4275,6 +4275,150 @@ Float 1.24302. At matched rate (interpolated):
   "cross-document carry" (dead on a CPU proxy), and slot 53's untrained view "previous document carried in" is worse
   (1.3935 vs 1.3860 bits/token). Family A dead; moving down my list (next entry).
 
+## 2026-11-25T11:00Z — slot 51 — PRE-REGISTRATION: uniform ±3 arm (the 2-bit end of the family); time-stamp correction
+* Correction: the previous slot 51 entry is stamped 12:05Z; it was written at ≈ 10:30Z (job 18477258 started 10:33Z).
+* s51t1 (ternary) early curve, train loss vs m46ctl at the same step: step 16 +3.35, 64 +1.03, 128 +0.97 bits/token;
+  size proxy 1.14 MB (≈ 0.99 b/w) vs 4.14 MB. Epoch-1 decision per the pre-registered line once the epoch ends.
+* Second screen, same rule: arm `s51q3` = m46ctl recipe with QMAX=3 (7 levels) on every weight quantizer, equal N,
+  stopped after epoch 1 (job to follow, 2 A100, ≤ 1.2 GPU-h). Δ = train_bits(e1) − 1.49800, R = control b/w / arm b/w
+  at e1. **Kill: Δ > 0.306·ln R + 0.05. Alive (→ a ×1.4 wide ±3 arm, lead decides) only if Δ < 0.124·ln R.**
+
+## 2026-11-25T12:45Z — slot 55 — family C "spell out rare dictionary words" claimed; facts; PRE-REGISTERED kill line
+* Idea: remove dictionary bands 3+4 (ranks ≥ 3920) from the word transform, so those words are written in lowercase
+  letters (case marks kept; partial-word rule: prefix code of a remaining word ≥ 7 letters + rest). Zero shipped bytes,
+  more transformer rows per byte (the reverse of slot 34's coarser unit, which lost +1.22 % at equal parameters).
+* Facts, job **18477334** (2 cores, 2 min; `exp/55-spell:harness/explore55/{dictdump.cpp,rankcount.cpp,s55_dict.sbatch}`,
+  evidence `$HP_WORK/runs/55/18477334/{dict.txt,rankcount.tsv}`): upstream's own `dict_derive::BuildDictFromInput`
+  on enwik9 + english.hints gives 54,857 words; code counts over the whole package stream (488,038,367 rows, 0 parse
+  errors): band 1 39.9 M codes (mean 2.77 letters), band 2 45.1 M (5.91), band 3 18.47 M (7.54), band 4 0.30 M (9.26).
+  Spelling bands 3+4 adds **85.8 M rows (+17.6 %)** before the prefix rule.
+* Price: transformer +4.2–4.7 h (175 µs/row or 26.5 h × 17.6 %), per-bit CPU stages +3.1 h (18.3 h × 17.1 % of bytes):
+  +7.3–7.8 h, 5.3 h unused today ⇒ ≈ 2–2.5 h to free at ≈ 85 KB/h ≈ 0.2 MB. Bar: ΔS ≥ 0.3 MB ⇒ transformer bits on
+  the same text must fall by ≥ (0.3 + 0.2) / 0.77 ≈ 0.66 MB ≈ **0.78 %** of all bits.
+* Proxy (`spell_proxy.py`, slot 52's assign_proxy model/schedule/scoring): byte-level causal transformer, ctx 512 rows,
+  rows 20–28 M of `pkg/neif2-full/pkg/ppmd-bytes.uint8` + 1 M held, arm orig vs spell (same text, bits summed over all
+  rows of each arm; equal epochs = equal passes over the text, so the spelled arm gets its extra rows as extra compute).
+  No PPMd prior in either arm (weak point). P1 = d128 L4 10 epochs, seeds 1, 2; P2 = d256 L6 20 epochs, seed 1.
+* **Kill line:** family C is dead if (spell − orig)/orig in-sample bits > −0.78 % at P2, or if the gain at P2 is less
+  than half the P1 gain (shrinking with size, as slot 22's sepfold gain did). Alive only if ≤ −0.78 % at P2 and not
+  shrinking; then next is a frequency-selected subset (fewer rows) and the PPMd-prior question. GPU ≤ 1.5 GPU-h.
+
+## 2026-11-25T11:00Z — slot 52 — clustered code assignments vs current: small proxy passes, data-rich proxy mixed (weak, running)
+* Time fix: the previous slot-52 entry is stamped 11:40Z; it was written at ≈ 10:35Z.
+* Assignments (`cluster_assign.py`, CPU jobs 18477246/7, rows 0–150 M): PPMI-SVD (64 d) of word-level context counts
+  (left = words at −1,−2; sym = −2..+2), balanced k-means into the fixed shapes (band 2: 48 leads × 80; band 3: 16 × 32 × 80),
+  members by frequency, band-2 classes on the shared leads 0xF0–0xFF matched to band-3 groups. Bands 1 and 4 unchanged.
+* GPU jobs 18477272 (small: d128 L4, 8 M rows, 10 ep) and 18477273 (data-rich: d128 L4, **40 M rows ≈ 44 rows/param, 16 ep**),
+  in-sample total bits vs current (same seed):
+  | arm | small s1 / s2 | data-rich s1 |
+  |---|---:|---:|
+  | random (bands 2–4) | +4.38 / +4.07 % | **+1.37 %** |
+  | clu-left | −0.52 / −0.95 % | −0.07 % |
+  | **clu-sym** | **−1.87 / −1.07 %** | **−1.00 %** (held-out −0.57 %) |
+  | members shuffled inside each 80-block | +0.13 % | (running) |
+  | band-3 80-blocks shuffled across lead/mid groups | +0.10 % | |
+  Gains sit on band-2 lead bytes (−1.2..−1.7 % of all bits, partly given back on band-2 last bytes +0.9..+1.4 %) and on
+  *other* rows (−0.4..−0.7 %: better context). Member order inside a class does not matter; band-3 lead/mid grouping barely.
+* Not yet trusted: the data-rich spread between clu-left and clu-sym (0.9 %) is as large as the random penalty there, so
+  seed noise is unknown. Running: data-rich seeds 2/3 + a members-shuffled noise control (jobs 18477338, 18477346) and a
+  clustering on the trained d256 proxy's own hidden states (`clu-hid`, job 18477333 → 18477346).
+* **Shipping note (exact):** a C40 package build with the clu-sym `english.dic` (job 18477296, `build_package52.sbatch`)
+  fails at the page-anchor check and its coder stream is 505,955,827 B vs 501,062,281 B: the preprocessor has
+  hard-coded dictionary codes (anchors, rules), so a re-ordered dictionary needs those constants ported. The real PPMd
+  prior for a new order therefore cannot be rebuilt cheaply; jobs 18477341–3 build a stand-in PPM-C (order 5) prior on
+  full-stream rows 20–40 M for current / clu-sym / random, to test whether a prior absorbs the assignment effect.
+
+## 2026-11-25T11:05Z — slot 56 (fresh explorer) — claim "zero-byte KDA state expansion" (board/slots/56-state-expansion.md); PRE-REGISTRATION
+* Family (direction 1, time not bytes): give every KDA head a second K-wide state block fed by parameter-free features
+  of its own normalised key/query (state K x V -> 2K x V), one scalar gate per head (36 scalars at full size, init 0 =>
+  parent function exactly). Arms: **xd** = same key, extra log-decay x0.25 (4x longer memory of the same associations);
+  **xp** = pairwise product features k_i k_perm(i) (re-normalised), extra log-decay g_i + g_perm(i). Null path **x0**
+  (explicit normalisation/gate call, no extra block) is added at k10 only if the GPU smoke shows the explicit path
+  differs from the plain model by > 2e-5 relative.
+* Code: branch `exp/56-state-expansion` (worktree `$HP_WORK/wt/56`, from `exp/44-ladder-arch`), `harness/slot56/`
+  (s56.py, rx7q_s56.py, plan56.py, smoke56.py, test56.py, gpu/ladder56.sh, gpu/bind56.sh). CPU tests (test56.py on the
+  k40 parent, fla replaced by per-step references emulating fla's bf16 l2norm output): **all pass**; insertion
+  bit-exact for x0/xd/xp, gamma gets a first-order gradient at 0, no unused parameters.
+* Method: slot 33's calibrated lr-5e-4 fine-tune ladder (rung parents k40/k20/k10 ctl.c128, 60-epoch recovery plan
+  stopped at e16, seed 1, same data order), reference = slot 33's finished `ftlr0.0005/ctl`; prediction = OLS line in
+  ln N through the three rungs read at N_full = 9,285,596, ±2 SE (as fit44.py). Conversion K = 46,597,918 B per
+  bit/token, r = 1; bytes +36 scalars (≈ 0); run time: KDA recurrent core x2 ≈ +4.5 h (estimate from fx2-cmix-T's
+  profile, KDA 17.4 % of engine time; to be measured only if the ladder passes) — inside the ≈ 5.3 h headroom.
+* **Kill line (per arm; family dead if both arms die):** predicted full-scale ΔCE at e16 > −0.004 bits/token (gross
+  < 0.19 MB, cannot reach the 0.3 MB bar even with free hours), OR the k10 rung gap ≥ 0 at e16. **Pass:** predicted
+  ΔCE ≤ −0.0064 (≥ 0.3 MB gross) => measure the C++ engine cost of a 2K-wide KDA state and propose a full-scale arm.
+  In between: weak, one follow-up (wider expansion or learned extra decays) at most. Noise: ctl2 − ctl ≤ 1.1e-4.
+* Job: 2 A100 on berzelius-2026-259, ≤ 3 h (≈ 2.5 GPU-h expected), slot `s56-main`. Arms xd, xp at k10/k20/k40.
+
+## 2026-11-25T13:15Z — slot 55 — family C (spell out bands 3+4): pre-registered kill line MET at P2; post-hoc size/data trend check registered
+* GPU jobs **18477339** (P1, 4 arms) and **18477340** (P2, 2 arms), 1 A100 each, ≈ 0.25 GPU-h together;
+  evidence `$HP_WORK/runs/55/{p1,p2}-*.json`, `hp-55-spell-1847733{9,40}.out`. Same text in both arms (8 M original
+  rows from 20 M; spelled arm 9.10 M rows, +13.7 % on this slice), equal epochs.
+  | proxy | in-sample total (spell − orig) | spelled-word rows | other rows | held-out total |
+  |---|---:|---:|---:|---:|
+  | P1 d128 L4 10 ep, seed 1 / 2 | **+3.73 % / +4.03 %** | +24.1 / +24.3 % | −1.48 / −1.15 % | +3.90 / +3.92 % |
+  | P2 d256 L6 20 ep, seed 1 | **+0.01 %** | +5.1 % | −1.29 % | +2.72 % |
+  (spelled-set words are 20.4 % of orig bits, matching slot 22's 20.2 % payload share.)
+* Kill line (12:45Z): dead if > −0.78 % at P2 → **met, family C dead as pre-registered.** Spelled words cost more
+  bits than their codes at both sizes; rows *around* them get 1.2–1.5 % cheaper in-sample (more compute per byte).
+* But the gap closes fast with size and epochs (+3.9 % → +0.01 %), the same direction as slot 34's "finer unit
+  wins more with size". **Post hoc (labelled as such, cannot revive the family alone):** P3 = d384 L8 20 ep
+  (size), P4 = d256 L6 on 40 M original rows 8 ep (data-richer, closer to the leader's ~50 rows/param), P2 seed 2
+  (noise). Only if P3 and P4 are both ≤ −0.78 % in-sample would I hand the lead a ladder/package test. Otherwise closed.
+
+## 2026-11-25T11:20Z — slot 51 — KILLED (pre-registered line): ternary weights at equal N (s51t1, job 18477258)
+* Arm s51t1 (2 A100, 10:33–11:13Z; stage 171 s, init 249 s, epoch 1 1,848 s ⇒ ≈ 1.25 GPU-h): QMAX=1 on all 155 weight
+  quantizers, m46ctl recipe, stopped after epoch 1. Evidence `$HP_WORK/runs/04-qgap/full/arms/s51t1/{report.json,train/log.jsonl}`.
+* Epoch 1: train_bits **2.3955** vs m46ctl 1.4980 (Δavg **+0.897**); end-of-epoch per-step gap (steps 480–544, same steps
+  of m46ctl) **+0.604** bits/token, still shrinking ≈ 0.06 per 100 steps (step 16 +3.35, 128 +0.97, 320 +0.77, 432 +0.66).
+  Size proxy 1,102,730 B (0.95 b/w) vs 4,237,792 ⇒ R = 3.84, ln R = 1.35.
+* Kill line 0.306·ln R + 0.05 = **0.462**: both the epoch mean (0.90) and the conservative end-of-epoch gap (0.60) exceed
+  it ⇒ **killed**. The alive line (0.124·ln R = 0.167) is 3.6× away. Even an optimistic recovery to +0.35 by epoch 5 would
+  need β ≥ 0.26 per e-fold sustained over 1.35 e-folds of growth (slot 28: 0.124, MC p50 0.165), before counting the
+  wider attention/KDA (×√3.84 width ≈ +10 h) that the same bytes would bring.
+* As a bytes number at equal N (vs the 5-epoch control at e1, s = 0.765, end-of-epoch gap): ΔS ≈ +0.765·0.604·487.3 M/8
+  − 2·3.135 MB = **+21.9 MB** (worse). Uniform ±3 (s51q3, job 18477336) still queued: the 2-bit end of the family.
+
+## 2026-11-25T11:45Z — slot 50 — m46d3x20 strict CE in (slot 46 scores it); freeze spec ready
+* m46d3x20 (job 18466519, done 11:23Z) strict 1.4162299 vs p2l2x20 1.4137141: ΔCE **+0.0025158** (a CE loss:
+  0.765 only, +117.2 KB). Order-0 code proxy 3.3538 vs 3.4365 MB (−82.7 KB); with that as ΔC, ΔS(0.765) ≈ −48 KB.
+  The real NP2 bytes (slot 46's export) decide the −30 KB gate: it passes iff ΔC_NP2 ≤ −73.6 KB.
+* Freeze spec for stkC (job 18477457, CPU): m46d3x20 e15–e20, ≥ 2 flips: **1,038,328 codes frozen (11.2 %)**,
+  114,501 differ from e20 (stk1's spec: 1,070,937). Flip histogram 0: 82.2 %, 1: 6.5 %, 2: 6.5 %, 3: 3.3 %, 4: 1.3 %,
+  5: 0.2 % — the same oscillation signature as p2l2x20. `$HP_RUNS/50-combined/freeze/freeze_k2_m46d3x20.npz`.
+  No GPU job until the gate is scored.
+
+## 2026-11-25T11:30Z — slot 56 — engine cost of the doubled KDA state (CPU job 18477473; 18477375 hung on taskset, timed out, 0.35 core-h)
+* `harness/slot56/bench/kdabench.cpp` (exp/56-state-expansion): the shipped `src/tf1/opt/kda.cpp` (TF1 flags), 12 layers
+  with distinct states; base = kda_layer_step x 12; expanded = + 3 extra kda_sweep_head per layer on a second 64x64
+  block per head (a 128-row sweep = two 64-row sweeps). EPYC 9534, 10k tokens x 5 ABAB reps: base 23.7 µs/token,
+  **extra 13.7 µs/token (+57.8 % of KDA)**, spread < 1 %. Evidence `$HP_WORK/runs/56-ladder/bench/hp-56-kdabench2-18477473.out`.
+* Conversion: 13.7 µs x 487.3 M rows = 1.86 h on this node; base KDA here 3.2 h vs 17.4 % x 26.5 h = 4.6 h on the
+  reference machine (x1.44) => **ΔT ≈ +2.7 h** on the reference machine (inside the 5.3 h headroom; 0.23 MB at 85 KB/h).
+  Not counted: the extra feature/gate computation per head (product features or scaled decays, ~O(K) per head, small).
+
+## 2026-11-25T11:35Z — slot 52 — data-rich seeds, noise control, transformer-derived clustering, and a stand-in PPM prior
+* Data-rich proxy (d128 L4, 40 M rows, 16 ep; GPU jobs 18477273/338/346), in-sample total bits vs current, same seed:
+  | arm | seed 1 | seed 2 | held-out s1 / s2 |
+  |---|---:|---:|---:|
+  | members shuffled inside 80-blocks (noise control, should be 0) | −0.29 % | | +0.24 % |
+  | clu-left | −0.07 % | −0.97 % | +0.29 / — |
+  | clu-sym | −1.00 % | −1.11 % | −0.57 / −0.60 % |
+  | **clu-hid** (proxy's own hidden states + clu-sym) | **−1.95 %** | **−1.66 %** | −1.64 / −1.51 % |
+  | random | +1.37 % | | +2.97 % |
+  Paired noise is ≈ ±0.3–0.5 % (control, clu-left's seed spread). Seed 3 diverged (no grad clipping; clu-sym +62 %), discarded.
+* d256 L6 (4.8 M params, 40 M rows, 8 ep, job 18477348/415): clu-sym −0.75 % (vs −1.05 % at d128), random +3.27 %;
+  clu-hid +8.3 % is a training instability (loss spikes, "other" rows +4 %), being rerun with clipping + lr 1e-3 (job 18477489).
+* **Stand-in prior.** The coder's PPMd prior cannot be rebuilt for a new order (hard-coded codes, see 11:00Z), so
+  `ppm_prior.cpp` (PPM-C, orders 0–5, blended, update after coding; jobs 18477341–3, 18477418, ~1 min each) gives every
+  arm its own exact prior on full-stream rows 20–40 M (PPM alone: 2.789 / 2.785 / 2.812 bits per row for current /
+  clu-sym / random: nearly invariant, as expected). Proxy = slot 34's arm B (prior embedding + prior-logit head),
+  d128 L4, 20 M rows, 16 ep (job 18477366/418). In-sample vs current: **clu-sym −0.37 %, clu-hid −0.74 %, random +2.20 %**.
+  With a prior, about 60–65 % of the clustering gain disappears (−1.05 → −0.37, −1.80 → −0.74), while a bad order still
+  hurts. The gain left is mostly band-2/3 lead bytes; the spill-over onto other rows vanishes (−0.09 %).
+* Dictionary order description cost (crude, xz of the 54,857-word list): current 204.3 KB, clu-hid with members
+  alphabetical inside each 80-block 208.8 KB (+4.5 KB; member order does not matter to the model).
+
 ## 2026-11-25T11:50Z — slot 46 — m46d3x20 (20 epochs, p2l2x20 + ±3 MLP-down L4/6/7/11/14): ΔS +0.6 KB at s = 0.765 → KILL (pre-registered); L1 slope run queued
 * Job 18466519 (2 A100, 10:10 h = 20.3 GPU-h, COMPLETED; train 34,864 s, strict 1,264 s). Strict **1.4162299** vs p2l2x20
   1.4137141 → **ΔCE +0.002516**. NP2 (np2w.py, export 18477468, read back BIT IDENTICAL) **3,424,791 B** (sha256 5024ea83…)
@@ -4287,3 +4431,38 @@ Float 1.24302. At matched rate (interpolated):
 * L1 10 % slope run (pre-registered step 2) is still run, because it measures the s of this kind of loss: ltbuild 18477469
   (exp/24-build@4249601, -DL1_HARNESS=1 -DL1_DUMP=1, container FNV), l1run 18477470 (STOP 49,605,930, 4 cores, out
   $HP_RUNS/46-slope/), then l1_slope.py against p2l2x20's dump. It would only flip the verdict if the measured s ≤ 0.65.
+
+## 2026-11-25T12:00Z — slot 50 — transformer decision: **stk1** (m46d3x20 fails the gate; stkC not built)
+* Slot 46 (11:50Z): m46d3x20 NP2 3,424,791 B (ΔC −58,311 B, short of the −73.6 KB needed), ΔCE +0.002516 →
+  **ΔS +0.6 KB at s = 0.765** (band −7.8 … +10.6) > −30 KB. By the pre-registered rule the base stays p2l2x20 and the
+  transformer is **stk1** (container 3,485,404 B, sha256 9f2a7d60…, ≈ −74 KB, band −64 … −83). No GPU used by slot 50.
+* Caveat for the lead: slot 46's L1 slope run (18477470) could reopen m46d3x20 only if its measured s ≤ 0.65 *and* the
+  lead re-scores CE losses at the measured slope. Then stkC (frzC + 1 fp32 epoch, envs ready on exp/50-combined,
+  freeze spec computed, ≈ 8 GPU-h) would be the next step; I do not start it on my own.
+
+## 2026-11-25T11:58Z — slot 51 — uniform ±3 (s51q3, job 18477336): epoch 1 in the "between" band → continue to epoch 3 once
+* 2 A100, 11:13–11:53Z (≈ 1.3 GPU-h). Epoch-1 train_bits **1.7303** vs m46ctl 1.4980 (Δavg +0.232); per-step gap at the
+  same steps: 224 +0.214, 320 +0.143, 432 +0.111, 544 **+0.096** (mean of steps 480–544 +0.099), still shrinking slowly.
+  Size proxy 2,998,483 B (2.60 b/w) vs 4,237,792 ⇒ R = 1.413, ln R = 0.346. Kill 0.156 / alive 0.043.
+* The epoch mean (0.232) is over the kill line; the end-of-epoch gap (0.099, the measure I called conservative for s51t1)
+  is between the lines. Following the pre-registered "between" rule: the same arm continues to the end of epoch 3 once
+  (≈ 2 GPU-h), decided on the end-of-epoch-3 per-step gap vs m46ctl at the same steps, same lines with R re-measured.
+* Already visible: at e1, ±3 at 2.60 b/w sits ≈ 0.05 bits/token above the 20-epoch int4 frontier interpolated to the same
+  rate (l1x20 → sgn2-frontier slope ≈ 0.047 per b/w); so far the int4 grid with the size term reaches 2.6 b/w better than
+  a native ±3 grid does.
+
+## 2026-11-25T12:01Z — slot 52 — CLOSED at proxy level: transformer-aware code assignment ≈ 0.1–0.3 MB (below the 0.3 MB bar; weak)
+* Final proxy numbers (in-sample total bits vs current, same seed; noise ≈ ±0.3–0.5 %), details in docs/notes/52-dict-codes.md:
+  * no prior, d128 data-rich: clu-hid −1.95 / −1.66 %, clu-sym −1.00 / −1.11 %; **d256 (clip 1, lr 1e-3, job 18477489):
+    clu-hid −0.87 / −0.77 %, clu-sym −0.46 %** (the gain halves per ≈ 5× params);
+  * **with the stand-in PPM-C prior** (jobs 18477366/418/508): d128 clu-hid −0.74 / −0.55 %, clu-sym −0.37 % (same rows
+    without prior −0.96 %), random +2.20 % (without prior +3.45 %); **d256 clu-hid −0.65 %**.
+* Pre-registered kill line 2 (≥ 0.45 % at both sizes, 2 seeds, not shrinking) is met on the no-prior proxy at d128 and
+  for clu-hid at d256, but the gain shrinks with size and a prior removes ≈ 60 % of it. Projection: −0.3..−0.65 % of
+  transformer bits, at 0.47 MB per 0.01 bits/token and the 0.51 pass-through of hard-byte gains ⇒ **≈ 0.10–0.30 MB**,
+  central ≈ 0.15–0.2 MB, before CM-side effects and +4.5 KB of dictionary description. Weak: stand-in prior, small models.
+* Shipping cost is large (≈ 900 hard-coded code literals in the preprocessor; package build with a new order fails at
+  the page anchor, job 18477296; new package + from-scratch retrain). Not recommended this round. Next decisive check if
+  anyone resumes: real PPMd priors on C40 after porting the literals (≈ 1 CPU-h + 1 GPU-h), kill < 0.4 %.
+* Compute: GPU ≈ 2.6 GPU-h (jobs 18477236, 272, 273, 281, 338, 346, 348, 366, 415, 418, 489, 508); CPU ≈ 8 core-h
+  (clustering 18477246/7/333, PPM 18477341–3 and the clu-hid one, package 18477296).
