@@ -4781,3 +4781,23 @@ Float 1.24302. At matched rate (interpolated):
   container add 0 instructions), RSS unchanged (9.79 GiB band).
 * Does not change the plan: hand-off = stk1 + #5, plus #2-half iff slot 42's b5h passes (a) and (b) at 29.9 %. The
   b5h/b5wh combination run (18477216) is still running.
+
+## 2026-11-25T16:10Z — slot 50 — b5h / b5wh interaction with stk1 (10 % prefix): additive within 4 %; interim time read of the half-size arms
+* Run 18477216 (2 arms, 5:37 h, exit 0) → `$HP_RUNS/50-combined/l1/50-l1-stk1-b5{h,wh}/`. At 49,605,930 B:
+
+  | switches | arm − ctl (on p2l2x20) | combo − stk1 | I | I / effect |
+  |---|---:|---:|---:|---:|
+  | #5 | −1,250 | −1,255 | −5 | 0.4 % |
+  | #5 + #2-half (b5h) | −6,170 | −5,931 | +239 | −3.9 % (slightly sub-additive) |
+  | #5 + #1a + #2-half (b5wh) | −9,119 | −9,349 | −230 | +2.5 % |
+
+  All inside the pre-registered ±25 %: no scaling of the CPU part. Instructions combo vs arm −0.003 % (container costs
+  no time). Peak tree RSS 10,255,144 / 10,259,520 KiB (control band). stk1 and the second cache's keys (layer 12) do
+  not interfere measurably.
+* **Interim (not the decision read) from slot 42's half-size job at 68.9 MB:** marginal instructions of #2-half
+  (b5h vs b5) per 10 MB window, after the index fills: +2.64 / +2.75 / +2.97 / +2.92 % (19–60 MB), i.e. about **half**
+  of full #2 (+5.3 … +6.3 % in the same windows); cumulative +2.86 %. b5wh vs b5 +10.2 % (= b5wl: the widened search
+  dominates). Paging: Δsys b5h − b5 ≈ 0 s per window (full #2: +70 … +146 s per window), b5h RSS 10,242,652 KiB now
+  (peak 10,256,712, control band) — the pool is not at its floor.
+  At this rate b5h ≈ +2.9 % × 48.12 h × 1.29 ≈ **+1.8 h** (floor +1.4 h) + ≈ 0 paging, inside +4.84 h; b5wh ≈ +6.3 h
+  (fails (a)). The decision waits for 29.9 % as pre-registered.
