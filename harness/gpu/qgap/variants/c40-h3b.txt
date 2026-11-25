@@ -1,0 +1,16 @@
+# Slot 04, H3 on C40 with the REAL full-precision parent (train-a recovery, 60 bf16 epochs on the full package).
+# Eval-only: C40 = the first 40 MB of the stream, in-sample for the parent. Half the documents (stride 2).
+s22-calib-diag    | c["phase"]="fp32"; c["init"]="@W@"; c["init_kind"]="float"; c["qmax"]=7; c["wscale"]="max"; c["act_calib"]=64; c["act_compare"]="@S@"; c["eval_stride"]=8
+r00h-bf16         | c["phase"]="bf16"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2
+r01h-fp32float    | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["wq_off"]=["."]; c["aq_off"]=["."]
+r02h-w7max        | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="max"; c["aq_off"]=["."]
+r03h-w7mse        | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="mse"; c["aq_off"]=["."]
+r04h-w15mse       | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=15; c["wscale"]="mse"; c["aq_off"]=["."]
+r05h-w31mse       | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=31; c["wscale"]="mse"; c["aq_off"]=["."]
+r06h-w31s7        | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=31; c["wscale"]="mse"; c["wscale_qmax"]=7; c["aq_off"]=["."]
+r07h-w31s7x125    | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=31; c["wscale"]="mse"; c["wscale_qmax"]=7; c["wscale_mult"]=1.25; c["aq_off"]=["."]
+r08h-w7msex125    | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="mse"; c["wscale_mult"]=1.25; c["aq_off"]=["."]
+r09h-woff-a8cal   | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["wq_off"]=["."]; c["act_calib"]=64; c["act_compare"]="@S@"
+r10h-woff-a8ship  | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["wq_off"]=["."]; c["act_scales_from"]="@S@"
+r11h-w7mse-a8ship | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="mse"; c["act_scales_from"]="@S@"
+r12h-w7max-a8cal  | c["phase"]="fp32"; c["init"]="@P@"; c["init_kind"]="float"; c["eval_stride"]=2; c["qmax"]=7; c["wscale"]="max"; c["act_calib"]=64
