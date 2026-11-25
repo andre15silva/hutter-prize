@@ -5256,7 +5256,8 @@ Float 1.24302. At matched rate (interpolated):
 
 ## 2026-11-25T21:01Z — lead — round 3 synthesis; explorer pool held at 3
 * Round 3 (slots 51–71, ≥ 0.3 MB bar): 19 slots closed, 0 above the bar; 3 live (64 per-layer widths, 68 training
-  regime, 71). Total ≈ 25 GPU-h and ≈ 250 CPU core-h for the whole round, so the round was cheap in compute.
+  regime, 71). Reported use is roughly 20–30 GPU-h and 100–200 CPU core-h for the whole round (sum of the agents'
+  own reports; slots 53/54 not itemised), so the round was cheap in compute.
 * What it established, beyond the dead ideas: every load-bearing number we were asked to doubt held when re-measured —
   coder pass-through 0.75–0.77; int4 codes within 2 % of their entropy floor; size penalty at the S optimum; weights paid
   twice; QAT keeps ≈ all of a width change's gap; time/RAM headroom 4.4–6.2 h, 10 GiB, no hidden slack; and no
