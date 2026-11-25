@@ -4466,3 +4466,46 @@ Float 1.24302. At matched rate (interpolated):
   anyone resumes: real PPMd priors on C40 after porting the literals (≈ 1 CPU-h + 1 GPU-h), kill < 0.4 %.
 * Compute: GPU ≈ 2.6 GPU-h (jobs 18477236, 272, 273, 281, 338, 346, 348, 366, 415, 418, 489, 508); CPU ≈ 8 core-h
   (clustering 18477246/7/333, PPM 18477341–3 and the clu-hid one, package 18477296).
+
+## 2026-11-25T13:10Z — slot 57 (fresh explorer) — claim: the CPU -> network prior channel; PRE-REGISTRATION
+* First pick (long-memory training) withdrawn: slot 55 had it (board/slots/57-long-memory.md). New claim
+  board/slots/57-prior-channel.md: what per-row CPU distribution the transformer is given (today PPMd + match channel).
+* Falsifier (CPU only, <= 30 core-h): slot 32's replica (d 72, m 384, L 8, T 512, 729 k params; code copied from
+  exp/37-mtp-aux harness/explore37/mtp_proxy.py with a --prior switch), C40 stream positions 16 M .. 22 M, 4 epochs,
+  seed 0, arms: P = real PPMd prior, C5 = PPM-C order 5 (slot 52's ppm_prior.cpp), C2 = PPM-C order 2, F = flat prior.
+  s = [CE_tr(C5) - CE_tr(P)] / [CE_prior(C5) - CE_prior(P)] (in-sample bits/token).
+* **Kill line: s < 0.15 => dead** (a prior 0.1 bits/token better than PPMd would then be worth < 0.3 MB after a 2x size
+  correction and the 0.77 pass-through). If s >= 0.15: step 2 = a concrete stronger prior (dP measured on the stream)
+  and its replica arm; step 3 = overlap with the late mixer at the coder.
+* 13:25Z slot 57: PPM-C priors built (jobs 18477821/822, 17 s / 37 s; `runs/57/ppmc-o{2,5}.f16`, rows aligned with the
+  real prior: misaligned by one row the CE jumps to 14-17 bits). Prior-alone bits on rows 16-17 M: PPMd 2.409, PPM-C o5
+  2.807, o2 3.515. A static log-linear mix of PPMd with PPM-C o5 gains only 0.6 % (2.265 -> 2.251 on 16.0-16.5 M).
+  First submissions 18477831/832/851/852 cancelled after ~10 min to add `--save/--dump`; resubmitted as
+  18477868 (P) / 869 (F) / 870 (C5) / 871 (C2), 8 cores each.
+* Added second falsifier (same runs, no extra training): early vs late fusion. The dumped proxy outputs of P and F are
+  mixed online (row-level geometric mixer, weights by context) with PPMd (+ PPM-C o5). If mix(F) - mix(P) < 25 % of
+  tf(F) - tf(P), the early channel is worth little beyond late mixing and the family is dead (a stronger prior would
+  then only duplicate what the coder's mixer already gets).
+* 12:35Z slot 57: correction: my two entries above stamped 13:10Z and 13:25Z were local time (CET); the UTC times are
+  12:10Z and 12:25Z. Achievable-prior check (no training): row-level online geometric mix of PPMd with PPM-C orders
+  1/2/3/5/8 + a word-context PPM (W1-W3) + a sparse-context PPM (jobs 18477901-903, 915, 917; each < 1 min) on
+  16.0-16.5 M: PPMd 2.265 -> 2.229 bits/token (-1.6 %, dP = 0.036). Cheap CPU priors are only a few % better than
+  PPMd; a ~4 % better prior needs a real CM (bitwise, rich contexts).
+
+## 2026-11-25T13:00Z — slot 51 — uniform ±3 at epoch 3 (job 18477635): still between the lines; family closed at ≈ 0 / negative
+* s51q3 resumed from e1 to the end of epoch 3 (2 A100, 61 min). Epoch train_bits 1.7303 / 1.5331 / **1.5107** vs m46ctl
+  1.4980 / 1.4538 / 1.4416 (Δ +0.232 / +0.079 / **+0.069**); per-step gap, steps 1570–1635: **+0.066** (flat since
+  step ≈ 1200: 0.073 @960, 0.072 @1202, 0.067 @1490). Size proxy 3,132,032 vs 4,274,104 B ⇒ R = 1.365, ln R = 0.311.
+  Lines: kill 0.145, alive 0.039 ⇒ between after the one allowed continuation.
+* Decision by what the number means: (1) ±3 buys its −1.14 MB of container at +0.066 bits/token; the 20-epoch int4+λ
+  frontier buys the same byte cut (l1x20 → l3x20 → sgn2-frontier) for ≈ +0.06 — the same price, so a native ±3 grid is
+  no better than raising λ on the int4 grid. (2) A 1.36×-wider ±3 model at today's bytes: β·ln R − 0.066 = −0.027 /
+  −0.015 / +0.029 bits/token at β = 0.124 / 0.165 (p50) / 0.306 (p95) ⇒ ≈ −1.3 / −0.7 / +1.4 MB, before ≈ +2 h of wider
+  attention/KDA. That is slot 28's widen-at-break-even again; expected value negative. **Family closed.** No wide arm
+  requested (it would be ≈ 15–20 GPU-h of growth + QAT for a p50 of −0.7 MB).
+* Caveat: 3-epoch numbers of a 5-epoch plan, not converged; the gap has been flat for 400 steps.
+* Slot 51 GPU use: 18477258 0.66 h, 18477336 0.67 h, 18477635 1.03 h, all ×2 A100 ⇒ ≈ 4.7 GPU-h. CPU: none.
+* Plateau rule: two measurements without a candidate. My remaining families (self-ensemble — measured dead by slot 53;
+  CPU models on an original-word view ≤ 0.2 MB; bits-back over the parse ≈ 0; cross-document topic unigram ≤ 0.2 MB;
+  comp9-regenerable LSB plane ≤ 0.47 MB × retention, adjacent to 12/31; routed specialists ≤ 0) all fail the 0.3 MB bar
+  on paper, so I stop here rather than start one below the bar.

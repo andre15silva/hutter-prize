@@ -98,8 +98,10 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    retraining, better parents, trained step sizes, codebooks and lattice codes have all been tried and lose or tie;
    changing *what* the network computes at equal size (short convolutions in attention, gated attention: slot 32) helps a
    small replica learn faster but not further, worth ≈ 0 on a model already trained for ~700 epochs.
-3. **Fresh explorers, round 3** (slots 51–54, started Nov 25): only ideas with a plausible ceiling ≥ 0.3 MB, each
-   opened with a cheap test that can kill it. Two directions asked for by the project owner: use the run time
+3. **Fresh explorers, round 3** (slots 51–58, started Nov 25): only ideas with a plausible ceiling ≥ 0.3 MB, each
+   opened with a cheap test that can kill it. Closed so far: 51 (ternary/2-bit wide model), 52 (dictionary codes for
+   the transformer, ≈ 0.1–0.3 MB), 53 (stream coverage, input-view ensembles), 54 (new context rows), 55 (spelled
+   rare words). Active: 56 (bigger KDA state paid with run time), 57 (richer CPU prior fed to the transformer), 58. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).

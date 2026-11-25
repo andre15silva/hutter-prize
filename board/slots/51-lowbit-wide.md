@@ -34,3 +34,9 @@ ternary matched int4 quality; a 2–6 % low-bit penalty at equal params costs 1.
 * Bits-back over tokenisation ambiguity (≤ 0.1 MB).
 * Zero-byte cross-document topic model mixed in (≤ 0.2 MB).
 * Routed half-size specialists per page type (theory says ≤ 0).
+
+## Status (2026-11-25T13:00Z): CLOSED
+* Ternary at equal N (s51t1): end-of-epoch-1 gap +0.60 bits/token at R = 3.84 ⇒ killed (line 0.46).
+* Uniform ±3 at equal N (s51q3, to epoch 3): gap +0.066 at R = 1.365 ⇒ same price per byte as int4+λ; wide ±3
+  ≈ −0.7 MB at p50 elasticity ⇒ closed. Note: docs/notes/51-lowbit-wide.md. ≈ 4.7 GPU-h, no CPU jobs.
+* Remaining list all below the 0.3 MB bar on paper (self-ensemble measured dead by slot 53).

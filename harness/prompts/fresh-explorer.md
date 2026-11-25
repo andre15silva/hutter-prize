@@ -136,6 +136,18 @@ Fresh explorers so far (one line per family, with the measured outcome):
   all dead. Retired.
 * 49: mixer weight sets gated by sign bits of the transformer state (GLN-style; ≈ 0 so far); sparse-and-wide MLPs (the
   int4 sparse kernel is too slow on the CPU). Retired or closing.
+* 51: low-bit wide model at equal container size (ternary: −0.60 bits/token at epoch 1, dead; native ±3 grid: no cheaper
+  per byte than int4 with a stronger size term). Retired.
+* 52: dictionary code assignment tuned for the transformer (clustering by hidden states: −0.6..−0.9 % at 4.8 M, halves
+  with size, ≈ 0.1–0.3 MB, needs a preprocessor port and a retrain). Retired.
+* 53: stream coverage (the transformer already predicts all but ≈ 2.5 MB of metadata payload); self-ensemble or per-document
+  view selection over input views with the same weights (−0.039 %); an independent second model mixes −0.85 % but its
+  weights and hours cost far more. Retired.
+* 54: new CPU context-model rows (word/column/position contexts next to the transformer): ≈ 0. Retired.
+* 55: stateful training across windows/documents (killed by reading); spelling out rare dictionary words (dead at the
+  pre-registered line; gap closes with size, post-hoc trend check only). Closing.
+* 56: zero-byte KDA state expansion paid for with run time. Active.
+* 57: the CPU → network prior channel (a stronger or richer per-row CPU distribution fed to the transformer). Active.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

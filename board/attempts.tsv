@@ -192,3 +192,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T11:20Z	explore	51-ternary-eqN	-21900.0	extrapolated	
 2026-11-25T11:50Z	qat	46-m46d3x20	136	extrapolated	20-ep p2l2x20 + +-3 MLP-down L4/6/7/11/14: dCE +0.00252, dC -58.3 KB; dS +0.6 KB at s=0.765 (killed); L1 slope pending
 2026-11-25T12:01Z	explore	52-dict-clu_hid	150.0	predicted	
+2026-11-25T13:00Z	explore	51-pm3-eqN	-790.0	extrapolated	
