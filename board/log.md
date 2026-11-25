@@ -4509,3 +4509,23 @@ Float 1.24302. At matched rate (interpolated):
   CPU models on an original-word view ≤ 0.2 MB; bits-back over the parse ≈ 0; cross-document topic unigram ≤ 0.2 MB;
   comp9-regenerable LSB plane ≤ 0.47 MB × retention, adjacent to 12/31; routed specialists ≤ 0) all fail the 0.3 MB bar
   on paper, so I stop here rather than start one below the bar.
+
+## 2026-11-25T14:10Z — slot 58 (fresh explorer) — claim "pause rows" (board/slots/58-pause-rows.md); PRE-REGISTERED kill line
+* Family (directions 1+2): uncoded "pause" rows (learned input token, no coded prediction) inserted by a causal rule so
+  the transformer gets more computation per coded byte at zero shipped bytes. First rule: one pause row after every
+  space byte (the decoder knows the space; the next real token is mostly a word start). Full stream: 106,663,977
+  spaces = **+21.9 % rows**; word starts after a space are 2.58 bits/row, ≈ 32 % of all bits (slot 22's dump).
+  Pause rows are not coded, so the per-bit CPU stages do not see them; only transformer time grows.
+* Price: +21.9 % rows × 26.5 h = **+5.8 h** (unused today 5.3 h, slot 56 wants ≈ 2.7 h of it). I charge every hour above
+  2.6 h at 85 KB/h ⇒ 0.27 MB. Bar ΔS ≥ 0.3 MB ⇒ gross ≥ 0.57 MB ⇒ transformer bits −0.87 % at the 0.77 pass-through,
+  −1.3 % at 0.51 (hard bytes). A sparser rule (fewer rows) is the follow-up only if the full rule passes.
+* Proxy (`exp/58-pause-rows:harness/explore58/pause_proxy.py`, slot 52's prior proxy = slot 34 arm B with the **real
+  PPMd prior** of `pkg/neif2-full`, rows from 20 M, T = 512 rows, so the pause arm sees ≈ 18 % less text per window):
+  S1 = d128 L4 m512 (0.87 M params), 20 M rows, 16 epochs; S2 = d256 L6 m1024, 40 M rows, 8 epochs, lr 1e-3.
+  Arms: orig; pause (equal epochs over the text ⇒ 21.8 % more steps); **orig-eq = orig with the pause arm's step count
+  (the control that counts: offline training compute is free)**. S1 with seeds 1, 2 (noise).
+  Score: in-sample total bits over the same n real targets, plus bits on targets right after a space.
+* **Kill line:** dead if pause vs orig-eq is better by < 0.9 % of total bits at S2, or if the S2 gain is less than half
+  the S1 gain (shrinking with size, as slot 55's "other rows" effect: −1.3 % at d256 → +0.2 % at d384). Alive (worth a
+  ladder test) only if ≥ 1.3 % at S2 and not shrinking; in between: weak, at most one follow-up (sparser/adaptive rule).
+* GPU ≤ 2 GPU-h on berzelius-2026-259, 1 A100 per job, `$HP_WORK/runs/58/watch.single_rank`.
