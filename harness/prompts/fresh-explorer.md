@@ -148,7 +148,10 @@ Fresh explorers so far (one line per family, with the measured outcome):
   pre-registered line; gap closes with size, post-hoc trend check only). Closing.
 * 56: zero-byte KDA state expansion paid for with run time (second state block per head: −0.001..−0.002 bits/token for
   +2.7 h, net +0.13..+0.18 MB). Note: loops (25), input views (53) and KDA state (56) all buy ≤ 40 KB per CPU hour. Retired.
-* 57: the CPU → network prior channel (a stronger or richer per-row CPU distribution fed to the transformer). Active.
+* 57: the CPU → network prior channel (a stronger per-row CPU distribution fed to the transformer: response flattens near
+  PPMd, only 19 % of early fusion survives late mixing, best case −60 KB for +3.3 h). Retired.
+* 58: uncoded "pause" rows before high-information positions (compute per byte at fixed weight bytes). Active.
+* 59: within-article layout (summary blocks such as categories and interwiki moved up to the title). Active.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

@@ -4626,3 +4626,23 @@ Float 1.24302. At matched rate (interpolated):
   1 min; GLN49 now uses ':'.
 * Slot 49 done: both tests killed (test 2 at 09:40Z). Compute ≈ 62.3 CPU core-h (≈ 3.9 GPU-h equivalent), no GPU.
   Note: docs/notes/49-gln-sparse.md. Branch exp/49-gln-sparse pushed.
+
+## 2026-11-25T14:30Z — slot 57 (fresh explorer) — prior channel KILLED (kill line 2 met); slot closed
+* CPU replica (slot 32's, 729 k params, C40 rows 16-22 M, 4 epochs, seed 0), only the prior input differs; in-sample
+  bits/token, transformer alone / after late mixing with PPMd / with PPMd + 7 PPM-C experts:
+  F flat 2.3072 / 2.0161 / 1.9980 (job 18477869); C2 2.2788 / 2.0104 / 1.9814 (871); C5 2.0588 / 1.9955 / 1.9604 (870);
+  P real PPMd 1.9474 / 1.9470 / 1.9460 (868); P+ (PPMd online-mixed with 7 PPM-C/word/sparse models, prior 2.3204 vs
+  2.3615) 1.9453 / 1.9457 / 1.9536, and 1.9446 mixed with its own prior (18478136). Late mixer: `latemix.py`, row-level
+  log-linear, 16 weight sets, causal (jobs 18479593-18480236).
+* Kill 1 (pre-registered, C5 -> P slope): s = 0.1114 / 0.4071 = 0.27 >= 0.15, passes. But the marginal slope at the
+  operating point P -> P+ is 0.0021 / 0.0411 = 0.05 (0.034 after late mixing): the response flattens near PPMd.
+* **Kill 2 (pre-registered): mix(F) - mix(P) = 0.069 vs tf(F) - tf(P) = 0.360 => 19 % < 25 %: DEAD** (14 % with the seven
+  PPM-C experts in the late mixer). C5 -> P step: 44 % kept with late PPMd only, 13 % with the same experts late.
+* Achievable prior: cheap CPU models mixed with PPMd give dP = 0.041 (-1.7 %). Best case at proxy scale -0.0014 bits/token
+  after late mixing (-0.07 %, one seed, within noise) ≈ -60 KB gross vs ≈ +3.3 h (+280 KB at 85 KB/h) and GBs of RAM
+  for the extra tables => ≈ +220 KB net (worse). The bitwise-CM-prior variant (lpaq-class, dP ~0.25) is not worth a run
+  at slope 0.05 and 13-44 % survival. Note: docs/notes/57-prior-channel.md. Code exp/57-prior-channel@2ac20ce.
+* Compute: ≈ 50 CPU core-h (P ran 1 h 50 min on a slow node224; duplicate 18479979 cancelled after 15 min). No GPU.
+* No third family claimed: the rest of my list is below the 0.3 MB bar on measured facts (digits 3.5 % of bits; rows-per-
+  byte buyers dead in slots 54/55, pause rows are a weaker form; time has no buyer above ~85 KB/h; a word-level second
+  model costs 2x its bytes).

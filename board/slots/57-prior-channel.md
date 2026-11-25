@@ -26,3 +26,8 @@ skeleton-first in-article order (chain rule ~0); numeric representation (digits 
 dictionary derived by comp9 (already shipped once); lagged-depth semi-autoregressive transformer (time, no buyer);
 second word-level neural model (bytes); a faster attention kernel as a supply of hours (attention is 28 % of
 transformer ticks per row, slot 08 profile).
+
+## Status
+* 2026-11-25T14:30Z **killed** (pre-registered kill line 2: early fusion keeps 19 % < 25 % of its value after late mixing;
+  marginal pass-on of a better prior 0.05 at PPMd's level; best case −0.07 % at proxy scale for ≈ +3.3 h). No GPU used.
+  Write-up docs/notes/57-prior-channel.md. Slot closed; no third family above the 0.3 MB bar on my list.
