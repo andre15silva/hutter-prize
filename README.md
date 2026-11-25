@@ -107,8 +107,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    larger size), 63 (exact markup parse state fed to the network: no gain), 65 (context coding of the int4 codes: the container is
    within 2 % of its entropy floor), 67 (the size penalty is already priced at the S optimum; the network does not waste
    capacity on what PPMd predicts), 66 (a width change keeps ≈ 100 % of its gap through QAT, so shrinking stays
-   closed). Active: 64 (per-layer MLP widths at equal bytes), 68 (is training still compute-limited?), 69 (cheap
-   batched context rows as the buyer for run time), 70; 64–70 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
+   closed). 69 (more attention heads bought with spare hours: gain shrinks with size, does not repay its bytes). Active: 64
+   (per-layer MLP widths at equal bytes), 68 (is training still compute-limited?), 70, 71; 64–71 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).

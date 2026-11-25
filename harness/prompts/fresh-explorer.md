@@ -170,7 +170,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 66: per-weight precision by sensitivity (dead by reading: slots 46/48); QAT retention r of a width change (r = 0.81–0.97
   on the ladder, rising with size, ≈ 1 at full size: the r = 1 behind slot 28's resizing verdict holds). Retired.
 * 68: is training still compute-limited (curriculum, data order, epochs)? Active.
-* 69: batched prefill of inserted context rows, and more such rows as the buyer for run time. Active.
+* 69: batched prefill of inserted context rows (dead by reading: frees ≤ 0.6 h); extra query heads in the 4 softmax layers
+  bought with spare hours (+2 heads: −0.0003 ± 0.0049 bits/token at full size, gain shrinks with size; does not repay
+  its own bytes). Attention width is no buyer for hours either. Retired.
 * 67: the size penalty's price (slot 04's sweep already sits at the S optimum, ≤ 10 KB left); the share of the in-sample
   advantage on rows PPMd already predicts (0.6–0.8 % on p ≥ 0.9 rows: ≤ 14 KB). Retired.
 Anything listed here is taken, including its close variants.

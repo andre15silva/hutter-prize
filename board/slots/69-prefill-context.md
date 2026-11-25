@@ -78,3 +78,8 @@ k40/k20/k10 rung parents, 16 epochs at lr 5e-4, against slot 33's finished match
 full size (fit44.py's method). Kill line in board/log.md before submission.
 
 Branch `exp/69-attn-heads` (worktree `$HP_WORK/wt/69`, from `exp/44-ladder-arch`), runs `$HP_WORK/runs/69-heads/`.
+
+## Status 2026-11-25T20:58Z — closed (KILLED)
+Ladder h2 (+2 query heads per softmax layer): e16 gaps −0.0015 / −0.0021 / −0.0009 (k40/k20/k10), predicted full-scale
+ΔCE −0.0003 ± 0.0049 > kill line −0.0040; every rung is below the bytes-only break-even (0.0034). Attention width is no
+buyer of run time. GPU ≈ 2.2 GPU-h. Write-up docs/notes/69-attn-heads.md. No family left above the bar on my list.

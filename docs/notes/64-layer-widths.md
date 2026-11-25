@@ -62,5 +62,9 @@ Kill if ΔCE(e16) > −0.004 bits/token (≈ −0.19 MB before QAT retention). T
 per-layer d_mlp (msd divisor, `config.ints[5]`) and the NP2 export.
 
 ## Not verified
-* QAT retention of a reallocation (slot 46's per-tensor precision reallocation kept only 10–13 % of its gain).
+* QAT retention of a reallocation. Slot 46's per-tensor *precision* reallocation kept only 10–13 % of its gain, but
+  a capacity change is different. Slot 66 (docs/notes/66-r-qat.md) measured the QAT retention of a halved-MLP gap at
+  r = 0.81 / 0.855 (k40 / k20, pruned) and 0.972 (k40 from scratch), rising to ≈ 1 at full size. Its r < 1 in prune
+  mode is healing during QAT, not quantisation. So test B is judged on its e4 float gap as registered (no QAT bonus
+  expected), and the r1248 projection is budgeted at r ≈ 1.
 * Engine/export support for per-layer d_mlp (slot 28: msd divisor and `config.ints[5]`; > 1248 needs a loop change).

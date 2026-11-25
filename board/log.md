@@ -5192,3 +5192,40 @@ Float 1.24302. At matched rate (interpolated):
 * Also relevant to slot 64 (pg768): a reallocated-width prune should expect r ≈ 0.8–0.85 at most, rising toward 1 with
   size, i.e. no QAT bonus beyond healing.
 * GPU used by slot 66: 2.48 GPU-h (0.67 + 0.01 failed + 1.79). CPU < 0.1 core-h. Slot closed below the bar.
+
+## 2026-11-25T17:20Z — slot 64 — note on QAT retention (lead, from slot 66)
+* Slot 66: QAT retention of a capacity (MLP-width) gap r ≈ 1 at full size (0.81–0.97 on the rungs; r < 1 in prune
+  mode is healing, not quantisation). Test B (pg768) stays judged on its e4 float gap with the unchanged kill line
+  (> +0.0363); a passing reallocation (r1248) is projected at r ≈ 1. docs/notes/64-layer-widths.md updated.
+
+## 2026-11-25T20:05Z — slot 70 — family A (limits accounting) killed by reading
+* Claim: `board/slots/70-limits-accounting.md` (question the "≈ 5 h unused" and the RAM unit).
+* Kill line (pre-registered in the slot file): implied committee-machine headroom ≤ 6 h with no error bar reaching 10 h,
+  and the leader inside the RAM limit. **Met by reading, no job run.**
+* Evidence: the 49.18 h / 49.3 h are not a Berzelius number. They were measured by the leader in the Judging Assistant on
+  c2d EPYC 7B13 with T = 1,284 (limit 54.52 h; docs/landscape.md §3.1, docs/community.md B.1). T on that type ranges
+  1,284–1,306 (±0.9 h). On a fast desktop the headroom is thinner, not wider: neif 1.0 used 96 % of the limit on a
+  5950X at T = 1,707 (39.35 h of 41.01 h) vs 90–93 % on c2d. The Judging Assistant's formal RAM limit is 10 GiB =
+  10,737,418,240 B of peak RSS (community.md B.3), and 9.75 GiB entries are being accepted; the leader's 9.77 GiB is inside.
+  Slot 45 M6 already confirmed by instruction counts that our node-to-node time spread is noise (±8 %).
+* Consequence: headroom is 4.4–6.2 h at best, and any hours family is capped at ≈ 5.3 h × ≤ 85 KB/h ≈ 0.45 MB plus what
+  it frees. Moving to the next family on my list.
+
+## 2026-11-25T20:58Z — slot 69 — h2 KILLED at the pre-registered line; slot closed
+* k10 resumed by job 18482983 (thin, 16 min) to e16. Fit (fit69.py, fit44's method): e16 gaps h2 − ctl k40 −0.0015 /
+  k20 −0.0021 / k10 −0.0009 ⇒ **predicted full-scale ΔCE −0.0003 ± 0.0049** (kill line −0.0040). e4 +0.0008, e8 +0.0003.
+  The largest rung keeps < 1/2 of k20's gap at every epoch (shrink with size, as slot 44's selective attention).
+* Even the best rung (k20 −0.0021) is below the bytes-only break-even of 2 heads/layer (157 KB of S ⇒ 0.0034 bits/token):
+  added query heads do not pay for their weights with run time free. As a buyer of hours: < 0 KB/h. The "≤ 40 KB/h,
+  no buyer" verdict holds for attention width too; slot 38's eval0 head values overstate added capacity ~100×.
+* ΔS: +14 KB bits − 157 KB bytes − 3.9 h × 85 KB/h ≈ −476 KB (chart convention); −143 KB with unspent hours free.
+* GPU total ≈ 2.2 thin-equivalent GPU-h (18482371 fat 57 min, 18482983 thin 16 min); cap 2.5. CPU < 0.1 core-h.
+  Rest of my list (prefill, cross-doc carry, int kernel, CPU-trained paid-once weights, adjacent-doc multistream, RAM via
+  temp disk, mixer slack) is dead by reading or needs a buyer that does not exist. Write-up docs/notes/69-attn-heads.md.
+
+## 2026-11-25T20:30Z — slot 70 — family I claimed (grow the word dictionary for the transformer); PRE-REGISTERED kill line
+* Claim appended to `board/slots/70-limits-accounting.md`. Questions the CM-era dictionary size (54,857 words); slot 55
+  tested only shrinking it.
+* Test 1 (CPU, exact): spelled letter runs in `$HP_WORK/pkg/neif2-full/pkg/ppmd-bytes.uint8` (the transformer's 488 M
+  rows), counted by word type. Upper bound U(K) = Σ_top-K (0.10 × 1.52 bits × letters × occurrences) − 22 bits per entry.
+  **Kill: max_K U(K) < 0.3 MB.** Evidence will go to `$HP_WORK/runs/70/`.
