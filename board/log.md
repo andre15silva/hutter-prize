@@ -3868,3 +3868,33 @@ Float 1.24302. At matched rate (interpolated):
   bits-back and trellis QAT all dead. Literature-review ideas 3 and 8 are closed.
 * GPU in the last 7 days = 850 GPU-h (sacct; includes the user-approved slot 33 ladder exception), above the 750 soft
   cap. Running GPU work (slot 46's 20-epoch arm) continues; new slots are CPU-only until the window drops below the cap.
+
+## 2026-11-25T08:05Z — slot 49 — claimed; PRE-REGISTRATION of both tests (CPU only, ≤ 120 core-h, 2026-259)
+**Test 1: GLN-style halfspace gating of one mixer by the transformer state** (review idea 11, nncompress.md idea 3).
+* Code: `exp/49-gln-sparse@f33ca03`, switch `-DHP49_GLN=1`, runtime `GLN49="host=F|A,m=4|6"` (unset = unmodified
+  predictor). h = m sign bits of seeded ±1 projections of `LastHidden()` (192, the unembedding input), standardised by a
+  running mean/std over live bytes (refresh every 4096, frozen at 2^20); computed once per byte on live rows only.
+  * host F: final-mixer add row, ctx = 16 + Sel24·2^m + h on live bytes (≤ 1,552 rows of 24).
+  * host A: layer-0 mixer #6 (`auxiliary_context_`, fxcm confidence, 16 values; a column the frozen BITLSTM drops),
+    ctx = aux·(2^m+1) + (live ? 1+h : 0) (≤ 1,040 rows of 563).
+* Build 18472494 (ltbuild, p2l2x20 container, `-DL1_HARNESS=1 -DHP49_GLN=1`). L1 to 10 % (49,605,930 B), one job,
+  one pinned core per arm: ctl (unset), F4, F6, A4, A6. Control must equal slot 24's p2l2x20 output 8,333,072 B.
+* ΔS(10 %) = arm − ctl coder bytes; full length ×(stream/prefix) with the ≈ 25 % linear-extrapolation discount noted
+  in nncompress.md. Time: instruction and cycle counts from the L1 log, arm/ctl, scaled to 45.3 reference h.
+* **Kill (per arm): ΔS(10 %) > −8 KB (i.e. a gain < 8 KB), or > +0.2 h extrapolated.**
+* Prediction: F4 −1…−4 KB, F6 −1…−5 KB, A4/A6 −0.5…−3 KB; time +0.0…+0.1 h. P(any arm passes) ≈ 0.2.
+
+**Test 2: sparse-and-wide int4 MLP kernels** (review idea 4; weightcoding.md 3, arch.md 1).
+* `harness/sparse49/bench49.cpp`: the engine's own kernels and layouts (run_g8 + relu²q for mlp.up, int4 column gather
+  for mlp.down), one token at a time, layers 0–15 sequential, real up arenas and real up inputs / relu² codes from slot
+  29's dump (`runs/29/dump_18423234`). d_mlp 2048 at 50 % vs dense 1024 (equal nonzeros): C1 dense-with-zeros, C2 4:8
+  per row (pshufb gather in mlp.up, compressed + pshufb-expanded columns in mlp.down; byte ctrl; C2n nibble ctrl),
+  C3 4:8 shared by the 8 rows of a G8 group (down: one ctrl per layer = lower bound), C4 CSR (scalar). AVX2 only (the
+  release is x86-64-v3). One pinned EPYC 9534 core, cache pollution of 0 / 0.25 / 1 / 4 MiB random lines per token.
+* Hours: extra = 6.9 h·(r_up − 1) + 2.6 h·(r_down − 1) (slot 05's in-situ split), r = time ratio vs C0 per call at
+  equal nonzeros, read at the pollution level where C0 is closest to the in-situ 3.19 µs (up) / 1.20 µs (down).
+* **Kill: CPU time per stored nonzero > 1.5× dense, or > 2 h extra over 487 M tokens.**
+* Prediction: C2 up ≈ 2× per nonzero, down ≈ 2–3× (killed); C3 up ≈ 1.1–1.3×, down ≥ 1.5× (killed on hours unless
+  the wide model's activation density halves). P(any structured pattern passes both lines) ≈ 0.15.
+* Mask cost (analytic): learned unstructured 50 % = 1 b/position = 2 b/nonzero; 4:8 per row log2(70)/8 = 0.766
+  b/position; 2:4 0.646; 4:8 shared by 8 rows 0.096; seeded 0.
