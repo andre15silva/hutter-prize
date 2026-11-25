@@ -3972,3 +3972,10 @@ Float 1.24302. At matched rate (interpolated):
 * **Compute.** 168 core-h on 2026-259, 18 over the 150 budget: an exact run (25.5 core-h) was cancelled after a
   float-rounding bug in the replay's store rule was found, and an IVF run was stopped (8.1). No GPU. Board rows
   `R43-*`; attempts rows `43-*`.
+
+## 2026-11-25T09:40Z — lead — slot 43 accepted; half-size layer-12 cache arm added to slot 42
+* Slot 43 closed (docs/notes/43-cache-replay.md). Best in-limit cache design: today's SEMCACHE + a half-size layer-12
+  cache (ring 2^23, 2^17 buckets/table), −82…−167 KB, +1.06 GiB, ≈ +0.6–1.6 h. Search family capped at −58…−114 KB.
+* Correction to the note: the run-time headroom is 5.3 h (49.2 h vs 54.52 h on the reference machine), not 8–9 h.
+* Slot 42 asked to add #5+#1a+#2-half and #5+#2-half L1 arms to 29.9 % after its current job (+100 core-h).
+* Slot 43 CPU: 168 core-h (18 over its 150 budget; one cancelled exact run, one stopped IVF run).
