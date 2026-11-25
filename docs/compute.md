@@ -159,3 +159,6 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-25 | 18467832, 18468415 | (actual) slot 47, post hoc controls: fwC (head stop-gradiented), fwA2x (CE at 2× lr) (1 A100 each) | 2026-259 | 0.55 + 0.55 |
 | 2026-11-25 | 18466446 … 18469094 | (actual) slot 47 CPU: build, replay screens, verification L1, L1 10 % base/dg1e-6 (4 cores, 6.0 h), exports, L1 of fwA/fwB (2 cores, ≈ 4.9 h each), fwC/fwA2x L1 stopped early; ≈ 60 core-h | 2026-259 | ≈ 3.8 |
 | 2026-11-25 | — | slot 47 total GPU: 0.26 + 0.56 + 0.80 + 0.55 + 0.55 | 2026-259 | **2.72** |
+| 2026-11-24/25 | 18454655, 18454879, 18456093 | (actual) slot 43: dump build + SEMCACHE dump runs (2 cores; 0.9 h cancelled, 13.2 h to 19.8 %) | 2026-259 | ≈ 1.8 (28.8 core-h) |
+| 2026-11-24/25 | 18456217, 18459579, 18460010, 18462918, 18462919 | (actual) slot 43: microbenchmark, early checks, round 1 to 9.9 % (32 cores × 1.1 h), exact run cancelled after the float-p1 fix (32 × 0.8 h) | 2026-259 | ≈ 4.1 (65.2 core-h) |
+| 2026-11-25 | 18469231–33, 18472348, 18472382 | (actual) slot 43: final replay round to 19.8 % (14 + 6 cores), exact kNN (8 cores × 3.5 h), exact replay, IVF recall (stopped) | 2026-259 | ≈ 4.6 (74.1 core-h) |

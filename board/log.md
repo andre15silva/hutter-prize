@@ -3928,3 +3928,47 @@ Float 1.24302. At matched rate (interpolated):
   or a wide model whose active-unit count stays at today's ≈ 127 per row (then the down is unchanged and C3's up alone
   costs +1.7–5 h, still over the line at three of four pollution levels).
 * Compute: ≈ 0.3 core-h. No GPU.
+
+## 2026-11-25T08:45Z — slot 43 — closed: offline SEMCACHE replay (docs/notes/43-cache-replay.md)
+* **Data and control.** Dump build `43-semdump` (exp/43-cache-replay, p2l2x20 container, output-neutral), L1 job
+  18456093 to 19.8 % (99,211,860 B; 58.0 M lookups, 85 GB). The C++ replay reproduces the engine **exactly**: all
+  58,008,361 neighbour lists identical, readout max error 3e-8 (pre-registered pass ≥ 99.9 %).
+* **Scoring.** P-tf proxy (SEMCACHE's own end stage on the transformer's bit probability, coded bits only), calibrated
+  on neif-2 L1 runs in the same windows. real/P-tf ratios:
+  | arm | real / P-tf |
+  |---|---:|
+  | semdeep | 0.82 |
+  | idx2 | 1.38 |
+  | ring ×2 | 0.80 |
+  | ring ÷2 | 0.99 |
+  | no cache | 0.77 |
+  | store thresholds | 0.3–0.5 (not used by any arm) |
+
+  Fitted slope 0.98. Full stream is bracketed by two rules: linear × [0.75, 1], and the arm's share of the cache's
+  in-window gain × 730 KB.
+* **Results (full-stream ΔS, RAM, time):**
+  | arm | ΔS (KB) | RAM | time | verdict |
+  |---|---|---|---|---|
+  | exact top-32 oracle | −58 … −114 | 0 | ≈ 8.6 ms/lookup, ≈ 800 h | oracle only; SimHash recall@32 vs exact is 0.31 |
+  | EG2 search widening | −30 … −62 | 0 | +1.0 … +1.6 h | — |
+  | IVF-256 | — | — | 742 K keys scanned per lookup | **dies** (partition degenerate) |
+  | post-norm key | +2 … +3 | 0 | 0 | **dies** |
+  | MLP-metric key | −3 … −8 | 0 | ≈ 0 | **dies** |
+  | per-neighbour weighting as extra readouts | −6 … −13 | ≈ 0 | — | **dies** |
+  | search skipping | +116 … +269 | 0 | 23–38 % of lookups skipped | **dies** |
+  | **second SEMCACHE on the layer-12 read** | **−91 … −186** | +2.05 GiB | — | survives |
+  | **same, half size** (ring 2^23, 2^17 buckets/table) | **−82 … −167** | **+1.06 GiB** | ≈ +0.6 … +1.6 h | survives (best) |
+  | second cache on the final read | −72 … −148 | +2.05 GiB | — | survives |
+  | same +2.05 GiB in one bigger cache | −16 … −31 | +2.05 GiB | — | for comparison |
+* **Kill lines.** The exact oracle passes narrowly (≥ 60 KB) but caps the whole search family at ≈ −60 … −110 KB. The
+  compact index (A3) dies: no configuration meets "½ the gap at ≤ release time". A5 survives (the union beats the
+  best single key at equal RAM by ≫ 50 KB). A4, A6 and A7 die.
+* **Best in-limit design.** Today's SEMCACHE plus a half-size layer-12 cache: −82 … −167 KB (central ≈ −100) for
+  +1.06 GiB, leaving ≈ 1 GiB of PPMd pool, and ≈ +0.6 … +1.6 h. It is roughly break-even at 85 KB/h; it pays from
+  p2l2x20's spare hours.
+* **For slot 42 / the lead.** Slot 42's full-size layer-12 port is confirmed as the largest CPU lever. Add a
+  half-size arm (second instance `kNLog 23`, `kB 17`) to its L1 run: it keeps 90 % of the value and removes the
+  PPMd-paging risk.
+* **Compute.** 168 core-h on 2026-259, 18 over the 150 budget: an exact run (25.5 core-h) was cancelled after a
+  float-rounding bug in the replay's store rule was found, and an IVF run was stopped (8.1). No GPU. Board rows
+  `R43-*`; attempts rows `43-*`.

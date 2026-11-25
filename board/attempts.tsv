@@ -173,3 +173,11 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T07:44Z	explore	47-fw-decay-dg1e-6	134.7	extrapolated	
 2026-11-25T07:44Z	explore	47-fw-kappa-kf2e-3	138.2	extrapolated	
 2026-11-25T07:44Z	qat	47-fw-e2e-fwB	111.6	extrapolated	
+2026-11-25T08:45Z	runtime	43-l12-cache-half	30.9	extrapolated	
+2026-11-25T08:45Z	runtime	43-l12-cache	-14.5	extrapolated	
+2026-11-25T08:45Z	runtime	43-final-cache	-43.0	extrapolated	
+2026-11-25T08:45Z	runtime	43-eg2-search	-64.1	extrapolated	
+2026-11-25T08:45Z	runtime	43-key-mm	2.3	extrapolated	
+2026-11-25T08:45Z	runtime	43-key-pn	-2.5	extrapolated	
+2026-11-25T08:45Z	runtime	43-nbweight	-7.3	extrapolated	
+2026-11-25T08:45Z	runtime	43-skip	-177.0	extrapolated	

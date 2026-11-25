@@ -20,5 +20,12 @@ SEMCACHE offline on dumped keys and compare search rules at equal scoring.
    coder's own final bit probabilities: residual information over the deployed coder).
 4. Full-stream ΔS, RAM per entry, µs per lookup; pre-registered kill lines in `board/log.md`.
 
-## Status
-* build 18454655 submitted
+## Status: closed 2026-11-25 (docs/notes/43-cache-replay.md)
+* Control: the replay reproduces SEMCACHE exactly on all 58,008,361 lookups to 19.8 %.
+* Results (full stream):
+  * exact search oracle: −58 … −114 KB (≈ 800 h);
+  * EG2 search widening: −30 … −62 KB;
+  * **second SEMCACHE on the layer-12 read: −91 … −186 KB (+2.05 GiB); half size −82 … −167 KB (+1.06 GiB)**;
+  * killed: compact index, post-norm and MLP-metric keys, per-neighbour weighting, search skipping.
+* Handed on: slot 42 should add a half-size layer-12 arm to its L1 run.
+* Compute: 168 core-h (budget 150; overrun explained in the note).
