@@ -167,7 +167,10 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 64: per-layer MLP widths at fixed bytes and time (re-tests slot 28's uniform-width optimum). Active.
 * 65: context coding of the int4 codes (row/column scale contexts): ≤ 16 KB per copy; the container is within ≈ 2 % of
   the entropy floor of its codes (3.17 bits/weight). Bytes in the weights come only from changing them. Retired.
-* 66: QAT retention of a capacity change (does int4 keep all of a size gain, as slot 28 assumed?). Active.
+* 66: per-weight precision by sensitivity (dead by reading: slots 46/48); QAT retention r of a width change (r = 0.81–0.97
+  on the ladder, rising with size, ≈ 1 at full size: the r = 1 behind slot 28's resizing verdict holds). Retired.
+* 68: is training still compute-limited (curriculum, data order, epochs)? Active.
+* 69: batched prefill of inserted context rows, and more such rows as the buyer for run time. Active.
 * 67: the size penalty's price (slot 04's sweep already sits at the S optimum, ≤ 10 KB left); the share of the in-sample
   advantage on rows PPMd already predicts (0.6–0.8 % on p ≥ 0.9 rows: ≤ 14 KB). Retired.
 Anything listed here is taken, including its close variants.

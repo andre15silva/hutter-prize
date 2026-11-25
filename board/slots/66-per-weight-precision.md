@@ -44,3 +44,7 @@ p2l2x20 price per stored bit; r = ΔCE_int4 / ΔCE_bf16. Kill line in board/log.
 fall in ln N; survives if extrapolated r ≤ 0.60). Not assumed: that QAT cannot change a capacity gap because it adds
 no parameters; that smaller models are less quantisation-robust (LLM lore, held-out regime).
 Branch exp/66-r-qat (worktree $HP_WORK/wt/66), runs $HP_WORK/runs/66-rqat/.
+
+## 2026-11-25T20:40Z — second family killed by measurement; slot closed
+r (QAT retention of a ×0.5 MLP width gap): prune k40 0.810, k20 0.855 (rises with N, ln-N fit 1.07 at full size),
+from scratch k40 0.972. Kill line met; slot 28's r = 1 stands. Write-up docs/notes/66-r-qat.md. GPU 2.48 GPU-h.

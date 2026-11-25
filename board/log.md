@@ -5169,3 +5169,26 @@ Float 1.24302. At matched rate (interpolated):
   | 16 | −0.0015 | −0.0021 | (pending) | (two-rung −0.0053, not the pre-registered statistic) |
 * Reading so far: real gains at the small rungs (10–20× noise), but the largest rung keeps less than half of k20's gap at
   e4 and e8, the same shrink-with-size pattern that killed selective attention (slot 44). Verdict waits for k10 e16.
+
+## 2026-11-25T20:40Z — slot 66 — KILLED BY MEASUREMENT: QAT retention r of a width change is ≈ 1 (size axis stays closed)
+* Prune-mode pairs (slot 33 ftlr0.0005 {ctl, p05} at e16), QAT 12 ep c1 at the p2l2x20 price per stored bit, strict in-sample
+  (jobs 18481947–50, 1.79 GPU-h); from-scratch pair as logged 17:45Z. `harness/slot66/r66.py` on exp/66-r-qat@8e8df97,
+  output $HP_WORK/runs/66-rqat/r66.json:
+
+  | pair | ΔCE bf16 | ΔCE int4 | r | QAT gap ctl / p05 | b/w ctl / p05 |
+  |---|---:|---:|---:|---:|---:|
+  | k40 prune | +0.04677 | +0.03788 | 0.810 | +0.0334 / +0.0245 | 3.687 / 3.713 |
+  | k20 prune | +0.04708 | +0.04025 | 0.855 | +0.0369 / +0.0301 | 3.650 / 3.688 |
+  | k40 from scratch (E 80, cooled) | +0.02774 | +0.02696 | 0.972 | +0.0233 / +0.0225 | 3.673 / 3.703 |
+
+* **Kill line met** (r ≥ 0.75 on every prune pair, and r *rises* with N: ln-N fit r(9.29 M) = 1.07). On slot 28's gaps:
+  ×0.5 +1.36 MB (fit) / +0.57 (mean r 0.83); ×0.75 +0.50 / +0.14 MB, before freed run time. k10 pair not run (saves ≈ 1.3 GPU-h).
+* Reading: the prune-mode r < 1 is healing, not capacity. QAT is 12 more epochs for the damaged arm (its QAT gap is
+  smaller only when it starts unsettled); a settled (from-scratch, cooled) half-width model keeps 97 % of its bf16 gap.
+  Smaller models also take +0.03–0.04 b/w more at the same λ, which works against shrinking. 28's r = 1 stands.
+* Side note for the ladder: at rung scale the half-width model is S-better (rung S-proxy −9 … −16 % of 2× the control
+  container, also at r = 1), because rung gaps are ~flat in N while full-scale prune gaps are larger; the size verdict
+  must keep coming from full-scale gaps (slot 28), not from rung S-proxies.
+* Also relevant to slot 64 (pg768): a reallocated-width prune should expect r ≈ 0.8–0.85 at most, rising toward 1 with
+  size, i.e. no QAT bonus beyond healing.
+* GPU used by slot 66: 2.48 GPU-h (0.67 + 0.01 failed + 1.79). CPU < 0.1 core-h. Slot closed below the bar.
