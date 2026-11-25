@@ -3776,3 +3776,39 @@ Float 1.24302. At matched rate (interpolated):
   full-data gradient" (V1) is answered: it destroys the model.
 * Budget: GPU 5.47 GPU-h in all (step 3: 5.1, 0.1 over its 5 GPU-h line because of the 2-pass smoke test); CPU 4.8
   core-h. Note: docs/notes/48-weight-coding.md. Next: only the dq8 QAT ladder (proposal in the note; lead's call).
+
+## 2026-11-25T04:02Z — slot 48 — PRE-REGISTRATION: dq8 ladder QAT (coordinator-approved, cap 4 GPU-h incl. smoke tests)
+* Code `harness/slot48/qat/` (exp/48-weight-coding): `dq_fq.py` = rate-aware fake quantiser for rx7r. Every optimiser
+  step it recomputes the levels of all int4 tensors at once (batched over equal d_in). dq8 does this with a GPU Viterbi
+  (verified equal to dq48's CPU Viterbi); ecsq uses argmin (x−L)² + λ·bits(L). The backward is LSQ/STE as in slot 23.
+  Rate tables are adaptive (per trellis state for dq8). `rx7r_dq.py` wraps upstream rx7r; `arm48.sh` runs one arm;
+  `bake48.py` gives the deployed codes and the bytes (KT per (tensor, context), calibrated to NP2 within 0.2 % on
+  scalar codes) for the final model and every epoch milestone; the strict evaluation is qeval48, in-sample on the rung.
+* Ladder: slot 33's rung (k20, d 42, 494 k params, or k10 if the smoke timing allows), parent = its cooled trunk
+  ctl.c128, upstream 06_qat recipe (lr 5e-4, cosine 1 → 0.025, init_opt = the parent's moments), plain ±7 everywhere.
+* Arms: **dq8** at two λ (same forward-RDO mechanism and λ units as ecsq); **ecsq** at two λ (matched scalar control);
+  **c1** = upstream scalar QAT with the C1 size term (the project's recipe; reference for whether ecsq is a fair
+  control). λ values and epoch count are set from a 1-epoch smoke of dq8 and c1 (logged before the arms start).
+* Reported per epoch: odd-level occupancy, zeros, ±7, bytes (b/w) for every arm (slot 23's failure mode).
+* **Kill:** at equal CE (interpolated along the λ curves), dq8 saves < 0.043 b/w against the better of ecsq and c1;
+  **or** dq8's odd-level occupancy rises over the epochs with no rate gain at equal CE.
+* **Prediction: killed.** In PTQ the gain fell from 0.41 to 0.04 bits/token as the rate rose toward p2l2x20's
+  3.41 MB; QAT co-adaptation absorbs most of a quantiser's PTQ edge (slots 23 and 46 kept 0–28 %); and dq8's halved range
+  inside ±7 binds at QAT's operating point. Expected dq8 − scalar at equal CE: −0.01 … +0.03 b/w (i.e. no gain).
+
+## 2026-11-25T07:00Z — slot 47 — idea 1: the in-sample edge of "training through the head" is a learning-rate effect
+* Post hoc controls (1 A100 each, 8 passes, same slice/state): fwC 18467832 (β = 1, head stop-gradiented: gradient
+  only through p_main), fwA2x 18468415 (plain CE, lr multiplier 0.2 instead of 0.1). Training-time sums, pass 8
+  (bits/token; fixed 0.6/0.4 mix):
+  | arm | main | fw | mix | head value |
+  |---|---:|---:|---:|---:|
+  | fwA (CE) | 1.411483 | 1.428898 | 1.407489 | 0.00399 |
+  | fwC (CE + mix, head detached) | 1.410347 | 1.426930 | 1.405731 | 0.00462 |
+  | fwB (CE + mix through the head) | 1.409214 | 1.425570 | 1.404317 | 0.00490 |
+  | fwA2x (CE, 2× lr) | 1.403752 | 1.420148 | 1.399353 | 0.00440 |
+* Every extra term only buys a faster fit of the slice: A2x passes B at pass 7 (mix 1.404257) and ends 0.005 below it.
+  At equal main CE (A2x between passes 6 and 7 vs B at pass 8, main ≈ 1.4092) B's head value is ≈ 0.0001 higher:
+  **training through the head is worth ≈ −0.0001 bits/token in-sample, 10× under kill line (2) (−0.001).** Killed,
+  subject to the coder check: L1 10 % of fwA (18467603), fwB (18467823) and fwA2x (18469092-94, replaces fwC's L1,
+  cancelled 18468424 after 12 min to stay inside 80 core-h). GPU so far ≈ 2.7 GPU-h (smokes 0.26, A 0.56, B 0.80,
+  C 0.55, A2x 0.55).
