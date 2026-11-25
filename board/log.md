@@ -5308,3 +5308,25 @@ Float 1.24302. At matched rate (interpolated):
   k20 1.810273). Slot 33's directories are read only.
 * 2026-11-25T21:17Z slot 71 — correction: my two entries above are stamped 21:40Z / 21:55Z by mistake; they were written at
   ≈ 21:05Z / 21:10Z. Job 18483106 is pending (estimated start ≈ 01:10Z, priority).
+
+## 2026-11-25T21:25Z — slot 72 (fresh) — claim: a flat parent (SAM in the bf16 cooldown) so int4 keeps the memorised detail; kill line
+* Claim: `board/slots/72-flat-parent.md`. Target set by the lead: the int4 rounding loss (≈ 0.069 bits/token ≈ 3.2 MB; slot 68:
+  grows 0.008–0.011 per doubling of epochs). The quantiser, size term, QAT recipe, container and coder stay unchanged; only the
+  bf16 parent's last (cooldown) epochs get a sharpness-aware step. Collision check after claiming: the literature review's idea
+  #10 / training.md §4 is SAM **inside QAT** (SAQ, main line, not started); flatness **of the parent** was rejected there only on
+  the premise "QAT endpoint ignores parent quality", which slot 68 measured false (69–74 % of a bf16 gain survives at the rungs).
+  Other quantisation families on my list: channel-simulation (MIRACLE) coding of a weight posterior (dead by arithmetic:
+  per-block overhead log2(KL+1) at encodable block sizes exceeds the 0.254 bit/weight space-filling gain); gauge choice
+  (AWQ-style absorbed scales; lit review bounds the gauge at ≤ 27.7 KB via slot 35); INQ freezing (lit review: superseded).
+* Perturbation ("row" mode, rx7q_sam72.py): only the 155 int4-quantised tensors, worst case inside the ellipsoid
+  Σ (e_ij / D_i)² ≤ ρ², D_i = max|w_i·|/7 (one int4 grid step of row i), ρ = c·√(N/12) (c = 1 is the norm of int4 rounding
+  noise in grid units), e = ρ D² g / ‖D g‖; gradient taken at w + e, step from w.
+* Screen (pre-registered): rung k40, slot 33's trunk e0064 cooled with ctl.c64's exact cfg (16 epochs, 4e-3 → 0.025×) in four
+  arms on one GPU: **ctl (c = 0, same code path)**, c = 0.1, 0.3, 1.0; each then slot 68's ladder QAT (c1, λ 2.11e-7, 12 epochs),
+  bake, strict in-sample eval (12,458,841 scored tokens). Runs `$HP_WORK/runs/72-flat/k40/`, code exp/72-flat-parent@33a8eb9.
+* **Kill line:** dead if no SAM arm beats my ctl arm's int4 strict bits/token by ≥ 0.0023 (10 % of the rung's QAT gap 0.0233,
+  i.e. the ≈ 0.32 MB bar if it scales with the gap) at S-proxy ≤ ctl (0.765·ΔCE·T/8 + 2·Δbytes), or if the best arm's margin is
+  < 2× |my ctl − slot 66/68's k40 c64 arm (int4 1.97056)| (noise). Alive ⇒ replicate the best c on k20 before any claim.
+  Cost ≈ 1.5 GPU-h (limit 3 h), account berzelius-2026-259, 1 GPU, single_rank marker in runs/72-flat.
+* 2026-11-25T21:27Z slot 72: submitted job 18483124 (1 thin A100, ≤ 3 h, account 2026-259): k40 c64 arms ctl / r01 / r03 / r1
+  as pre-registered above. Pending (priority).
