@@ -3664,3 +3664,20 @@ Float 1.24302. At matched rate (interpolated):
   99.6 % / 98.9 % (A19 / B150). Pre-registered prediction was 0.9 / 0.7 / 0.4: wrong — the head is a slowly varying
   correction, not a short-range recency model. Position in the document (A19/B150): rows 0–64 carry ≈ 10 mbit/row,
   but 85 % of the value sits at positions ≥ 1024 and per-row value is flat to rising with position.
+
+## 2026-11-25T03:20Z — slot 47 — PRE-REGISTRATION idea 1 step 2 (train through the FW head), chunk survival extended
+* Chunk survival extended (job 18466706): b = 1024 98 % / 98 %, 4096 94 % / 95 %, 16384 50 % / 52 % (A19 / B150).
+  Training uses b = 512. `harness/fwhead/fwtorch.py` (the chunked, differentiable head) equals fwrep --chunk 512 to
+  3e-5 bits/token on 200 k A19 rows (CPU unit test, fwtorch_test.py).
+* Arms (1 A100 each, `harness/fwhead/fwtrain.sbatch`, wrapper `rx7r_fw.py` around rx7r): resume p2l2x20's epoch-20
+  state; then P = 8 in-order passes over documents 3847–9142 (24.0 M rows, stream ≈ 19–41 MB, inside the L1 10 %
+  prefix); lr multiplier 0.1 constant (5e-5); size term as p2l2x20; FW state reset at each pass, carried and detached
+  between micro-batches.
+  * fwA: plain CE (the head runs under no_grad, for the log only).
+  * fwB: CE + 1.0 · CE(0.6 p_main + 0.4 p_fw), gradient through the head's recursion within each 131 k-row micro-batch.
+* Readouts: (i) last-pass in-sample sums from the trainer (main / fw / mix CE on the slice); (ii) the coder: NP2
+  export of both and an L1 10 % run each, B − A over the prefix and over the slice window.
+* **Kill lines (note, unchanged):** (2) B's mixture CE not ≥ 0.001 bits/token better than A's (≈ 47 KB);
+  (3) B's main CE worse by more than its FW gain; plus: L1 B − A not < 0 beyond the slice-window noise.
+* **Prediction:** mixture B − A ≈ −0.0005 bits/token (fails line 2), main CE B − A ≈ +0.0003; P(pass) ≈ 0.25.
+  Budget: ≤ 4 GPU-h for the two arms (+ a 2-step smoke, job 18466820).
