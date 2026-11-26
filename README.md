@@ -111,14 +111,16 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    closed). 69 (more attention heads bought with spare hours: gain shrinks with size, does not repay its bytes). 70 (no hidden slack in the time/RAM limits; a larger word dictionary ≤ 0.23 MB). 68 (longer training: its extra gain is mostly memorised detail
    that int4 rounding loses). 71 (smaller models trained from scratch only look better early; shrinking stays closed). 72 (a flatter full-precision model: it
    only shrinks the rounding loss by learning less), 73 (soft rounding inside QAT keeps ≤ 3 % of the rounding loss; a
-   small free recipe add-on is being checked). 64 (per-layer MLP widths: retraining erases the layer differences within two epochs). Active: 74, 75; 64–75 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
+   small free recipe add-on is being checked). 64 (per-layer MLP widths: retraining erases the layer differences within two epochs). 74 (numbers/URLs as units; learned cache keys: both below their lines). Active: 75 (layer-type mix bought
+   with spare hours), 76; 64–76 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).
 4. **Combined candidate** (slot 50): `stk1` + no BITLSTM reset + half-size second cache on layer 12; full compress and
    decompress running (predicted S ≈ 93,081,000, result ≈ Nov 30).
 5. **Small recipe add-ons for the next QAT run** (none worth a run alone): Quant-Noise in the first 60 % of QAT (slot 73:
-   −0.5 % container bytes on two rungs, ≈ −35…−136 KB), Muon weight decay 0 (slot 46, near miss). Bundle them into the
+   −0.5 % container bytes on two rungs, ≈ −35…−136 KB), Muon weight decay 0 (slot 46, near miss); on the CPU side, census median incomes coded as bracket interpolations
+   (slot 74, ≈ 25 KB). Bundle them into the
    next main-line QAT run with slot 40's finish, ≈ 25 GPU-h, once next week's budget allows; stacking is unmeasured.
 6. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
    scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the

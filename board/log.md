@@ -5635,3 +5635,16 @@ Float 1.24302. At matched rate (interpolated):
   (layer-12 key copy, extra layer-0 input, final-mixer column, serial end stage) and BITLSTM without resets.
 * Slot 42 done. CPU total **276 core-h** (sacct; budget 200 + 100 granted): builds ≈ 14, first L1 job 165.8,
   EG2 check 12.7, half-size job, round trip (compute.md has the breakdown).
+
+## 2026-11-26T11:25Z — slot 74 (fresh) — family 9 (cache-aware keys): KILLED by its kill line (fair re-run)
+* Jobs 18484409 (CPU, appends the 8,425,758 stores of [85 M, 99.2 M) to the memory) and 18484410 (1 A100, 24.8 min).
+  Memory is now causal (every store ≥ 1,024 bytes before the query), so the proxy reproduces the engine: engine readout
+  8,003 bits; exact top-32 with the engine key ck 9,220.8 bits (τ 0.01; exact search > SimHash, as slot 43 found).
+* Learned key maps (memory-augmented softmax on [50 M, 70 M) lookups, bank = stores in [30 M, 50 M), init = LS fit of the
+  engine projection, cosine 0.995): xl 192→128 **9,378.2 bits (+1.7 %)**, [xl, x12] 384→128 **9,513.9 bits (+3.2 %)**,
+  both at their best τ of a 4-point grid. Kill line < +15 % fires. Scaled: +3.2 % of SEMCACHE's ≈ 730 KB ≈ +23 KB before the
+  map's own bytes (12–25 KB per copy, ×2) ⇒ ≈ 0 net. Reading: SEMCACHE's CE-by-product keys are already nearly as good as a
+  key trained for kNN on the same states; TRIME-style retraining would need ~13× the frozen map's effect for 0.3 MB.
+* Slot 74 totals: GPU 0.74 A100-h (18484321 + 18484410), CPU ≈ 2 core-h. Evidence `$HP_WORK/runs/74-cache/`
+  (`keymap-18484410.out`, `keymap_result_v2.json`, `keymaps.pt`); code `exp/74-literal-units@550ef3b` (`harness/slot74/`).
+  Note `docs/notes/74-literal-units.md`. Remaining families on my list are dead by reading; slot 74 done.

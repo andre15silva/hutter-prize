@@ -46,3 +46,5 @@ derivable) vs residual, then one ladder A/B of a literal representation with kil
   transformer (literature review idea 12, not started). Not assumed: that CE-trained states are already good kNN keys
   (slot 43 changed only the search and swapped among existing states; nothing was trained for retrieval).
   Ceiling: ≥ 0.3 MB needs ≥ +41 % of the cache's value. Falsifier (CPU + ≤ 1 GPU-h) and kill line in `board/log.md`.
+* **2026-11-26 11:25Z: family 9 killed** (learned key maps +1.7 % / +3.2 % of the cache's gain vs the +15 % line; jobs
+  18484321, 18484410). Slot 74 closed; write-up `docs/notes/74-literal-units.md`.
