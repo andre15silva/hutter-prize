@@ -172,3 +172,4 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-25 | 18472494, 18472616, 18472640 | (actual) slot 49: GLN build (4 cores, 10 min), aborted L1 (10 cores, 1 min), L1 10 % ctl/F4/F6/A4/A6 (10 cores, 6:08) | 2026-259 | ≈ 3.9 (62.2 core-h) |
 | 2026-11-25 | 18472579, 18472625, 18472656, 18472657 | (actual) slot 49: sparse-wide MLP kernel timing bench49 (2 cores, ≤ 1.5 min each) | 2026-259 | ≈ 0.01 (0.14 core-h) |
 | 2026-11-25 | — | slot 49 total: CPU only, no GPU | 2026-259 | **≈ 3.9 (62.3 core-h)** |
+| 2026-11-26 | 18483831/32 | lead: L3 full compress + decompress of the combined candidate stk1 + #5 + #2-half (builds/50-rel-stk1-b5h) | 2026-259 | ≈ 28 (est.) |

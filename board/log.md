@@ -5361,3 +5361,13 @@ Float 1.24302. At matched rate (interpolated):
   is at the control's level and the pool ≥ 768 MiB. **Ship it in the combined candidate** (build: release
   `builds/42-rel-b5h`, defines `-DHP42_BITL_NORESET=1 -DHP42_SEM_L12=1 -DHP42_SEM_L12_HALF=1`, comp9 3,781,721 B,
   `exp/42-eg2-port@c94d7a2`). Not with #1a (killed, 20–26 KB/h). b5wh is still running.
+
+## 2026-11-26T02:36Z — lead — combined candidate launched: stk1 + #5 + #2-half (b5h)
+* Slot 42's pre-registered 29.9 % read of b5h (#5 + half-size layer-12 cache): −88.4 KB on top of #5 (band −119…−65),
+  +1.9…2.7 h (central 2.3, a floor: same-node cycles ran 2–4× the instruction share), peak RSS 10,256,712 kB (control
+  level), PPMd pool ≥ 768 MiB. It fails slot 42's own 50 KB/h line (39 KB/h) but passes the combined-candidate rule
+  (≤ +4.84 h, RSS under the clamp). With no other buyer for those hours (round 3: none pays > 40 KB/h), it ships.
+* Full run of slot 50's build `builds/50-rel-stk1-b5h` (comp9 3,784,024 B, sha256 ec66fb5c…): compress **18483831**
+  (`runs/50-stk1-b5h-compress`) → decompress **18483832** (afterok, round trip vs enwik9 sha256). CPU only, ≈ 55 h each.
+  Predicted S ≈ 93.07–93.08 MB (≈ −0.31 MB vs cmix-neif 2.0), slot 50 to finalise the band.
+* Guard: slot 42's 25 MB round trip of its L1 twin (18483829/30) is running; on a mismatch the compress is cancelled.
