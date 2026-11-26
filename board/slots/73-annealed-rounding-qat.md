@@ -36,6 +36,6 @@ at matched bytes, the family is dead. If it passes, repeat on a second rung befo
 ## Status
 * 2026-11-26T07:25Z **killed at the pre-registered line** (job 18483871, k40 c128, 1.36 GPU-h): best arm qn0 (Quant-Noise,
   float share 1 → 0 over the first 60 % of QAT) −0.00109 bits/token = 3.2 % of the rung's int4 gap (needed 10 %), −0.47 %
-  container bytes; PQN noise 0. Run-to-run noise 0.00043. k20 replication of qn0 as a possible small recipe add-on: job 18484225.
+  container bytes; PQN noise 0. Run-to-run noise 0.00043. k20 replication (job 18484225): qn0 −0.00047 (1.2 % of gap), −0.48 % bytes ⇒ real but sub-bar add-on, ≈ −70 KB at full size. Slot closed.
 * Other families on my list: G2 dead by reading (slot 04: QAT length saturated), G3 dead by arithmetic, P1 weak by reading
   (slot 45: gap spread over all classes), G4 < 0.3 MB (slot 17), R1 see docs/notes/73-annealed-rounding-qat.md.

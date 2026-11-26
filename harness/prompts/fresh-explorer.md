@@ -186,8 +186,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 72: a flat (SAM) bf16 parent so int4 keeps memorised detail: the QAT gap shrinks only because the parent learns
   less (bf16 loss ≈ 3× the gap closed, monotone in strength). The int4 gap is the price of the container's bits.
   Retired.
-* 73: annealed soft rounding / Quant-Noise inside QAT (same grid and container): ≤ 3 % of the int4 gap; a free
-  Quant-Noise add-on (≈ 35–136 KB) is being replicated. Retired as a family.
+* 73: annealed soft rounding / Quant-Noise inside QAT (same grid and container): ≤ 3 % of the int4 gap; Quant-Noise
+  replicated on k20 as a small free add-on (−0.5 % container bytes, ≈ −70 KB central). Retired as a family.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

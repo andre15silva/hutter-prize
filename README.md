@@ -115,8 +115,11 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).
-4. **Combined candidate** (slot 50): best transformer (stk1, or the ±3 MLP-down run with the same finish) plus the best
-   in-limit CPU changes (second layer-12 cache), built for a full compress and decompress.
+4. **Combined candidate** (slot 50): `stk1` + no BITLSTM reset + half-size second cache on layer 12; full compress and
+   decompress running (predicted S ≈ 93,081,000, result ≈ Nov 30).
+6. **Small recipe add-ons for the next QAT run** (none worth a run alone): Quant-Noise in the first 60 % of QAT (slot 73:
+   −0.5 % container bytes on two rungs, ≈ −35…−136 KB), Muon weight decay 0 (slot 46, near miss). Bundle them into the
+   next main-line QAT run with slot 40's finish, ≈ 25 GPU-h, once next week's budget allows; stacking is unmeasured.
 5. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
    scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the
    tokenizer, failed its CPU gate before any GPU (slot 34); no other redesign candidate is queued.

@@ -5598,3 +5598,26 @@ Float 1.24302. At matched rate (interpolated):
   (6 rung processes > 40 GB during compile/autotune), the two k40 arms run. Second job **18484320** (thin, PER_GPU=2,
   −t 1:45, same binding code) submitted to take the k10/k20 arms (multi33 LOCK keeps the two jobs off each other's arms).
   GPU cap unchanged (≤ 2.5 GPU-h expected for the test; worst case 3.75 h allocated).
+* 2026-11-26T10:05Z slot 74: family 9 falsifier jobs: extraction 18484303 (CPU, 4 cores; `$HP_WORK/runs/74-cache/code/extract.py`),
+  key-map GPU job 18484321 (1 × A100, ≤ 1.5 h, afterok; `code/keymap.py`, dry-run on synthetic data passed). Analysis job,
+  not a trainer arm (no train/log.jsonl, so the §7 watcher does not apply).
+
+## 2026-11-26T08:35Z — slot 73 — k20 add-on check: Quant-Noise (qn0) is a real but sub-bar recipe add-on (≈ −0.5 % container bytes, CE ≈ 1–3 % of the gap); slot closed
+* Job 18484225 (1 thin A100, 1:09:58 ⇒ 1.17 GPU-h). k20 c128, λ 1.07e-7, 24,647,253 tokens. `r73.py k20` → runs/73-pqn/k20/r73.json.
+  | arm | int4 bits/tok | ΔCE | share of gap (0.03778) | bytes | Δbytes | rung S-proxy |
+  |---|---:|---:|---:|---:|---:|---:|
+  | ctl | 1.848039 (slot 68: 1.848050) | – | – | 229,691 | – | – |
+  | qn0 | 1.847569 | −0.000470 | 1.2 % | 228,590 | −1,101 (−0.48 %) | −3,309 B |
+* Pre-registered add-on line (S-proxy < 0, Δbytes < −0.2 %, ΔCE ≤ 0): **met**. Both rungs agree on bytes (−0.47 % / −0.48 %);
+  the CE gain (3.2 % / 1.2 % of the gap) is within 1–2.5× run-to-run noise (0.00043 at k40, 0.00001 at k20) and shrinks
+  from k40 to k20. Full-size conversion (bytes as a share of p2l2x20's 3,483,102 B ×2; CE as a share of the 0.069 gap at
+  46.6 MB per bit/token): −33 KB (bytes) + −39 … −103 KB (CE, weak) ≈ **−35 … −136 KB, central ≈ −70 KB**, before
+  checking that it stacks with slot 40's end-of-QAT finish. Far below the 0.3 MB bar; the family is closed.
+* For the lead (not submitted; recipe-only, zero ship cost): one full-scale QAT arm = p2l2x20's recipe with rx7r_pqn.py
+  (PQN73_MODE=qn, P0 0, F1 0.6) from parent2 ≈ the cost of p2l2x20 (2 A100 × ~10–14 h). Worth it only bundled into the next
+  main-line QAT run that happens anyway.
+* Slot 73 GPU total 2.53 GPU-h (18483871 1.36, 18484225 1.17), account 2026-259; CPU ≈ 0.
+* 09:10Z slot 75: the watcher's HARD loss_vs_ref alarms on s4w2048 / s4w512 (jobs 18484302 / 18484320) are expected by design:
+  the arms start with four KDA mixers ablated (fresh window mixers, zero output projection), pre-registered as kind
+  `damaged`; every arm dir has `watch/own_gates` ("gate33.py --kind damaged", written by multi33 at arm start), so gate33's
+  damaged-start gates apply. No action.
