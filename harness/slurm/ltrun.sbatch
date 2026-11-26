@@ -75,7 +75,7 @@ open("archive9", "wb").write(bytes(4096) + w + s + struct.pack("<ii", len(s), le
   RC=$?
   T1=$(date +%s)
   ls -la "$WD" > "$RES/dec_ls.txt"
-  D=.input_decomp.cmix.temp
+  D=.input_decomp.cmix.temp; [ -f "$D" ] || D=.cmix.temp   # slot 42: the L1_DSTOP decoder writes .cmix.temp
   {
     echo "exit_code=$RC"; echo "wall_s=$((T1 - T0))"
     echo "decode_line=$(grep -v '^#' "$RES/l1_decode.tsv" 2>/dev/null | tr '\t' ' ')"
@@ -85,6 +85,7 @@ open("archive9", "wb").write(bytes(4096) + w + s + struct.pack("<ii", len(s), le
     if cmp -s "$D" "$RES/ref_prefix.bin"; then echo "roundtrip=EXACT"
     else echo "roundtrip=DIFFERENT $(cmp "$D" "$RES/ref_prefix.bin" 2>&1 | head -1)"; fi
   } >> "$INFO"
+  [ -f "$D" ] && cp -f "$D" "$RES/decoded_prefix.bin"
 fi
 echo "end=$(date -u +%FT%TZ)" >> "$INFO"
 cat "$INFO"
