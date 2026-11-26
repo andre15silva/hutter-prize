@@ -119,9 +119,11 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the
    tokenizer, failed its CPU gate before any GPU (slot 34); no other redesign candidate is queued.
 
-Honest expectation today: the best measured result is ≈ 1/7 of the award margin; stk1 plus the pieces in the combined
-candidate would reach roughly −0.35 MB, still well short of −0.93 MB. Nothing measured so far shows a path to the
-award; the size study removed one of the two big remaining hopes.
+Honest expectation today: the best measured result is ≈ 1/7 of the award margin; the combined candidate now in its
+full run is predicted at −0.31 MB (band −0.27 … −0.35), still well short of −0.93 MB. Nothing measured so far shows a
+path to the award. Round 3 of fresh explorers (slots 51–72) re-measured every load-bearing number we could doubt and
+all held; the one large measured gap left is the int4 rounding loss (≈ 3.2 MB, growing with training length), which
+every quantiser change so far has failed to recover after retraining.
 
 ## How the project is organised
 
