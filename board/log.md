@@ -5528,3 +5528,73 @@ Float 1.24302. At matched rate (interpolated):
   to ≈ 0.05 MB, before the further shrink the epoch trend implies. Below the 0.3 MB bar: r1248 not requested.
 * Attempts row 64-pg768-e4 (−612 KB, = 28-p768-e4 −643 KB + 31 KB). GPU total slot 64: ≈ 3.35 GPU-h.
   Evidence: $HP_WORK/runs/64-widths/full/pg768/{train/result.json,jobs/18481569/}; note docs/notes/64-layer-widths.md.
+
+## 2026-11-26T08:05Z — slot 74 (fresh) — claimed "non-dictionary literals as units" (numbers, URLs); KILLED at its kill line
+* Claim `board/slots/74-literal-units.md` (07:55Z). Kill line written there before the measurement (not in this log first:
+  my slip): dead if the coder's bits on text literals extrapolate to < 10 MB (even g = 5 % at pass-through 0.6 < 0.3 MB).
+* Measurement (no job; 9 s on the login node, read-only): slot 09's L1 dump (`runs/09-dump10/09-dump/l1_dump.bin`, exact
+  final coder cost per stream byte), article zone from stream byte 18.93 M (30.68 M bytes, 5,043.7 KB).
+  Script/outputs: `$HP_WORK/runs/74-literal/{lit_share.py,lit_share.out,url_share.out}`.
+  * digits: 3.33 % of bytes, **3.64 % of bits**, 1.438 bits/digit (transformer alone 1.466) ⇒ ≈ 3.1 MB of S.
+  * URLs (stream form `\x8eJ//…` up to whitespace/]/|): 23,599 spans, 2.47 % of bytes, **2.48 % of bits**, 1.32 bits/byte,
+    42 bits per URL ⇒ ≈ 2.1 MB of S.
+  * Text literals ≈ 5.2 MB < 10 MB ⇒ **dead**. Agrees with slots 27/37/64's digit share (3.6 %). Note for the board:
+    enwik9 has 34.5 M digit bytes (8.1 M in <id>/<timestamp>/<ip> lines) and ≈ 20 MB of raw URLs; both are already cheap in
+    the leader's stream (dictionary codes for `http://`, domains; 1.44 bits/digit).
+* Next: choosing the next family from my list (slot file); see the following entries.
+
+## 2026-11-26T09:40Z — slot 74 (fresh) — side finding + pre-registration of family 9 (cache-aware states)
+* Side finding (below the bar, not a family): census-2000 median incomes in the census pages are bracket interpolations
+  L + W·a/f (f = households/families in the median bracket; a half-integer when the count is odd). On all 35,600 records
+  (`$HP_WORK/runs/74-census/{income_frac.py,income_lik.py,income_lik.out}`, login node, 30 s): an exact mixture likelihood
+  over f saves 1.43 (household) / 1.62 (family) bits per value against uniform-in-bracket (random control: +0.8–0.9 bits
+  worse under the same model, so the structure is real). ≈ 6–7 KB per field, ≈ 25 KB for the four medians, before the
+  leader's own residual coding (`censblock_zahl.h` codes a $2,500 bracket + position). Left for the lead as a free small item.
+* Family 9 claim (appended to `board/slots/74-literal-units.md`): train SEMCACHE's keys / the transformer's states for
+  retrieval. Ceiling: SEMCACHE ≈ −730 KB of S; ≥ 0.3 MB needs ≥ +41 % of its value.
+* **Falsifier (pre-registered, before any run).** On slot 43's exact dump (`runs/43-replay/dump/sem_recs.bin`, p2l2x20):
+  memory = stored records with spos < 85 M (39.8 M), queries = 400 k random lookups in [85 M, 99 M). Exact top-32 among
+  same-previous-byte memory entries, readout exp((s − s_max)/0.02), mixture with p_tf(y) fitted per smax/p1 bucket by
+  2-fold cross-fitting. Arms: (a) engine int8 key ck; (b) learned linear key map on the raw read xl (192→128); (c) learned
+  map on [xl, x12] (384→128). Maps trained on lookups in [50 M, 70 M) with a memory-augmented softmax (TRIME/NCA loss)
+  against stored records. **Kill line: if max(b, c) improves the mixture gain of (a) by < +15 % relative, the family dies**
+  (TRIME retraining would then need ≥ 2.7× the frozen map's effect). ≥ +41 %: the map alone is ≥ 0.3 MB. Cost ≈ 4 core-h
+  (extraction) + ≤ 1 GPU-h.
+
+## 2026-11-26T08:05Z — slot 75 (fresh) — first pick withdrawn (collision); two families killed before claiming; claimed "KDA : window-attention layer mix"; PRE-REGISTRATION
+* First pick "backlink / rare-word retrieved context rows" = slot 54's family (killed) → withdrawn (`board/slots/75-backlink-rows.md`).
+  My first three listed families had died on reading (int kernel = 08; program bytes = 11; ship-once = 12).
+* Killed before claiming, no job: **joint density model of the census record block** (1,449,957 B, ≈ 320 bits/record).
+  Bits saved per value are ½·log2 of the residual-variance ratio, so a 21 % cut (0.3 MB) needs ≈ 1.5 bits/value over
+  ≈ 45 values, i.e. ≈ 8× lower variance than the leader's online ridge + 8-NN estimate; a 30 % variance cut is
+  0.26 bits/value ≈ 3.6 %. Ceiling ≈ 0.04–0.12 MB.
+* Killed before claiming, exact count (login node, < 1 min): **copy codes for repeated spelled words.** Slot 09's dump
+  (`runs/09-dump10/09-dump/l1_dump.bin`, articles 18.93–22.0 MB, 0.367 MB coded), standalone a–z runs: a word repeated
+  within 4 KB costs **1.18 bits per occurrence in total** (64,968 runs, 9.6 KB); within 64 KB 5.4 bits; farther 7.5 bits;
+  first occurrences 21.3 bits. The coder already copies; nothing to take. Script: scratch `spellrep.py` (to be kept in
+  `harness/slot75/`).
+* **Claimed** `board/slots/75-layer-mix.md`. Number questioned: the 3 KDA : 1 window pattern (set by cmix-neif-1.0
+  when time was binding; never varied here). A KDA mixer at d = 192 has 199,747 params, a shared-KV window mixer
+  98,306: **a swap removes 101,441 params = −80.6 KB of S** (3.180 bits/entry, two copies). Time per swap at full scale:
+  +1.475 h window attention (W = 2048) − 0.283 h KDA − 0.167 h matmuls ≈ **+1.03 h**; at W = 512 ≈ 0 h (0 … +0.3).
+  So swaps are a bytes-for-hours trade, i.e. a buyer for the 5.3 unspent hours (W = 2048: 4 swaps) or nearly
+  time-free (W = 512: up to 12 swaps).
+* Arms (exp/75-layer-mix@349595d, `harness/slot75`): s4w2048, s4w512 = KDA mixers of layers 1, 5, 9, 13 replaced by
+  window-attention mixers (pysrc Attention, 3 q heads, 1 KV head, q/k RMS norm, RoPE, no value embedding), window 2048 /
+  512, q/k/v at the trainer's init, **output projection 0** (start = parent with those KDA mixers ablated; damaged start,
+  gate kind `damaged`). Ladder: slot 33's rung parents k40/k20/k10 ctl.c128, plan of ftlr0.0005/ctl (lr 5e-4, stop e16,
+  same seed/data), reference = that finished control. CPU test (test75.py, k40 parent, sdpa + reference KDA): zero-init
+  swap equals the parent with the 4 KDA mixers ablated to the last bit; params −21,172 + 9,608 at k40; all new tensors
+  get finite nonzero grads, no unused params; the per-layer window acts (W = 8 ≠ 2048 = 700 on a 659-row document).
+* Statistic: e16 ln-N extrapolation (fit69's method) P, corrected for the ladder's capacity-removal under-shoot
+  (slot 33: p512 ratio 0.79): Pc = P/0.79 if P > 0. ΔS(n swaps) = 46.6 KB per 0.001 × Pc − n × 80.6 KB, hours inside the
+  spare (r = 1, QAT not tested). Per 4 swaps:
+  **KILL if Pc > +0.0047 bits/token for both arms** (then even 12 time-free W = 512 swaps at linear scaling give < 0.3 MB);
+  **ALIVE if Pc ≤ +0.0005 for either arm** (4 swaps ≥ 0.3 MB) → priced proposal to the lead; else WEAK → one s12w512
+  ladder arm to test linearity (≤ 2.5 GPU-h). Prior against: generic param removal at full size costs ≈ +0.023 bits/token
+  per 1 M params (slot 28's ×0.75) ⇒ ≈ +0.009 for these 4 swaps; the swap must recover half of that through attention.
+* GPU: one thin A100, both arms × 3 rungs concurrently (PER_GPU=6), −t 2:00, account 2026-259, ≤ 2 GPU-h (cap 2.5).
+* 08:12Z slot 75: job **18484302** (thin A100, PER_GPU=6) started 08:03Z; the four k10/k20 arms died at start with CUDA OOM
+  (6 rung processes > 40 GB during compile/autotune), the two k40 arms run. Second job **18484320** (thin, PER_GPU=2,
+  −t 1:45, same binding code) submitted to take the k10/k20 arms (multi33 LOCK keeps the two jobs off each other's arms).
+  GPU cap unchanged (≤ 2.5 GPU-h expected for the test; worst case 3.75 h allocated).
