@@ -5501,3 +5501,30 @@ Float 1.24302. At matched rate (interpolated):
   arms ctl + qn0, same code. "Real add-on" if qn0's rung S-proxy vs my k20 ctl < 0 with Δbytes < −0.2 % and ΔCE ≤ 0;
   otherwise the k40 hint is noise. ≈ 1.2 GPU-h (cap 1.6).
 * 2026-11-26T07:31Z slot 73: k20 add-on check submitted, job **18484225** (arms qn0, ctl).
+
+## 2026-11-26T07:45Z — slot 72 (fresh) — flat parent (SAM in the bf16 cooldown): KILLED by its kill line
+* Jobs 18484066 (ctl, r001, r003; 1.24 h) and 18484067 (r01, ctl2; 0.87 h), k40, exp/72-flat-parent@cc9d26c; analysis
+  `harness/slot72/r72.py` → `runs/72-flat/r72.json`. Strict in-sample int4 bits/token (bf16 / QAT gap / bytes):
+  ctl 1.97088 (1.94741 / +0.02347 / 126,437); ctl2 1.97097 (noise +0.00009; ctl vs slot 66/68's arm 1.97056: +0.0003);
+  c 0.01: 1.97389 (+0.00301; gap ×0.745; −312 B; dS_rung +2,965 B); c 0.03: 1.98030 (+0.00942; gap ×0.42; dS_rung +9,703 B);
+  c 0.1: 2.00221 (+0.03133; gap −0.0099; dS_rung +33,427 B).
+* SAM shrinks the int4 rounding loss strongly, but by not learning the detail: bf16 worsens ~3× more than the gap closes
+  (Δint4/Δbf16 = 0.33/0.41/0.48), linearly in c down to c = 0.01, so there is no interior optimum. No arm beats ctl ⇒ dead per the
+  pre-registered line. Full-scale (weak, unscaled): ≈ −120 KB of S for the mildest arm. Evidence that the bf16-int4 gap is a
+  rate trade of the container, not a property of the sharp end point.
+* Next families on my list are dead or ≈ 0 on paper (channel simulation: overhead > gain, matches slot 35 §2; gauge choice:
+  only slot 35's 27.7 KB of symmetries, rotation raises entropy; INQ: superseded; see docs/notes/72-flat-parent.md). GPU used
+  2.3 A100-h in total (incl. 0.19 h of the cancelled 18483124). Slot 72 done.
+
+## 2026-11-26T07:40Z — slot 64 — test B (full-scale pg768): KILLED; per-layer MLP widths closed
+* Job 18481569 (4 A100, 47 min ≈ 3.1 GPU-h; started 07:39Z): pg768 = 12,288 MLP units with the eval0 allocation
+  (1024,1024,754,1024,703,831,437,659,1018,857,859,563,919,668,454,494), recovery recipe from warm_bf16, ranks EQUAL.
+  **e4 eval 1.4442630 ⇒ dCE +0.03796** vs control 1.4063027; uniform p768 +0.03863. Ratio **0.983** (eval0 said 0.78,
+  log-linear prediction 0.81). **Kill line (> +0.0363) fires.**
+* Train-loss gap vs p768 by epoch: −0.0164 (e1), −0.0028 (e2), −0.0022 (e3), ≈ −0.0007 (e4 eval): the layer
+  differences heal within two epochs and the remainder is still shrinking.
+* Reading: with w_post ∝ w_eval0^γ the measured ratio gives γ ≈ 0.45 (γ = 0 would make the skewed allocation 1.13×
+  worse than uniform), so the reallocation bound falls from 0.55 MB to ≈ 0.11 MB (B = 0.17) and the capped r1248 arm
+  to ≈ 0.05 MB, before the further shrink the epoch trend implies. Below the 0.3 MB bar: r1248 not requested.
+* Attempts row 64-pg768-e4 (−612 KB, = 28-p768-e4 −643 KB + 31 KB). GPU total slot 64: ≈ 3.35 GPU-h.
+  Evidence: $HP_WORK/runs/64-widths/full/pg768/{train/result.json,jobs/18481569/}; note docs/notes/64-layer-widths.md.

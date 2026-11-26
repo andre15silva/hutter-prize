@@ -182,7 +182,11 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 71: inserted rows in the training loss (already masked: ceiling 0); size optimum from-scratch vs pruned (from-scratch
   half-MLP gap is 0.68 of the pruned gap at epoch 160 and rising toward ≈ 1 by full length; shrinking stays closed).
   Lesson: short from-scratch comparisons flatter the smaller design. Retired.
-* 72: a flat (SAM) bf16 parent so int4 keeps memorised detail. Active.
+* 72: a flat (SAM) bf16 parent so int4 keeps memorised detail: the QAT gap shrinks only because the parent learns
+  less (bf16 loss ≈ 3× the gap closed, monotone in strength). The int4 gap is the price of the container's bits.
+  Retired.
+* 73: annealed soft rounding / Quant-Noise inside QAT (same grid and container): ≤ 3 % of the int4 gap; a free
+  Quant-Noise add-on (≈ 35–136 KB) is being replicated. Retired as a family.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

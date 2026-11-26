@@ -42,3 +42,8 @@ the matched uniform control (<= 4 GPU-h), kill if the projected full-scale gain 
 8. Questions "3.0 bits/weight": relative-entropy (MIRACLE) weight coding; space-filling gap 0.254 b/w ~0.64 MB
    in theory, eaten by block overhead; slots 23/48 lost after retraining. Dead on paper.
 9. Parse-state inputs (slot 63's).
+
+**Status 2026-11-26: CLOSED (negative).** Screen A (eval0) passed: per-layer slope spread 3.7×, bound 0.43 MB. Test B
+(full-scale non-uniform prune pg768, job 18481569) killed at e4: dCE +0.03796 vs p768's +0.03863 (0.983×; predicted
+0.81×). Layer differences heal within ~2 epochs; implied reallocation gain ≈ 0.05–0.11 MB. GPU used ≈ 3.35 GPU-h.
+Write-up: docs/notes/64-layer-widths.md.
