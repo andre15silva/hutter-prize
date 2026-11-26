@@ -5693,3 +5693,25 @@ Float 1.24302. At matched rate (interpolated):
   inserted rows, 0.3–0.9 h) and before what link context / SEMCACHE already take; realistic 10–25 % ⇒ 0.06–0.15 MB.
   It is also a new inserted-row class (slot 54's family: untrained classes cost −0.12 bits/row). Calendar alone ≤ 30 KB.
   Below the bar; not pursued.
+
+## 2026-11-26T13:05Z — slot 77 (fresh) — CLAIM + kill line: weight-free encoder (decoder-side information)
+* Claimed `board/slots/77-weight-free-encoder.md` (first pick, integer decode kernel, withdrawn: slot 08's family).
+  Idea: Slepian–Wolf / binning lets comp9 send hash bits without running the transformer, so comp9 would not need the
+  container (ceiling 3.74 MB of S). Theory warning: bounded sequential-decoding work needs rate >= the cutoff rate
+  (Renyi H_1/2), not H.
+* Kill line (before any run): on slot 62's A19 fixture with the shipped engine, (a) H_1/2 - CE > 0.0614 bits/token
+  (= 3.74 MB / 487.3 M tokens) AND (b) the best per-token binning scheme whose hash length the encoder sets from
+  weight-free features (PPMd prior), with misdecodes repaired by a shipped correction list (paid twice), costs
+  > CE + 0.0614 bits/token at one transformer pass per token. Both => family dead. Cost: <= 2 CPU core-hours, 0 GPU.
+
+## 2026-11-26T13:40Z — slot 77 (fresh) — weight-free encoder (Slepian–Wolf): KILLED by exact measurement
+* Jobs 18484735, 18484774 (CPU, 2 cores, ~6 min each): `exp/77-weight-free-encoder:harness/slot77/row_dist.cpp`
+  (slot 03's row_ce + per-row stats) on slot 62's A19 fixture, shipped 2.0 weights; engine CE 1.416288 = slot 62's.
+  Evidence `$HP_WORK/runs/77/` (a19.dist.bin, a19.qranks.u8, a19.analysis.json, a19.analysis2.json).
+* (a) Renyi H_1/2(p) = 2.289 vs CE 1.416 bits/token: +0.873, 14x the 0.0615 line (bounded-work sequential decoding
+  cannot get below H_1/2). (b) best weight-free per-token scheme (bin = PPMd rank mod M, M per H(q)xH_1/2(q) bucket,
+  misdecodes repaired by a correction list paid in both programs at 20 bits): 3.38 bits/token = CE + 1.96 (32x past
+  the line); random hashing 5.49; even with M told p's rank for free (unrealisable) CE + 0.14..0.60.
+* Reading: 27.6 % of targets are not p's top token and the encoder cannot tell which; the second container copy stays.
+  With slots 12 and 31 this closes "weights once" from every side. Rest of my list dead by reading/arithmetic
+  (docs/notes/77-weight-free-encoder.md). No GPU used, no GPU request.

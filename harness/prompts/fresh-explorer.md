@@ -195,6 +195,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   full size, 4–5× past its line; a KDA mixer is worth ≥ 2× a window mixer per byte. Retired.
 * 76: program bytes (see 11); cross-page list items whose link target's opening sentence repeats in the description
   (≈ 187 k lines, ≈ 0.6 MB payload, realistic 0.06–0.15 MB). Retired.
+* 77: an encoder that does not need the weights (Slepian–Wolf / hash bits, decoder searches): best workable scheme
+  +1.96 bits/token (32× past its line; 27.6 % of tokens are not the transformer's top choice). With 12 and 31, every
+  route to shipping the weights once is closed. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
