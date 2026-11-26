@@ -5458,3 +5458,13 @@ Float 1.24302. At matched rate (interpolated):
   (sha256 d64b9238…) + comp9 3,781,037 B ⇒ **S = 93,251,989 verified** (−136,967 B vs cmix-neif 2.0).
 * Wall hours on our node are not the judged hours (the committee times on its own machine); the instruction count matched
   the baseline within 0.04 % at compress time.
+* 2026-11-26T01:25Z slot 72: job 18483124 cancelled by me after 11 min (≈ 0.2 GPU-h), arms moved to
+  `runs/72-flat/aborted-18483124/`. Two bugs: (1) four k40 arms on one 40 GB GPU → r01 ran out of memory; (2) `hp_train_env`
+  reset the optimizer batch to 2^20 (8 micro-batches per step, not ctl.c64's 1), so the cooldown was not ctl.c64's recipe.
+  Fixed in exp/72-flat-parent@cc9d26c. Calibration seen before the cancel (epoch 1, perturbed − clean train loss): c = 0.3
+  +0.69 nats, c = 1.0 +1.18 nats, with the clean loss already +0.12/+0.17 above ctl. The worst-case ellipsoid is far
+  stronger than random int4 noise of the same norm, so **the sweep moves down to c = 0.01 / 0.03 / 0.1** (pre-registered
+  before any int4 result; kill line unchanged). Arms: job A = ctl, r001, r003; job B = r01, ctl2 (second control with an
+  identical cfg = the pipeline's run-to-run noise, used for the noise clause of the kill line).
+* 2026-11-26T01:27Z slot 72: submitted jobs 18484066 (ctl, r001, r003) and 18484067 (r01, ctl2), 1 thin A100 each, ≤ 2.5 h,
+  account 2026-259; expected ≈ 1 GPU-h each.
