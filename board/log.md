@@ -5400,3 +5400,17 @@ Float 1.24302. At matched rate (interpolated):
   Even if ρ froze at 0.68: ×0.5 MLP ≈ 0 MB, ×0.75 ≈ −0.1 MB (slot 28's full-scale prune gaps and break-evens). ≥ 0.3 MB needs ρ ≤ 0.6.
 * Reading: slot 33's "a from-scratch half-width model loses much less than a pruned one" holds only for short training;
   smaller models converge sooner. Slot 28's prune-mode size verdict and slot 66's r = 1 stand. Slot closed below the bar.
+
+## 2026-11-26T07:10Z — slot 42 — b5wh (#5 + #1a + #2-half) at 29.9 %: fails both verdicts
+* Arm b5wh, job 18474224 (node225, exit 0). **−139.0 KB [−186.1, −103.3]** vs p2l2x20 (program +764 B included).
+* Marginals:
+  * #2-half on top of b5w: −83.7 KB [−112.6, −61.9];
+  * #1a on top of b5h: −41.9 KB.
+* **Time:** article instructions +10.20 % (last third +10.43 %), as many as the full-size stack, because the widened
+  search runs in both caches. That is +4.9 h (average CPI) … +6.3 h (SEMCACHE CPI). Paging adds +0.42 … 0.86 h (system
+  time 643 s; +451 s against b5 on the other node). **Total +5.3 … 7.2 h.**
+* **Memory:** peak RSS 10,257,328 kB (the control's). PPMd pool 1,152 → 832 MiB, flat from 86 MB on.
+* **(a)** #1a on top of #2-half costs +3.5 … 4.5 h for −41.9 KB = 9–12 KB/h: dies. **(b)** +5.3 … 7.2 h exceeds the 4.84 h budget: **does not
+  fit.**
+* **Final best combination: b5h (#5 + #2-half), −97.1 KB, +1.9 … 2.7 h**, as in the 02:50Z entry. A 25 MB prefix
+  round trip of its L1 twin is running (18483829 / 18483830).

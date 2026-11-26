@@ -216,3 +216,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-26T02:50Z	runtime	42-b5h-sem12half	38.6	extrapolated	
 2026-11-26T02:45Z	runtime	50-stk1-b5-b5h	307.9	predicted	^combined: stk1 + #5 + #2-half, full run
 2026-11-26T04:25Z	explore	71-scratch-size	0	extrapolated	
+2026-11-26T07:10Z	runtime	42-b5wh-wide-sem12half	-259.5	extrapolated	

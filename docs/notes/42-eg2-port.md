@@ -13,6 +13,7 @@ Credit: the three changes are Ryan Landay's, from **Ex-Girlfriend 2.0** (`github
 | #5 BITLSTM no reset | **−8.7 KB** [−11.4, −6.4] | 0 (same instructions) | +3 MB | **survives** |
 | #1a SEMCACHE search 16 probes / re-rank 512 | −46.6 KB [−62.1, −34.8] | **+1.8 … +2.3** (instructions), 0 paging | +4 MB | **dies**: 20–26 KB/h |
 | #2 layer-12 SEMCACHE, release size | −104.6 KB [−139.6, −78.0] | **+3.0 … +3.9** (instructions) **+1.9 … 2.5** (paging) | **+270 MB, above the 10 GiB clamp** | **dies**: 16–20 KB/h, and memory |
+| #1a + #2-half together, on #5 (b5wh) | −130.3 KB on top of b5 | +5.3 … 7.2 | ±0 | dies on (a); **does not fit (b)** |
 | #2-half (ring 2^23, 17 bits), on #5 | −88.4 KB [−119.2, −65.2] | +1.4 … 1.8 (instructions) +0.4 … 0.9 (paging) | ±0 (pool ≥ 768 MiB) | **dies on (a)**: 33–48 KB/h; **fits (b)**, the lead's combined-candidate rule |
 
 * **Best combination under the pre-registered KB/h line: #5 alone,** ΔS ≈ −8.7 KB (band −11.4 … −6.4 KB), 0 h, RSS
@@ -140,8 +141,17 @@ ctl / b5 / b5w of job 18454941. Bytes and instructions are exact across nodes; s
   * **No decode has been run for any slot 42 build.** A 25 MB prefix round trip of the L1 twin `42-l1-b5h` is in
     jobs 18483829 (encode) and 18483830 (decode).
 
-**b5wh (#5 + #1a + #2-half):** _pending._ #1a is already killed (20–26 KB/h). At 10 % it raised #2-half's cost from
-+2.8 % to +5.9 % instructions, because the widened search applies to both caches.
+**b5wh (#5 + #1a + #2-half), read at 29.9 %:**
+* **Bytes:** −139.0 KB [−186.1, −103.3] vs p2l2x20. Marginals: #2-half on top of b5w −83.7 KB; #1a on top of b5h
+  −41.9 KB.
+* **Time:** article instructions +10.20 % (last third +10.43 %), the same as the full-size stack, because the widened
+  search runs in both caches. That is +4.9 … 6.3 h, plus paging +0.4 … 0.9 h (system time 643 s, the same as b5h on the
+  same node). **Total +5.3 … 7.2 h.**
+* **Memory:** RSS 10,257,328 kB; pool 1,152 → 832 MiB (flat from 86 MB).
+* **(a)** #1a on top of #2-half: −41.9 KB for +3.5 … 4.5 h = 9–12 KB/h, dies. **(b)** over the 4.84 h budget: does
+  not fit.
+
+**Round trip:** _pending_ (25 MB prefix of `42-l1-b5h`, jobs 18483829 / 18483830).
 
 ## 4. Caveats
 
