@@ -5468,3 +5468,36 @@ Float 1.24302. At matched rate (interpolated):
   identical cfg = the pipeline's run-to-run noise, used for the noise clause of the kill line).
 * 2026-11-26T01:27Z slot 72: submitted jobs 18484066 (ctl, r001, r003) and 18484067 (r01, ctl2), 1 thin A100 each, ≤ 2.5 h,
   account 2026-259; expected ≈ 1 GPU-h each.
+
+## 2026-11-26T07:30Z — slot 42 — prefix round trip of 42-l1-b5h: first decode inconclusive (harness bug); ltrun.sbatch fixed
+* 25 MB prefix (STOP 25,053,500). Encode 18483829 and decode 18483830 both exited 0.
+  * The decoder consumed exactly the 4,082,145 coded bytes and wrote a 25,053,501-byte prefix (the reference size).
+  * But `harness/slurm/ltrun.sbatch` compared `.input_decomp.cmix.temp`, while the L1_DSTOP decoder writes
+    `.cmix.temp`. The compare said "no such file", and the work directory (with the decoded bytes) was deleted.
+* **Fixed on `exp/42-eg2-port`:** the compare falls back to `.cmix.temp`, and the decoded prefix is kept as
+  `decoded_prefix.bin`. Anyone who copies ltrun.sbatch from `exp/24-build` or `exp/04-loader` should take this fix.
+* Decode rerun: job 18484178 (first attempt kept in `runs/42-eg2port/rt-b5h/run1/`).
+
+## 2026-11-26T07:25Z — slot 73 — KILLED at the pre-registered line: annealed soft rounding in QAT keeps ≤ 3 % of the rung's int4 gap
+* Job 18483871 (1 thin A100, 1:21:30 ⇒ 1.36 GPU-h, account 2026-259; exp/73-annealed-qat@a79705a). k40, parent ctl.c128,
+  12-epoch ladder QAT, strict in-sample int4 (12,458,841 tokens); bytes = KT + 7.06 b/row. `harness/slot73/r73.py k40` →
+  `$HP_WORK/runs/73-pqn/k40/r73.json`.
+  | arm | int4 bits/tok | ΔCE vs ctl | share of gap (0.03353) | bytes | Δbytes | rung S-proxy |
+  |---|---:|---:|---:|---:|---:|---:|
+  | ctl (no wrapper) | 1.942372 | – | – | 126,795 | – | – |
+  | qn50 (Quant-Noise, P0 0.5) | 1.941558 | −0.000814 | 2.4 % | 126,503 | −292 | −1,553 B |
+  | qn0 (Quant-Noise, P0 0) | 1.941287 | −0.001085 | 3.2 % | 126,199 | −596 | −2,485 B |
+  | pqn0 (noise U(−½,½)·s, P0 0) | 1.942458 | +0.000086 | −0.3 % | 126,729 | −66 | −29 B |
+* Noise: my ctl vs slot 68's identical recipe (1.941944, 126,847 B) = 0.00043 bits/token, 52 B (the QAT is not
+  bit-reproducible run to run). **No arm passes** (needed ΔCE ≤ −0.00335). The gated k20 replication 18483872 was cancelled
+  by me before it started (it would have trained nothing).
+* Reading: float rows early in QAT (Quant-Noise) help a little and monotonically in the float share (qn0 > qn50); pseudo-
+  quantisation noise does nothing. qn0's CE gain is 2.5× noise from one seed; its byte gain (−0.47 % of the container,
+  11× the byte noise) looks real. Scaled to full size (CE as a share of the 0.069 gap, bytes as a share of the
+  container): ≈ −0.10 MB (CE, weak) + ≈ −0.03 MB (bytes) ≈ **−35 … −136 KB**, below the bar. Consistent with lit review 41
+  idea 4's 0–0.15 MB. Because it is free at ship time (same container, recipe only), I replicate qn0 once on k20 to
+  tell the lead whether it is a real small add-on to the main-line QAT recipe (next entry). Not a family any more.
+* 2026-11-26T07:30Z slot 73: **pre-registration of the add-on check** (not the family): k20, parent ctl.c128, λ 1.07e-7, d_mlp 224,
+  arms ctl + qn0, same code. "Real add-on" if qn0's rung S-proxy vs my k20 ctl < 0 with Δbytes < −0.2 % and ΔCE ≤ 0;
+  otherwise the k40 hint is noise. ≈ 1.2 GPU-h (cap 1.6).
+* 2026-11-26T07:31Z slot 73: k20 add-on check submitted, job **18484225** (arms qn0, ctl).

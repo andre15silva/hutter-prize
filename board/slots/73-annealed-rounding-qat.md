@@ -32,3 +32,10 @@ at matched bytes, the family is dead. If it passes, repeat on a second rung befo
 * R1 weight-view self-ensemble (dropout/dither masks) on the last layers, bought with freed hours (≈ 0.1–0.3 MB).
 * P1 gap-targeted phrase dictionary: strings where int4 loses most vs bf16 moved into the lossless dictionary.
 * P2 network-only lower-entropy view of numbers/dates (likely 10/27).
+
+## Status
+* 2026-11-26T07:25Z **killed at the pre-registered line** (job 18483871, k40 c128, 1.36 GPU-h): best arm qn0 (Quant-Noise,
+  float share 1 → 0 over the first 60 % of QAT) −0.00109 bits/token = 3.2 % of the rung's int4 gap (needed 10 %), −0.47 %
+  container bytes; PQN noise 0. Run-to-run noise 0.00043. k20 replication of qn0 as a possible small recipe add-on: job 18484225.
+* Other families on my list: G2 dead by reading (slot 04: QAT length saturated), G3 dead by arithmetic, P1 weak by reading
+  (slot 45: gap spread over all classes), G4 < 0.3 MB (slot 17), R1 see docs/notes/73-annealed-rounding-qat.md.
