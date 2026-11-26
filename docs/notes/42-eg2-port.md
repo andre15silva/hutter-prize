@@ -13,11 +13,13 @@ Credit: the three changes are Ryan Landay's, from **Ex-Girlfriend 2.0** (`github
 | #5 BITLSTM no reset | **−8.7 KB** [−11.4, −6.4] | 0 (same instructions) | +3 MB | **survives** |
 | #1a SEMCACHE search 16 probes / re-rank 512 | −46.6 KB [−62.1, −34.8] | **+1.8 … +2.3** (instructions), 0 paging | +4 MB | **dies**: 20–26 KB/h |
 | #2 layer-12 SEMCACHE, release size | −104.6 KB [−139.6, −78.0] | **+3.0 … +3.9** (instructions) **+1.9 … 2.5** (paging) | **+270 MB, above the 10 GiB clamp** | **dies**: 16–20 KB/h, and memory |
-| #2-half (ring 2^23, 17 bits), with and without #1a | _pending (job 18474224)_ | | | |
+| #2-half (ring 2^23, 17 bits), on #5 | −88.4 KB [−119.2, −65.2] | +1.4 … 1.8 (instructions) +0.4 … 0.9 (paging) | ±0 (pool ≥ 768 MiB) | **dies on (a)**: 33–48 KB/h; **fits (b)**, the lead's combined-candidate rule |
 
-* **Best in-limit combination so far: #5 alone, ΔS ≈ −8.7 KB (band −11.4 … −6.4 KB), 0 h, RSS unchanged.**
-  Predicted S of p2l2x20 + #5 ≈ 93,251,989 − 8,700 ≈ **93.243 MB**. It isn't worth an L3 run of its own (below the
-  pre-registered −50 KB line); it is free, so it should ride along with the next full run of anything else.
+* **Best combination under the pre-registered KB/h line: #5 alone,** ΔS ≈ −8.7 KB (band −11.4 … −6.4 KB), 0 h, RSS
+  unchanged. That gives S ≈ **93.243 MB**. It rides along with the next full run.
+* **Best combination under the lead's rule for the combined candidate** (fits 5.3 h − 0.5 h, RSS under the clamp):
+  **#5 + #2-half (b5h).** ΔS ≈ **−97.1 KB** (band −130.6 … −71.7), +1.9 … 2.7 reference hours (central 2.3), RSS
+  unchanged, so S ≈ **93.155 MB**. Section 3 has the numbers for slot 50.
 * The bytes came out where slot 37b put them (#5 a little above its −2…−8 KB band, #1a and #2 near their centres).
   The **time** is what kills #1a and #2. Measured on 130.8 MB of articles, the two search changes execute
   **3–5× more instructions** than 37b's 3 MB window (15–18 MB) showed, because the index is nearly empty that early.
@@ -110,7 +112,36 @@ of the headroom and exceeds the memory clamp.
 
 ## 3. Half-size layer-12 cache (added at the lead's request after slot 43's replay)
 
-_Job 18474224 (node225), arms `b5h` (#5 + #2-half) and `b5wh` (#5 + #1a + #2-half), to 29.9 %. Pending._
+_Job 18474224 (node225), arms `b5h` (#5 + #2-half) and `b5wh` (#5 + #1a + #2-half), to 29.9 %, read against
+ctl / b5 / b5w of job 18454941. Bytes and instructions are exact across nodes; system time and cycles are not._
+
+**b5h (#5 + #2-half), read at 29.9 % (finished 2026-11-26T02:23Z).**
+
+| quantity | value |
+|---|---|
+| #2-half on top of #5 | Δ pre −148 B, Δ articles −26,111 B (last third −9,899); (a) −90.7, (b) −96.4, (c) −88.6 KB; program +1,242 B → **−88.4 KB [−119.2, −65.2]** (85 % of the full-size cache's −104.6 KB) |
+| b5h vs p2l2x20 (#5 + #2-half) | **−97.1 KB [−130.6, −71.7] → S ≈ 93,154,900** (93,121,400 … 93,180,300) |
+| instructions | +2.94 % of article instructions; +3.00 % over the last third, so post-fill growth is small → **+1.41 h** (average CPI) … **+1.82 h** (SEMCACHE CPI) |
+| paging | system time 638 s, against 162 s for b5 (other node): +476 s at 29.9 %, +379 s of it in the last third → **+0.44 h** (linear) … **+0.88 h** (late rate) over the full run |
+| total time | **+1.9 … 2.7 h, central 2.3 h** (#5 adds 0) |
+| peak tree RSS | **10,256,712 kB**, the same as the control (10,255,136; clamp-bound); under 10,485,760 KiB. Projected full-run peak ≈ 10.26 GB (9.78 GiB), as long as the pool is above its floor |
+| PPMd pool (memfd mapping, every 10 min) | 1,088 MiB at 25 MB; 960 at 53 MB; 832 from 74 to 142 MB; 768 at 148 MB. Floor 64 MiB. Projected ≈ 0.45–0.6 GiB at the end of the stream (late decline ≈ 64 MiB per 75 MB). For comparison, the release-size cache sat at the floor from ≈ 45 MB on |
+| cycles | +15 % in the articles against the other node's control: not usable. Same-node cycles of the SEMCACHE changes ran 2–4× their instruction share (job 18454941), so the hours above are a floor |
+
+* **Verdict (a), pre-registered KB/h line:** 88.4 KB for 1.9–2.7 h = **33–48 KB/h (central 39)**, below 50.
+  **#2-half fails the pre-registered line.** It would pass only at the bare instruction floor without paging (63 KB/h).
+* **Verdict (b), fit for the combined candidate** (lead's rule: instructions + paging ≤ 5.3 h headroom − 0.5 h =
+  4.84 h, RSS under the clamp): **fits.** +2.3 h (≤ 2.7 h) leaves ≥ 2.1 h of the 4.84 h; RSS is the control's;
+  the pool is ≥ 768 MiB.
+* **Build for the combined candidate:**
+  * release build `$HP_WORK/builds/42-rel-b5h` (job 18474161): comp9 3,781,721 B (+684 B vs p2l2x20), sha256
+    acfe1574…;
+  * defines `-DHP42_BITL_NORESET=1 -DHP42_SEM_L12=1 -DHP42_SEM_L12_HALF=1`, source `exp/42-eg2-port@c94d7a2`.
+  * **No decode has been run for any slot 42 build.** A 25 MB prefix round trip of the L1 twin `42-l1-b5h` is in
+    jobs 18483829 (encode) and 18483830 (decode).
+
+**b5wh (#5 + #1a + #2-half):** _pending._ #1a is already killed (20–26 KB/h). At 10 % it raised #2-half's cost from
++2.8 % to +5.9 % instructions, because the widened search applies to both caches.
 
 ## 4. Caveats
 

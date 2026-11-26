@@ -5330,3 +5330,34 @@ Float 1.24302. At matched rate (interpolated):
   Cost ≈ 1.5 GPU-h (limit 3 h), account berzelius-2026-259, 1 GPU, single_rank marker in runs/72-flat.
 * 2026-11-25T21:27Z slot 72: submitted job 18483124 (1 thin A100, ≤ 3 h, account 2026-259): k40 c64 arms ctl / r01 / r03 / r1
   as pre-registered above. Pending (priority).
+
+## 2026-11-26T02:50Z — slot 42 — b5h (#5 + half-size layer-12 cache) at 29.9 %: fails the KB/h line, fits the combined candidate
+* Arm b5h, job 18474224 (node225; finished 02:23Z, exit 0, to 149,819,930 B). It is read against ctl / b5 of job
+  18454941 (node221): bytes and instructions are exact across nodes, system time and cycles are not.
+* **Bytes** (pre-registered conversion):
+  * **#2-half on top of #5:** −148 B before the articles, −26,111 B over the articles, of which −9,899 B in the last
+    third. Projections: (a) −90.7, (b) −96.4, (c) −88.6 KB. With +1,242 B of program: **−88.4 KB [−119.2, −65.2]**.
+    The full-size #2 gave −104.6 KB, so half size keeps 85 %.
+  * **b5h vs p2l2x20** (#5 + #2-half): **−97.1 KB [−130.6, −71.7]**, so S ≈ **93,154,900** (93,121,400 … 93,180,300).
+* **Time** (reference 49.18 h, 48.12 h of it in the articles):
+  * Instructions: +2.94 % in the articles, +3.00 % in the last third (slight post-fill growth). That is
+    **+1.41 h** at the average CPI and +1.82 h at SEMCACHE's CPI (1.29×).
+  * Paging: system time 638 s vs 162 s for b5 (other node), +476 s at 29.9 %, of which +379 s in the last third.
+    Full run: **+0.44 h** (linear in the total) to **+0.88 h** (late rate).
+  * **Total +1.9 … 2.7 h, central 2.3 h.** #5 adds 0.
+  * Cycles +15 % in the articles are not usable here (other node). Same-node cycles for the SEMCACHE changes ran 2–4×
+    their instruction share in job 18454941, so the instruction-based hours are a floor.
+* **Memory:** peak tree RSS **10,256,712 kB**, equal to the control's (10,255,136; clamp-bound), under the clamp of
+  10,485,760 KiB.
+  * PPMd pool (memfd mapping, sampled every 10 min): 1,088 MiB at 25 MB, 960 at 53 MB, 832 from 74 to 142 MB, 768 at
+    148 MB. That is far above the 64 MiB floor. At the late rate of decline (≈ 64 MiB per 75 MB) it would be
+    ≈ 0.45–0.6 GiB at the end of the stream.
+  * Projected full-run peak RSS: ≈ 10.26 GB (9.78 GiB), as the control, while the pool stays above its floor.
+* **Verdict (a), pre-registered KB/h line:** 88.4 KB for 1.9–2.7 h = **33–48 KB/h (central 39)**, below 50 KB/h, so
+  **#2-half dies on the pre-registered line.** It would pass only at the bare instruction floor without paging
+  (63 KB/h).
+* **Verdict (b), fit for the combined candidate** (lead's rule: ≤ 5.3 h headroom − 0.5 h margin = 4.84 h, instructions +
+  paging, RSS under the clamp): **#5 + #2-half fits.** It costs +2.3 h (≤ 2.7 h), leaving ≥ 2.1 h of the 4.84 h; RSS
+  is at the control's level and the pool ≥ 768 MiB. **Ship it in the combined candidate** (build: release
+  `builds/42-rel-b5h`, defines `-DHP42_BITL_NORESET=1 -DHP42_SEM_L12=1 -DHP42_SEM_L12_HALF=1`, comp9 3,781,721 B,
+  `exp/42-eg2-port@c94d7a2`). Not with #1a (killed, 20–26 KB/h). b5wh is still running.
