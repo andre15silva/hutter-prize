@@ -191,7 +191,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 74: numbers and URLs as units (digits 3.64 % + URLs 2.48 % of coder bits: below its line); learned keys for the
   transformer-state cache (+1.7–3.2 % over the engine's key, ≈ 0 net). Side find: census median incomes are bracket
   interpolations (≈ 25 KB, CPU only). Retired.
-* 75: KDA : window-attention layer mix bought with the spare hours. Active.
+* 75: KDA : window-attention layer mix (swap 4 KDA mixers for window mixers to save bytes): +0.018–0.020 bits/token at
+  full size, 4–5× past its line; a KDA mixer is worth ≥ 2× a window mixer per byte. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

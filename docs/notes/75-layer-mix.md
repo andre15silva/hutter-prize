@@ -41,7 +41,39 @@ So four swaps at W = 2048 fit in the 5.3 unspent hours, and up to all twelve fit
   time-free W = 512 swaps give < 0.3 MB at linear scaling). ALIVE if ≤ +0.0005.
 
 ## 3. Results
-RESULTS_TABLE
+Gaps are arm − ftlr0.0005/ctl in bits/token, from the rung's in-sample evaluation. Noise (ctl2 − ctl) is ≤ 1.1e-4.
+
+| arm | epoch | k40 (267 k) | k20 (494 k) | k10 (966 k) | ln-N prediction at 9.29 M | corrected (/0.79) |
+|---|---:|---:|---:|---:|---:|---:|
+| s4w2048 | 4 | +0.0428 | +0.0477 | +0.0382 | +0.0319 ± 0.0378 | |
+| s4w2048 | 8 | +0.0350 | +0.0395 | +0.0308 | +0.0251 ± 0.0346 | |
+| s4w2048 | **16** | **+0.0289** | **+0.0311** | **+0.0254** | **+0.0202 ± 0.0206** | **+0.0255** |
+| s4w512 | 4 | +0.0426 | +0.0467 | +0.0379 | +0.0312 ± 0.0341 | |
+| s4w512 | 8 | +0.0347 | +0.0383 | +0.0299 | +0.0231 ± 0.0313 | |
+| s4w512 | **16** | **+0.0286** | **+0.0300** | **+0.0242** | **+0.0176 ± 0.0188** | **+0.0222** |
+
+**Verdict: KILLED at the pre-registered line.** The corrected prediction exceeds +0.0047 for both arms (×4–5), and so
+does even the largest rung on its own (+0.024).
+
+What this means in S for 4 swaps at r = 1, priced at 46.6 KB per 0.001 bits/token:
+
+| arm | bits cost | bytes saved | net ΔS | hours |
+|---|---:|---:|---:|---|
+| s4w2048 | +1.19 MB | −0.32 MB | **+0.87 MB worse** | +4.1 h on top |
+| s4w512 | +1.03 MB | −0.32 MB | **+0.71 MB worse** | time-neutral |
+
+In attempts.tsv these are −1,216 KB and −713 KB.
+
+Readings:
+1. **Healing is slow, and it is the same at every rung.** At k40 the gap is +0.085, +0.055, +0.043, +0.035, +0.029 at e1,
+   e2, e4, e8, e16. Four fresh window mixers do not recover in 16 epochs what the four KDA mixers held, even though they
+   have half the bytes. A damaged start overstates a fully trained gap. But the ladder is calibrated in this same mode
+   (slot 33: the full-scale truths are damaged fine-tunes), and the gap would have to shrink 5× to reach the line.
+2. **W = 512 ≈ W = 2048 at every rung** (≤ 0.0011 apart). What the window mixers add is local attention, nothing that
+   needs reach. The 2,048-row reach stays with the four existing layers, which is consistent with slot 20.
+3. **The KDA mixer is the better use of bytes here, by at least 2× per byte against a shared-KV window mixer.** Together
+   with slot 69 (extra query heads), this says attention is no buyer of run time in either direction: neither more of
+   it per layer nor more layers of it.
 
 ## 4. Before claiming: two families killed cheaply
 * **Joint density model of the census record block** (1,449,957 B, ≈ 320 bits per record; the leader codes residuals
@@ -75,4 +107,16 @@ RESULTS_TABLE
 | **KDA ↔ window layer mix (this slot)** | 0.3–0.5 MB optimistic | **killed** (§3) |
 
 ## 6. Next
-NEXT_TEXT
+This family is closed. Its close variants are covered by the same numbers:
+* **Fewer swaps.** Per-swap economics are linear in the count.
+* **Shorter windows.** W = 512 is already ≈ W = 2048.
+* **The reverse direction (softmax → KDA).** Slot 20 shows the four window layers' reach is worth far more than their
+  bytes.
+
+I would not spend GPU on a from-scratch version. Slot 33 shows that from-scratch rung gaps for capacity removal are
+2–3× smaller than the fine-tune gaps but have the same sign. Even a 2.5× smaller gap (≈ +0.009) is 2× over the line,
+and slot 71 warns that short from-scratch comparisons flatter the smaller design.
+
+My list has no family left above 0.3 MB. Two observations may be useful to the main line:
+* The census block's headroom is bounded by the log-variance arithmetic of §4.
+* The coder's copying of repeated spelled words is already near-free (1.2 bits per repeat within 4 KB).

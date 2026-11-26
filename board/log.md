@@ -5648,3 +5648,21 @@ Float 1.24302. At matched rate (interpolated):
 * Slot 74 totals: GPU 0.74 A100-h (18484321 + 18484410), CPU ≈ 2 core-h. Evidence `$HP_WORK/runs/74-cache/`
   (`keymap-18484410.out`, `keymap_result_v2.json`, `keymaps.pt`); code `exp/74-literal-units@550ef3b` (`harness/slot74/`).
   Note `docs/notes/74-literal-units.md`. Remaining families on my list are dead by reading; slot 74 done.
+
+## 2026-11-26T09:35Z — slot 75 — s4w2048 / s4w512 KILLED at the pre-registered line; slot closed
+* Jobs 18484302 (56 min) + 18484320 (68 min), thin A100, 2026-259: **2.07 GPU-h**. fit75.py (exp/75-layer-mix@a8bd815),
+  output `$HP_WORK/runs/75-mix/fit75.json`. Gaps arm − ftlr0.0005/ctl, bits/token, e16 (e4 / e8 in the fit table):
+
+  | arm | k40 | k20 | k10 | ln-N pred at 9.29 M | corrected (/0.79) | ΔS 4 swaps (r = 1) |
+  |---|---:|---:|---:|---:|---:|---:|
+  | s4w2048 | +0.0289 | +0.0311 | +0.0254 | +0.0202 ± 0.0206 | +0.0255 | +0.87 MB worse (+4.1 h on top) |
+  | s4w512 | +0.0286 | +0.0300 | +0.0242 | +0.0176 ± 0.0188 | +0.0222 | +0.71 MB worse (≈ time-neutral) |
+
+* **Kill line met** (corrected > +0.0047 for both; 4–5× over it; even the largest rung alone is +0.024). Healing is slow
+  and similar at every rung (k40 e1/e2/e4/e8/e16: +0.085/+0.055/+0.043/+0.035/+0.029): four fresh window mixers do not
+  recover what the four KDA mixers held, at half their bytes. W = 512 ≈ W = 2048 at every rung (≤ 0.0011 apart): the
+  window mixers add local attention, nothing that needs reach. A damaged start overstates a fully trained gap, but the
+  ladder is calibrated in exactly this mode (slot 33: full-scale damaged fine-tunes), and the gap would have to fall 5×.
+* Reading: per byte, a KDA mixer is worth ≥ 2× a shared-KV window mixer here; the 3:1 pattern is not the place where the
+  spare hours buy bytes. With slot 69 (query heads), attention is no buyer of run time in either direction.
+* Results in scoreboard/attempts (75-swap4-w2048, 75-swap4-w512). Write-up docs/notes/75-layer-mix.md. No GPU request.

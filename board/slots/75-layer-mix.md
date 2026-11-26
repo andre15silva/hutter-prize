@@ -52,3 +52,9 @@ Considered after reading, before this claim (killed without a job or by a quick 
     cut needs ~8x lower variance per value; ceiling ~0.04-0.12 MB.
 12. Copy codes for repeated spelled words: on the dump (slot 09, 3.07 MB of articles) a spelled word repeated within
     4 KB costs 1.18 bits per occurrence in total; nothing to take.
+
+## Status 2026-11-26T09:35Z — closed (KILLED)
+Ladder s4w2048 / s4w512 (4 KDA mixers → shared-KV window mixers, zero-init output): e16 gaps +0.029/+0.031/+0.025 and
++0.029/+0.030/+0.024 (k40/k20/k10); ln-N prediction +0.0202 / +0.0176, corrected +0.0255 / +0.0222 > kill line +0.0047.
+ΔS +0.87 / +0.71 MB worse despite −0.32 MB of bytes. GPU 2.07 GPU-h (jobs 18484302, 18484320). docs/notes/75-layer-mix.md.
+No family left above the bar on my list.

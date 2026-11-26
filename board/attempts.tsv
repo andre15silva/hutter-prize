@@ -221,3 +221,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-26T07:30Z	explore	64-pg768-e4	-612	extrapolated	
 2026-11-26T08:35Z	explore	73-qat-quantnoise	70	extrapolated	
 2026-11-26T11:25Z	explore	74-semcache-keymap	-13	extrapolated	
+2026-11-26T09:35Z	explore	75-swap4-w2048	-1216	extrapolated	
+2026-11-26T09:35Z	explore	75-swap4-w512	-713	extrapolated	
