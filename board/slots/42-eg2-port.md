@@ -33,3 +33,10 @@ Read at 29.9 % (job 18454941):
 * Half-size #2 arms (b5h, b5wh) are running in job 18474224.
 
 Details in `docs/notes/42-eg2-port.md`.
+
+## Final (2026-11-26T10:00Z)
+* **Ships in the combined candidate (lead's decision):** b5h = #5 + half-size layer-12 cache. −97.1 KB
+  [−130.6, −71.7], +1.9 … 2.7 reference hours, RSS at the control's level.
+* **25 MB prefix round trip: EXACT.**
+* **Killed:** #1a (20–26 KB/h) and the full-size layer-12 cache (time, and RSS above the 10 GiB clamp).
+* **b5wh** (#5 + #1a + #2-half) is over the time budget.

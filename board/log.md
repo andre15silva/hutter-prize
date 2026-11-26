@@ -5621,3 +5621,10 @@ Float 1.24302. At matched rate (interpolated):
   the arms start with four KDA mixers ablated (fresh window mixers, zero output projection), pre-registered as kind
   `damaged`; every arm dir has `watch/own_gates` ("gate33.py --kind damaged", written by multi33 at arm start), so gate33's
   damaged-start gates apply. No action.
+
+## 2026-11-26T10:00Z — slot 42 — prefix round trip of 42-l1-b5h: EXACT
+* Decode rerun 18484178 (fixed compare): 25,053,501 decoded bytes, sha256 9c6a7abd… = the encoder's reference prefix,
+  **roundtrip=EXACT**. Covers the metadata blocks, the text start and 6 MB of articles. That exercises both caches
+  (layer-12 key copy, extra layer-0 input, final-mixer column, serial end stage) and BITLSTM without resets.
+* Slot 42 done. CPU total **276 core-h** (sacct; budget 200 + 100 granted): builds ≈ 14, first L1 job 165.8,
+  EG2 check 12.7, half-size job, round trip (compute.md has the breakdown).

@@ -176,3 +176,5 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-25 | 18477211–15, 18477288/89 | (actual) slot 50: 7 release/L1 builds with the stk1 container and slot 42 switches (4 cores, ≈ 7 min each) | 2026-259 | ≈ 0.2 (3.6 core-h) |
 | 2026-11-25 | 18477216, 18477290, 18477457 | (actual) slot 50: interaction L1 runs to 10 % (stk1 + b5wh/b5h, 4 cores 5:37 h; stk1 + #5, 4 cores 5:01 h), freeze spec (19 s) | 2026-259 | ≈ 2.7 (42.6 core-h) |
 | 2026-11-25 | — | slot 50 total: CPU 45.7 core-h, no GPU (stkC not trained: m46d3x20 failed its gate) | 2026-259 | **≈ 2.9** |
+| 2026-11-25/26 | 18474224 | (actual) slot 42: half-size layer-12 arms b5h, b5wh to 29.9 % (4 cores × 18.5 h; extra +100 core-h granted by the lead) | 2026-259 | ≈ 4.6 (73.9 core-h) |
+| 2026-11-26 | 18483829, 18483830, 18484178 | (actual) slot 42: 25 MB prefix round trip of 42-l1-b5h (encode, decode, decode rerun; 2 cores × ≈ 2 h each) | 2026-259 | ≈ 0.8 (12.5 core-h) |

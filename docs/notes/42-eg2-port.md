@@ -138,8 +138,7 @@ ctl / b5 / b5w of job 18454941. Bytes and instructions are exact across nodes; s
   * release build `$HP_WORK/builds/42-rel-b5h` (job 18474161): comp9 3,781,721 B (+684 B vs p2l2x20), sha256
     acfe1574…;
   * defines `-DHP42_BITL_NORESET=1 -DHP42_SEM_L12=1 -DHP42_SEM_L12_HALF=1`, source `exp/42-eg2-port@c94d7a2`.
-  * **No decode has been run for any slot 42 build.** A 25 MB prefix round trip of the L1 twin `42-l1-b5h` is in
-    jobs 18483829 (encode) and 18483830 (decode).
+  * Its L1 twin `42-l1-b5h` decodes a 25 MB prefix exactly (below).
 
 **b5wh (#5 + #1a + #2-half), read at 29.9 %:**
 * **Bytes:** −139.0 KB [−186.1, −103.3] vs p2l2x20. Marginals: #2-half on top of b5w −83.7 KB; #1a on top of b5h
@@ -151,7 +150,9 @@ ctl / b5 / b5w of job 18454941. Bytes and instructions are exact across nodes; s
 * **(a)** #1a on top of #2-half: −41.9 KB for +3.5 … 4.5 h = 9–12 KB/h, dies. **(b)** over the 4.84 h budget: does
   not fit.
 
-**Round trip:** _pending_ (25 MB prefix of `42-l1-b5h`, jobs 18483829 / 18483830).
+**Round trip of `42-l1-b5h`: EXACT.** 25 MB prefix (STOP 25,053,500): encode 18483829, decode 18484178. The
+25,053,501 decoded bytes match the reference prefix (sha256 9c6a7abd…). The first decode, 18483830, was inconclusive:
+ltrun.sbatch compared the wrong file name and then deleted the output. That is fixed on `exp/42-eg2-port`.
 
 ## 4. Caveats
 
