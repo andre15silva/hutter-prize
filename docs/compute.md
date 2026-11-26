@@ -164,7 +164,8 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-25 | 18469231–33, 18472348, 18472382 | (actual) slot 43: final replay round to 19.8 % (14 + 6 cores), exact kNN (8 cores × 3.5 h), exact replay, IVF recall (stopped) | 2026-259 | ≈ 4.6 (74.1 core-h) |
 | 2026-11-24/25 | 18454613 … 18454940, 18474159 … 18474163 | (actual) slot 42: 21 compressor builds (4 cores × ≈ 9 min each) | 2026-259 | ≈ 0.75 (12 core-h) |
 | 2026-11-24/25 | 18454941, 18454942 | (actual) slot 42: four L1 arms to 29.9 % (8 cores × 20.7 h) + EG2 check to 18 MB (8 × 1.6 h) | 2026-259 | ≈ 11.2 (178.5 core-h) |
-| 2026-11-25 | 18474224 | slot 42: half-size layer-12 arms b5h, b5wh to 29.9 % (4 cores, ≈ 21 h; extra +100 core-h granted by the lead) | 2026-259 | ≈ 5.3 (est.) |
+| 2026-11-25/26 | 18474224 | (actual) slot 42: half-size layer-12 arms b5h, b5wh to 29.9 % (4 cores × 18.5 h; extra +100 core-h granted by the lead) | 2026-259 | ≈ 4.6 (73.9 core-h) |
+| 2026-11-26 | 18483829, 18483830, 18484178 | (actual) slot 42: 25 MB prefix round trip of 42-l1-b5h (encode, decode, decode rerun; 2 cores × ≈ 2 h each) | 2026-259 | ≈ 0.8 (12.5 core-h) |
 | 2026-11-25 | 18466519 | (actual) slot 46: 20-epoch arm m46d3x20, p2l2x20 + ±3 MLP-down (2 A100 × 10:10 h) | 2026-259 | 20.3 |
 | 2026-11-25 | 18466463–90 | (actual) slot 46 helper: engine runs on trained containers (CPU, ≈ 13.2 core-h) | 2026-259 | ≈ 0.8 |
 | 2026-11-25 | 18477468/69/70 | slot 46: export + L1 build + 10 % L1 dump run of m46d3x20 (CPU, ≈ 20 core-h est.) | 2026-259 | ≈ 1.3 (est.) |
@@ -176,5 +177,3 @@ Queue note (2026-11-18): jobs under `berzelius-2026-259` start within minutes; t
 | 2026-11-25 | 18477211–15, 18477288/89 | (actual) slot 50: 7 release/L1 builds with the stk1 container and slot 42 switches (4 cores, ≈ 7 min each) | 2026-259 | ≈ 0.2 (3.6 core-h) |
 | 2026-11-25 | 18477216, 18477290, 18477457 | (actual) slot 50: interaction L1 runs to 10 % (stk1 + b5wh/b5h, 4 cores 5:37 h; stk1 + #5, 4 cores 5:01 h), freeze spec (19 s) | 2026-259 | ≈ 2.7 (42.6 core-h) |
 | 2026-11-25 | — | slot 50 total: CPU 45.7 core-h, no GPU (stkC not trained: m46d3x20 failed its gate) | 2026-259 | **≈ 2.9** |
-| 2026-11-25/26 | 18474224 | (actual) slot 42: half-size layer-12 arms b5h, b5wh to 29.9 % (4 cores × 18.5 h; extra +100 core-h granted by the lead) | 2026-259 | ≈ 4.6 (73.9 core-h) |
-| 2026-11-26 | 18483829, 18483830, 18484178 | (actual) slot 42: 25 MB prefix round trip of 42-l1-b5h (encode, decode, decode rerun; 2 cores × ≈ 2 h each) | 2026-259 | ≈ 0.8 (12.5 core-h) |
