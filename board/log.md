@@ -5414,3 +5414,40 @@ Float 1.24302. At matched rate (interpolated):
   fit.**
 * **Final best combination: b5h (#5 + #2-half), −97.1 KB, +1.9 … 2.7 h**, as in the 02:50Z entry. A 25 MB prefix
   round trip of its L1 twin is running (18483829 / 18483830).
+
+## 2026-11-26T03:45Z — slot 73 (fresh) — claim: annealed soft rounding inside QAT (same grid, container, size term); PRE-REGISTRATION
+* Claim: `board/slots/73-annealed-rounding-qat.md`. Lead's target: the int4 rounding loss (≈ 0.069 bits/token ≈ 3.2 MB).
+  Premise: the train set is the test set, so QAT's in-sample CE + λ·bytes already is the true objective; at fixed grid and
+  bytes the remaining lever is a better point of that objective. This slot changes only the QAT forward during its first
+  60 % of updates: a share 1 − p of the rows of every per-row int4 weight quantizer is not hard-rounded (Quant-Noise: float;
+  PQN/DiffQ: w + s·U(−½,½), s detached), p ramps linearly P0 → 1 at f = 0.6, then plain STE to the end (co-adapted codes).
+  Not slot 72 (parent untouched), not slot 40 (end-of-QAT patch), not 23/35/46/48/51/60/65/66 (no grid, code, precision
+  or coding change). Collision check after claiming: lit review 41/qat.md lists Quant-Noise as idea 4 ("low prior,
+  0–0.15 MB", never run) and soft/annealed estimators as "≈ 0 at 4 bits" by reading; neither was measured here.
+* Code: exp/73-annealed-qat (worktree $HP_WORK/wt/73, branched from exp/68-train-frontier@0423953), harness/slot73/:
+  rx7r_pqn.py (wrapper; PQN73_MODE none = no wrapping = slot 68's code path), arm73.sh (= arm68.sh + own paths),
+  multi73.sh (arms in one 1-GPU job), r73.py (verdict). Recipe = slot 68's ladder QAT (c1, 12 epochs, lr 5e-4 cosine).
+* Screen: rung k40, parent slot 33's k40/scratch/ctl.c128 (160 epochs, cooled; slot 68's QAT gap there 0.03353),
+  λ 2.11e-7, d_mlp 160. Arms: ctl (mode none), qn50 (qn, P0 0.5), qn0 (qn, P0 0), pqn0 (pqn, P0 0, AMP 1); F1 0.6.
+* **Kill line:** an arm PASSES if its strict int4 bits/token is ≤ ctl − 0.00335 (10 % of the rung's gap ≈ the 0.3 MB bar
+  if it scales with the gap), its rung S-proxy (0.765·ΔCE·T/8 + 2·Δbytes, bytes = KT + 7.06 b/row) ≤ ctl, and |ΔCE| ≥
+  2 × noise (noise = |my ctl − slot 68's k40-c128 1.941944|, floor 1e-4). No passing arm ⇒ family dead.
+  A passing arm is replicated automatically on k20 (ctl.c128, λ 1.07e-7, d_mlp 224; same line with gap 0.03778) by a
+  gated job that trains nothing if k40 has no pass. Alive only if it passes on both rungs.
+* Cost: k40 ≈ 4 × 0.33 = 1.3 GPU-h; k20 (only if gated in) ≈ 2 × 0.6 = 1.2 GPU-h. Cap 3 GPU-h, account 2026-259.
+* 2026-11-26T03:50Z slot 73: submitted k40 screen **18483871** (1 thin A100, ≤ 1:50, account 2026-259; arms qn50, ctl, pqn0, qn0
+  in that order) and the gated k20 replication **18483872** (afterany:18483871; trains ctl + the best passing k40 arm, or
+  nothing). exp/73-annealed-qat@a79705a. Runs $HP_WORK/runs/73-pqn/{k40,k20}, logs runs/73-pqn/logs (watch.single_rank set).
+  Queue estimate at submission ≈ 16:50Z.
+* Slot 73, other gap families on my list, settled by reading while the screen queues:
+  * G2 "spend the extra epochs inside QAT, not in the bf16 parent": **dead by reading** (slot 04: 20 vs 40 QAT epochs at
+    matched bytes, no gain, l2x40 +54 KB; QAT length is saturated at full scale).
+  * G3 activation-weighted low-rank higher-precision residual trained in QAT (LQER-style): **dead by arithmetic (weak)**.
+    A rank-r int8 adapter at ≈ 5 % of the container (≈ 190 KB, ×2 = 0.38 MB of S) must earn ≥ 0.008 bits/token, i.e.
+    ≈ 0.042 bits/token per MB of container; slot 04's ±15 grid (≈ +1 bit on every weight) bought 0.023 bits/token per
+    ≈ 1 MB, and slot 46 found retraining keeps 10–13 % of precision gains. Int4 rounding noise is full-rank, so a
+    low-rank path would have to be ≈ 2× more byte-efficient than adding precision everywhere. Not measured.
+* Slot 73, P1 (preprocessing direction: move the strings where int4 loses most vs bf16 into the lossless dictionary):
+  **weak by reading.** Slot 45 M3 found the 0.069 bits/token spread over every content class (+4 % prose … +12 % Unicode,
+  relative) and all 50 tensor groups; a gap that is spread evenly is not held by a set of strings a dictionary could
+  take over, and slot 70 bounds dictionary growth at ≤ 98–234 KB. Not measured.
