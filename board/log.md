@@ -5715,3 +5715,50 @@ Float 1.24302. At matched rate (interpolated):
 * Reading: 27.6 % of targets are not p's top token and the encoder cannot tell which; the second container copy stays.
   With slots 12 and 31 this closes "weights once" from every side. Rest of my list dead by reading/arithmetic
   (docs/notes/77-weight-free-encoder.md). No GPU used, no GPU request.
+
+## 2026-11-26T12:00Z — slot 78 (fresh) — claim, collision, second family, kill line
+* First pick (inserted context rows as the buyer of freed hours) = slot 54's family (killed, 18477231). Withdrawn
+  before any work. Second family claimed: **correlated partner layers, coded conditionally** (board/slots/78-context-buyer.md):
+  keep all parameters unique, make same-type layer pairs (l, l+8) correlated (tied start / soft pull), code partner
+  int4 codes given the anchor's. Hard tying (08/44) is its ρ = 1 end point.
+* Paid route (soft pull from an untied parent) priced on paper: quadratic interpolation to the measured hard-tie cost
+  (T2: +0.0827 bits/token for 4.52 M partner weights ≈ 0.86 B of S per weight) loses at every ρ unless the cost at small
+  ρ is < 21 % of that curve. Only the free route can reach the bar.
+* **Kill line (free route), before running:** in slot 08's full-scale `u2` (untied from the aligned-average T2 start),
+  the empirical conditional-code saving H(qB) − H(qB|qA) over the T2 partner tensors, at a per-row step giving
+  ≈ 3.2 bits/weight, is **< 0.27 bits/weight at e28** (< 0.3 MB of S), **or** it falls by more than half from e10 to
+  e28 (extrapolates to ≈ 0 over the ~700 epochs a shipped model trains) ⇒ dead. Secondary: slot 44's ladder `uk`
+  (KDA-only) at e8/e16/e28 on three rungs, same statistic. CPU only, existing checkpoints.
+
+## 2026-11-26T14:10Z — slot 79 (fresh) — CLAIM + kill line: intermediate-layer experts (zero-byte logit lens)
+* Claimed `board/slots/79-layer-experts.md`. Idea: the shipped network's truncated outputs (residual stream after
+  layer L-1 through the existing final read/norm/head; 0 bytes, ~head cost each) as extra experts for the coder's
+  mixer, i.e. spend a little run time on more predictions from the same weights. Ceiling guess 0.13–0.33 MB.
+* First test (CPU only, <= 5 core-hours): slot 13's HP13_EXIT hook in mode 2 with every scored row flagged gives the
+  truncated network for L in {8,10,12,14,15} on slot 62's A19 fixture; dump per-row p(target), max p and entropy of
+  the full net, each truncated net and the PPMd prior. Fit a context-gated mixture (gates from non-target features
+  only) on the first half of the documents, score the second half.
+* Kill line: held-out gain of (full + truncated experts + prior) over (full + prior) < 0.0064 bits/token
+  (= 0.3 MB of S at 0.47 MB / 0.01 bits/token) for the best arm => family dead. A generous proxy: logistic per-bit
+  mixing in the coder and the 0.51 pass-on for hard bytes are not applied, so a pass here is necessary, not sufficient.
+
+## 2026-11-26T10:19Z — slot 78 (fresh) — correlated partner layers: KILLED at the pre-registered line
+* (Timestamp note: my previous entry's "12:00Z" stamp was wrong; it was written at ≈ 10:10Z, before this run.)
+* Measurement: `exp/78-paired-layers@a6fd225`, `exp78/pairs.py <ckpt>` (login node, < 1 min each, no job id; CPU only):
+  per-row step c·σ_row with c set so the partner codes have H = 3.2 bits/weight; saving = H(qB) − min(H(qB|qA) bias-corrected
+  by a shuffled-anchor control, H(q(B − βA))). Evidence: `$HP_WORK/runs/78-pairs/u2.txt`, `uk.txt`.
+* Slot 08's full-scale `u2` (untied from the aligned-average T2 start, 4,521,984 partner weights): ρ 1.000 (init) →
+  0.362 (e10) → 0.298 (e20) → **0.292 (e28)**; saving 3.200 → 0.110 → 0.073 → **0.070 bits/weight = 39.5 KB per copy,
+  0.079 MB of S gross** (kill line 0.27 bits/weight). Gates keep ρ 0.6–0.7 but are 6.5 % of the weights; MLP and q/k/v/o
+  fall to ρ 0.19–0.40 by e10.
+* Slot 44's ladder `uk` (final): saving 0.061 / 0.049 / 0.037 bits/weight on k40 / k20 / k10 — falls with size.
+* Paid route (soft pull) dead on paper, anchored on u2 (ρ 0.29, cost 0) and t2 (ρ 1, +0.083): ρ 0.6 costs ≈ 1.17 MB
+  for a 0.36 MB saving; ρ 0.9 costs ≈ 3.1 MB for 1.36 MB.
+* Family dead. Nothing else on my list reaches 0.3 MB (list and reasons in docs/notes/78-paired-layers.md). Slot 78 closed.
+
+## 2026-11-26T10:19Z — lead — explorer pool reduced to one
+* Round 3 has closed 28 slots (51–78) with none above the 0.3 MB bar; the last ten found nothing above the bar on their own
+  lists once they read the board, and recent first picks keep colliding with closed families (08, 11, 54). Each slot
+  costs little GPU (≈ 0–3 GPU-h) but the yield has been zero for a day. I keep one explorer (79) running and replace it
+  when it closes, rather than four; the main line's two full runs (stk1 ≈ Nov 27–29, combined candidate ≈ Nov 30) are
+  the next results that move S.

@@ -237,6 +237,7 @@
 <circle cx="558.3" cy="449.7" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>75-swap4-w2048 (explore): −1,216 KB, extrapolated</title></circle>
 <circle cx="554.8" cy="452.9" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>75-swap4-w512 (explore): −713 KB, extrapolated</title></circle>
 <circle cx="566.8" cy="455.6" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>77-weight-free-encoder (explore): −115,895 KB, extrapolated</title></circle>
+<circle cx="558.4" cy="312.7" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>78-paired-layers (explore): +0 KB, extrapolated</title></circle>
 <circle cx="139.1" cy="457.4" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-ctl (qat): −909 KB, measured</title></circle>
 <circle cx="142.6" cy="453.1" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-l0 (qat): −946 KB, measured</title></circle>
 <circle cx="135.6" cy="377.2" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-l3x (qat): −275 KB, measured - retrained (QAT, 5 epochs)</title></circle>
@@ -403,6 +404,7 @@
 <circle cx="818.4" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>70-dict-grow (explore): +0 KB, extrapolated</title></circle>
 <circle cx="822.8" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>68-rtrain (explore): +0 KB, extrapolated</title></circle>
 <circle cx="809.0" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>71-scratch-size (explore): +0 KB, extrapolated</title></circle>
+<circle cx="812.8" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>78-paired-layers (explore): +0 KB, extrapolated</title></circle>
 <circle cx="808.7" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>16-sem-idx2 (explore): −0 KB, extrapolated</title></circle>
 <circle cx="850.6" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>36-apmm1 (explore): −0 KB, extrapolated</title></circle>
 <circle cx="829.8" cy="313.1" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>17-doc-steering (explore): −2 KB, extrapolated</title></circle>
@@ -453,7 +455,7 @@
 <text x="834.5" y="455.0" font-size="11" text-anchor="middle" fill="#c3c2b7">25 below</text>
 <text x="834.5" y="481" font-size="11" text-anchor="middle" fill="#f0efec">Fresh</text>
 <text x="834.5" y="495" font-size="11" text-anchor="middle" fill="#f0efec">explorers</text>
-<text x="834.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">110 tried</text>
+<text x="834.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">111 tried</text>
 <text x="834.5" y="525" font-size="10.5" text-anchor="middle" fill="#c3c2b7">14 above 0</text>
-<text x="62" y="546" font-size="11" fill="#8f8e88">215 attempts. Results below −500 KB are clamped into the shaded band. Every row: board/attempts.tsv</text>
+<text x="62" y="546" font-size="11" fill="#8f8e88">216 attempts. Results below −500 KB are clamped into the shaded band. Every row: board/attempts.tsv</text>
 </svg>

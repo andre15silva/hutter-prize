@@ -198,6 +198,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 77: an encoder that does not need the weights (Slepian–Wolf / hash bits, decoder searches): best workable scheme
   +1.96 bits/token (32× past its line; 27.6 % of tokens are not the transformer's top choice). With 12 and 31, every
   route to shipping the weights once is closed. Retired.
+* 78: partner layers (l, l+8) made to resemble each other so the second is coded relative to the first: untied layers
+  drift to correlation ≈ 0.29 (0.07 bits/weight saved, ≈ 0.08 MB); pulling them together costs 3× what it saves. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
