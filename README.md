@@ -111,7 +111,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    closed). 69 (more attention heads bought with spare hours: gain shrinks with size, does not repay its bytes). 70 (no hidden slack in the time/RAM limits; a larger word dictionary ≤ 0.23 MB). 68 (longer training: its extra gain is mostly memorised detail
    that int4 rounding loses). 71 (smaller models trained from scratch only look better early; shrinking stays closed). 72 (a flatter full-precision model: it
    only shrinks the rounding loss by learning less), 73 (soft rounding inside QAT keeps ≤ 3 % of the rounding loss; a
-   small free recipe add-on is being checked). Active: 64 (per-layer MLP widths at equal bytes), 74; 64–74 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
+   small free recipe add-on is being checked). 64 (per-layer MLP widths: retraining erases the layer differences within two epochs). Active: 74, 75; 64–75 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).

@@ -164,7 +164,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   pre-registered pair, −13 at 2.76 M params; the moved lines themselves always cost more. Retired.
 * 63: exact wikitext parse state (line type, column, bracket depth, cell above) as zero-byte inputs: held-out
   correction on the shipped logits −0.0013..−0.0017 bits/token vs control (no gain); markup is ≈ 7 % of bits. Retired.
-* 64: per-layer MLP widths at fixed bytes and time (re-tests slot 28's uniform-width optimum). Active.
+* 64: per-layer MLP widths at fixed bytes and time: eval0 damage differs 3.7× across layers, but retraining erases it
+  within ~2 epochs (non-uniform prune 0.983× the uniform one at e4; ≤ 0.11 MB). Width optimum holds per layer. Retired.
 * 65: context coding of the int4 codes (row/column scale contexts): ≤ 16 KB per copy; the container is within ≈ 2 % of
   the entropy floor of its codes (3.17 bits/weight). Bytes in the weights come only from changing them. Retired.
 * 66: per-weight precision by sensitivity (dead by reading: slots 46/48); QAT retention r of a width change (r = 0.81–0.97
