@@ -16,3 +16,8 @@ Budget ≤ 15 GPU-h and ≤ 150 CPU core-h, account berzelius-2026-259. No full 
 
 ## Status
 * 2026-11-25T10:20Z claimed; pre-registration in board/log.md.
+* 2026-11-25T12:00Z transformer = stk1 (m46d3x20 failed its gate; stkC not trained). 15:55Z / 16:10Z interaction runs:
+  additive (≤ 4 %).
+* 2026-11-26T02:45Z **done**: hand-off = stk1 + #5 + #2-half, `$HP_WORK/builds/50-rel-stk1-b5h/comp9` 3,784,024 B
+  (ec66fb5c…); predicted S 93,081,000 [93,038,000 … 93,116,000], ≈ 51.5 h, 9.78 GiB. Full run launched by the lead
+  (18483831 → 18483832). CPU 45.7 core-h, GPU 0. Note docs/notes/50-combined.md.

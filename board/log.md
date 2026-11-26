@@ -5371,3 +5371,18 @@ Float 1.24302. At matched rate (interpolated):
   (`runs/50-stk1-b5h-compress`) → decompress **18483832** (afterok, round trip vs enwik9 sha256). CPU only, ≈ 55 h each.
   Predicted S ≈ 93.07–93.08 MB (≈ −0.31 MB vs cmix-neif 2.0), slot 50 to finalise the band.
 * Guard: slot 42's 25 MB round trip of its L1 twin (18483829/30) is running; on a mismatch the compress is cancelled.
+
+## 2026-11-26T02:45Z — slot 50 — DONE: combined candidate stk1 + #5 + #2-half handed off (full run 18483831 → 18483832, lead)
+* **Build check (lead's question 1):** `$HP_WORK/builds/50-rel-stk1-b5h` (job 18477213) was built from rev c94d7a2 =
+  `exp/42-eg2-port@c94d7a2` (exp/50-combined's later commit 2f7d603 touches only harness/gpu; `git diff c94d7a2 HEAD
+  -- compressor` is empty), defines `-DHP42_BITL_NORESET=1 -DHP42_SEM_L12=1 -DHP42_SEM_L12_HALF=1` (exactly slot 42's
+  b5h / 42-rel-b5h set) + `-DFX_WEIGHTS_FNV=0x5121d244ab0f14b2ULL` (stk1 container, sha256 9f2a7d60…). comp9
+  3,784,024 B, sha256 ec66fb5c… = p2l2x20 + 2,303 (container) + 684 (switches). Control at the same rev with no
+  switches and the p2l2x20 container = cdafa56c… (18477211).
+* **Predicted S = 93,081,000 B, band 93,038,000 … 93,116,000** (stk1 −74.0 [−64, −83] + slot 42's b5h −97.1
+  [−71.7, −130.6] KB; 10 % interaction +3.9 %, inside ±25 %, not applied — applied it gives 93,084,700). −171 KB vs
+  p2l2x20, **−308 KB vs cmix-neif 2.0**. Attempts row `50-stk1-b5-b5h` (basis predicted; 307.9 KB not charged for its
+  hours, by the lead's rule that unbought hours are worth 0; the board's 85 KB/h charge would give ≈ 112 KB).
+* Time ≈ 51.5 h (49.2 + 1.9 … 2.7, instructions + paging; a floor, SEMCACHE cycles ran 2–4× their instruction share
+  on one node). Peak RSS ≈ 9.78 GiB, PPMd pool ≥ 768 MiB at 29.9 %, projected 0.45–0.6 GiB at the end.
+* Compute: CPU 45.7 core-h (2026-259), GPU 0. Note docs/notes/50-combined.md.

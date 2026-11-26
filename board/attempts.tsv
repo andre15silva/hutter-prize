@@ -214,3 +214,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T20:55Z	explore	70-dict-grow	0	extrapolated	
 2026-11-25T21:50Z	explore	68-rtrain	0	extrapolated	
 2026-11-26T02:50Z	runtime	42-b5h-sem12half	38.6	extrapolated	
+2026-11-26T02:45Z	runtime	50-stk1-b5-b5h	307.9	predicted	^combined: stk1 + #5 + #2-half, full run
