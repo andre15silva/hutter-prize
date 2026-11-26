@@ -5451,3 +5451,10 @@ Float 1.24302. At matched rate (interpolated):
   **weak by reading.** Slot 45 M3 found the 0.069 bits/token spread over every content class (+4 % prose … +12 % Unicode,
   relative) and all 50 tensor groups; a gap that is spread evenly is not held by a set of strings a dictionary could
   take over, and slot 70 bounds dictionary growth at ≤ 98–234 KB. Not measured.
+
+## 2026-11-26T04:48Z — lead — p2l2x20 verified end to end
+* Decompress 18403025 (node224, EPYC 9534): roundtrip=OK, out sha256 159b85351e5f76e60cbe32e04c677847a9ecba3adc79addab6f4c6c7aa3744bc
+  (enwik9), 1,000,000,000 B, wall 53.38 h, user 187,878 s, sys 2,771 s, peak tree RSS 10,258,856 kB. Archive 89,470,952 B
+  (sha256 d64b9238…) + comp9 3,781,037 B ⇒ **S = 93,251,989 verified** (−136,967 B vs cmix-neif 2.0).
+* Wall hours on our node are not the judged hours (the committee times on its own machine); the instruction count matched
+  the baseline within 0.04 % at compress time.

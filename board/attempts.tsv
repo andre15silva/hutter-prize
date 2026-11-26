@@ -123,7 +123,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-23T12:24Z	explore	32-blockdesign-insert-sconv	-7	extrapolated	
 2026-11-23T12:24Z	explore	32-blockdesign-insert-canon	0	extrapolated	
 2026-11-23T14:30Z	qat	28-p512-e16	-1007	extrapolated	
-2026-11-23T23:16Z	qat	l3-p2l2x20	137	measured	<measured: +137 KB (full run)
+2026-11-23T23:16Z	qat	l3-p2l2x20	137	measured	<verified: +137 KB (full round trip)
 2026-11-24T04:05Z	qat	34-tokenizer-U1	-700	extrapolated	
 2026-11-24T12:10Z	explore	35-gptq-latent	-4130	extrapolated	
 2026-11-24T10:45Z	explore	36-cm3r20	2.5	extrapolated	
