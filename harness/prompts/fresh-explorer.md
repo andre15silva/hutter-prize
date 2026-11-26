@@ -179,6 +179,10 @@ Fresh explorers so far (one line per family, with the measured outcome):
   advantage on rows PPMd already predicts (0.6–0.8 % on p ≥ 0.9 rows: ≤ 14 KB). Retired.
 * 70: the time/RAM limits as the committee measures them (headroom 4.4–6.2 h, 10 GiB peak RSS: no hidden slack); growing
   the word dictionary for the transformer (≤ 98–234 KB for words of ≥ 4 letters). Retired.
+* 71: inserted rows in the training loss (already masked: ceiling 0); size optimum from-scratch vs pruned (from-scratch
+  half-MLP gap is 0.68 of the pruned gap at epoch 160 and rising toward ≈ 1 by full length; shrinking stays closed).
+  Lesson: short from-scratch comparisons flatter the smaller design. Retired.
+* 72: a flat (SAM) bf16 parent so int4 keeps memorised detail. Active.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

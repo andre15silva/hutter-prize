@@ -67,3 +67,9 @@ artefact); that the rungs' epoch axis maps to the full model's (tokens per param
 (gaps +0.0113 / +0.0202 / +0.0277 vs prune +0.0468), rising. One more doubling: cool slot 33's p05 trunk milestone e0128
 exactly as its ctl.c128 (32 epochs to 0.025×, lr 4e-3, same seed and data order) and compare with ctl.c128 (1.908414).
 Kill line in board/log.md before submission.
+
+## Status 2026-11-26T04:25Z — closed (KILLED)
+k40 / k20 from-scratch half-MLP gap at E 160: +0.0317 / +0.0321 bits/token, ρ = 0.68 of the prune-mode gap on both rungs,
+above the kill line (+0.0285) and still rising at k40 (ρ 0.24 → 0.43 → 0.59 → 0.68 over E 20 → 160). The from-scratch
+advantage is under-training; slot 28's size verdict stands. GPU 0.78 GPU-h (job 18483106). Write-up docs/notes/71-scratch-size.md.
+No family left above the bar on my list.

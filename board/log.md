@@ -5386,3 +5386,17 @@ Float 1.24302. At matched rate (interpolated):
 * Time ≈ 51.5 h (49.2 + 1.9 … 2.7, instructions + paging; a floor, SEMCACHE cycles ran 2–4× their instruction share
   on one node). Peak RSS ≈ 9.78 GiB, PPMd pool ≥ 768 MiB at 29.9 %, projected 0.45–0.6 GiB at the end.
 * Compute: CPU 45.7 core-h (2026-259), GPU 0. Note docs/notes/50-combined.md.
+
+## 2026-11-26T04:25Z — slot 71 — KILLED BY MEASUREMENT: a from-scratch smaller model's advantage over a pruned one is an under-training effect (size axis stays closed)
+* Job 18483106 (1 thin A100, 47 min ⇒ 0.78 GPU-h; exp/71-scratch-size@d357dbe): cooldowns of slot 33's p05 trunks at e0128
+  with ctl.c128's exact recipe; `harness/slot71/fit71.py` → `$HP_WORK/runs/71-scratch/fit71.json`.
+  | rung | E 20 | E 40 | E 80 | **E 160 (new)** | prune-mode gap (e16) |
+  |---|---:|---:|---:|---:|---:|
+  | k40 gap p05 − ctl (ρ) | +0.0113 (0.24) | +0.0202 (0.43) | +0.0277 (0.59) | **+0.0317 (0.68)** | +0.0468 |
+  | k20 gap (ρ) | +0.0223 (0.47) | – | – | **+0.0321 (0.68)** | +0.0471 |
+  k40 p05.c128 1.940097 vs ctl.c128 1.908414; k20 p05.c128 1.842408 vs ctl.c128 1.810273.
+* **Kill line met** (gap > +0.0285 at k40, > +0.0287 at k20). The from-scratch gap still grows (+0.004 per doubling at k40,
+  log2-E fits put ρ at 0.87–1.09 by E 1000, the full lineage's training length); ρ is also higher at k20 than k40 early on.
+  Even if ρ froze at 0.68: ×0.5 MLP ≈ 0 MB, ×0.75 ≈ −0.1 MB (slot 28's full-scale prune gaps and break-evens). ≥ 0.3 MB needs ρ ≤ 0.6.
+* Reading: slot 33's "a from-scratch half-width model loses much less than a pruned one" holds only for short training;
+  smaller models converge sooner. Slot 28's prune-mode size verdict and slot 66's r = 1 stand. Slot closed below the bar.

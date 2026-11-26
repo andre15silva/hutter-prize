@@ -109,7 +109,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    within 2 % of its entropy floor), 67 (the size penalty is already priced at the S optimum; the network does not waste
    capacity on what PPMd predicts), 66 (a width change keeps ≈ 100 % of its gap through QAT, so shrinking stays
    closed). 69 (more attention heads bought with spare hours: gain shrinks with size, does not repay its bytes). 70 (no hidden slack in the time/RAM limits; a larger word dictionary ≤ 0.23 MB). 68 (longer training: its extra gain is mostly memorised detail
-   that int4 rounding loses). Active: 64 (per-layer MLP widths at equal bytes), 71, 72; 64–72 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
+   that int4 rounding loses). 71 (smaller models trained from scratch only look better early; shrinking stays closed). Active: 64 (per-layer MLP
+   widths at equal bytes), 72 (a flatter full-precision model so 4-bit rounding keeps more detail); 64–72 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).
