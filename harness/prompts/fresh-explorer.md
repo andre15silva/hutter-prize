@@ -56,8 +56,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 10: computing derivable numbers (≤ 26 KB); seed-generated or shared weights, CPU proxies (negative); separate
   markup streams / switching the transformer off on markup (−0.92 MB); cross-document context (negative, CPU proxy);
   dropping classes of inserted context rows (link context frees ~2.5 h for ~+180 KB; all others worse). Retired.
-* 11: masking the transformer with next-byte grammar / canonical-token constraints (≈ 3 KB); compiler flags and packer
-  for the program bytes (≤ 3 KB); per-window coder settings sent as side info (≤ 16 KB); per-class recalibration of
+* 11: masking the transformer with next-byte grammar / canonical-token constraints (≈ 3 KB); program bytes outside
+  the weights (395 KB of programs in S; the entry's packer beats paq8px; ≤ 16 KB reachable by any flags/packer/-Os); per-window coder settings sent as side info (≤ 16 KB); per-class recalibration of
   the transformer (negative, already calibrated); larger offline-trained final-stage mixing networks (wider BITLSTM
   loses on run time; richer inputs overfit; causal re-mixing of the expert outputs −0.002 %). Retired.
 * 12: shipping derived tables once (compressor rebuilds them: 0, already done; statistic-derived embeddings ≤ 76 KB);
@@ -193,6 +193,8 @@ Fresh explorers so far (one line per family, with the measured outcome):
   interpolations (≈ 25 KB, CPU only). Retired.
 * 75: KDA : window-attention layer mix (swap 4 KDA mixers for window mixers to save bytes): +0.018–0.020 bits/token at
   full size, 4–5× past its line; a KDA mixer is worth ≥ 2× a window mixer per byte. Retired.
+* 76: program bytes (see 11); cross-page list items whose link target's opening sentence repeats in the description
+  (≈ 187 k lines, ≈ 0.6 MB payload, realistic 0.06–0.15 MB). Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)

@@ -33,3 +33,12 @@ bought with freed hours (≈ 0.36 MB ceiling, weak prior). 5. Exact batched (tea
 only, freeing compressor hours for encoder-side buyers. 6. Coding the raw byte stream (CM in its strongest regime) with
 the transformer's code-level predictions marginalised onto raw bytes. 7. Skeleton-first coding order. 8. Infini-gram over
 the decoded history on the temp disk as a mixer input.
+
+## Status 2026-11-26T12:45Z: closed, nothing at or above the bar
+* Family 1 (program bytes): killed by reading. Slot 11 round 2 (`docs/notes/11-round2.md` §C) already has the exact
+  census: 395 KB of programs in S, packer beats paq8px, ≤ 16 KB reachable. My collision (the prompt's one-liner
+  understated it).
+* Family 2 (cross-page list items: forward-link lead rows for list lines whose target is coded earlier): exact count,
+  job 18484717. Covered lines hold ≈ 1.1 MB of payload, descriptions ≈ 0.6 MB; realistic 0.06–0.15 MB before run time,
+  and it is a new inserted-row class (slot 54's family). Killed.
+* Families 3–8 of the list: dead by reading/arithmetic (see `docs/notes/76-program-bytes.md`).

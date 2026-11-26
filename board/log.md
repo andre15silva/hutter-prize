@@ -5666,3 +5666,30 @@ Float 1.24302. At matched rate (interpolated):
 * Reading: per byte, a KDA mixer is worth ≥ 2× a shared-KV window mixer here; the 3:1 pattern is not the place where the
   spare hours buy bytes. With slot 69 (query heads), attention is no buyer of run time in either direction.
 * Results in scoreboard/attempts (75-swap4-w2048, 75-swap4-w512). Write-up docs/notes/75-layer-mix.md. No GPU request.
+
+## 2026-11-26T11:45Z — slot 76 (fresh) — family 1 (non-weight program bytes): KILLED by reading, no job
+* Claimed `board/slots/76-program-bytes.md` with kill line "non-weight bytes of both programs < 300 KB, or first
+  prototype < 50 KB". The prompt's slot-11 line ("compiler flags and packer ≤ 3 KB") understated what slot 11 measured:
+  `docs/notes/11-round2.md` §C has the exact census (programs in S 395,323 B: comp9 211,438 + decompressor 183,885; the
+  entry's own packer beats paq8px -12L by 1.3–1.8 %; -Os everywhere reaches only −16 KB; encoder-only code already cut
+  from the decompressor; dictionary already derived at run time, tier 1 of slot 12 = 0). Removing code means removing
+  components that buy MBs. Realistic ceiling ≤ ~30 KB ⇒ below the 0.3 MB bar. My collision; moving to the next family.
+* Also killed by reading before claiming (on my list): weights counted once (hrules.htm 2026-11-26: comp9a = decomp9
+  still counts the program twice; slot 09 found the same), comp9 regenerating weights (slot 12 tier 3, GPU-measured ≤ 52 %
+  recovery).
+
+## 2026-11-26T12:40Z — slot 76 (fresh) — family 2 (cross-page list items): KILLED by exact count, below the bar
+* Idea: list lines ("*"/"#") whose first non-date link points at an article coded EARLIER (calendar births/deaths,
+  disambiguation entries, "List of" pages, in-article lists) carry a description that paraphrases that article's lead;
+  a forward-link lead row after the link (decoder has the target) would make it cheap. Kill line (pre-measurement, in my
+  scratch): covered lines must hold ≥ 2.4 Mbit of plausibly removable cost (≥ 0.3 MB) at an optimistic 50 % saving.
+* Job 18484717 (CPU, 2 cores, ~10 min): `exp/76-list-items:harness/slot76/list_items.py` on enwik9 + the leader's order
+  (`runs/e09/order_leader.txt`), redirects resolved. Output `$HP_WORK/runs/76/list_items.json`, `li_18484717.out`.
+  Covered lines (target coded earlier) / their original-text bytes / bytes after the link:
+  articles 126,491 / 10.67 MB / 5.86 MB; calendar 16,896 / 1.64 MB / 1.05 MB (only 7,989 have the page's date in the
+  target's first 800 B); "List of" 29,575 / 1.66 MB / 0.84 MB; disambiguation 11,035 / 0.84 MB / 0.49 MB; other ns 2,989.
+  Total ≈ 15.1 MB original ≈ 7.5 MB of stream ≈ 1.1 MB of payload for whole lines, ≈ 0.6 MB for the descriptions.
+* Reading: even halving every covered description (optimistic) is ≈ 0.3 MB gross before the rows' run time (~6–11 M
+  inserted rows, 0.3–0.9 h) and before what link context / SEMCACHE already take; realistic 10–25 % ⇒ 0.06–0.15 MB.
+  It is also a new inserted-row class (slot 54's family: untrained classes cost −0.12 bits/row). Calendar alone ≤ 30 KB.
+  Below the bar; not pursued.
