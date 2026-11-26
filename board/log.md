@@ -5621,6 +5621,13 @@ Float 1.24302. At matched rate (interpolated):
   the arms start with four KDA mixers ablated (fresh window mixers, zero output projection), pre-registered as kind
   `damaged`; every arm dir has `watch/own_gates` ("gate33.py --kind damaged", written by multi33 at arm start), so gate33's
   damaged-start gates apply. No action.
+* 2026-11-26T10:45Z slot 74: family 9 first result, job 18484321 (19.6 min on 1 A100 ≈ 0.33 GPU-h): mixture gain over
+  p_tf on 421,761 eval lookups (2-fold cross-fitted): engine key ck exact top-32 **1,799.5 bits** (τ 0.01); learned map on
+  xl **1,528.0** (−15 %); learned map on [xl, x12] **1,510.5** (−16 %). Kill line (< +15 %) fires. Caveat that makes it
+  weak: the proxy's memory stopped at 85 M (no recent entries), so it reproduces only 22 % of the engine's own readout gain
+  on the same queries (8,003 bits), and the learned arms were best at the smallest τ of their grid. Fairness re-run
+  (causal memory up to 1,024 bytes before each query, wider τ grid): extraction 18484409, GPU 18484410.
+  Evidence `$HP_WORK/runs/74-cache/{keymap-18484321.out,keymap_result.json}`.
 
 ## 2026-11-26T10:00Z — slot 42 — prefix round trip of 42-l1-b5h: EXACT
 * Decode rerun 18484178 (fixed compare): 25,053,501 decoded bytes, sha256 9c6a7abd… = the encoder's reference prefix,
