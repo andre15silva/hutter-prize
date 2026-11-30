@@ -5897,3 +5897,7 @@ Float 1.24302. At matched rate (interpolated):
   calibrated ladder. The closest per-parameter argument (Physics 3.3, MoE 1.3× less per total parameter) is my prior
   against; product keys cost ≈ 2× fewer bytes per slot than MoE experts, so it does not settle the number. Job 18538026
   kept (≤ 4 GPU-h). Details in `board/slots/81-memory-layers.md`.
+
+## 2026-11-30T23:10Z lead — combined candidate decodes exactly
+Decompress job 18483832 (node223): exit 0, roundtrip=OK, out sha256 159b8535…, wall 54.05 h, user 190,137 s, peak tree RSS 10,254,484 KB (9.78 GiB).
+S = 93,101,006 (−287,950 B vs cmix-neif 2.0) stands as a correct result. Run time is still unconfirmed: compress is +2.5 % over the baseline compress on the same node (node225: 61.44 vs 59.93 h → ≈ 50.4 h projected), but decompress is +7.8 % over stk1's decompress on the same node (node223: 54.05 vs 50.16 h). Slot 42's interleaved timing (job 18537734) decides valid / marginal / fail.

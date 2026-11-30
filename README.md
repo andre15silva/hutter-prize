@@ -16,7 +16,7 @@ _Last updated: 2026-11-25_
 | **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat** |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
 | **Our best, verified** | **93,190,774 (−198,182 B)** | `stk1` (slot 40: `p2l2x20` with its oscillating int4 codes frozen, then one epoch of upstream's low-learning-rate stage). Full compression (archive 89,407,434 B, compressor 3,783,340 B) and round-trip decompression exact (sha256 159b8535…), peak RSS 9.78 GiB; the extrapolation said −211 KB. Previous: `p2l2x20` 93,251,989 (−136,967 B), also verified. About 1/5 of the award margin |
-| **Combined candidate, compressed** | **93,101,006 (−287,950 B)** | `stk1` + no BITLSTM reset + half-size second cache on layer 12 (slot 50). Archive 89,316,982 B, compressor 3,784,024 B; predicted 93,081,000 (band 93,038,000–93,116,000). Round-trip decompression still running; **run time not yet confirmed inside the limit** (61.4 h wall on our node vs 55.2–59.9 h for runs with the baseline's instruction count; a same-node timing is being measured). About 31 % of the award margin |
+| **Combined candidate, round trip exact** | **93,101,006 (−287,950 B)** | `stk1` + no BITLSTM reset + half-size second cache on layer 12 (slot 50). Archive 89,316,982 B, compressor 3,784,024 B; predicted 93,081,000 (band 93,038,000–93,116,000). Decompression exact (Nov 30), peak RSS 9.78 GiB. **Run time not yet confirmed inside the limit**: same-node comparisons disagree (compress +2.5 % vs the baseline on node225 → ≈ 50.4 h; decompress +7.8 % vs `stk1` on node223); slot 42's interleaved same-node timing decides. About 31 % of the award margin |
 | Baseline verified end to end on our cluster | 93,388,956 | our build compresses enwik9 to an archive **byte-identical** to the published one, and the published archive decompresses to enwik9 (59.9 h / 61.7 h on our slower nodes; peak memory 9.79 GiB) |
 
 ### Every attempt so far
@@ -54,7 +54,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| Round-trip decompression and run-time check of the **combined candidate** | a score counts only if it decodes exactly within ≈ 54.5 h on the judges' machine | compress done (S = 93,101,006); decompress running (≈ 50 h in); slot 42 measures the time ratio against the baseline on one node, since wall times on our nodes differ by ≥ 6 % between identical programs |
+| Round-trip decompression and run-time check of the **combined candidate** | a score counts only if it decodes exactly within ≈ 54.5 h on the judges' machine | compress done (S = 93,101,006); decompress exact (Nov 30, 54.05 h wall on node223); slot 42 measures the time ratio against the baseline on one node, since wall times on our nodes differ by ≥ 6 % between identical programs |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | the collapse above was visible after 3 minutes but caught after 16 epochs | watcher script sweeps every run every 10 min (alarm-only); replay flags the collapsed runs at step 64 |
 | Fresh explorers ([protocol §6](docs/protocol.md)): agents started without the main line's reasoning | the main lines had converged on tuning one design | slots 08–19: about 25 ideas measured, all negative or ≤ 30 KB (list in [the explorer prompt](harness/prompts/fresh-explorer.md)). Slots 20–27 also retired: attention window, per-page gating of the costly text model (frees hours 17 % cheaper, but nothing yet buys hours), cheaper head, lattice codes, distillation, spelled embeddings |
 
@@ -92,7 +92,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 ## What is next
 
 1. **Bank the best candidates.** `p2l2x20` is verified end to end (**S = 93,251,989, −136,967 B**; round trip exact,
-   Nov 26). Full runs of `stk1` (≈ Nov 27–29) and of the combined candidate (≈ Nov 30) are in progress.
+   Nov 26). `stk1` verified (S = 93,190,774, −198,182 B). The combined candidate (S = 93,101,006) decodes exactly; its run-time check is pending.
 2. **Fewer bits at the same size and bytes.** The size study closed the size axis, so the only large measured
    headroom left is the 0.07 bits/token (≈ 3 MB) between the quantised model and its full-precision parent. Longer
    retraining, better parents, trained step sizes, codebooks and lattice codes have all been tried and lose or tie;
@@ -117,8 +117,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).
-4. **Combined candidate** (slot 50): `stk1` + no BITLSTM reset + half-size second cache on layer 12; full compress and
-   decompress running (predicted S ≈ 93,081,000, result ≈ Nov 30).
+4. **Combined candidate** (slot 50): `stk1` + no BITLSTM reset + half-size second cache on layer 12; S = 93,101,006 measured
+   (predicted 93,081,000), round trip exact; waiting on the same-node run-time check.
 5. **Small recipe add-ons for the next QAT run** (none worth a run alone): Quant-Noise in the first 60 % of QAT (slot 73:
    −0.5 % container bytes on two rungs, ≈ −35…−136 KB), Muon weight decay 0 (slot 46, near miss at 5 epochs; scaled to the 20-epoch decay integral it may be worth
    −0.07…−0.22 MB, see docs/notes/lit-2611.35517.md); on the CPU side, census median incomes coded as bracket interpolations
