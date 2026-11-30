@@ -5777,3 +5777,28 @@ Float 1.24302. At matched rate (interpolated):
   to 50.4 h. Slot 42's instruction count said ≈ 51.5 h as a floor. Slot 42 now measures b5h vs control on one node at the
   same time (pre-registered rule: PASS ≤ 53.5 h, MARGINAL 53.5–54.5, FAIL above). The combined candidate is not claimed
   as within limits until that is in.
+
+## 2026-11-30T09:00Z — slot 42 — same-node time ratio of the combined candidate: PRE-REGISTRATION (before running)
+* Question (lead): the full compress of `50-rel-stk1-b5h` took 61.44 h on node225, against 55.19 h (p2l2x20,
+  node228) and 58.48 h (stk1, node223). Does #2-half really cost that much, or is it node noise?
+* **Programs:**
+  * the L1 twins of the release builds: `50-l1-stk1-b5h` (stk1 + #5 + #2-half, same source and defines as
+    `50-rel-stk1-b5h` plus `-DL1_HARNESS=1`);
+  * control `50-l1-stk1-b5` (stk1 + #5, no #2-half; stk1 and #5 add no instructions, so it stands in for p2l2x20's
+    time).
+  * The L1 log carries exact user cycles, instructions, user/system seconds and wall time at every 50,107-byte
+    checkpoint.
+* **Layout:** one job, one node, 4 runs at once, each on its own physical core (`-c 8`, sibling threads idle):
+  `ctlA` core 1, `b5hA` core 2, `b5hB` core 3, `ctlB` core 4. That gives two pairs with the programs swapped between
+  cores, under the same node load and memory pressure.
+* **Prefix:** STOP_PCT 24 = 120,256,800 B (budget ≤ 120 core-h: 4 × 2 threads × ≈ 15 h). It covers the post-fill
+  regime: in b5h the PPMd pool was flat from ≈ 74 MB, so ≈ 45 MB of it lies inside the prefix. Time limit 15:30.
+* **Ratio:** R = user cycles of b5h / user cycles of ctl, for each of the 4 (b5h_i, ctl_j) combinations, over
+  (i) the whole prefix and (ii) the post-fill window 75.16 MB … P (window 150 … P). **R_used = max(mean R_whole,
+  mean R_post)**; spread = min … max over the 4 combinations.
+* **Paging:** the larger of (a) the measured full-run Δ system time, 5,445 − 2,904 s = +0.71 h (other nodes), and
+  (b) this job's Δ system time, b5h − ctl, extrapolated to the full stream from its post-fill rate.
+* **Decision rule (lead's):** projected reference time = 49.18 h × R_used + paging.
+  **PASS ≤ 53.5 h, MARGINAL 53.5–54.5 h, FAIL > 54.5 h.** The spread is reported with it. If the spread's top
+  crosses a threshold, the verdict carries the worse class in brackets.
+* Also reported: the wall-time ratio, the instruction ratio (expected ≈ 1.03), and cycles per instruction per arm.
