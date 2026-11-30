@@ -1,0 +1,40 @@
+# Slot 81 (fresh explorer): sparse product-key memory layers at equal container bytes
+
+Claimed 2026-11-30 by a fresh-context explorer (slot 81).
+
+## Approach
+The score is bound by container bytes (counted twice), not by run time. Everything that buys bits with compute at
+equal bytes has been measured near zero, and the dense width sits at the S optimum. The task is close to
+memorising one fixed corpus. Product-key memory layers (Lample et al. 2019; Berges et al. 2024, "Memory layers at
+scale") store key→value pairs where the keys are nearly free (product of two small sub-key sets) and each row
+reads only the top-k of N values. Per container byte they hold about twice as many key/value slots as an MLP, at a
+fraction of an MLP's compute. The question is whether, at **equal int4 container bytes**, swapping some MLP bytes
+for a memory layer lowers bits/token on enwik9. Ceiling: a 0.5–1 % bits/token gain at equal bytes is
+0.007–0.014 bits/token, i.e. 0.33–0.66 MB of S at 0.47 MB per 0.01 bits/token. Run time falls or stays flat
+(a top-k lookup costs less than the MLP it replaces); RAM rises by the fp32 value table (a few MB).
+
+## What I deliberately do not assume
+* That dense MLPs are the most byte-efficient store for memorised text (the literature only compares at equal
+  compute or with huge memories, never at equal int4 bytes in a train-equals-test regime).
+* That a design that loses in short runs loses at full length, or the reverse: sparse values get few updates, so
+  short runs are biased against the memory arm. Comparisons are at matched epochs, with the bias stated.
+* That the main line's ladder results for other architectures transfer to this one.
+
+## Falsifying experiment (first, ≤ 5 GPU-h)
+One ladder rung (slot 33's tool), from scratch, two arms at equal int4 container bytes: control (dense) vs.
+memory arm (the MLPs of one or two middle layers shrunk or removed, a product-key memory of the same bytes added).
+Kill line (to be written in board/log.md before running): the memory arm is not at least 0.3 % better in
+bits/token than the control at the same epoch → family dead.
+
+## Untried families on my list (one line each, ceiling)
+1. Reverse-link-graph (backlink) evidence rows before article leads, ~0.3 MB (collides with 75-backlink-rows: dropped).
+2. Compressor-only hours from teacher-forced batched inference in comp9, spent on compressor-side training of part
+   of comp9's weight copy, 0.5–1 MB (likely a variant of 12/63: not claimed).
+3. This slot.
+4. Token-level MoE at equal bytes (memorisation tracks total params) freeing ~9 h of MLP time for a buyer, ≤ 0.6 MB
+   only if a 70 KB/h buyer exists.
+5. Zero-byte online-trained small neural model (~1 M params, ~10 h) mixed at the coder, ≤ 0.2 MB.
+6. Symbol-level (205-ary log-linear) pooling of transformer and CMs instead of bitwise mixing, ≤ 0.2 MB.
+7. Document-level expert split (two half-size transformers by article cluster), negative by reasoning.
+8. Training-set selection for the weights (drop near-free / incompressible rows), variant of 09/67, ≤ 0.1 MB.
+9. Hindsight (encoder-chosen) related-article context rows with a paid pointer, 0.2–0.3 MB minus row time.

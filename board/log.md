@@ -5862,3 +5862,31 @@ Float 1.24302. At matched rate (interpolated):
 * Arm A b80qw: job **18537900** (2 A100, 14 h, berzelius-2026-259, slot full80-b80qw, exp/80-qat-bundle@349734f).
 * Arm B b80w: job **18537901** (same). Arm dirs `$HP_WORK/runs/04-qgap/full/arms/b80{qw,w}`, snapshots and logs
   `$HP_WORK/runs/80-bundle/`. Queue estimate at submission: start ≈ 2026-12-01T01:40Z.
+
+## 2026-11-30T20:05Z — slot 81 (fresh) — claim + pre-registration: product-key memory layers at equal bytes
+* Claim: `board/slots/81-memory-layers.md`. Question: per added parameter, does a product-key memory (Lample 2019) next
+  to the MLP buy more bits/token than more MLP width? If yes, swapping MLP bytes for memory bytes at equal container
+  size lowers S. Lit review 41 dismissed PKM by reading (FLOP-matched evidence only); never measured here.
+* Design (exp/81-memory-layers@210ca0d, `harness/slot81/`): slot 33's lr-5e-4 fine-tune ladder (rung parents ctl.c128,
+  60-epoch recovery plan stopped at e16, same seed/order as `ftlr0.0005/ctl`). Two memories (blocks 5 and 10, input =
+  the MLP's input, output added to the MLP's output, values 0 ⇒ function-preserving), 2 heads, top-16 per head,
+  n_sub = 48/40/34 (2304/1600/1156 slots per memory) at k10/k20/k40, i.e. 302,400 / 148,176 / 77,040 added params =
+  0.98–1.00× slot 33's w15 arm's added MLP params. Memory params on AdamW (own group): arm **pk** lr×1, arm **pk4** lr×4.
+  Reference = w15 (same parent, same plan): Δ(e16) vs ctl = −0.00891 / −0.00461 / −0.00156 (k10/k20/k40); ln-N
+  extrapolation −0.0217 ± 0.0025 at full scale (33's diagnostic table). Noise ctl2 − ctl ≤ 0.0001.
+* Ceiling arithmetic: swapping x MLP params for memory at gain ratio r per param gives ≈ (r−1)·slope·x; at the full model
+  slope ≈ 0.02–0.07 bits/token per 3.1 M params (w15 add / p512 remove). For 0.3 MB of S (0.0064 bits/token) a swap
+  of ≈ 2–3 M params needs r ≳ 1.3–1.35.
+* **Kill line:** with the better of pk/pk4 at e16, the family is dead if (a) Δ_pk at k10 is not below Δ_w15 (r_k10 < 1.0),
+  or (b) the ln-N extrapolation of Δ_pk at N = 9,285,596 is above 1.3 × (−0.0217) = −0.0282 bits/token. Best-of-two
+  selection is mildly optimistic; a survivor gets a second seed and a QAT-retention check before any swap arm.
+* Known bias against the memory: sparse values get fewer updates per step than MLP rows and are new (not grown from a
+  trained parent like w15's columns); the e4/e8 trajectory is reported to show whether the gap is closing.
+* Job: one GPU job (2 A100, ≤ 3 h, berzelius-2026-259), MODE=both (k40 40-step smoke of both arms first; main only if it
+  passes). Budget for this test ≤ 5 GPU-h.
+
+## 2026-11-30T19:15Z — slot 81 — job submitted (the pre-registration above was appended at 19:14Z; its header time 20:05Z is wrong)
+* Job **18538016** (2 A100 thin, 3 h, berzelius-2026-259, gpu-queue slot s81-pkm, exp/81-memory-layers@210ca0d).
+  Runs `$HP_WORK/runs/81-ladder/{smoke,k10,k20,k40}/{pk,pk4}`, job logs `$HP_WORK/runs/81-ladder/jobs/18538016/`.
+
+## 2026-11-30T19:20Z — slot 81 — job 18538016 cancelled before start (2-GPU estimate 2026-12-02); resubmitted as **18538026** (1 A100 thin, 4 h, same bound slot s81-pkm, arms run in sequence)
