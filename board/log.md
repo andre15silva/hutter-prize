@@ -5813,3 +5813,17 @@ Float 1.24302. At matched rate (interpolated):
 * Cheap zero-GPU checks it suggests: a leave-one-out curve forecast on existing 20-epoch QAT logs (< 1 core-h; if it
   holds to 0.0005 bits/token, QAT arms could stop at epoch 5), and re-plotting slot 44's wd gaps against cumulative η·λ.
   Full analysis: docs/notes/lit-2611.35517.md.
+
+## 2026-11-30T09:30Z — slot 79 (fresh) — intermediate-layer experts (zero-byte logit lens): KILLED by its kill line
+* Jobs 18537730 (lens dumps, 6 cores, 11 min) and 18537731 (mixture fit, 8 cores, 3.5 min); a first pair
+  (18484829/18484865) used a 205-token row and is void: targets 205–207 exist, the row has 208 entries.
+  Code `exp/79-layer-experts:harness/slot79/` (row_lens.cpp on slot 13's HP13_EXIT hook, mode 2, every read row
+  flagged; mix_lens.py). Evidence `$HP_WORK/runs/79/` (a19.L*.result.txt, mix_18537731.out, mix_lens.json).
+* Slot 62's A19 fixture, shipped weights, 1,360,924 scored rows. Full net 1.416288 bits/token (= slot 77). Truncated
+  nets: drop layer 15 1.5291 (+0.113), from 14 1.7948, from 12 2.0815, from 10 3.0081, from 8 3.1396.
+* Mixture fit on the first 175 documents, test on the other 174 (678 k rows); gates = full-net entropy (9 bins) x
+  full/lens top-1 agreement. Test: full alone 1.418577, full+prior 1.418578 (geo) / 1.418538 (lin). Adding a lens
+  changes it by +0.000015..+0.000075 (geo) and -0.000003..+0.00036 (lin); all five lenses together +0.000066 (geo),
+  +0.00029 (lin). Best arm -0.000003 bits/token against a kill line of -0.0064: >2000x short, every other arm worse.
+* Reading: AttnRes's final read already mixes every block over depth, so a truncated read adds no independent
+  information; the plm head already mixes in the PPMd prior (full+prior mixing ≈ 0 as well). Family dead; no GPU used.

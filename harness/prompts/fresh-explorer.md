@@ -200,6 +200,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   route to shipping the weights once is closed. Retired.
 * 78: partner layers (l, l+8) made to resemble each other so the second is coded relative to the first: untied layers
   drift to correlation ≈ 0.29 (0.07 bits/weight saved, ≈ 0.08 MB); pulling them together costs 3× what it saves. Retired.
+* 79: intermediate-layer predictions (logit lens through the shipped head) as extra mixer experts: best mixture
+  −0.000003 bits/token (2000× short); the final layer already mixes every block. Retired.
+* 80 (main line): one 20-epoch QAT run bundling Muon wd 0 + Quant-Noise, then slot 40's finish. Active.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
