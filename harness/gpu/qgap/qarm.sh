@@ -19,6 +19,9 @@
 #                   exports with $A/init/mixed_map.npz instead of mixed_q$QMAX.npz.
 #   MUON_WD         (slot 46) Muon weight decay of the QAT phase (rx7r hard-codes 0.1): writes c["hp_muon_wd"] and runs
 #                   the trainer through qgap/rx7r_wd.py, which forces it at every optimizer step. Unset = rx7r.py as before.
+#   PQN73_MODE      (slot 80) qn | pqn: slot 73's Quant-Noise / PQN early-QAT wrapper (rx7r_pqn.py), with PQN73_P0 (0),
+#                   PQN73_F1 (0.6), PQN73_AMP (1.0); written to c["hp_pqn73"]. With PQN73_MODE set, the trainer is
+#                   qgap/rx7r_b80.py, which applies hp_pqn73 and hp_muon_wd (if present) from cfg.json.
 #   QMAX_START      grid that sets the initial weight scales (default QMAX). QMAX 15 + QMAX_START 7 = the control's
 #                   start (step max|row|/7) with a wider clamp: the H1 arm.
 #   LAMBDA          C1 price (upstream 2.7e-9 mean nats per weight bit); 0 = no size term
@@ -38,7 +41,8 @@ JOB="${SLURM_JOB_ID:-manual$$}"
 QMAX_START="${QMAX_START:-$QMAX}"; SCALE_STEPS="${SCALE_STEPS:-256}"
 STATE="$HP_TRAIN/state/neif2-shipped"
 A="$HP_WORK/runs/04-qgap/$TAG/arms/$ARM"; RUN="$A/jobs/$JOB"
-if [ -n "${MUON_WD:-}" ]; then TRAINER="$HPG/qgap/rx7r_wd.py"; else TRAINER=rx7r.py; fi
+if [ -n "${PQN73_MODE:-}" ]; then TRAINER="$HPG/qgap/rx7r_b80.py"
+elif [ -n "${MUON_WD:-}" ]; then TRAINER="$HPG/qgap/rx7r_wd.py"; else TRAINER=rx7r.py; fi
 TPAT="$(basename "$TRAINER")"
 if [ -n "${MIXED_SPEC:-}" ]; then MIXED="$A/init/mixed_map.npz"; else MIXED="$A/init/mixed_q$QMAX.npz"; fi
 source "$HPG/qgap/lib.sh"
@@ -76,6 +80,7 @@ if [ ! -s "$A/cfg.json" ]; then
   [ -n "${RATE_MODULE:-}" ] && E="$E"'c["rate_term"]["module"]="'"$RATE_MODULE"'"; '
   [ -n "${SCALE_GRAD:-}" ] && E="$E"'c["rate_term"]["scale_grad"]='"$SCALE_GRAD"'; '
   [ -n "${MUON_WD:-}" ] && E="$E"'c["hp_muon_wd"]='"$MUON_WD"'; '
+  [ -n "${PQN73_MODE:-}" ] && E="$E"'c["hp_pqn73"]={"mode": "'"$PQN73_MODE"'", "p0": '"${PQN73_P0:-0}"', "f1": '"${PQN73_F1:-0.6}"', "amp": '"${PQN73_AMP:-1.0}"'}; '
   hp_cfg "$HP_T3/chain/06_qat.json" "$A/cfg.tmp" "$E" && mv "$A/cfg.tmp" "$A/cfg.json" || exit 6
   cp "$HP_T3/chain/06_qat.json" "$A/template.json"
 fi

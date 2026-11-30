@@ -1,0 +1,4 @@
+# Slot 40 arm (a), POST HOC (added after the flip count, not pre-registered): averages of p2l2x20's milestone states, re-rounded once; strict eval (full package)
+a18 | c["phase"]="fp32"; c["init_kind"]="quant"; c["init"]="/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/40-fp32/avg/a18.tch"; c["mixed"]="/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/04-qgap/full/arms/p2l2x20/init/mixed_q7.npz"
+aema | c["phase"]="fp32"; c["init_kind"]="quant"; c["init"]="/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/40-fp32/avg/aema.tch"; c["mixed"]="/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/04-qgap/full/arms/p2l2x20/init/mixed_q7.npz"
+a15 | c["phase"]="fp32"; c["init_kind"]="quant"; c["init"]="/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/40-fp32/avg/a15.tch"; c["mixed"]="/proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/04-qgap/full/arms/p2l2x20/init/mixed_q7.npz"
