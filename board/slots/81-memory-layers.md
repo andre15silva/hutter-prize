@@ -38,3 +38,12 @@ bits/token than the control at the same epoch → family dead.
 7. Document-level expert split (two half-size transformers by article cluster), negative by reasoning.
 8. Training-set selection for the weights (drop near-free / incompressible rows), variant of 09/67, ≤ 0.1 MB.
 9. Hindsight (encoder-chosen) related-article context rows with a paid pointer, 0.2–0.3 MB minus row time.
+
+## Why the lit review's dismissal (41: README "ruled out"; arch.md §(c) PKM and MoE lines) does not cover this test
+* Its PKM evidence is FLOP-matched with 262 k – 1 M slots and hundreds of millions of extra parameters (Lample 2019,
+  Berges 2024): it says nothing about bits per *parameter*. This test is parameter-matched (memory params = 0.98–1.00×
+  w15's added MLP params, 1.2–8 k slots), in the train = test regime, read as gain per added parameter against dense
+  width from the same parent and plan. The MoE line (Physics 3.3: 1.3× less stored per total parameter) is the
+  closest per-parameter argument and is my prior against; it was measured on MoE experts, where each slot carries its
+  own key matrix, whereas product keys are almost free (≈ 2× slots per byte). The test measures that one number.
+* Not claimed as a difference: int4 storage (the ladder is bf16; QAT retention is a second stage only for a survivor).

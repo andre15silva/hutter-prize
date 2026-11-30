@@ -5890,3 +5890,10 @@ Float 1.24302. At matched rate (interpolated):
   Runs `$HP_WORK/runs/81-ladder/{smoke,k10,k20,k40}/{pk,pk4}`, job logs `$HP_WORK/runs/81-ladder/jobs/18538016/`.
 
 ## 2026-11-30T19:20Z — slot 81 — job 18538016 cancelled before start (2-GPU estimate 2026-12-02); resubmitted as **18538026** (1 A100 thin, 4 h, same bound slot s81-pkm, arms run in sequence)
+
+## 2026-11-30T19:30Z — slot 81 — lead's check: is the PKM test covered by lit review 41's "ruled out"?
+* No: 41's PKM evidence is FLOP-matched with huge memories (no per-parameter number); this test is parameter-matched
+  (0.98–1.00× w15's added params, 1.2–8 k slots), train = test, gain per added parameter vs dense width on the
+  calibrated ladder. The closest per-parameter argument (Physics 3.3, MoE 1.3× less per total parameter) is my prior
+  against; product keys cost ≈ 2× fewer bytes per slot than MoE experts, so it does not settle the number. Job 18538026
+  kept (≤ 4 GPU-h). Details in `board/slots/81-memory-layers.md`.
