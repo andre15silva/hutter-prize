@@ -5802,3 +5802,14 @@ Float 1.24302. At matched rate (interpolated):
   **PASS ≤ 53.5 h, MARGINAL 53.5–54.5 h, FAIL > 54.5 h.** The spread is reported with it. If the spread's top
   crosses a threshold, the verdict carries the worse class in brackets.
 * Also reported: the wall-time ratio, the instruction ratio (expected ≈ 1.03), and cycles per instruction per arm.
+
+## 2026-11-30T18:53Z — lead — arXiv 2611.35517 ("Universal scaling law", Bu et al.) read in depth at the owner's request
+* A training-curve forecasting paper (scaling collapse, LR and weight decay ∝ 1/√T keeping η·λ·T fixed, joint
+  checkpoint fits; 0.43–14 B params, held-out, bf16). No mechanism that changes bits or bytes: direct value 0.
+* Two useful readings for us: (1) per-step arms (weight decay, momentum half-life) must be compared at matched η·λ·T
+  across ladder rungs; our rungs ran at 0.09–0.36 vs 0.44 at full size. (2) Slot 46's 5-epoch wd 0 screen saw only a
+  quarter of the 20-epoch decay integral; scaled, wd 0 in QAT may be worth −0.07…−0.22 MB (≈ 60 % by the reader's
+  estimate), which raises the priority of README item 5's bundled QAT run.
+* Cheap zero-GPU checks it suggests: a leave-one-out curve forecast on existing 20-epoch QAT logs (< 1 core-h; if it
+  holds to 0.0005 bits/token, QAT arms could stop at epoch 5), and re-plotting slot 44's wd gaps against cumulative η·λ.
+  Full analysis: docs/notes/lit-2611.35517.md.
