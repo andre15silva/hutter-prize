@@ -5762,3 +5762,18 @@ Float 1.24302. At matched rate (interpolated):
   costs little GPU (≈ 0–3 GPU-h) but the yield has been zero for a day. I keep one explorer (79) running and replace it
   when it closes, rather than four; the main line's two full runs (stk1 ≈ Nov 27–29, combined candidate ≈ Nov 30) are
   the next results that move S.
+
+## 2026-11-30T18:33Z — lead — stk1 verified; combined candidate compressed (decode and time check pending)
+* **stk1** (builds/40-rel-stk1): compress 18466354 node223, 58.48 h wall, user 207,570 s, archive 89,407,434 B (sha256
+  a0d34c31…), comp9 3,783,340 B ⇒ **S = 93,190,774 (−198,182 B vs cmix-neif 2.0)**; decompress 18466355 node223, 50.16 h,
+  roundtrip=OK (sha256 159b8535…), peak RSS 10,259,516 kB. Extrapolation was −211 KB (slope 0.512): the full run lands
+  13 KB short of it, inside slot 40's band (−64…−83 KB vs p2l2x20; measured −61.2 KB).
+* **Combined candidate** (builds/50-rel-stk1-b5h): compress 18483831 node225, 61.44 h wall, user 213,765 s, sys 5,445 s,
+  peak RSS 10,260,600 kB, archive 89,316,982 B (sha256 2a1fea08…), comp9 3,784,024 B ⇒ **S = 93,101,006 (−287,950 B)**;
+  predicted 93,081,000 (band 93,038,000–93,116,000): inside the band, 20 KB short of centre. Decompress 18483832 running.
+* **Run-time caution.** Wall times on our nodes are not comparable across runs: stk1 adds no instructions yet took 58.48 h
+  vs p2l2x20's 55.19 h (and stk1's own decompress took 50.16 h on the same node). Against p2l2x20 the combined compress
+  scales to 54.8 reference hours, above the 54.52 h limit; against the published baseline's 59.9 h on our nodes it scales
+  to 50.4 h. Slot 42's instruction count said ≈ 51.5 h as a floor. Slot 42 now measures b5h vs control on one node at the
+  same time (pre-registered rule: PASS ≤ 53.5 h, MARGINAL 53.5–54.5, FAIL above). The combined candidate is not claimed
+  as within limits until that is in.

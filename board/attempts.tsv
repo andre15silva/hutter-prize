@@ -156,7 +156,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-24T20:30Z	qat	40-stk1	250	superseded	frz1 + upstream 07_fp32 stage 1 epoch: -0.00252 bits/tok, +2.3 KB; -113 KB vs p2l2x20, S ~ 93,139,200
 2026-11-25T01:00Z	qat	40-frz3	236	extrapolated	post hoc: frz2 + 1 more frozen epoch: -0.00235 (saturated); slope 0.765, order-0 bytes
 2026-11-25T01:00Z	qat	40-frzI	226	extrapolated	iterative freezing (+86,824 codes) from frz2: +0.00018 vs frz3, killed; slope 0.765, order-0 bytes
-2026-11-25T01:00Z	qat	40-stk1-l1slope	211	extrapolated	^stk1 +211 KB; full run due ≈ Nov 29
+2026-11-25T01:00Z	qat	40-stk1-l1slope	211	superseded	stk1 extrapolated +211 KB
 2026-11-25T01:40Z	qat	46-m46a	145	extrapolated	emb+head +-15 (5-ep screen): -7.6 KB vs 5-ep ctl at s=0.5 (-43 at 0.765), killed; added to p2l2x20 measured 137
 2026-11-25T01:40Z	qat	46-m46b	138	extrapolated	emb+head+attn3/7/11 +-15: -1.1 KB at s=0.5 (-58 at 0.765), killed; retention 9.6 %
 2026-11-25T01:40Z	qat	46-m46c	241	extrapolated	B + MLP-down L4/6/7/11/14 +-3: -104 KB vs 5-ep ctl (CE loss scored at s=0.765); the +-3 part -46 KB; 20-ep arm queued
@@ -214,7 +214,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-25T20:55Z	explore	70-dict-grow	0	extrapolated	
 2026-11-25T21:50Z	explore	68-rtrain	0	extrapolated	
 2026-11-26T02:50Z	runtime	42-b5h-sem12half	38.6	extrapolated	
-2026-11-26T02:45Z	runtime	50-stk1-b5-b5h	307.9	predicted	^combined: stk1 + #5 + #2-half, full run
+2026-11-26T02:45Z	runtime	50-stk1-b5-b5h	307.9	superseded	combined predicted +308 KB
 2026-11-26T04:25Z	explore	71-scratch-size	0	extrapolated	
 2026-11-26T07:10Z	runtime	42-b5wh-wide-sem12half	-259.5	extrapolated	
 2026-11-26T07:45Z	explore	72-flat-parent	-120	extrapolated	
@@ -225,3 +225,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-26T09:35Z	explore	75-swap4-w512	-713	extrapolated	
 2026-11-26T13:40Z	explore	77-weight-free-encoder	-115895	extrapolated	
 2026-11-26T10:19Z	explore	78-paired-layers	0	extrapolated	
+2026-11-29T13:38Z	qat	l3-stk1	198.2	measured	<verified: stk1 +198 KB (full round trip)
+2026-11-28T16:02Z	runtime	l3-50-stk1-b5h	288.0	measured	^combined +288 KB (compress; decode and time check pending)
