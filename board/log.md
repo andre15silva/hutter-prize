@@ -5827,3 +5827,38 @@ Float 1.24302. At matched rate (interpolated):
   +0.00029 (lin). Best arm -0.000003 bits/token against a kill line of -0.0064: >2000x short, every other arm worse.
 * Reading: AttnRes's final read already mixes every block over depth, so a truncated read adds no independent
   information; the plm head already mixes in the PPMd prior (full+prior mixing ≈ 0 as well). Family dead; no GPU used.
+
+## 2026-11-30T19:05Z — slot 80 — QAT bundle (Muon wd 0 + Quant-Noise) at full scale: PRE-REGISTRATION (before any job)
+* **Question.** Do the two small QAT add-ons nobody could justify alone pay when stacked in one full 20-epoch run, and
+  does slot 40's finish still add on top? Code: branch `exp/80-qat-bundle` (worktree `$HP_WORK/wt/80`, from
+  exp/46-mixed-precision@021cbc9 + slot 40's `fp32fin/` + slot 73's `rx7r_pqn.py`); trainer `qgap/rx7r_b80.py` reads
+  both knobs from the arm's cfg.json (`hp_muon_wd`, `hp_pqn73`).
+* **Arms** (each = p2l2x20's recipe exactly: parent2 + its opt.pt, pkg neif2-full, 06_qat lr 5e-4 cosine_exact → 0.025,
+  λ 5.4e-9, ±7, SCALE_STEPS 64, 20 epochs, 2 A100, seed handling of rx7r, data order seed 0; `qarm.sh`):
+  * **A = b80qw**: Muon wd 0 in QAT (slot 46) + Quant-Noise rows in float, P0 0 → 1 at F1 = 0.6 of the updates (slot 73 `qn`).
+  * **B = b80w**: Muon wd 0 only (attribution). Run in parallel: budget A + B ≈ 41 GPU-h + finish ≈ 4 < 60.
+  * Control = p2l2x20 (18363792): strict 1.4137141, NP2 3,483,102 B; reused, not rerun. Run-to-run noise of 20-epoch
+    arms 0.0005 bits/token (protocol §7.3), ≈ 15 KB at s = 0.5, ≈ 23 KB at 0.765. Watcher reference p2l2x20.
+* **Scoring** (epoch 20): strict in-sample CE (qeval, n 487,298,491) and the NP2 container from the same exporter as
+  p2l2x20/stk1 (`wt/04-qgap/.../export_arm.sbatch`). ΔS = s·ΔCE·N/8 + 2·ΔC vs p2l2x20; a CE gain at s = 0.765 and 0.5,
+  a CE loss at 0.765 only.
+* **Kill line (A):** the bundle dies if **ΔS vs p2l2x20 > −30 KB at s = 0.5**. (With ΔC = +10 KB that needs ΔCE < −0.00164.)
+  B is attribution only (no kill, no finish); A − B = the Quant-Noise part on a wd 0 base.
+* **Prior.** wd 0: 5-epoch −0.00135 (slot 46), 20-epoch estimate −0.0044…−0.0054 (lit-2611.35517, ≈ 60 % confidence);
+  my own prior is lower, −0.0015…−0.004, container +10…+30 KB. Quant-Noise: −0.0005…−0.001 and −0.5 % container
+  (≈ −17 KB). Bundle: ΔCE −0.002…−0.005, ΔC −5…+30 KB, ΔS at 0.5 ≈ −40…−150 KB. P(pass) ≈ 0.6.
+* **If A passes: slot 40's finish, exactly as stk1:** freeze spec = codes flipping ≥ 2 times over A's e15–e20 milestones
+  (`freeze_spec.py … 2`), 1 epoch at the final lr with them frozen (`frz.sh`, rx7r_freeze, Muon wd 0.1 as stk1, no
+  Quant-Noise), then epoch 1 of the 16-epoch 07_fp32 plan (lr 1e-7, `fp32fin.sh`). Score vs stk1 (1.4111938,
+  3,485,404 B) at s = 0.765 and 0.5, then an L1 10 % slope run (slot 24/40/46 method: ltbuild of exp/24-build@4249601
+  with -DL1_HARNESS=1 -DL1_DUMP=1 and the container FNV, l1run STOP 49,605,930, l1_slope.py vs p2l2x20's dump 18398061,
+  Δ coded bytes vs stk1's 18462319 on the same prefix). Hand-over rule: the finished container goes to the lead if its
+  ΔS vs stk1 at the measured slope is ≤ −30 KB; prediction with a band.
+* Expectation for the finish: slot 40's −0.0025 came mostly from ending QAT's oscillation, which wd 0 and Quant-Noise
+  do not address, so I expect most of it to stack (−0.0015…−0.0025).
+* Budget: ≤ 60 GPU-h (account 2026-259; 167 if 259 queues slowly), CPU ≤ 80 core-h.
+
+## 2026-11-30T18:58Z — slot 80 — jobs submitted (pre-registration above was appended at 18:57Z; its header time 19:05Z is wrong)
+* Arm A b80qw: job **18537900** (2 A100, 14 h, berzelius-2026-259, slot full80-b80qw, exp/80-qat-bundle@349734f).
+* Arm B b80w: job **18537901** (same). Arm dirs `$HP_WORK/runs/04-qgap/full/arms/b80{qw,w}`, snapshots and logs
+  `$HP_WORK/runs/80-bundle/`. Queue estimate at submission: start ≈ 2026-12-01T01:40Z.
