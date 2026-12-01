@@ -163,3 +163,28 @@ ltrun.sbatch compared the wrong file name and then deleted the output. That is f
   therefore optimistic.
 * #2's byte gain was measured with the PPMd pool at 64 MiB. A run that kept memory under the clamp would need a
   smaller cache, which is the half-size arm.
+
+## 5. Same-node time ratio of the combined candidate (2026-11-30, lead's request)
+
+The lead asked whether #2-half costs as much as the full run suggested. The full compress of `50-rel-stk1-b5h` took
+61.44 h on node225; p2l2x20 took 55.19 h on node228.
+
+**Setup.** Job 18537734, node222. Four L1 runs ran at once, each pinned to its own physical core:
+`50-l1-stk1-b5` ×2 (the control) and `50-l1-stk1-b5h` ×2. The node was slow, so the job timed out at 18.9 % of the
+stream (94.6 MB).
+
+**Instructions** are exact: b5h executes **2.63 % more** than the control.
+
+**Cycles** (b5h / control):
+
+| window | mean of the 4 pairs | spread | pooled (sum / sum) |
+|---|---:|---|---:|
+| whole prefix | 1.052 | 0.913 … 1.199 | 1.042 |
+| post-fill (75–94.6 MB) | 0.998 | 0.780 … 1.238 | 0.975 |
+
+The two identical control runs differ by 21 % (36 % post-fill). One control's CPI drifted from 0.73 to 0.88 while the
+other stayed at 0.62–0.66. The difference between programs is far smaller than the difference between cores.
+
+**Projection** (pre-registered): 49.18 × 1.052 + 0.84 h paging = **52.56 h → PASS**. The spread is 45.7 … 61.7 h, so
+the measurement can't rule out MARGINAL or FAIL. The pooled estimate is ≈ 52.1 h. The full run's +11 % user time
+against +2.6 % instructions is within this node noise. A decisive answer needs an exclusive node or repeated runs.

@@ -5901,3 +5901,34 @@ Float 1.24302. At matched rate (interpolated):
 ## 2026-11-30T23:10Z lead — combined candidate decodes exactly
 Decompress job 18483832 (node223): exit 0, roundtrip=OK, out sha256 159b8535…, wall 54.05 h, user 190,137 s, peak tree RSS 10,254,484 KB (9.78 GiB).
 S = 93,101,006 (−287,950 B vs cmix-neif 2.0) stands as a correct result. Run time is still unconfirmed: compress is +2.5 % over the baseline compress on the same node (node225: 61.44 vs 59.93 h → ≈ 50.4 h projected), but decompress is +7.8 % over stk1's decompress on the same node (node223: 54.05 vs 50.16 h). Slot 42's interleaved timing (job 18537734) decides valid / marginal / fail.
+
+## 2026-12-01T01:30Z — slot 42 — same-node time ratio of the combined candidate: PASS by the rule, but the measurement cannot resolve it
+* Job 18537734 (node222, 4 runs at once, pinned to physical cores 0–3; 124 core-h). The node was slow: the job
+  **timed out at 94,602,016 B (18.9 %)**, not the planned 24 %. The post-fill window (75.16 MB … P) is 19 MB.
+* **Per arm, at P** (user h / cycles / CPI; system s):
+  * ctlA 12.63 h / 1.528e14 / 0.625; 88 s;
+  * ctlB 15.28 h / 1.845e14 / 0.755; 104 s;
+  * b5hA 15.18 h / 1.832e14 / 0.730; 280 s;
+  * b5hB 13.98 h / 1.684e14 / 0.671; 283 s.
+  * Instructions: b5h / ctl = **1.0263** (exact).
+* **Core noise dominates.** The two identical controls differ by **21 %** in cycles over the prefix and 36 % post-fill.
+  ctlB's CPI drifts from 0.73 to 0.88 over time while ctlA's stays at 0.62–0.66. The two b5h runs differ by 9 % /
+  17 %.
+* **b5h / ctl cycle ratio:**
+
+  | window | mean of the 4 combinations | spread | pooled (sum / sum) |
+  |---|---:|---|---:|
+  | whole prefix | 1.0517 | 0.913 … 1.199 | 1.042 |
+  | post-fill | 0.9976 | 0.780 … 1.238 | 0.975 |
+
+  Wall-time ratio: 1.058 [0.919 … 1.205].
+* **Paging:** this job's Δ system time (+176 … +195 s at 18.9 %) extrapolates to 0.84 h for the full run (the measured
+  full-run Δ was 0.71 h); 0.84 h is used.
+* **Pre-registered projection:** 49.18 h × 1.0517 + 0.84 h = **52.56 h → PASS** (≤ 53.5 h). But the 4-combination
+  spread gives 45.7 … 61.7 h, whose top is FAIL. Pooled, the cycle penalty is ≈ 1.5 % on top of the +2.6 %
+  instructions, i.e. ≈ 4 %: 49.18 × 1.042 + 0.84 = 52.1 h.
+* **Reading:** under the pre-registered rule the verdict is PASS, but this measurement does not exclude MARGINAL or
+  FAIL. Shared-node core-to-core noise (≥ 20 % between identical programs on one node at the same time) is ~5× the
+  effect. The full-run 61.44 vs 55.19 h (+11 % user time against +2.6 % instructions) is inside that noise. A
+  decisive time measurement needs an exclusive node (or repeated runs) — or simply the candidate's decompression
+  time on its own, measured against the 54.52 h limit scaled by the node's own baseline.
