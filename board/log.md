@@ -5932,3 +5932,6 @@ S = 93,101,006 (−287,950 B vs cmix-neif 2.0) stands as a correct result. Run t
   effect. The full-run 61.44 vs 55.19 h (+11 % user time against +2.6 % instructions) is inside that noise. A
   decisive time measurement needs an exclusive node (or repeated runs) — or simply the candidate's decompression
   time on its own, measured against the 54.52 h limit scaled by the node's own baseline.
+
+## 2026-12-01T00:30Z lead — combined candidate's run time: accepted as a low-confidence PASS; decisive timing deferred
+Slot 42's same-node test projects 52.56 h (PASS by the pre-registered ≤ 53.5 h rule; pooled 52.1 h), but identical control runs differed 21–36 % in cycles, so the four-pair range is 45.7–61.7 h. Instruction count is exact (+2.63 %), which alone gives 49.18 × 1.0263 + 0.71 ≈ 51.2 h if CPI is unchanged; post-fill pooled cycles (0.975) show no sign of a CPI penalty. Decision: the combined candidate is 31 % of the award margin and will not be submitted as is, so spending an exclusive node now buys nothing. The final submission candidate gets a decisive timing: crossover on the same pinned cores (each core runs control and candidate, both orders) or an exclusive node, designed before it is run. Slot 42 closed (≈ 400 core-h total, no GPU).

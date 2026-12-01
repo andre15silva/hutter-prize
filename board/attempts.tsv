@@ -226,5 +226,5 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-26T13:40Z	explore	77-weight-free-encoder	-115895	extrapolated	
 2026-11-26T10:19Z	explore	78-paired-layers	0	extrapolated	
 2026-11-29T13:38Z	qat	l3-stk1	198.2	measured	<verified: stk1 +198 KB (full round trip)
-2026-11-28T16:02Z	runtime	l3-50-stk1-b5h	288.0	measured	^combined +288 KB (round trip exact; time check pending)
+2026-11-28T16:02Z	runtime	l3-50-stk1-b5h	288.0	measured	^combined +288 KB (round trip exact; time PASS by rule, low confidence)
 2026-11-30T09:30Z	explore	79-layer-experts	-3	extrapolated	
