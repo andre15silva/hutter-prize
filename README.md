@@ -60,6 +60,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 |---|---|---|
 | **Slot 80: bundled QAT** (main line): Muon weight decay 0 + Quant-Noise in the first 60 % of QAT, on top of `stk1`'s recipe | the two small add-ons in item 5 below were each a near miss alone; bundled they may reach −0.1 … −0.3 MB | arm A (wd 0 + Quant-Noise) started Dec 4 on 2 A100s; arm B (wd 0 only) waits for room under 371's running-GPU limit; ≤ 56 GPU-h. Pre-registered kill: ΔS vs `p2l2x20` worse than −30 KB at the half-way gate. If A passes: finish, build, full compress and decompress |
 | **Slot 81: product-key memory layers** (fresh explorer) | memory layers add parameters that are cheap per byte; test whether each added byte beats simply widening the MLP at equal container size | ≤ 4 h job running on 371 since Dec 4 |
+| **Fresh explorers, round 4** (slots 82–85, started Dec 4): CPU-only and back-of-envelope | the GPU cap no longer pays for broad screens; ideas must first survive arithmetic or a CPU test. Each slot gets a different starting angle: the data itself, how predictions are mixed and where run time goes, where the transformer and CPU models fail (from existing logs), ideas from outside text compression | thinking and claiming; ≤ 60 core-h each, no GPU; same ≥ 0.3 MB bar and cheap kill test as round 3 |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
 ## Results so far
