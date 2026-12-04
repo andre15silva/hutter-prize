@@ -51,3 +51,7 @@ a lower bound on logistic mixing) and require ≥ 0.3 MB extrapolated.
 8. Check digits / unit conversions (ISBN mod 11, "100 km (62 mi)"): ≤ 30 KB (slot 10 covers derivable numbers).
 9. Belady-optimal eviction hints for SEMCACHE / hash tables (OS caching): memory is worth ≤ 35 KB/GiB (slot 16) → ≤ 70 KB.
 10. Bits-back coded per-document latent: slot 17 measured ≈ 0 before refunds; ≤ 0.25 MB.
+
+## 2026-12-04T14:35Z — status: KILLED (job 18593346); slot retired
+Oracle document-language class gains 7.1 KB on first occurrences (kill line 33.9 KB) and 0.00 KB once mixed with the
+coder. The rest of the list is dead by reading. Details: `docs/notes/85-spelled-tail.md`.
