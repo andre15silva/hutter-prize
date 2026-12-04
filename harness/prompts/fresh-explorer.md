@@ -203,6 +203,7 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 79: intermediate-layer predictions (logit lens through the shipped head) as extra mixer experts: best mixture
   −0.000003 bits/token (2000× short); the final layer already mixes every block. Retired.
 * 80 (main line): one 20-epoch QAT run bundling Muon wd 0 + Quant-Noise, then slot 40's finish. Active.
+* 81: product-key memory layers at equal container bytes (gain per added parameter vs MLP width). Active.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
@@ -255,10 +256,15 @@ Anything listed here is taken, including its close variants.
      what you would try next).
    * Code goes in your own worktree and branch: `git worktree add $HP_WORK/wt/{SLOT} -b exp/{SLOT}-<name>
      baseline/cmix-neif-2.0` (or `main` if you only need the harness). Commit there; do not push.
-7. **Compute.** CPU partition jobs: up to 300 core-hours in total, small short jobs first. GPU: up to 20 GPU-hours
-   in total, which you may submit yourself on account berzelius-2026-259 after the kill line is in `board/log.md`.
-   Follow protocol §7: the watcher, plus the single_rank marker for 1-GPU runs. Anything bigger: write and CPU-test
-   the script, and put its path, cost and justification in your final report; the lead submits it.
+7. **Compute (from Dec 4: CPU only, account `berzelius-2026-371`).** The project now has ≈ 100 GPU-h per month in
+   total, all reserved for the main line. Your work must be **CPU-only or pure arithmetic on existing data, models and
+   logs**: up to 60 core-hours of CPU partition jobs in total (`-A berzelius-2026-371`), small short jobs first, plus
+   anything that runs in a few minutes on the login node without hurting others. Favour exact computations on the real
+   data, analysis of the shipped weights and existing run outputs in `$HP_WORK/runs/`, and L1 partial coder runs on small
+   prefixes. If an idea can only be tested on a GPU, write the script, CPU-test it on a tiny input, and put its path,
+   GPU-hour cost and justification in your final report; the lead decides. When you submit a job, arm a background waiter
+   (`until ! squeue -h -j <id> | grep -q .; do sleep 300; done`) so that you wake when it ends, and keep going until your
+   measurement is in; do not end your turn while a job of yours is still running.
 
 ## Final report (your last message, ≤ 350 words)
 Your family and what you chose not to assume; the six-plus families you considered, one line each with a ceiling;
