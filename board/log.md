@@ -5971,3 +5971,87 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
   **Kill line (pre-registered):** word-level mixture of the coder's exact word cost with an online trigger model,
   weight per confidence bucket fitted on the first half of the zone, held-out saving on spelled words × 17.7 < 0.1 MB
   ⇒ dead.
+
+## 2026-12-04T14:05Z — slot 85 (fresh explorer) — first pick withdrawn (collision with 84); claim + pre-registered kill line
+* First pick (private list, before reading slots): explicit COPY(len) references for long verbatim repeats (VCS / genome
+  delta coding). Slot 84 claimed it the same day; lower slot wins.
+* Claimed `board/slots/85-spelled-tail.md`: first occurrences of out-of-dictionary (spelled) words, modelled with an
+  online **language-of-origin** letter model (speech G2P / language-ID import). Exact count on slot 09's dump (article
+  zone 18.93–49.6 MB, 5,042 KB coded): first-occurrence spelled words 93,259, 281 KB = 5.58 % of the zone, 24.1 bits/word
+  (transformer alone 24.3: the CPU stack adds nothing there). Far repeats of spelled words are slot 82's new claim
+  (trigger model); I leave them out.
+* **Kill line (pre-registered, before any model is run).** Standalone online letter models over the spelled words of the
+  stream (causal, zero bytes, trained from byte 0): A = order-≤4 letter model; B = A plus the document's
+  language class, computed as an **oracle** (offline k-means of documents by the letter-trigram profile of their
+  spelled words, leave-one-word-out). Gain G = Σ (cost_A − cost_B) over first-occurrence spelled words in the zone.
+  Dead if G × 17.7 (zone→S) × 0.5 (pass-through on hard bytes) < 0.3 MB, i.e. **G < 33.9 KB in the zone
+  (12 % of the coder's 281 KB on these words)**. The oracle label and the generous pass-through make this an upper
+  bound on any causal doc-level language context.
+
+## 2026-12-04 — slot 83 — closing check on the withdrawn cold-start pick (pre-registered)
+* Slot 11's negative was weak (gain flat 15–49.6 MB). Exact check on existing dumps, no new coder run: per-block sums of
+  final / transformer bits along the shipped per-byte dump (0–149.8 MB, job 18398058) and p2l2x20 (0–49.6 MB, 18398061),
+  1 MB and 100 KB blocks, all bytes and prose only. Script `$HP_WORK/runs/83-coldstart/blockgain.py`, job 18593330 (1 core).
+* Kill line: the warm-up deficit = Σ over early article blocks of (steady relative gain − block relative gain) × tf bits,
+  steady = median of blocks 30–150 MB. If < 0.1 MB (a third of the round's bar, since priming recovers only part), the
+  cold-start family is dead for good, including zero-byte priming.
+
+## 2026-12-04 — slot 84 (fresh explorer, CPU only) — repeat residual: claimed, then killed by reading + dump measurement
+* Claimed `board/slots/84-repeat-residual.md` (long earlier repeats coded as references ahead of the models; lens: bits the
+  whole system still pays on bytes that "should" be predictable). On reading the slots: slot 18 had listed "code them
+  explicitly as (offset, length)" and slot 14 §3 bounded long-match hits (0.03-0.05 bits/byte). Lower slot wins on the
+  reference-coding fix; I kept only the measurement of what is paid *inside* repeats, which neither slot made.
+* Kill line (slot file, written before measuring): bits paid inside matches, minus what any reference code must pay, < 0.3 MB.
+* Evidence: slot 24's ship L1 dump (`runs/24-slope/ship/l1_dump.bin`, per-byte final/tf/fx/pp bits, 0-149.8 MB of stream),
+  `harness/explore84/matchcensus.py` (branch `exp/84-repeat-residual`), login node, 20 MB sample (stream 18.93-38.93 MB):
+  rows with the dump's match-length field >= 32 are 26 % of bytes and 10.6 % of final bits; 87 % of those bits sit on the
+  divergence rows (the match byte is wrong). In every band the coder's *total* cost per byte is below the context-free
+  binary entropy of the hit/miss sequence alone (field 32-63: 0.69 vs h(0.225) = 0.77; 64-127: 0.43 vs 0.60; 128-254:
+  0.35 vs 0.49; 255: 0.16 vs 0.26 bits/byte). An (offset, length) reference must code where each repeat ends (>= that
+  entropy per byte, before offsets and the diverging bytes), so it cannot beat the coder. **Killed.**
+* Side checks of the lens on the same dump (both reproduce slot 14 §3): bits by byte offset from page start show no
+  cold-start excess (bytes 16-256 at 0.57-0.79 bits/B vs 1.2-1.4 in bodies; `posprof.py`); per-page rates are tight
+  (99 % of bits in pages <= 2.03 bits/B, no anomalous page family; `perpage.py`, `runs/84/perpage_ship.npz`).
+
+## 2026-12-04 — slot 84 — family 2 (recall of earlier spelled words) and family 6 (template field values): killed
+* Kill line for both (set before running): achievable per-string mixture (slot 14's method, -log2(w 2^-a + (1-w) 2^-b),
+  w on a fixed grid) saves < 0.3 MB extrapolated, or the oracle bound sum max(0, b-a) < 0.3 MB.
+* Spelled runs (`spellrecall.py`, maximal a-z runs of the coder stream, history from stream byte 0; sample 18.93-24.93 MB):
+  163,498 runs seen before cost the coder **3.91 bits per run** (letters + terminator), against 14.6 bits under a causal
+  frequency model of seen runs; 28,186 new runs cost 24.35 bits each and carry 52 % of spelled-run bits. Best mixture
+  -20 B, oracle 3.1 KB per 6 MB (≈ 0.24 MB over the article stream, unreachable). **Killed.**
+* Template field values (`fieldrecall.py`, one-line `|field = value` lines inside `{{...}}`, recall keyed by (template,
+  field) backed off to field; sample 49.6-75.2 MB): values that were seen before cost the coder 1.14 bits each (model
+  2.37); best mixture +68 B, oracle 170 B. **Killed.**
+* Reading: everything the decoder has already seen is near-free (repeats, seen words, seen values); the bits sit on
+  novelty (divergence points, first-occurrence names at ≈ 3 bits/letter, new values). Full-range confirmation of all
+  four screens: job 18593326 (1 × 4 cores, ≤ 1.5 h), outputs `runs/84/{mc,spell,field,posprof}_full.txt`.
+
+## 2026-12-04 — slot 83 — RESULT: cold-start deficit of the CPU stack ≈ 0 (withdrawn pick, now dead for good)
+* Job 18593330 (1 core, < 2 min). Per-1-MB blocks of the shipped dump (0–149.8 MB) and p2l2x20 (0–49.6 MB),
+  `$HP_WORK/runs/83-coldstart/{ship,p2l2x20}_1MB.tsv`, `analyze.py`. Relative gain of the full coder over the
+  transformer alone, (tf − fin)/tf: first article blocks 19/20/21 MB **8.0 / 5.1 / 6.4 %** (prose 3.3 / 2.3 / 4.7 %), then
+  2.5–3.4 %; steady median (≥ 30 MB) **3.18 %** (prose 1.91 %). The stack gains *more* at the article start than later
+  (the mixers and models have warmed on the 13 MB metadata zone and the redirect block first).
+* Deficit vs the steady median over 19–30 MB: **−6.7 KB** (negative = no deficit); vs the steady 25th percentile: **≤ 1.0 KB**.
+  Kill line (0.1 MB) missed by 100×. Cold-start priming of the CPU stack (shipped or zero-byte) is dead; this
+  confirms slot 11's weak negative with exact numbers.
+* Next (same lens, ≤ 10 min of CPU): job 18593340 — does any decoder-computable byte group (class × token type ×
+  match-length bucket × transformer-cost bucket) lose to the transformer alone in aggregate? Kill line: the summed
+  static switch-to-transformer saving < 0.3 MB extrapolated to the 83 MB transformer-live payload.
+* 2026-12-04 slot 83: cancelled my own job 18593340 before it ran: its grouping used the realised transformer cost of
+  the byte (not decoder-computable, biased toward "harm"). Rerun as job 18593342 with causal groups only (class of the
+  position, token type of the previous byte, match-length bucket, type of the match model's predicted byte).
+
+## 2026-12-04T17:00Z — slot 82 (fresh explorer) — trigger model for long-range lexical recall: KILLED; data lens closed
+* Job 18593325 (berzelius-cpu, 1 core, 15 GB, ≈ 1 min): online trigger / co-occurrence model (exact counts, zero bytes)
+  over slot 09's dumped coder stream, word-level mixture with the coder's exact word probability, weight per evidence
+  bucket fitted on the first half of the zone's 494,001 spelled words, scored on the second half (303.5 KB of cost).
+  Held-out saving 0.91–1.19 KB over W ∈ {200, 400, 1000} tokens, R ∈ {30, 100, 300} ⇒ **0.032–0.042 MB of S**,
+  optimistic (spelled-word start treated as known). Far repeats (≥ 64 KB) gain 1.1 of their 110 KB; per-word oracle
+  7.9–9.4 KB. **Kill line 0.1 MB hit: dead.** Evidence: `runs/82/hp82-trig-18593325.out`, code `exp/82-data-lens`
+  (`harness/slot82/`). Warning: a count-min version (saturated hash) showed a spurious 4.5 MB from broken
+  normalisation; exact counts remove it.
+* Reading: at the 0.3 MB bar the exact/structural content of enwik9 is exhausted (upstream blocks already cover
+  metadata, census, redirects, ISBNs, computed values; the remaining regularities I measured are ≤ 0.14 MB each).
+  Write-up: `docs/notes/82-data-lens.md`. ≈ 0.1 core-h used.
