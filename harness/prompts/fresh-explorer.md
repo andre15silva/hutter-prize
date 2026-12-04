@@ -218,6 +218,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   first-occurrence spelled names (+7.1 KB standalone, 0.00 KB mixed into the coder even with an oracle language label:
   dead); dynamic dictionary, Kalman mixer updates, over-parameterised training, junk-token masking, check digits,
   cache-eviction hints, bits-back document latents: dead on reading. Retired.
+* 87: knowledge not shipped as weights: per-page "set disclosure" of first-occurrence spelled words (sets cost 402 KB vs
+  303 KB the coder pays today in the zone; net −251 KB, dead); computed count tables, generated warm-up text, random-weight
+  masks, a zero-byte word model in freed hours: dead on reading. No zero-byte carrier beats the transformer on novel text. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
