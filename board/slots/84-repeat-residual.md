@@ -27,3 +27,9 @@ summed over enwik9, < 0.3 MB ⇒ dead.
 5. Encoder-chosen parse / bits-back over alternative tokenisations — ≈ 0 (slot 11 masking 3 KB).
 6. Template-field prediction across articles (infobox values keyed by template+field) — 0.1–0.3 MB.
 7. Mixer-harm audit (rows where the transformer alone beats the final coder) — small (slot 45).
+
+**Status 2026-12-04: retired (negative, three families).** (1) Repeat residual: the reference-coding fix collides with
+slot 18 (and slot 14 §3); measured anyway on slot 24's ship L1 dump: inside long matches the coder pays less per byte than
+the context-free entropy of where copies end, so references cannot win. (2) Recall of earlier spelled words: seen runs
+cost the coder 5.2 bits each; best string-level mixture ≈ −70 KB over the article stream. (6) Template field values seen
+before cost 1.55 bits each; mixture ≈ 0. Write-up: `docs/notes/84-repeat-residual.md`.

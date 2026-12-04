@@ -6055,3 +6055,14 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
 * Reading: at the 0.3 MB bar the exact/structural content of enwik9 is exhausted (upstream blocks already cover
   metadata, census, redirects, ISBNs, computed values; the remaining regularities I measured are ≤ 0.14 MB each).
   Write-up: `docs/notes/82-data-lens.md`. ≈ 0.1 core-h used.
+
+## 2026-12-04 — slot 84 — full-range confirmation (jobs 18593326, 18593335) and retirement
+* Article stream 18.93-149.82 MB (130.9 M bytes, 23.70 MB coded), ship L1 dump. Outputs `runs/84/{mc,spell,spell2,field,posprof}_full.txt`.
+* Repeats: match-length field >= 32 = 18.8 % of bytes, 8.4 % of bits, 86 % of them on miss rows; coder 0.651 bits/byte vs
+  h(miss) 0.710 (bands 64+: coder below h in every band; 32-63: 0.854 vs reference floor > 0.824 + 0.258 bit). Dead.
+* Spelled runs: 3.05 M seen-before runs cost 5.19 bits each (recall model 13.25), 354 k new runs 24.65 bits each.
+  Fixed-w mixture -19.7 KB here (≈ -70 KB over the article stream); optimistic per-bucket bound -24.6 KB (≈ <= 90 KB). Below bar.
+* Field values: 29,823 seen-before values cost 1.55 bits each; best mixture +296 B (worse). Dead.
+* Page-offset profile: no cold-start excess (16-256 B from page start 0.8-1.3 bits/B vs 1.4-1.5 in bodies).
+* Slot 84 retired; write-up `docs/notes/84-repeat-residual.md`, scripts `exp/84-repeat-residual@736fb37` (harness/explore84/).
+  CPU used ≈ 0.1 core-h. No GPU request.

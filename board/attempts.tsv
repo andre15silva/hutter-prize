@@ -229,3 +229,6 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-28T16:02Z	runtime	l3-50-stk1-b5h	288.0	measured	^combined +288 KB (round trip exact; time PASS by rule, low confidence)
 2026-11-30T09:30Z	explore	79-layer-experts	-3	extrapolated	
 2026-12-04T17:00Z	explore	82-trigger-recall	0	extrapolated	
+2026-12-04T17:00Z	explore	84-repeat-residual	0	extrapolated	
+2026-12-04T17:00Z	explore	84-spell-recall	70	extrapolated	
+2026-12-04T17:00Z	explore	84-field-recall	0	extrapolated	
