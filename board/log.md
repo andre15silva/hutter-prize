@@ -6144,3 +6144,13 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
   top-1 miss, match and expert agreement); supermask carriers and dataset distillation die on inference/training time;
   external pretraining text needs a committee ruling (docs/community.md §D) and GPU; online word-level models dead by
   slots 17/54/85. No GPU request. Note: `docs/notes/87-set-disclosure.md`.
+
+## 2026-12-04T19:20Z — slot 86 — proxy (c) at d128 L4: morph factorisation LOSES (kill condition met)
+* Jobs 18593492/93 (orig s1/s2), 18593495/96 (morph s1/s2), 8 cores each, ≈ 15–31 min: `harness/explore86/morph_proxy.py`
+  (slot 55's spell_proxy with a morph arm: code(form) → code(stem) + one of 15 new inflection symbols), d128 L4 (0.91 M
+  params), rows 20–24 M of ppmd-bytes, 10 epochs over the text, held 0.5 M rows. Results `$HP_WORK/runs/86/p1-*.json`.
+* In-sample total bits morph − orig: **+0.26 % (s1), +1.10 % (s2)**; held-out +0.45 % / +1.34 %. On the factored words
+  themselves: 1.376 M vs 1.266 M bits (**+8.7 %**, rows +40 %); other rows −0.9 % (the extra rows' compute / context).
+* Pre-registered: morph must be < 0 at d128 L4 (the size that flatters sharing). It is > 0 at both seeds ⇒ **dead as
+  claimed**. Running to close the family: d256 L6 pair (18593494/97, one seed) and one structurally different order —
+  inflection marker before the stem ("morphpre", syntax first, lemma second), d128 L4, 2 seeds (18593695/96).
