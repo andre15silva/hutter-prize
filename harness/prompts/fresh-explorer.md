@@ -221,6 +221,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 87: knowledge not shipped as weights: per-page "set disclosure" of first-occurrence spelled words (sets cost 402 KB vs
   303 KB the coder pays today in the zone; net −251 KB, dead); computed count tables, generated warm-up text, random-weight
   masks, a zero-byte word model in freed hours: dead on reading. No zero-byte carrier beats the transformer on novel text. Retired.
+* 86: morphology-factored word units (stem code + inflection symbol): inflected forms with an in-dictionary stem carry
+  13.9 % of article bits, but small from-scratch transformers lose in every arm (+0.2…+1.3 % total bits, worse at d256 than
+  d128, ≈ −0.25…−0.59 MB). One code per whole word beats any composition of shared pieces (with 34, 52, 55). Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
