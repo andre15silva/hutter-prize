@@ -6119,3 +6119,28 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
   4.20 MB (17.7 %). Full stream ≈ 11–12 MB of coder bits (≥ 5 MB line). Rows on these words 9.42 M → 13.23 M (+40 %),
   +2.9 % of all rows (≈ +0.8 h of transformer time).
 * Bar implied: 0.3 MB of S needs ≈ 2.5–3 % off these words at the coder (or ≈ 5 % at a 0.5 pass-through). Next: proxy (c).
+
+## 2026-12-04T19:05Z — slot 87 (fresh explorer) — CLAIM set disclosure; pre-registered kill line
+* Claim: `board/slots/87-set-disclosure.md`. Before each article the encoder discloses the sorted set of spelled words whose
+  first occurrence in the file is in that article (coded by a zero-byte CPU letter model; sorting refunds log2(k!));
+  in situ the transformer's byte distribution on spelled words is masked to the trie of (remaining set ∪ seen lexicon).
+* Kill (exact, CPU, slot 09's dump zone 18.93–49.6 MB, slot 85's word definition): set cost (per-article sorted sets,
+  strongest CPU compressor available, exact bytes, online over all sets in file order) + in-situ upper bound (coder cost
+  of each word's bytes up to its unique prefix) ≥ 0.92 × the coder's cost of the same words ⇒ dead. If the set cost
+  alone is ≥ 0.92 × that cost, dead without the in-situ term.
+
+## 2026-12-04T19:40Z — slot 87 — set disclosure KILLED (job 18593510); slot retired
+* `harness/explore87/set87.py` (branch exp/87-set-disclosure @ac4ef0a), job 18593510, 1 core, 46 s; slot 09 dump zone
+  18.93–49.6 MB (5,043.7 KB coded), slot 85's word definition. Result `runs/87-set/full.json`.
+* 101,409 first-occurrence spelled words, coder 303.3 KB (23.9 bits/word). Per-page sorted sets (mean 14.2 words) cost
+  402.2 KB with a Witten–Bell order-4 letter model + front coding (31.7 bits/word; xz/zstd/brotli 430–439 KB). The sorting
+  refund log2(k!) is 45.7 KB, already inside that. In situ, masked to the page set: 101.0 KB (first letter 69.2 KB) + 51.1 KB
+  new/repeat flag. Net: −251 KB (page-set mask), −338 KB (mask = whole lexicon, no flag), −166 KB (first letter only).
+  Kill line 279 KB (0.92 × 303.3); the set alone is 402 KB. **Dead.** Even a set coded as well as the transformer does in
+  context (257.6 KB) loses 23–106 KB: the in-situ choice + flag (152 KB) cost more than the order the set removes (46 KB).
+* Side fact: masking repeated spelled words to the seen lexicon saves 1.6 KB of 341.2 KB (tails of repeats already free).
+* Rest of my list: backlink recall = slots 54/10; derivable-once tables = slot 12; pseudo-history from the transformer reduces
+  to a top-1 streak context, and the leader already has a top-1 correction stage (`Predictor::TreffCorrect`: previous-byte
+  top-1 miss, match and expert agreement); supermask carriers and dataset distillation die on inference/training time;
+  external pretraining text needs a committee ruling (docs/community.md §D) and GPU; online word-level models dead by
+  slots 17/54/85. No GPU request. Note: `docs/notes/87-set-disclosure.md`.
