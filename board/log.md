@@ -6107,3 +6107,15 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
   epochs over the text): morph arm must beat orig by ≥ 0.45 % of total bits at d256 L6 (mean of 2 seeds) and be < 0 at
   d128 L4; otherwise dead. Small from-scratch proxies flatter sharing designs (slots 52, 71), so failure here is decisive;
   a pass is only a GPU request.
+
+## 2026-12-04T18:30Z — slot 86 — kill (b) PASSED: factorable inflected forms carry 13.9 % of article bits
+* Job 18593480 (1 core, ~10 min; 18593462/71 crashed on the dump's end, fixed): `harness/explore86/count86.py` (branch
+  exp/86-morph-units), slot 24 ship dump + stream_full, zone 18.93–149.82 MB (23.70 MB coded). Rank→word from slot 55's
+  dict_derive dump (runs/55/18477334/dict.txt); rule engine `morph.py` (stem must be a dictionary word ≥ 3 letters; among
+  candidates the most frequent stem wins). 12,826 of 54,857 dictionary words factor with inflectional rules (16,062 with
+  derivational ones too).
+* Inflectional: 4.01 M forms in the zone, final coder **3.30 MB = 13.9 %** of zone bits (tf alone 3.40 MB), 6.6 bits/form;
+  by form count in enwik9 <1k / 1k–10k / 10k–100k / >100k: 0.85 / 1.67 / 0.74 / 0.04 MB. With derivational suffixes:
+  4.20 MB (17.7 %). Full stream ≈ 11–12 MB of coder bits (≥ 5 MB line). Rows on these words 9.42 M → 13.23 M (+40 %),
+  +2.9 % of all rows (≈ +0.8 h of transformer time).
+* Bar implied: 0.3 MB of S needs ≈ 2.5–3 % off these words at the coder (or ≈ 5 % at a 0.5 pass-through). Next: proxy (c).
