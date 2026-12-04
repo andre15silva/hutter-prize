@@ -6154,3 +6154,13 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
 * Pre-registered: morph must be < 0 at d128 L4 (the size that flatters sharing). It is > 0 at both seeds ⇒ **dead as
   claimed**. Running to close the family: d256 L6 pair (18593494/97, one seed) and one structurally different order —
   inflection marker before the stem ("morphpre", syntax first, lemma second), d128 L4, 2 seeds (18593695/96).
+
+## 2026-12-04T20:30Z — slot 86 — RESULT: morphology-factored units dead at both sizes and both orders; slot retired
+* d256 L6 pair (18593494 orig / 18593497 morph, 16 cores, 23–25 min; 2 M rows, 8 ep, lr 1e-3, clip 1): morph **+0.79 %**
+  in-sample, +1.34 % held-out; factored words +13.5 %. The loss grows with size (d128 mean +0.68 %).
+* Inflection marker before the stem (18593695/96, d128 L4, 2 seeds): +0.18 % / +0.39 % in-sample (+0.30 / +0.58 % held),
+  factored words +4.8 %. Halves the loss and still loses.
+* Converted for the chart: −0.79 % × 85.6 MB × 0.77 ≈ −521 KB, −68 KB for +0.8 h ⇒ −589 KB (stem+inflection, d256);
+  inflection-first d128 −253 KB. Same lesson as 34/52/55: a whole-form unit beats any composition of shared pieces.
+* Rest of my list dead by count/reading (non-ASCII ≈ 0.4 MB total cost in S; OOV subword pieces; online word model; see
+  `docs/notes/86-morph-units.md`). CPU total ≈ 36 core-h of 60. No GPU request. Slot 86 retired.

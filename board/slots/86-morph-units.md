@@ -39,3 +39,8 @@ bits per original byte. Kill if factored is not better by ≥ 0.45 % at the prox
 7. Prose transformer + tiny markup specialist at equal bytes: < 0 (10).
 8. Definitional-article-first order for first mentions: inside 09/30's order family.
 9. Data-driven dequantisation bought with decoder hours: dead by 12/07.
+
+## 2026-12-04 — result: dead; slot retired
+(b) passed: inflected forms carry 13.9 % of article bits. (c) killed. Stem + inflection is +0.26/+1.10 % at d128 L4 and
++0.79 % at d256 L6. Inflection-first is +0.18/+0.39 % at d128. The factored words cost 5–14 % more, and the loss grows
+with size. The rest of my list is dead by count or reading. Write-up: `docs/notes/86-morph-units.md`.
