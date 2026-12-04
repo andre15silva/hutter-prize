@@ -208,6 +208,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
   progressions (≈ 0.1 MB realistic); infobox schema (≤ 48 KB); word completion (≈ 0); a co-occurrence "trigger" model for
   far-back rare words (held-out 0.03–0.04 MB, killed). Lesson: exactly computable structure is used up at the 0.3 MB bar;
   what remains is semantic choice. Retired.
+* 84: repeat residual: long repeats are 18.8 % of bytes / 8.4 % of bits, 86 % of those bits at copy ends, where the coder
+  pays 0.651 bits/byte vs ≥ 0.710 for any reference code (dead); recall of previously spelled words ≈ 70 KB; template field
+  values ≈ 0. Seen material is nearly free; bits go to novel material (12 % of bytes ≥ 4 bits carry 58 % of bits). Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
