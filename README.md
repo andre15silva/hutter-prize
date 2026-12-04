@@ -6,9 +6,13 @@ compression of `enwik9`, the first 10⁹ bytes of English Wikipedia) by a signif
 This page is the human-readable status of the project. It is updated as results come in;
 everything stated as a result here has been measured, and the evidence is linked.
 
-_Last updated: 2026-11-25_
+_Last updated: 2026-12-04_
 
 ## Where we stand
+
+**Compute (Dec 4):** the project's two Slurm accounts closed around Dec 1, so nothing ran from Nov 30 to Dec 4. Work now runs on
+the group allocation `berzelius-2026-371` with a cap of about 100 GPU-h per month (it was ≈ 750 per week), so only a few
+GPU tests fit per month; full compression runs are CPU-only and cheap in GPU terms.
 
 | | S = compressor + archive (bytes) | status |
 |---|---:|---|
@@ -23,16 +27,16 @@ _Last updated: 2026-11-25_
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart of all 190 attempts, as KB of S saved versus cmix-neif 2.0, over time and by area. The best measured result, held since Nov 23, is the retrained transformer p2l2x20 at +137 KB from a full compression run, 797 KB short of the award threshold at +934 KB. The best candidate, stk1, is extrapolated at +211 KB; its full run is due about Nov 29. By area, retraining the transformer: 52 tried, 21 above zero; editing shipped weights: 25 tried, 1 above zero; spending run time: 13 tried, none above zero; fresh-context explorers: 74 tried, 8 above zero. 45 attempts lost more than 500 KB." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart of all 219 attempts, as KB of S saved versus cmix-neif 2.0, over time and by area. The best measured result is the combined candidate at +288 KB (full compression, exact round trip, run time a low-confidence pass), 646 KB short of the award threshold at +934 KB; the best fully verified result is stk1 at +198 KB. By area, retraining the transformer: 54 tried, 23 above zero; editing shipped weights: 25 tried, 1 above zero; spending run time: 28 tried, 7 above zero; fresh-context explorers: 112 tried, 14 above zero. 55 attempts lost more than 500 KB." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
 better; the dashed line is the award). On the left, dots sit at the time the result came in; on the right, the same dots
 are grouped by area. **Filled blue** = measured on the full data; **hollow** = extrapolated from a slice, which can
 still move by tens of KB (`stk1` fell from +250 to +211 KB once scored with the real coder). The blue step line is the
-best measured result so far: +137 KB (`p2l2x20`, full compression run), 797 KB short of the award. Results worse than
-−500 KB are clamped into the shaded band at the bottom. Every gain beyond a few KB has come from the transformer;
-the CPU-side ideas sit at or below zero. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
+best measured result so far: +288 KB (the combined candidate, full compression run, exact round trip), 646 KB short of the award. Results worse than
+−500 KB are clamped into the shaded band at the bottom. Most of the gain has come from the transformer; the CPU side added ≈ 90 KB through two changes ported from
+ex-girlfriend 2.0 (slot 42), and other CPU-side ideas sit at or below zero. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
 
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
 recipe: a classical context-mixing compressor (the cmix lineage) plus a small transformer that was
@@ -54,8 +58,9 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| Watching GPU runs live ([protocol §7](docs/protocol.md)) | the collapse above was visible after 3 minutes but caught after 16 epochs | watcher script sweeps every run every 10 min (alarm-only); replay flags the collapsed runs at step 64 |
-| Fresh explorers ([protocol §6](docs/protocol.md)): agents started without the main line's reasoning | the main lines had converged on tuning one design | slots 08–19: about 25 ideas measured, all negative or ≤ 30 KB (list in [the explorer prompt](harness/prompts/fresh-explorer.md)). Slots 20–27 also retired: attention window, per-page gating of the costly text model (frees hours 17 % cheaper, but nothing yet buys hours), cheaper head, lattice codes, distillation, spelled embeddings |
+| **Slot 80: bundled QAT** (main line): Muon weight decay 0 + Quant-Noise in the first 60 % of QAT, on top of `stk1`'s recipe | the two small add-ons in item 5 below were each a near miss alone; bundled they may reach −0.1 … −0.3 MB | arm A (wd 0 + Quant-Noise) started Dec 4 on 2 A100s; arm B (wd 0 only) waits for room under 371's running-GPU limit; ≤ 56 GPU-h. Pre-registered kill: ΔS vs `p2l2x20` worse than −30 KB at the half-way gate. If A passes: finish, build, full compress and decompress |
+| **Slot 81: product-key memory layers** (fresh explorer) | memory layers add parameters that are cheap per byte; test whether each added byte beats simply widening the MLP at equal container size | ≤ 4 h job running on 371 since Dec 4 |
+| Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
 ## Results so far
 
@@ -91,7 +96,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 ## What is next
 
 1. **Bank the best candidates.** `p2l2x20` is verified end to end (**S = 93,251,989, −136,967 B**; round trip exact,
-   Nov 26). `stk1` verified (S = 93,190,774, −198,182 B). The combined candidate (S = 93,101,006) decodes exactly; its run time is a low-confidence PASS (52.6 h projected, see the table).
+   Nov 26). `stk1` verified (S = 93,190,774, −198,182 B). The combined candidate (S = 93,101,006) decodes exactly; its run
+   time is a low-confidence PASS (52.6 h projected, see the table). Nothing is submitted: these are steps toward the award, not entries.
 2. **Fewer bits at the same size and bytes.** The size study closed the size axis, so the only large measured
    headroom left is the 0.07 bits/token (≈ 3 MB) between the quantised model and its full-precision parent. Longer
    retraining, better parents, trained step sizes, codebooks and lattice codes have all been tried and lose or tie;
@@ -111,8 +117,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    that int4 rounding loses). 71 (smaller models trained from scratch only look better early; shrinking stays closed). 72 (a flatter full-precision model: it
    only shrinks the rounding loss by learning less), 73 (soft rounding inside QAT keeps ≤ 3 % of the rounding loss; a
    small free recipe add-on is being checked). 64 (per-layer MLP widths: retraining erases the layer differences within two epochs). 74 (numbers/URLs as units; learned cache keys: both below their lines). 75 (swapping KDA layers for window attention
-   loses 4–5× its kill line). 76 (program bytes; cross-page list descriptions: ≤ 0.15 MB). 77 (an encoder without the weights, so they ship once: 32× past its line). 78 (correlated partner layers coded conditionally: ≤ 0.08 MB). 79 (intermediate-layer predictions as extra experts: ≈ 0). Active: 81; slot 80 (main line) runs README
-   item 5's bundled QAT; 64–81 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
+   loses 4–5× its kill line). 76 (program bytes; cross-page list descriptions: ≤ 0.15 MB). 77 (an encoder without the weights, so they ship once: 32× past its line). 78 (correlated partner layers coded conditionally: ≤ 0.08 MB). 79 (intermediate-layer predictions as extra experts: ≈ 0). Active: 81 (slot 80, the main line, runs item 5's bundled QAT); 64–81 are asked to re-test the main line's load-bearing numbers. Two directions asked for by the project owner: use the run time
    differently (a second neural model, ensembles, buying hours by gating costly components) and rethink the split
    between preprocessing and the transformer. Earlier rounds: about 30 families retired, list in
    [the explorer prompt](harness/prompts/fresh-explorer.md).
@@ -124,16 +129,17 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    −0.5 % container bytes on two rungs, ≈ −35…−136 KB), Muon weight decay 0 (slot 46, near miss at 5 epochs; scaled to the 20-epoch decay integral it may be worth
    −0.07…−0.22 MB, see docs/notes/lit-2611.35517.md); on the CPU side, census median incomes coded as bracket interpolations
    (slot 74, ≈ 25 KB). Bundle them into the
-   next main-line QAT run with slot 40's finish, ≈ 25 GPU-h, now queued as slot 80 on account 371; stacking is unmeasured.
+   next main-line QAT run with slot 40's finish, ≈ 25 GPU-h, running as slot 80 since Dec 4; stacking is unmeasured.
 6. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
    scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the
    tokenizer, failed its CPU gate before any GPU (slot 34); no other redesign candidate is queued.
 
-Honest expectation today: the best measured result is ≈ 1/7 of the award margin; the combined candidate now in its
-full run is predicted at −0.31 MB (band −0.27 … −0.35), still well short of −0.93 MB. Nothing measured so far shows a
+Honest expectation today: the best measured result (the combined candidate, −0.29 MB) is ≈ 31 % of the award margin;
+slot 80, if it works, adds about −0.1 … −0.3 MB, still short of −0.93 MB. Nothing measured so far shows a
 path to the award. Round 3 of fresh explorers (slots 51–72) re-measured every load-bearing number we could doubt and
 all held; the one large measured gap left is the int4 rounding loss (≈ 3.2 MB, growing with training length), which
-every quantiser change so far has failed to recover after retraining.
+every quantiser change so far has failed to recover after retraining. With ≈ 100 GPU-h per month, broad GPU screens are
+no longer affordable; new ideas must first pass a CPU or arithmetic test.
 
 ## How the project is organised
 
@@ -148,6 +154,7 @@ Large files (dataset, upstream clones, containers, run outputs) live outside git
 
 ## Compute
 
-Jobs run on Berzelius under Slurm accounts `berzelius-2026-259` (better queue priority) and `berzelius-2026-167`. Full-length compression runs use the
-CPU partition (4 cores for ~50 h ≈ 12.5 GPU-hour equivalents each). Model training uses A100 GPUs.
+Jobs run on Berzelius. Until ≈ Dec 1 they used the Slurm accounts `berzelius-2026-259` and `berzelius-2026-167` (≈ 750
+GPU-h per week); both have closed. Since Dec 4 they use the group allocation `berzelius-2026-371`, capped by the owner at
+≈ 100 GPU-h per month. CPU core-hours count at 1/16 GPU-h; a full compression run (one pinned core, ≈ 55 h) is ≈ 3.5 GPU-h. Model training uses A100 GPUs.
 Usage is tracked in [docs/compute.md](docs/compute.md).
