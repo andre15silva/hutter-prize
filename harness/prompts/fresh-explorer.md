@@ -214,6 +214,10 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 83: cold-start priming of the adaptive CPU stack (no cold-start loss: the stack is warm from metadata and redirects,
   ≤ 1 KB); per-group fallback to the transformer alone (≤ 83 B); faster kernels, token-level mixing, retrieval rows,
   per-class BITLSTM, freeing SSE hours: dead on reading. Hours do not limit S; weight bytes do. Retired.
+* 85: ideas from outside text compression: copy(length) references (84's, dead); a language-of-origin letter model for
+  first-occurrence spelled names (+7.1 KB standalone, 0.00 KB mixed into the coder even with an oracle language label:
+  dead); dynamic dictionary, Kalman mixer updates, over-parameterised training, junk-token masking, check digits,
+  cache-eviction hints, bits-back document latents: dead on reading. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
