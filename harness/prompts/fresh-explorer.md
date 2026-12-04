@@ -204,6 +204,10 @@ Fresh explorers so far (one line per family, with the measured outcome):
   −0.000003 bits/token (2000× short); the final layer already mixes every block. Retired.
 * 80 (main line): one 20-epoch QAT run bundling Muon wd 0 + Quant-Noise, then slot 40's finish. Active.
 * 81: product-key memory layers at equal container bytes (gain per added parameter vs MLP width). Active.
+* 82: data lens: revision-metadata field links (09's, already coded by the leader); sorted list runs (≤ 0.14 MB); number
+  progressions (≈ 0.1 MB realistic); infobox schema (≤ 48 KB); word completion (≈ 0); a co-occurrence "trigger" model for
+  far-back rare words (held-out 0.03–0.04 MB, killed). Lesson: exactly computable structure is used up at the 0.3 MB bar;
+  what remains is semantic choice. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
