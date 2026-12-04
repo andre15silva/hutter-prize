@@ -6094,3 +6094,16 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
   mixers (45), RepVGG/ExpandNets over-parameterisation (41 lit review: parent gains ~20 % through QAT), junk-capacity masking
   (09: ≤ 3 % of training effort), data-free warm-up (11 G, 83), check digits (≤ 30 KB), Belady eviction hints (16), bits-back
   doc latent (17: ≤ 25 bits/doc signal, decode-time posterior fit infeasible). No GPU request.
+
+## 2026-12-04T17:40Z — slot 86 (fresh explorer) — CLAIM morphology-factored word units; pre-registered kill lines
+* Claim: `board/slots/86-morph-units.md` (commit a905b09). Inflected dictionary forms (w = stem + regular suffix, stem also
+  in the dictionary) written as code(stem) + one inflection symbol, so the transformer learns one unit per lemma.
+  Reading check (a) passed: the leader's transform has no morphology (forms are separate dictionary entries; e.g.
+  government 1553 / governments 3484 / governed 12011 in english.dic order; only the ≥ 7-letter prefix rule for OOV words).
+* Kill (b), exact count (slot 24's ship L1 dump, article zone 18.93–149.82 MB, final-coder bits on the code rows of
+  factorable forms, inflectional rule set: s/es/ies/ed/d/ied/doubled-ed/ing/e-drop-ing/doubled-ing/er/r/est): if the factorable
+  forms carry < 5 MB of final-coder bits extrapolated to the whole stream (zone bits × 17.7 / (zone share)), dead.
+* Kill (c), one-sided CPU proxy (slot 52/55's byte transformer, in-sample on the real stream, same text both arms, equal
+  epochs over the text): morph arm must beat orig by ≥ 0.45 % of total bits at d256 L6 (mean of 2 seeds) and be < 0 at
+  d128 L4; otherwise dead. Small from-scratch proxies flatter sharing designs (slots 52, 71), so failure here is decisive;
+  a pass is only a GPU request.
