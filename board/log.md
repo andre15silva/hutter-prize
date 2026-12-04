@@ -6066,3 +6066,14 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
 * Page-offset profile: no cold-start excess (16-256 B from page start 0.8-1.3 bits/B vs 1.4-1.5 in bodies).
 * Slot 84 retired; write-up `docs/notes/84-repeat-residual.md`, scripts `exp/84-repeat-residual@736fb37` (harness/explore84/).
   CPU used ≈ 0.1 core-h. No GPU request.
+
+## 2026-12-04 — slot 83 — RESULT: no byte group where the CPU stack hurts; slot 83 retired
+* Job 18593342 (1 core, < 2 min), `$HP_WORK/runs/83-coldstart/harm.py`, output `s83-harm-18593342.out`. Causal groups
+  (class of the position × previous byte's token type × match-length bucket × match-predicted byte type): a static switch to
+  the transformer alone wherever the final coder is worse in aggregate saves **73 B** (shipped, 130.9 M article bytes,
+  18.93–149.8 MB) / **83 B** (p2l2x20, 18.93–49.6 MB). Kill line 0.3 MB. Dead (agrees with slot 45's hindsight bound).
+* Rest of my list dead by reading (docs/notes/83-cold-start-priming.md §3): the "same program" relaxation still counts the
+  program twice (hrules.htm re-read); engine already hand-tuned with a packed-int4 path; token-level PoE / confident-bit
+  regret / surprise selectors inside slot 45's bound; retrieval rows (10/53/54/78); spelled-word copy codes (75: 1.2 bits
+  per near repeat); per-class BITLSTM sets ≤ 0.15 MB; hour harvest of SSE + small CM models ≤ 0.1 MB net.
+* CPU used < 0.1 core-h of the 60. Slot 83 retired.

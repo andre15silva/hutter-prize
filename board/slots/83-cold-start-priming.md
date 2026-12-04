@@ -30,3 +30,9 @@ existing full run (a cold start shows as a depressed gain in early blocks).
 * Bits-back over tokenisations (marginal over segmentations; 0.2–0.4 MB optimistic, needs GPU retraining).
 * Surprise-history contexts for mixer weight-set selection (≤ 50 KB).
 * Encoder-only batched prefill freeing encoder hours for encoder-side search (≈ 0, cf. 11/17/21).
+
+## 2026-12-04 — withdrawn after reading the slots (collision), then measured; slot retired
+Slot 11's item G (semi-static global priors) is the same ceiling; slot 37 withdrew the same pick. Measured exactly anyway
+(slot 11's negative was weak): **no cold-start deficit** (the first article megabytes gain 5–8 % over the transformer vs a
+3.2 % steady state; deficit ≤ 1 KB), and **no decoder-computable byte group loses to the transformer** (73–83 B). Every
+other family on my list is dead by reading. Write-up: docs/notes/83-cold-start-priming.md.

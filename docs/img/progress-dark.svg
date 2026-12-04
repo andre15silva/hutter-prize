@@ -285,6 +285,7 @@
 <circle cx="295.0" cy="312.7" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>65-wctx-oracle (explore): +0 KB, measured</title></circle>
 <circle cx="414.2" cy="266.2" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>l3-stk1 (qat): +198 KB, measured - verified: stk1 +198 KB (full round trip)</title></circle>
 <circle cx="386.2" cy="245.1" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>l3-50-stk1-b5h (runtime): +288 KB, measured - combined +288 KB (round trip exact; time PASS by rule, low confidence)</title></circle>
+<circle cx="572.1" cy="312.7" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>83-cold-start (explore): +0 KB, measured</title></circle>
 <path d="M62.0,312.7 H113.0 V310.1 H137.7 V304.9 H240.0 V280.5 H386.2 V245.1 H582.0" fill="none" stroke="#3987e5" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="113.0" cy="310.1" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
 <circle cx="137.7" cy="304.9" r="5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
@@ -397,6 +398,7 @@
 <circle cx="828.3" cy="312.7" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>08-specbatch (explore): +0 KB, measured</title></circle>
 <circle cx="846.9" cy="312.7" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>12-ship-once-tier1 (explore): +0 KB, measured</title></circle>
 <circle cx="822.1" cy="312.7" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>65-wctx-oracle (explore): +0 KB, measured</title></circle>
+<circle cx="853.1" cy="312.7" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>83-cold-start (explore): +0 KB, measured</title></circle>
 <circle cx="834.5" cy="336.1" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>09-meta-typed (explore): −100 KB, measured</title></circle>
 <circle cx="834.5" cy="277.5" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>52-dict-clu_hid (explore): +150 KB, predicted</title></circle>
 <circle cx="840.7" cy="280.2" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>47-fw-kappa-kf2e-3 (explore): +138 KB, extrapolated</title></circle>
@@ -407,10 +409,10 @@
 <circle cx="815.9" cy="282.1" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>49-gln-F6 (explore): +130 KB, extrapolated</title></circle>
 <circle cx="834.5" cy="296.2" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>73-qat-quantnoise (explore): +70 KB, extrapolated</title></circle>
 <circle cx="840.7" cy="296.2" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>84-spell-recall (explore): +70 KB, extrapolated</title></circle>
-<circle cx="853.1" cy="311.3" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>16-sem-ring2 (explore): +6 KB, extrapolated</title></circle>
-<circle cx="815.9" cy="312.0" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>11-gram-mask (explore): +3 KB, extrapolated</title></circle>
-<circle cx="859.3" cy="312.1" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>36-cm3r20 (explore): +2 KB, extrapolated</title></circle>
-<circle cx="809.7" cy="312.2" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>36-sscmp1 (explore): +2 KB, extrapolated</title></circle>
+<circle cx="815.9" cy="311.3" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>16-sem-ring2 (explore): +6 KB, extrapolated</title></circle>
+<circle cx="859.3" cy="312.0" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>11-gram-mask (explore): +3 KB, extrapolated</title></circle>
+<circle cx="809.7" cy="312.1" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>36-cm3r20 (explore): +2 KB, extrapolated</title></circle>
+<circle cx="830.0" cy="312.2" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>36-sscmp1 (explore): +2 KB, extrapolated</title></circle>
 <circle cx="828.9" cy="312.5" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>36-sma255 (explore): +0 KB, extrapolated</title></circle>
 <circle cx="839.7" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>11-perwindow (explore): +0 KB, extrapolated</title></circle>
 <circle cx="852.0" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>14-tmpl-params (explore): +0 KB, extrapolated</title></circle>
@@ -486,7 +488,7 @@
 <text x="834.5" y="455.0" font-size="11" text-anchor="middle" fill="#c3c2b7">25 below</text>
 <text x="834.5" y="481" font-size="11" text-anchor="middle" fill="#f0efec">Fresh</text>
 <text x="834.5" y="495" font-size="11" text-anchor="middle" fill="#f0efec">explorers</text>
-<text x="834.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">116 tried</text>
+<text x="834.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">117 tried</text>
 <text x="834.5" y="525" font-size="10.5" text-anchor="middle" fill="#c3c2b7">15 above 0</text>
-<text x="62" y="546" font-size="11" fill="#8f8e88">223 attempts. Results below −500 KB are clamped into the shaded band. Every row: board/attempts.tsv</text>
+<text x="62" y="546" font-size="11" fill="#8f8e88">224 attempts. Results below −500 KB are clamped into the shaded band. Every row: board/attempts.tsv</text>
 </svg>
