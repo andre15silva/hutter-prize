@@ -5938,3 +5938,6 @@ Slot 42's same-node test projects 52.56 h (PASS by the pre-registered ≤ 53.5 h
 
 ## 2026-12-04T14:40Z lead — compute blocked: accounts 259 and 167 closed
 The lead session restarted after a crash (background waiters and agents lost; no results lost: everything was committed). Slot 80 (18537900/01) and slot 81 (18538026) have been pending since Nov 30 with reason AssocGrpJobsLimit: `sacctmgr` shows GrpJobs=0 on berzelius-2026-259 and -167, and `projinfo` lists only berzelius-2026-371 as active (2000 GPU-h/month, shared with the owner's other work, 1,212 h used in the last 30 days). No job can start until the owner decides which allocation this project may use. Pending jobs left in the queue meanwhile.
+
+## 2026-12-04T14:55Z lead — compute moved to berzelius-2026-371 (owner's decision)
+The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per month (shared group allocation). Pending jobs 18537900/01 (slot 80) and 18538026 (slot 81) moved there with `scontrol update Account=`; `harness/env.sh` now defaults HP_ACCOUNT to 371. At this cap: slot 80's bundle (≤ 56 GPU-h) and slot 81 fit; full compress/decompress runs are CPU (≈ 3.5 GPU-h each) and fit, but ladders and multi-arm GPU screens do not.

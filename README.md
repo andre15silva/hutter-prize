@@ -124,7 +124,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    −0.5 % container bytes on two rungs, ≈ −35…−136 KB), Muon weight decay 0 (slot 46, near miss at 5 epochs; scaled to the 20-epoch decay integral it may be worth
    −0.07…−0.22 MB, see docs/notes/lit-2611.35517.md); on the CPU side, census median incomes coded as bracket interpolations
    (slot 74, ≈ 25 KB). Bundle them into the
-   next main-line QAT run with slot 40's finish, ≈ 25 GPU-h, once next week's budget allows; stacking is unmeasured.
+   next main-line QAT run with slot 40's finish, ≈ 25 GPU-h, now queued as slot 80 on account 371; stacking is unmeasured.
 6. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
    scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the
    tokenizer, failed its CPU gate before any GPU (slot 34); no other redesign candidate is queued.
