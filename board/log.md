@@ -5941,3 +5941,33 @@ The lead session restarted after a crash (background waiters and agents lost; no
 
 ## 2026-12-04T14:55Z lead — compute moved to berzelius-2026-371 (owner's decision)
 The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per month (shared group allocation). Pending jobs 18537900/01 (slot 80) and 18538026 (slot 81) moved there with `scontrol update Account=`; `harness/env.sh` now defaults HP_ACCOUNT to 371. At this cap: slot 80's bundle (≤ 56 GPU-h) and slot 81 fit; full compress/decompress runs are CPU (≈ 3.5 GPU-h each) and fit, but ladders and multi-arm GPU screens do not.
+
+## 2026-12-04 — slot 83 (fresh explorer) — first pick withdrawn (collision)
+* Claimed "cold start of the adaptive CPU stack, removed at zero bytes (priming on transformer-generated text)"
+  (board/slots/83-cold-start-priming.md) before reading the slots. Reading them: slot 11's item G (semi-static global
+  priors) is the same ceiling (the warm-up gap), and slot 37 withdrew the same pick; slot 11 logged the CPU stack's gain
+  over the transformer as flat from 15 to 49.6 MB of slot 09's dump (weak negative), and log line ~1345 / ~5129 found no
+  cold-start excess at page starts. The zero-byte twist does not change the ceiling. Lower slot wins; choosing again.
+
+## 2026-12-04T16:30Z — slot 82 (fresh explorer) — first pick withdrawn (collision with 09); four data-lens kills; new claim
+* Claimed `board/slots/82-revmeta-joint.md` (revid <-> timestamp, user name <-> id) before reading the slots; slot 09
+  owns it and measured it (leader's metadata block 1.07–1.12 MB, already relational). Lower slot wins.
+* Data-lens screens on slot 09's exact per-byte dump (`runs/09-dump10/09-dump/l1_dump.bin`, article zone
+  18.93–49.6 MB of stream = 5,043.7 KB of coder output; scale to S ≈ ×17.7). Scripts in my scratch, copied to
+  `exp/82-*` later. All login-node, < 1 min each:
+  * Sorted list runs (raw enwik9 first 100 MB): 54,240 of 218,460 list items lie in alphabetically sorted runs ≥ 4
+    (mean length 6.9); Σ log2 n! = 13.8 KB, first-letter "ignorant model" saving 6.7 KB ⇒ ≤ 0.14 MB for all of
+    enwik9 even if the coder ignored order. Dead.
+  * Numeric progressions (k-th number of a line = k-th of previous line +1 / same / constant delta, or previous number
+    in the line +1): 83,999 hits costing 17.8 KB of the zone (numbers overall 181.7 KB = 3.6 %) ⇒ ≤ 0.32 MB gross,
+    ≈ 0.1 MB realistic. Dead.
+  * Infobox lines (`Q name M value`): field names cost 1.0 KB, values equal to an earlier value of the same field 1.7 KB
+    ⇒ ≤ 48 KB. Dead.
+  * Spelled (out-of-dictionary) words seen before: cost after the prefix becomes unique among seen words = 1.5 KB
+    (completion is already free) ⇒ ≈ 0. Dead. But the cost *before* the unique point is large for far repeats:
+    dist ≥ 1 MB 13.35 bits/word (101.7 KB), 64 KB–1 MB 8.83 bits/word (83.5 KB); first occurrences 24.2 bits/word
+    (281.4 KB). Far repeats = 3.7 % of the zone's bits.
+* New claim (same slot file, appended): zero-byte online trigger / co-occurrence model for long-range lexical recall.
+  **Kill line (pre-registered):** word-level mixture of the coder's exact word cost with an online trigger model,
+  weight per confidence bucket fitted on the first half of the zone, held-out saving on spelled words × 17.7 < 0.1 MB
+  ⇒ dead.
