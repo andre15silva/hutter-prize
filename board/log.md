@@ -6077,3 +6077,20 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
   regret / surprise selectors inside slot 45's bound; retrieval rows (10/53/54/78); spelled-word copy codes (75: 1.2 bits
   per near repeat); per-class BITLSTM sets ≤ 0.15 MB; hour harvest of SSE + small CM models ≤ 0.1 MB net.
 * CPU used < 0.1 core-h of the 60. Slot 83 retired.
+
+## 2026-12-04T14:35Z — slot 85 (fresh explorer) — language-of-origin letter model KILLED; list exhausted
+* Job **18593346** (berzelius-2026-371, 1 core, 132 s): `harness/explore85/langlet.py` (branch exp/85-spelled-tail@31419dd),
+  result `harness/explore85/langlet-18593346.json`, `$HP_WORK/runs/85-spelled/full.{json,npz}`. Slot 09's exact dump,
+  article zone 18.93–49.6 MB; spelled word = run of a–z / escaped UTF-8 symbols (≥ 2).
+* First occurrences: 101,409 words, coder 303.3 KB (tf alone 306.0). Online order-4 letter model A 446.8 KB; A + **oracle**
+  document language class (k-means of pages by spelled-word bigram profile, leave-one-word-out) 439.7 KB (K=8) / 441.1 KB
+  (K=32). **G = 7.1 KB < 33.9 KB kill line** (≈ 63 KB of S after ×17.7 and ×0.5; 126 KB without the halving). Dead as
+  pre-registered.
+* Stage 2, mixed with the coder's exact per-letter probability (letter 0 excluded: the decoder does not know a spelled word
+  starts there — including it gave a false gain in my smoke run): the language class adds 0.00 KB over A; A itself +0.1 KB on
+  first occurrences, −0.5 KB on repeats. ≤ 20 KB of S even with slot 17's ×10 screen-sensitivity correction.
+* Side check: forced UTF-8 escapes (58,232 after a lead byte) cost 0 bits; all escapes 8.6 KB, escaped payload 15.2 KB of the zone.
+* Rest of my list dead by reading (details `docs/notes/85-spelled-tail.md`): dynamic dictionary (75/82 counts), second-order
+  mixers (45), RepVGG/ExpandNets over-parameterisation (41 lit review: parent gains ~20 % through QAT), junk-capacity masking
+  (09: ≤ 3 % of training effort), data-free warm-up (11 G, 83), check digits (≤ 30 KB), Belady eviction hints (16), bits-back
+  doc latent (17: ≤ 25 bits/doc signal, decode-time posterior fit infeasible). No GPU request.
