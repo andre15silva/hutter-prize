@@ -211,6 +211,9 @@ Fresh explorers so far (one line per family, with the measured outcome):
 * 84: repeat residual: long repeats are 18.8 % of bytes / 8.4 % of bits, 86 % of those bits at copy ends, where the coder
   pays 0.651 bits/byte vs ≥ 0.710 for any reference code (dead); recall of previously spelled words ≈ 70 KB; template field
   values ≈ 0. Seen material is nearly free; bits go to novel material (12 % of bytes ≥ 4 bits carry 58 % of bits). Retired.
+* 83: cold-start priming of the adaptive CPU stack (no cold-start loss: the stack is warm from metadata and redirects,
+  ≤ 1 KB); per-group fallback to the transformer alone (≤ 83 B); faster kernels, token-level mixing, retrieval rows,
+  per-class BITLSTM, freeing SSE hours: dead on reading. Hours do not limit S; weight bytes do. Retired.
 Anything listed here is taken, including its close variants.
 
 ## The bar for this round (binding)
