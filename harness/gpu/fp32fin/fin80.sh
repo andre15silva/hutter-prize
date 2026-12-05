@@ -8,12 +8,18 @@
 # Env: FIN_PARENT (finished QAT arm dir), FIN_NAME (b80w), FREEZE_NPZ, PKGROOT, FRZ_MUON_WD, NGPU (= parent's world), WATCH_REF.
 set -uo pipefail
 HPG="${HPG:?run through the launcher}"
+source "$HPG/train_env.sh"   # HP_PY (job 18597792 died here without it, after a complete freeze epoch)
 : "${FIN_PARENT:?}" "${FIN_NAME:?}" "${FREEZE_NPZ:?}" "${PKGROOT:?}"
 F="$HP_WORK/runs/80-bundle/frz/${FIN_NAME}_frz1"
-PARENT_ARM="$FIN_PARENT" ARMS="${FIN_NAME}_frz1:frz:-1:$FIN_PARENT" EPOCHS_MORE=1 SKIP_STRICT=1 \
-  bash "$HPG/fp32fin/frz.sh"
-PE=$("$HP_PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["epoch"])' "$FIN_PARENT/train/state/state.json" 2>/dev/null || echo -1)
-FE=$("$HP_PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["epoch"])' "$F/train/state/state.json" 2>/dev/null || echo -1)
+ep() { "$HP_PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["epoch"])' "$1" 2>/dev/null || echo -1; }
+PE=$(ep "$FIN_PARENT/train/state/state.json")
+if [ "$(ep "$F/train/state/state.json")" -eq $(( PE + 1 )) ]; then
+  echo "fin80: freeze epoch already done ($F, state epoch $(( PE + 1 ))): skipped"
+else
+  PARENT_ARM="$FIN_PARENT" ARMS="${FIN_NAME}_frz1:frz:-1:$FIN_PARENT" EPOCHS_MORE=1 SKIP_STRICT=1 \
+    bash "$HPG/fp32fin/frz.sh"
+fi
+FE=$(ep "$F/train/state/state.json")
 [ "$FE" -eq $(( PE + 1 )) ] || { echo "fin80: freeze epoch did not finish (state epoch $FE, want $(( PE + 1 )))"; exit 7; }
 ARM="${FIN_NAME}_fin" PARENT_ARM="$F" INIT_MODEL="$F/train/state/model.tch" MIXED="${MIXED:-$FIN_PARENT/init/mixed_q7.npz}" \
   PLAN=16 STOP=1 LR=1e-7 FINAL_MULT=1e-8 bash "$HPG/fp32fin/fp32fin.sh"
