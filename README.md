@@ -59,7 +59,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| **Slot 80 candidate: full run** (main line) | the weight-decay-0 model plus slot 40's finish scores strict 1.40901 bits/token (−0.0022 vs `stk1`) with a 16 KB smaller container: **≈ −100…−134 KB vs `stk1`**, the same CPU changes as the combined candidate on top. Predicted S ≈ 92,967,000 … 93,001,000 | release build `80-rel-b80wfin-b5h` (compressor 3,767,896 B); full compress started Dec 5 (job 18599130, then decompress); a 10 % coder slope run (18599029) checks the pass-through in parallel |
+| **Slot 80 candidate: full run** (main line) | the weight-decay-0 model plus slot 40's finish scores strict 1.40901 bits/token (−0.0022 vs `stk1`) with a 16 KB smaller container, the same CPU changes as the combined candidate on top. The 10 % coder check passed: the gain passes through at slope 0.734 (stk1's was 0.512). **Predicted −130 KB vs the combined candidate (band −108…−146), S ≈ 92,971,000 (92,955,000…92,993,000)**: still ≈ 516 KB above the award line | release build `80-rel-b80wfin-b5h` (compressor 3,767,896 B); full compress started Dec 5 (job 18599130, ≈ 60 h), decompress follows automatically |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
 ## Results so far
