@@ -6197,3 +6197,17 @@ Scored by a takeover agent (the designing agent was lost in the crash), against 
   scale; layer placement (5, 10), top-k 16 and 2 heads not swept; bf16 fine-tune at e16 of a 60-epoch plan, as for w15.
 * Compute: 2.97 GPU-h (1 A100 × 2:58 h), within the ≤ 5 GPU-h budget. Evidence `$HP_WORK/runs/81-ladder/fit81.{json,out}`
   (script `score81.py` there). Write-up `docs/notes/81-memory-layers.md`. Slot 81 retired.
+
+## 2026-12-05T07:30Z — lead (slot 80 scoring; its agent was lost in the crash) — bundle A fails its kill line; wd 0 alone (B) is a clear gain
+Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 (10.4 h and 10.2 h, 2 A100 each ≈ 41 GPU-h). NP2 exports with the same exporter as p2l2x20 (jobs 18597661/62, `EXPORT_WT=$HP_WORK/wt/80`).
+
+| arm | strict CE (bits/tok) | ΔCE vs p2l2x20 | NP2 container (B) | ΔC | ΔS at s = 0.5 | ΔS at s = 0.765 |
+|---|---:|---:|---:|---:|---:|---:|
+| p2l2x20 (control) | 1.4137141 | — | 3,483,102 | — | — | — |
+| A: wd 0 + Quant-Noise | 1.4093726 | −0.004342 | 3,545,023 | **+61,921** | **−8 KB** | −78 KB |
+| B: wd 0 only | 1.4111736 | −0.002541 | 3,469,235 | −13,867 | **−105 KB** | −146 KB |
+
+* **A dies by the pre-registered line** (ΔS at s = 0.5 must be ≤ −30 KB; it is −8 KB). Quant-Noise on a wd 0 base buys −0.0018 bits/token but grows the container by 76 KB (A − B), the opposite of slot 73's −0.5 % on the k20 rung. Quant-Noise is retired as an add-on at full scale.
+* **B was pre-registered as attribution only**, so promoting it is a post-hoc choice between two pre-specified arms. Its margin is ≈ 7× the 20-epoch run-to-run noise (≈ 15 KB at s = 0.5), so I take it: wd 0 alone gives ΔCE −0.0025 (inside the lit-2611.35517 estimate −0.07…−0.22 MB at the low end of the CE range, and a smaller container).
+* B before any finish vs stk1 (1.4111938, 3,485,404 B): ΔCE −0.00002, ΔC −16,169 B → ≈ −33 KB. Slot 40's finish (oscillating-code freeze + 1 epoch fp32) gave stk1 −0.0025 on p2l2x20; applied to B, if it stacks, the next candidate's transformer is worth ≈ −0.1…−0.2 MB vs stk1.
+* Next: slot 40's finish on B exactly as for stk1 (≈ 4 GPU-h), then the L1 10 % slope (CPU), then build and full run on CPU. Month-to-date on 371: ≈ 47 GPU-h incl. CPU (slot 80 ≈ 41, slot 81 ≈ 3, round 4 CPU ≈ 2.5).
