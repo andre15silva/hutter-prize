@@ -6164,3 +6164,36 @@ The owner chose to run on berzelius-2026-371 with a cap of about 100 GPU-h per m
   inflection-first d128 −253 KB. Same lesson as 34/52/55: a whole-form unit beats any composition of shared pieces.
 * Rest of my list dead by count/reading (non-ASCII ≈ 0.4 MB total cost in S; OOV subword pieces; online word model; see
   `docs/notes/86-morph-units.md`). CPU total ≈ 36 core-h of 60. No GPU request. Slot 86 retired.
+
+## 2026-12-05T00:10Z — slot 81 — RESULT: product-key memory loses to plain MLP width per added parameter; both kill lines hit; family dead
+Scored by a takeover agent (the designing agent was lost in the crash), against the pre-registration of 2026-11-30 above.
+* **Job 18538026 ran as designed** on berzelius-2026-371 (moved from 259): **1 A100** (not 2), 2:58 h wall (Dec 4
+  13:34–16:32Z), exit 0. k40 smoke of both arms passed (`SMOKE81 ok=1`: 77,040 params installed per arm, own AdamW group
+  lr×1 / lr×4, finite losses). All six main arms reached e16 with evals at e1/2/4/8/16, no non-finite values in any log,
+  n_scored equal to the ctl runs'. Watchers (`<arm>/watch/status.json`): state ok, no alarms, for all six (smoke watchers
+  "no-data": 40 steps, below their window). Added params per memory arm: 302,400 / 148,176 / 77,040 = 0.98–1.00× w15's.
+* **Δ(e16) vs `33-ladder/<rung>/ftlr0.0005/ctl`** (bits/token; k40 / k20 / k10; ln-N fit to N = 9,285,596 with fit33's
+  `linfit`):
+
+  | arm | k40 | k20 | k10 | ln-N extrapolation ± 2 SE | r vs w15 (k40 / k20 / k10 / extrap.) |
+  |---|---:|---:|---:|---:|---|
+  | w15 (slot 33) | −0.00156 | −0.00461 | −0.00891 | −0.02174 ± 0.00247 | 1 |
+  | pk (lr×1) | −0.00202 | −0.00294 | −0.00541 | −0.01120 ± 0.00371 | 1.30 / 0.64 / 0.61 / 0.52 |
+  | **pk4 (lr×4, better arm)** | −0.00380 | −0.00535 | −0.00739 | **−0.01367 ± 0.00086** | 2.44 / 1.16 / **0.83** / **0.63** |
+
+* **Kill line (a): hit.** r_k10 = −0.00739 / −0.00891 = **0.83 < 1.0**.
+  **Kill line (b): hit.** Extrapolation −0.0137 ± 0.0009 is above 1.3 × (−0.0217) = −0.0282 (needed ≈ 2× more gain).
+  Family dead as pre-registered; no second seed, no QAT check.
+* **Trajectory (gap is opening, not closing).** k10 Δ pk4 / w15: e4 −0.00141 / −0.00032, e8 −0.00409 / −0.00341,
+  e16 −0.00739 / −0.00891. The memory starts ahead (function-preserving zero values; w15's new columns cost a bump
+  early) and w15 passes it between e8 and e16; e8→e16 gain −0.0033 (pk4) vs −0.0055 (w15). Extrapolated ratio pk4/w15:
+  e8 0.74 (−0.0072 / −0.0097), e16 0.63. Across N the same: r falls from 2.4 (k40) to 0.83 (k10); the memory's ln-N slope
+  is half of width's (−0.0028 vs −0.0057). The pre-registered bias (sparse, new values) did not show as late catch-up.
+* **In S** (the pre-registration's swap arithmetic ΔCE = (r−1)·slope·x, r = 0.63, slope 0.02–0.07 bits/token per 3.1 M,
+  x = 2–3 M): a swap would cost +0.0048…+0.025 bits/token = **−225…−1,181 KB of S, central −633 KB**. Chart row
+  uses −633 (a hypothetical swap from a ratio; no swap arm was run).
+* Caveats: one seed (ctl2 − ctl ≤ 0.0001 at k40 only; k10's ctl2 was stopped); best-of-two picks pk4 (optimistic);
+  lr×4 beat lr×1 at every rung, so a higher memory lr (×16) is untested, but it would need +20 % at k10 and 2× at full
+  scale; layer placement (5, 10), top-k 16 and 2 heads not swept; bf16 fine-tune at e16 of a 60-epoch plan, as for w15.
+* Compute: 2.97 GPU-h (1 A100 × 2:58 h), within the ≤ 5 GPU-h budget. Evidence `$HP_WORK/runs/81-ladder/fit81.{json,out}`
+  (script `score81.py` there). Write-up `docs/notes/81-memory-layers.md`. Slot 81 retired.

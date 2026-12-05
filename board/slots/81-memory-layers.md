@@ -1,4 +1,4 @@
-# Slot 81 (fresh explorer): sparse product-key memory layers at equal container bytes
+# Slot 81 (fresh explorer): sparse product-key memory layers at equal container bytes — DEAD (retired 2026-12-05)
 
 Claimed 2026-11-30 by a fresh-context explorer (slot 81).
 
@@ -47,3 +47,11 @@ bits/token than the control at the same epoch → family dead.
   closest per-parameter argument and is my prior against; it was measured on MoE experts, where each slot carries its
   own key matrix, whereas product keys are almost free (≈ 2× slots per byte). The test measures that one number.
 * Not claimed as a difference: int4 storage (the ladder is bf16; QAT retention is a second stage only for a survivor).
+
+## 2026-12-05 — result: dead; slot retired
+Job 18538026 (2.97 GPU-h, 1 A100) ran as designed; scored by a takeover agent against the unchanged pre-registration.
+Better arm pk4 (memory lr × 4): Δ(e16) vs ctl −0.00380 / −0.00535 / −0.00739 (k40 / k20 / k10), ln-N extrapolation
+−0.0137 ± 0.0009 vs w15's −0.0217 ± 0.0025 at equal added parameters. Kill line (a) hit: r_k10 = 0.83 < 1.0. Kill line (b)
+hit: −0.0137 > −0.0282. The ratio falls with N (2.4 at k40, 0.63 extrapolated) and with epochs at k10 (memory ahead at e4
+and e8, behind at e16), so the gap opens rather than closes. As a swap: −0.23…−1.18 MB of S. No second seed, no QAT
+check. Write-up: `docs/notes/81-memory-layers.md`.
