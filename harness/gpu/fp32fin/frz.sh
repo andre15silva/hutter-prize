@@ -7,6 +7,7 @@
 # The plan has EPOCHS_MORE+1 extra epochs and stops (stop_at) after EPOCHS_MORE, so rx7r saves the state and exits
 # without its QAT-phase final eval; then a strict deployed eval (qeval.py) of each. Resumable (rx7r resume; a finished arm is skipped).
 # Env: PARENT_ARM, PKGROOT, FREEZE_NPZ, EPOCHS_MORE (1), ARMS ("ctl frz"), NGPU (must equal the parent's world, 2)
+#   FRZ_MUON_WD (optional, slot 80: Muon wd of the continuation, default rx7r's 0.1), SKIP_STRICT (1: no strict eval)
 #   ARMS entries "kind" (arm = kind$EM from PARENT_ARM) or "name:kind:seed:parent_dir[:freeze_npz]" (seed -1 = upstream order;
 #   parent_dir holds cfg.json and train/state; its state epoch is the resume point).
 set -x
@@ -44,6 +45,7 @@ for spec in $ARMS; do
   E="$E"'c["plan_transition"]=["epochs", "total_batches", "cosine_exact", "anneal"]; c["stop_at"]='"$TE"'; c["eval_epochs"]=[]; c["keep_epochs"]=[]; c["keep_every"]=1; '
   E="$E"'c.pop("freeze_npz", None); c.pop("data_seed", None); '
   E="$E"'c.pop("hp_muon_wd", None); c.pop("hp_pqn73", None); '   # slot 80: the finish runs rx7r_freeze.py = stk1's recipe (Muon wd 0.1, no Quant-Noise)
+  [ -n "${FRZ_MUON_WD:-}" ] && E="$E"'c["hp_muon_wd"]='"$FRZ_MUON_WD"'; '   # slot 80 b80w finish: parent's Muon wd (0) instead of rx7r's 0.1
   [ "$kind" = frz ] && E="$E"'c["freeze_npz"]="'"$FZ"'"; '
   [ "$SEED" -ge 0 ] && E="$E"'c["data_seed"]={"from_epoch": '"$PE"', "seed": '"$SEED"'}; '
   hp_cfg "$PAR/cfg.json" "$A/cfg.json" "$E" || exit 6
@@ -59,6 +61,7 @@ for spec in $ARMS; do
   M="$A/train/state/model.tch"
   "$HP_PY" -c 'import json,sys; m=json.load(open(sys.argv[1])); sys.exit(0 if m["epoch"]==int(sys.argv[2]) else 1)' "$A/train/state/state.json" "$TE" \
     || { echo "$ARM did not reach epoch $TE" | tee -a "$RUN/stages.txt"; continue; }
+  [ "${SKIP_STRICT:-0}" = 1 ] && { echo "$ARM reached epoch $TE; strict eval skipped (SKIP_STRICT=1)" | tee -a "$RUN0/stages.txt"; continue; }
   rm -rf "$A/strict.tmp"; mkdir -p "$A/strict.tmp"
   NPZ="$("$HP_PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["mixed"])' "$A/cfg.json")"
   hp_cfg "$HP_T3/chain/00_start_arch.json" "$A/strict.tmp/cfg.json" 'c["overrides"]["window_size"]=2048; c["eval"]=True; c["epochs"]=0; c["name"]="s40_'"$ARM"'_strict"; c["out"]="'"$A"'/strict.tmp"; c["phase"]="fp32"; c["init"]="'"$M"'"; c["init_kind"]="quant"; c["mixed"]="'"$NPZ"'"'

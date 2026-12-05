@@ -107,6 +107,26 @@ def update_learning_rate_schedule(self, fraction_done):
 po.Optimizers.step = step
 po.Optimizers.update_learning_rate_schedule = update_learning_rate_schedule
 
+# slot 80 (b80w finish): optional cfg["hp_muon_wd"], the Muon weight decay (rx7r hard-codes 0.1), forced in every
+# FastMuon param group before each update (the resumed optimizer state would otherwise restore 0.1); the patch of
+# slot 46's rx7r_wd.py / slot 80's rx7r_b80.py. Without the key this file behaves as before (stk1's recipe).
+WD = CFG.get("hp_muon_wd")
+if WD is not None:
+    assert CFG.get("fastmuon"), "hp_muon_wd needs fastmuon (the plain Muon path is not patched)"
+    import fastmuon  # noqa: E402
+    _orig_fm = fastmuon.FastMuon.step
+    _said = [False]
+
+    def fm_step(self, closure=None):
+        for g in self.param_groups:
+            g["weight_decay"] = float(WD)
+        if not _said[0] and int(os.environ.get("RANK", "0")) == 0:
+            print("rx7r_freeze: Muon weight_decay forced to %g in %d param groups" % (float(WD), len(self.param_groups)), flush=True)
+            _said[0] = True
+        return _orig_fm(self, closure)
+
+    fastmuon.FastMuon.step = fm_step
+
 if __name__ == "__main__":
     rx7r.main()
     sys.stdout.flush(); sys.stderr.flush()
