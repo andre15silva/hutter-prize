@@ -12,7 +12,8 @@ _Last updated: 2026-12-04_
 
 **Compute (Dec 4):** the project's two Slurm accounts closed around Dec 1, so nothing ran from Nov 30 to Dec 4. Work now runs on
 the group allocation `berzelius-2026-371` with a cap of about 100 GPU-h per month (it was ≈ 750 per week), so only a few
-GPU tests fit per month; full compression runs are CPU-only and cheap in GPU terms.
+GPU tests fit per month. A full compression or decompression run is CPU-only but not free: ≈ 7.5 GPU-h each at the
+billing rate (2 logical CPUs for ≈ 60 h).
 
 | | S = compressor + archive (bytes) | status |
 |---|---:|---|
@@ -58,7 +59,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| **Slot 80: finish on the weight-decay-0 model** (main line) | the full-scale run (Dec 4–5) showed Muon weight decay 0 alone gives −0.0025 bits/token and a 14 KB smaller container (**≈ −105…−146 KB vs `p2l2x20`**); bundled with Quant-Noise it failed its kill line (container +62 KB) | slot 40's finish (freeze the oscillating codes, 1 epoch fp32) applied to it, ≤ 6 GPU-h; then a 10 % coder slope run on CPU, then a full build and run |
+| **Slot 80 candidate: full run** (main line) | the weight-decay-0 model plus slot 40's finish scores strict 1.40901 bits/token (−0.0022 vs `stk1`) with a 16 KB smaller container: **≈ −100…−134 KB vs `stk1`**, the same CPU changes as the combined candidate on top. Predicted S ≈ 92,967,000 … 93,001,000 | release build `80-rel-b80wfin-b5h` (compressor 3,767,896 B); full compress started Dec 5 (job 18599130, then decompress); a 10 % coder slope run (18599029) checks the pass-through in parallel |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
 ## Results so far
@@ -156,5 +157,6 @@ Large files (dataset, upstream clones, containers, run outputs) live outside git
 
 Jobs run on Berzelius. Until ≈ Dec 1 they used the Slurm accounts `berzelius-2026-259` and `berzelius-2026-167` (≈ 750
 GPU-h per week); both have closed. Since Dec 4 they use the group allocation `berzelius-2026-371`, capped by the owner at
-≈ 100 GPU-h per month. CPU core-hours count at 1/16 GPU-h; a full compression run (one pinned core, ≈ 55 h) is ≈ 3.5 GPU-h. Model training uses A100 GPUs.
+≈ 100 GPU-h per month. CPU core-hours count at 1/16 GPU-h; a full compression run pins one physical core (2 logical CPUs, ≈ 60 h on our nodes) and costs ≈ 7.5 GPU-h; runs before Dec 5
+reserved 4 logical CPUs (≈ 15 GPU-h each). Model training uses A100 GPUs.
 Usage is tracked in [docs/compute.md](docs/compute.md).

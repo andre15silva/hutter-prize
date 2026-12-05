@@ -6211,3 +6211,66 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * **B was pre-registered as attribution only**, so promoting it is a post-hoc choice between two pre-specified arms. Its margin is ≈ 7× the 20-epoch run-to-run noise (≈ 15 KB at s = 0.5), so I take it: wd 0 alone gives ΔCE −0.0025 (inside the lit-2611.35517 estimate −0.07…−0.22 MB at the low end of the CE range, and a smaller container).
 * B before any finish vs stk1 (1.4111938, 3,485,404 B): ΔCE −0.00002, ΔC −16,169 B → ≈ −33 KB. Slot 40's finish (oscillating-code freeze + 1 epoch fp32) gave stk1 −0.0025 on p2l2x20; applied to B, if it stacks, the next candidate's transformer is worth ≈ −0.1…−0.2 MB vs stk1.
 * Next: slot 40's finish on B exactly as for stk1 (≈ 4 GPU-h), then the L1 10 % slope (CPU), then build and full run on CPU. Month-to-date on 371: ≈ 47 GPU-h incl. CPU (slot 80 ≈ 41, slot 81 ≈ 3, round 4 CPU ≈ 2.5).
+
+## 2026-12-05T00:25Z — slot 80 (continued after the crash) — slot 40's finish on arm B (b80w): PRE-REGISTRATION (before any job)
+* **What.** The lead promoted B (b80w, Muon wd 0 only: strict 1.4111736, NP2 3,469,235 B). It gets slot 40's finish
+  as stk1 got it: (1) freeze spec = codes with ≥ 2 flips over b80w's e15–e20 milestones (`freeze_spec.py … 2`, CPU,
+  done): **895,904 codes (9.69 %)**, vs 1,070,937 (11.59 %) for p2l2x20; flip histogram 0/1/2/3/4/5 = 7,822,232 /
+  515,885 / 525,739 / 258,439 / 102,182 / 16,915 (p2l2x20: 7,540,651 / 620,864 / 633,114 / 308,054 / 118,631 / 20,078).
+  wd 0 ends QAT with 16 % fewer oscillating codes. Spec `$HP_WORK/runs/80-bundle/freeze/b80w_freeze_k2.{npz,json}`.
+  (2) 1 epoch at the final lr (mult 0.025, size term on, rx7r resume of b80w's state) with those codes frozen
+  (`frz.sh`, rx7r_freeze) → `runs/80-bundle/frz/b80w_frz1`; (3) epoch 1 of the 16-epoch 07_fp32 plan (lr 1e-7 → ×1e-8,
+  fresh optimizer, no size term; `fp32fin.sh`) → `runs/80-bundle/b80w_fin`. Code exp/80-qat-bundle@0641053
+  (`fp32fin/fin80.sh`, env `envs/b80w_fin.env`).
+* **Deviations from stk1, all deliberate:** (a) **Muon wd 0 in the freeze epoch** (B's QAT recipe; stk1 used rx7r's
+  0.1 because p2l2x20 did) via `FRZ_MUON_WD=0` → cfg `hp_muon_wd` → the FastMuon.step override of rx7r_wd/rx7r_b80,
+  now also in rx7r_freeze.py; the fp32 stage keeps 07_fp32's own wd 0.1 (verbatim, as stk1; at lr 1e-7 it is inert).
+  (b) Both epochs in **one 2-A100 job** (stk1: freeze on 2, fp32 on 4); the global batch is fixed (1,048,576 tokens,
+  micro 131,072), so only the accumulation count differs (4 vs 2). (c) **No strict eval of the intermediate** frozen
+  state (frz1's 0.7 GPU-h; budget). Score = rx3a's in-run full strict eval at fp32 e1 (`rx3a.full_eval`, the function
+  qeval calls; exactly how stk1's 1.4111938 was measured), then the NP2 export (`wt/80` export_arm.sbatch).
+* **Cost.** From stk1's own logs: freeze train 34 min + staging 4 min on 2 GPUs (1.3 GPU-h), fp32 epoch 72 min on 4
+  GPUs (4.8 GPU-h). **Projected 6.0–6.4 GPU-h** against the 6 GPU-h cap (the lead's ≈ 4 did not include the fp32 epoch's
+  real cost); account berzelius-2026-371, 2 A100, -t 4:30. CPU: export ≈ 1 core-h, L1 slope ≈ 15 core-h (cap 40).
+* **Expected.** The finish on B: ΔCE −0.0015…−0.0025 (central −0.0020; on p2l2x20 it gave −0.0025, and B has 16 % fewer
+  oscillating codes to freeze), container +0…+4 KB. Finished B vs stk1 (1.4111938, 3,485,404 B): ΔCE ≈ −0.0020,
+  ΔC ≈ −14 KB ⇒ **ΔS ≈ −122 KB at s = 0.765 (band −97…−144), −89 KB at s = 0.5 (−73…−104)**.
+* **Rules.** ΔS = s·ΔCE·487,298,491/8 + 2·ΔC. (i) If ΔS vs stk1 at s = 0.765 > −30 KB: stop, no L1, report. (ii) Else
+  the L1 10 % slope run on CPU (slot 24/40/46 method: ltbuild of exp/24-build@4249601 with -DL1_HARNESS=1 -DL1_DUMP=1
+  and this container's FNV, l1run STOP 49,605,930, l1_slope.py vs p2l2x20's dump 18398061; Δ coded bytes vs stk1's
+  run 18462319 on the same prefix). (iii) **Hand-over:** the container goes to the lead if its ΔS vs stk1 at the
+  measured slope is ≤ −30 KB, with a predicted full-run ΔS vs stk1 and vs the combined candidate (S 93,101,006) and a
+  band. No release build, no full run (the lead's).
+* 2026-12-05T00:27Z job **18597792** (berzelius-2026-371, 2 A100 thin, -t 4:30, slot `s80-b80wfin` → `fp32fin/fin80.sh`,
+  env `envs/b80w_fin.env`, exp/80-qat-bundle@0641053). Pending (priority) at submission.
+* 2026-12-05T01:05Z job 18597792 **FAILED after its freeze epoch** (37:53 on 2 A100 = 1.26 GPU-h): `b80w_frz1` is
+  complete (epoch 21, 544 updates, 1,966 s; Muon wd forced to 0 confirmed in the log; ranks EQUAL; CPU check: 0 of the
+  895,904 frozen codes off spec, 294,706 codes changed e20 → frz1), but my wrapper `fin80.sh` did not source
+  train_env.sh (HP_PY unset) and stopped before the fp32 stage. Fixed (exp/80-qat-bundle@b489c71; a finished freeze
+  epoch is skipped). Resubmitted the fp32 stage alone as job **18598098** (4 A100, -t 2:30, env `envs/b80w_fp32.env`):
+  on 4 GPUs as stk1, so deviation (b) of the pre-registration no longer applies. Nothing else changes.
+
+## 2026-12-05T02:35Z — slot 80 — b80w + slot 40's finish (`b80w_fin`): strict 1.4090081, NP2 3,469,278 B; ΔS vs stk1 −134 KB at s = 0.765 ⇒ L1 slope run
+* Job 18598098 (4 A100, 1:17:02 = 5.14 GPU-h; fp32 epoch 63 min at 6.1 s/it): rx3a's in-run full strict eval at e1
+  **1.4090081** (n 487,298,491). NP2 export (CPU job 18598977, 8:48): **3,469,278 B**, sha256 11bcf1d7…
+  (`$HP_WORK/runs/80-bundle/b80w_fin/export/container.np2.c5`). ΔS = s·ΔCE·N/8 + 2·ΔC:
+  | vs | ΔCE | ΔC (B) | ΔS s = 0.765 | ΔS s = 0.512 | ΔS s = 0.5 |
+  |---|---:|---:|---:|---:|---:|
+  | **stk1** (1.4111938, 3,485,404) | **−0.0021857** | −16,126 | **−134.1 KB** | −100.4 KB | −98.8 KB |
+  | B = b80w (1.4111736, 3,469,235) | −0.0021655 | +43 | −100.8 KB | −67.4 KB | −65.9 KB |
+  | p2l2x20 (1.4137141, 3,483,102) | −0.0047060 | −13,824 | −246.9 KB | −174.4 KB | −171.0 KB |
+* **The finish stacks on wd 0:** −0.00217 on B vs −0.00252 on p2l2x20 (86 %), inside the pre-registered −0.0015…−0.0025,
+  close to its centre. It costs **no container** here (+43 B; stk1's freeze cost +2.3 KB). Frozen-code check of the
+  intermediate in the entry above; no strict eval of the intermediate (budget), so freeze vs fp32 attribution is not
+  measured on B.
+* Rule (i) not hit (−134 KB ≤ −30 KB) ⇒ L1 10 % slope run: build **18599028** (`ltbuild.sbatch` of exp/04-loader,
+  SRC exp/24-build@4249601, DEFS `-DL1_HARNESS=1 -DL1_DUMP=1` + this container's FNV, `builds/80-d-b80wfin`) → run
+  **18599029** (`l1run.sbatch` of exp/24-build, 4 CPUs = 2 cores, STOP_BYTES 49,605,930, `$HP_RUNS/80-slope/`).
+* GPU total for this finish: 1.26 (18597792, freeze epoch + the wrapper failure) + 5.14 = **6.40 GPU-h** (cap 6;
+  over by 0.4, all of it the fp32 epoch's real cost; no rerun was needed).
+
+## 2026-12-05T04:00Z lead — slot 80 candidate built; full compress started before the slope run ends
+* Release build **18599079** `builds/80-rel-b80wfin-b5h`: ltbuild of rev c94d7a2 (= the combined candidate's compressor source, SRC wt/50) with `-DHP42_BITL_NORESET=1 -DHP42_SEM_L12=1 -DHP42_SEM_L12_HALF=1` and the b80w_fin container (3,469,278 B, FNV 0xa6224bb74648885a). comp9 **3,767,896 B** (sha256 534ce975…), = combined 3,784,024 − 16,126 (container) − 2 B packing.
+* Full compress **18599130** (account 371, `-c 2`: one physical core with its SMT sibling idle; earlier full runs reserved 4 logical CPUs, so billing halves to ≈ 7.5 GPU-h per run). Started before slot 80's L1 slope run (18599029) finishes, to save ≈ 5 h; if the slope run fails its hand-over rule the compress is cancelled.
+* Prediction: combined candidate 93,101,006 + transformer change vs stk1 at stk1's own measured slope 0.512 (−100.4 KB) … at 0.765 (−134.1 KB) ⇒ **S ≈ 92,967,000 … 93,001,000** (−388 … −422 KB vs cmix-neif 2.0; award line still ≈ 512–546 KB away). The slope run narrows this.
+* Correction: README said a full run costs ≈ 3.5 GPU-h; with the old 4-CPU reservation it was ≈ 15, now ≈ 7.5.
