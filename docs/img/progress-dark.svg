@@ -268,6 +268,7 @@
 <circle cx="565.3" cy="453.9" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>81-pkm (explore): −633 KB, extrapolated</title></circle>
 <circle cx="576.2" cy="262.2" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>80-b80qw (qat): +215 KB, extrapolated</title></circle>
 <circle cx="572.7" cy="246.3" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>80-b80w (qat): +283 KB, extrapolated - wd 0 QAT: +283 KB (before finish)</title></circle>
+<circle cx="573.8" cy="235.6" r="3.4" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>80-b80w-fin (qat): +328 KB, extrapolated - b80w + finish: +328 KB (L1 slope)</title></circle>
 <circle cx="99.3" cy="457.4" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-ctl (qat): −909 KB, measured</title></circle>
 <circle cx="102.8" cy="453.1" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-l0 (qat): −946 KB, measured</title></circle>
 <circle cx="95.8" cy="377.2" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-l3x (qat): −275 KB, measured - retrained (QAT, 5 epochs)</title></circle>
@@ -305,8 +306,8 @@
 <path d="M572,95.5 H576 V243.1 H572" fill="none" stroke="#c3c2b7" stroke-width="1"/>
 <text x="568" y="167.3" font-size="13" font-weight="600" text-anchor="end" fill="#f0efec">646 KB</text>
 <text x="568" y="182.3" font-size="11" text-anchor="end" fill="#c3c2b7">still to find</text>
-<line x1="572.7" x2="572.7" y1="241.3" y2="226.3" stroke="#8f8e88" stroke-width="0.8"/>
-<text x="576.7" y="223.3" font-size="11" text-anchor="end" fill="#c3c2b7">wd 0 QAT: +283 KB (before finish)</text>
+<line x1="573.8" x2="573.8" y1="230.6" y2="215.6" stroke="#8f8e88" stroke-width="0.8"/>
+<text x="577.8" y="212.6" font-size="11" text-anchor="end" fill="#c3c2b7">b80w + finish: +328 KB (L1 slope)</text>
 <circle cx="633.5" cy="266.2" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>l3-stk1 (qat): +198 KB, measured - verified: stk1 +198 KB (full round trip)</title></circle>
 <circle cx="633.5" cy="280.5" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>l3-p2l2x20 (qat): +137 KB, measured - verified: +137 KB (full round trip)</title></circle>
 <circle cx="633.5" cy="304.9" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat20-p2l2x (qat): +33 KB, measured</title></circle>
@@ -320,7 +321,8 @@
 <circle cx="639.7" cy="363.8" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat20-l3x (qat): −218 KB, measured</title></circle>
 <circle cx="633.5" cy="377.2" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat5-l3x (qat): −275 KB, measured - retrained (QAT, 5 epochs)</title></circle>
 <circle cx="633.5" cy="388.2" r="4.1" fill="#3987e5" stroke="#1a1a19" stroke-width="1.5"><title>qat20-l1x (qat): −322 KB, measured</title></circle>
-<circle cx="633.5" cy="239.9" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>44-wd0 (qat): +310 KB, superseded - wd 0: bf16 ladder only (0.06-0.7 MB), QAT untested</title></circle>
+<circle cx="633.5" cy="235.6" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>80-b80w-fin (qat): +328 KB, extrapolated - b80w + finish: +328 KB (L1 slope)</title></circle>
+<circle cx="639.7" cy="239.9" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>44-wd0 (qat): +310 KB, superseded - wd 0: bf16 ladder only (0.06-0.7 MB), QAT untested</title></circle>
 <circle cx="633.5" cy="246.3" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>80-b80w (qat): +283 KB, extrapolated - wd 0 QAT: +283 KB (before finish)</title></circle>
 <circle cx="633.5" cy="254.0" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4" stroke-dasharray="2 1.6"><title>40-stk1 (qat): +250 KB, superseded - frz1 + upstream 07_fp32 stage 1 epoch: -0.00252 bits/tok, +2.3 KB; -113 KB vs p2l2x20, S ~ 93,139,200</title></circle>
 <circle cx="639.7" cy="256.1" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>46-m46c (qat): +241 KB, extrapolated - B + MLP-down L4/6/7/11/14 +-3: -104 KB vs 5-ep ctl (CE loss scored at s=0.765); the +-3 part -46 KB; 20-ep arm queued</title></circle>
@@ -354,8 +356,8 @@
 <text x="633.5" y="455.0" font-size="11" text-anchor="middle" fill="#c3c2b7">12 below</text>
 <text x="633.5" y="481" font-size="11" text-anchor="middle" fill="#f0efec">Retraining</text>
 <text x="633.5" y="495" font-size="11" text-anchor="middle" fill="#f0efec">transformer</text>
-<text x="633.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">56 tried</text>
-<text x="633.5" y="525" font-size="10.5" text-anchor="middle" fill="#c3c2b7">25 above 0</text>
+<text x="633.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">57 tried</text>
+<text x="633.5" y="525" font-size="10.5" text-anchor="middle" fill="#c3c2b7">26 above 0</text>
 <line x1="667.0" x2="667.0" y1="78" y2="464" stroke="#2e2e2c"/>
 <circle cx="700.5" cy="286.6" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>48-bb-flip1pct (posthoc): +111 KB, extrapolated - bits-back near-tie flips, 15.6 k codes: +0.0005 measured vs -0.0008 predicted; killed (no REC overhead counted)</title></circle>
 <circle cx="700.5" cy="312.7" r="3.0" fill="none" stroke="#8f8e88" stroke-width="1.4"><title>48-transform-audit (posthoc): +0 KB, extrapolated - transform (KLT/DCT) coding of int4 matrices: net -1.7 b/w, cv gain &lt;= 0.026; killed</title></circle>
@@ -503,5 +505,5 @@
 <text x="834.5" y="495" font-size="11" text-anchor="middle" fill="#f0efec">explorers</text>
 <text x="834.5" y="511" font-size="10.5" text-anchor="middle" fill="#c3c2b7">122 tried</text>
 <text x="834.5" y="525" font-size="10.5" text-anchor="middle" fill="#c3c2b7">15 above 0</text>
-<text x="62" y="546" font-size="11" fill="#8f8e88">231 attempts. Results below −500 KB are clamped into the shaded band. Every row: board/attempts.tsv</text>
+<text x="62" y="546" font-size="11" fill="#8f8e88">232 attempts. Results below −500 KB are clamped into the shaded band. Every row: board/attempts.tsv</text>
 </svg>

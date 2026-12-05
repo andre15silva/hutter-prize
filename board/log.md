@@ -6274,3 +6274,31 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * Full compress **18599130** (account 371, `-c 2`: one physical core with its SMT sibling idle; earlier full runs reserved 4 logical CPUs, so billing halves to ≈ 7.5 GPU-h per run). Started before slot 80's L1 slope run (18599029) finishes, to save ≈ 5 h; if the slope run fails its hand-over rule the compress is cancelled.
 * Prediction: combined candidate 93,101,006 + transformer change vs stk1 at stk1's own measured slope 0.512 (−100.4 KB) … at 0.765 (−134.1 KB) ⇒ **S ≈ 92,967,000 … 93,001,000** (−388 … −422 KB vs cmix-neif 2.0; award line still ≈ 512–546 KB away). The slope run narrows this.
 * Correction: README said a full run costs ≈ 3.5 GPU-h; with the old 4-CPU reservation it was ≈ 15, now ≈ 7.5.
+
+## 2026-12-05T06:55Z — slot 80 — L1 slope of b80w_fin: s = 0.734 vs stk1 (0.620 vs p2l2x20); predicted full run −130 KB vs stk1 (band −108…−146) ⇒ HAND-OVER rule met
+* Build 18599028 (6:31, 4 CPUs; `builds/80-d-b80wfin`, exp/24-build@4249601, `-DL1_HARNESS=1 -DL1_DUMP=1
+  -DFX_WEIGHTS_FNV=0xa6224bb74648885aULL`, comp9 3,768,048 B = stk1's dump build −16,125). Run 18599029 (node227, 4 CPUs =
+  2 cores, 4:07 h, STOP 49,605,930, `$HP_RUNS/80-slope/80-d-b80wfin/`). Analysis 18599033 (`l1_slope.py` +
+  `l1_slope_report.py` of exp/24-proxy-slope@79851dc; `$HP_RUNS/80-slope/analysis/fin_vs_{p2l2x20,stk1}.*`). Same
+  49,605,931 records, stream mismatch 0, Δfxcm +20 B / +5 B, ΔPPMd 0, Δ on tf-off bytes 0.
+* **Coder output on the prefix: 8,321,332 B** vs stk1 8,328,073 (**−6,741 B**) vs p2l2x20 8,333,072 (−11,740 B).
+  Transformer alone −9,318 B vs stk1.
+* **Slope (articles, live bytes):** vs **stk1 s = 0.734 [95 % CI 0.665, 0.797]**, 10-MB sub-ranges 0.651 / 0.838 / 0.725;
+  vs p2l2x20 0.620 [0.587, 0.650] (stk1 itself 0.512). The new gain passes through the CPU mix better than stk1's did. On
+  top of stk1 it is spread more evenly: bytes with tf > 4 bits carry −41 KB of Δtf, the confident bins +6/+16 KB, and the
+  slope is 0.69–0.87 in every tf-cost bin. stk1's gain sat on the hard bytes, where fxcm absorbs it.
+* **Prediction (full run), ΔS = s·ΔCE·N/8 + 2·ΔC with ΔCE −0.0021857, ΔC −16,126 B vs stk1:**
+  * **central −130.0 KB vs stk1** (CI of s: −120.8…−138.4; with slot 24's ±0.06 systematic for the unmeasured 90 %:
+    −122…−146). The route via p2l2x20 gives the same: 0.620 → −205.4 KB vs p2l2x20, minus stk1's −74.0 = −131.4 KB.
+  * Calibration: the one full-run check of this method (stk1) landed at 83 % of its L1 extrapolation (−61.2 vs −74.0 KB).
+    Applied here that gives −108 KB. **Band −108…−146 KB, central −130 KB vs stk1.**
+  * **vs the combined candidate** (S 93,101,006 = stk1 + #5 + #2-half): the release candidate replaces only the container
+    (lead's build 18599079, comp9 3,767,896 = combined −16,128), and #5 / b5h were additive with stk1 on the 10 % prefix
+    (+3.9 %). **Predicted S ≈ 92,971,000 (band 92,955,000…92,993,000), i.e. −130 KB vs the combined candidate, ≈ −418 KB
+    vs cmix-neif 2.0** (93,388,956).
+* **Hand-over rule (pre-registered): ΔS vs stk1 at the measured slope ≤ −30 KB: met** (−130 KB; worst end of the band
+  −108 KB). Container `$HP_WORK/runs/80-bundle/b80w_fin/export/container.np2.c5`, 3,469,278 B, sha256 11bcf1d7…, FNV
+  0xa6224bb74648885aULL. The lead has already built it with b5h (18599079) and started the full compress (18599130);
+  no build or run from this slot.
+* Compute for this continuation: GPU 6.40 GPU-h (18597792 1.26 + 18598098 5.14); CPU ≈ 17.3 core-h allocated (L1 run
+  16.5, build 0.43, export 0.29, analysis 0.02), i.e. ≈ 1.1 GPU-h-equivalent at 1/16.
