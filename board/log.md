@@ -6330,3 +6330,19 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   are built only if the verdict is not "PASS with room". A job counts only if all four runs complete.
 * Note for the lead: the decompress 18635280 is **pending, not running** (ReqNodeNotAvail): berzelius-cpu has a
   maintenance reservation 2026-12-08 14:00–17:00Z and a 3-day job cannot start before it ends.
+
+## 2026-12-07T20:30Z — slot 88 — timing: step 1 result, INCONCLUSIVE by the pre-registered rule (central 52.1 h)
+* Jobs 18637116–119 (nodes 221/223/224/225, `-c 2`, ABBA/BAAB on one pinned thread each, STOP 35,074,900 B); all 16
+  runs complete, copies byte-identical. Builds: `88-l1-base` (= `04-lt-ship`, sha 082d4d55…), `88-l1-cand`;
+  `88-rel-base` at c94d7a2 = the published comp9 (976bf2d3…).
+* Exact instruction ratio cand/base: 1.0099 before the articles, **1.0285 in the steady window** (25–35 MB).
+* Per-job R: 1.0073 / 1.0308 / 1.0693 / 1.0539 → **R = 1.0401, 95 % CI 0.9977…1.0842**. Paging 0.84 h (this
+  prefix's Δ system time extrapolates to 0.02 h).
+* **Decompressor 52.11 h [50.03, 54.29]; compressor 51.99 h [49.91, 54.16]** → the interval straddles 53.5 h:
+  INCONCLUSIVE. Not a FAIL: central 1.4 h under the line, top of the interval under the 54.52 h limit.
+* Noise came as bursts from other tenants (the drained partition filled up during the day: one burst took node221's
+  load to 40); between bursts both programs run at CPI 0.41–0.43, the candidate 0–3 % above. Post-hoc (labelled,
+  not the rule): faster-of-two-copies per 0.5 MB window gives R = 1.0451, decompressor **52.37 h [51.08, 53.69]**.
+* Per the rule the levers run: lever (a), a fresh PGO profile through the real `-e` path, is collecting its profile
+  (job 18646958, instrumented candidate L1 twin to 30 MB). Details: `docs/notes/88-timing.md` on `exp/88-timing`.
+* Compute so far ≈ 86 core-h (builds 0.7, void first submission 0.5, timing 84.4).
