@@ -60,6 +60,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
+| **Slot 88: decisive timing** | before measuring, sets out its method and pass/fail rule: the candidate vs the cmix-neif 2.0 baseline, swapped on the same pinned cores, on partial runs; exact instruction counts plus cycles; projected to the reference machine against the ≤ 53.5 h rule. Only if the margin is thin: a fresh PGO profile and bit-exact speculative batching, measured on partial runs | CPU only, ≤ 160 core-h (≈ 10 GPU-h); no full-length runs |
 | **Slot 80 candidate: decompression** (main line) | full compress finished Dec 7: **S = 92,961,110 (−427,846 B vs cmix-neif 2.0)**, inside the predicted band. Waiting for the round trip | decompress job 18635280 (≈ 50–60 h) |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
