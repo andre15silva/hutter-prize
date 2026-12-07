@@ -18,7 +18,7 @@ billing rate (2 logical CPUs for ≈ 60 h).
 | | S = compressor + archive (bytes) | status |
 |---|---:|---|
 | Official awarded record (fx2-cmix-transformer, Jul 2026) | 100,424,672 | what the prize page shows |
-| **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat** |
+| **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat**. Passed the committee's tests on 3 Dec and is open for public comment; the next award needs 1 % better. No better entry announced as of 7 Dec ([docs/community.md](docs/community.md)) |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
 | **Our best, verified** | **93,190,774 (−198,182 B)** | `stk1` (slot 40: `p2l2x20` with its oscillating int4 codes frozen, then one epoch of upstream's low-learning-rate stage). Full compression (archive 89,407,434 B, compressor 3,783,340 B) and round-trip decompression exact (sha256 159b8535…), peak RSS 9.78 GiB; the extrapolation said −211 KB. Previous: `p2l2x20` 93,251,989 (−136,967 B), also verified. About 1/5 of the award margin |
 | **Slot 80 candidate, compressed (decode pending)** | **92,961,110 (−427,846 B)** | weight-decay-0 model + slot 40's finish + the combined candidate's CPU changes (slot 80). Archive 89,193,214 B, compressor 3,767,896 B: −139,896 B vs the combined candidate, predicted −130 KB (band −108…−146). Compress 48.65 h wall on our node (the combined candidate's took 61.44 h on another node: node-to-node noise dominates), peak RSS 9.78 GiB (10,260,016 KB; the limit is 10 GiB). Decompression running (Dec 7). About 46 % of the award margin; 506,044 B still to go |
