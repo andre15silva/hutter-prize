@@ -6302,3 +6302,12 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   no build or run from this slot.
 * Compute for this continuation: GPU 6.40 GPU-h (18597792 1.26 + 18598098 5.14); CPU ≈ 17.3 core-h allocated (L1 run
   16.5, build 0.43, export 0.29, analysis 0.02), i.e. ≈ 1.1 GPU-h-equivalent at 1/16.
+
+## 2026-12-07T04:30Z — lead — slot 80 candidate full compress
+* Job 18599130 (node227, -c 2): exit 0, **archive 89,193,214 B + compressor 3,767,896 B = S 92,961,110**
+  (−427,846 B vs cmix-neif 2.0; −139,896 B vs the combined candidate 93,101,006). Prediction was −130 KB
+  (band −108…−146): inside the band, near its high end, so the L1 slope 0.734 held up at full length.
+* Wall 48.65 h (user 168,566 s + sys 4,905 s); the combined candidate's compress took 61.44 h on node225 with
+  nearly the same work, which shows how much node-to-node noise there is. Not a timing verdict.
+* Peak tree RSS 10,260,016 KB (9.78 GiB), the same as before; limit 10 GiB.
+* Archive sha256 38612640…; decompress job 18635280 submitted (-c 2). Award line still 506,044 B away.

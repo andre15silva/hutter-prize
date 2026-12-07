@@ -241,3 +241,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-12-05T07:30Z	qat	80-b80qw	215	extrapolated	
 2026-12-05T07:30Z	qat	80-b80w	283	extrapolated	^wd 0 QAT: +283 KB (before finish)
 2026-12-05T06:55Z	qat	80-b80w-fin	328.2	extrapolated	^b80w + finish: +328 KB (L1 slope)
+2026-12-07T04:30Z	qat	80-b80wfin-b5h	427.8	measured	^slot 80 +428 KB (compressed; decode pending)
