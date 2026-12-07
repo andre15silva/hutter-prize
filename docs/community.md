@@ -51,7 +51,7 @@ S = compressor + archive + argument bytes. Status is as of the most recent state
 | 27 Jul | forge-cmix (Nesner) | 109,542,081 | Listed as under consideration 31 Aug; not among the three awards | [GG-backlog], [GG-press] |
 | 28 Jul | fx-deepmix (Yttredal) | 108,286,527 | Same | [GG-backlog], [GG-press] |
 | 12 Sep | rata-cmix 1.0.0 | archive 96,849,689 + comp 3,369,432 | "not a Hutter prize candidate" | [LTCB] |
-| 14 Sep | zmix 1.0 (Byrne) | 99,312,424 | Pending. Decompression over time on Mahoney's machine (318,947 s); "probably eligible" per Mahoney 14 Nov | [GG-press], [GG-new], [LTCB] |
+| 14 Sep | zmix 1.0 (Byrne) | 99,312,424 | Pending. Decompression over time on Mahoney's machine (318,947 s); "eligible due to being submitted earlier but tests are pending" (Mahoney, 3 Dec); Bowery re-judging on a Ryzen machine (2 Dec) | [GG-press], [GG-new], [LTCB] |
 | 15-28 Sep | cmix-neif-pre, pre2, pre3, pre3f (Wölk) | 99,125,735 to 97,261,675 | Decompression over time; "the earlier 'pre' versions were withdrawn" | [GG-press], [LTCB] |
 | 16 Sep | fractal-zip (Brooks) | 101,453,961 | Not eligible | [LTCB] |
 | 27 Sep | cmix-lex-transformer lexth11c (Patel) | 99,313,750 | Pending; "eligible only if compression passes and zmix, pre2, and pre3 all fail" | [GG-press], [GG-beehive] |
@@ -63,10 +63,14 @@ S = compressor + archive + argument bytes. Status is as of the most recent state
 | 23 Oct | **cmix-neif-beehive** (Malinovskii) | 94,705,591 | Pending, in comment period. Bowery, 2 Nov: "passes all criteria in my judgement". LTCB shows a 47:10:06 run on Bowery's machine marked "(pass)" | [GG-beehive], [GG-research], [LTCB] |
 | 27 Oct | cmix-wolf P14 (Müller) | 94,677,221 | 0.030% below beehive. "It would be eligible only if cmix-neif-beehive fails" (Mahoney, 28 Oct) | [GG-wolf] |
 | 28 Oct | cmix-views 1.0 (Zhao) | archive 90,515,901 | "not a submission because it exceeds time and memory limits" (58 h, 14.0 GiB) | [LTCB], [GG-views] |
-| 30 Oct | **cmix-neif 2.0** (Wölk) | 93,388,956 | Pending. Opened for comment 31 Oct. "in the lead but has not yet been tested" (Mahoney, 14 Nov) | [GG-neif2], [GG-new] |
+| 30 Oct | **cmix-neif 2.0** (Wölk) | 93,388,956 | **Passed the committee's tests; open for public comment** (Mahoney, 3 Dec: cloud-instance runs "within time limits"; "any future submissions will most likely need to improve on that by 1%"). Bowery, 1 Dec: "passes on my system" | [GG-neif2], [GG-new], [GG-dec3] |
 | 9 Nov | "Rhodium" (Kuhnert) | no size claimed, private repo | Turned away by Mahoney | [GG-rhodium] |
+| 18 Nov | ex-girlfriend 2.0 (Landay) | 93,040,255 | "not a Hutter prize candidate": over time and memory (94.6 h, 24.3 GiB), and under 1% | [LTCB] |
+| 28 Nov | fx2-cmix-t2 (Sejdelin) | 99,264,982 | "a Hutter prize submission (not elibible)" [sic] | [LTCB] |
 
 Notes on the table:
+
+- **Checked 2026-12-07.** No entry better than cmix-neif 2.0 has been announced on the forum (to 3 Dec) or on LTCB (last update 29 Nov). The other LTCB additions from 20–29 Nov (enwik9-ft8-repack 0.2.0, enwik9-mcm-reading-order, enwik9-word-ppmd, fot 1.0, aceapex 2.6.4) are not Hutter candidates and are far behind (≥ 96.9 MB archives). The prize site's TLS certificate had expired, so its front page was not read.
 
 - Wölk submitted 2.0 as an addition, not a replacement, arguing the 30-day self-withdrawal rule does not apply because
   beehive came in between [GG-neif2]. LTCB agrees: "Both 1.0 and 2.0 are valid Hutter prize submissions" [LTCB].
@@ -450,6 +454,7 @@ LTCB for 2026 committee tests:
 [GG]: https://groups.google.com/g/Hutter-Prize
 [GG-list]: https://groups.google.com/g/Hutter-Prize
 [GG-explosion]: https://groups.google.com/g/Hutter-Prize/c/6aDmFPYjlF0
+[GG-dec3]: https://groups.google.com/g/hutter-prize/c/Du06DFjdock
 [GG-new]: https://groups.google.com/g/Hutter-Prize/c/5CfLI_5M1lA
 [GG-rhodium]: https://groups.google.com/g/Hutter-Prize/c/1qsfPQfqAls
 [GG-research]: https://groups.google.com/g/Hutter-Prize/c/EpcZeDXl6rg
