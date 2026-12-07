@@ -6311,3 +6311,22 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   nearly the same work, which shows how much node-to-node noise there is. Not a timing verdict.
 * Peak tree RSS 10,260,016 KB (9.78 GiB), the same as before; limit 10 GiB.
 * Archive sha256 38612640…; decompress job 18635280 submitted (-c 2). Award line still 506,044 B away.
+
+## 2026-12-07T09:55Z — slot 88 — timing: PRE-REGISTRATION of the crossover timing of the slot 80 candidate (before any timing job)
+* Full text: `docs/notes/88-timing.md` on `exp/88-timing@dfef654`; analysis code fixed before the runs:
+  `harness/slot88/xover_analyze.py` (tested on slot 42's runs).
+* **Programs:** L1 twins built with the release recipe from the same source (c94d7a2): A = `88-l1-base` (no switches,
+  shipped neif 2.0 container), B = `88-l1-cand` (#5 + #2-half + b80w_fin container). Check build `88-rel-base`
+  (c94d7a2, no switches, no L1) must equal the published comp9 (976bf2d3…).
+* **Layout:** 4 jobs × `-c 2`, one per node, each running four runs one after another on the same pinned thread
+  (j1/j3 ABBA, j2/j4 BAAB), all to STOP_PCT 7 = 35,074,900 B. Steady window 25.05–35.07 MB (slot 42: the instruction
+  overhead is flat from ≈ 25 MB to 150 MB).
+* **Formula:** R_j = w_pre · r_pre + w_art · r_steady · c_drift (cycle ratios B/A summed over each program's two runs;
+  w_pre = 1.06/49.18; c_drift = slot 42's late-third / steady-window instruction ratio). R = exp(mean log R_j), 95 %
+  interval Student t over jobs. T_decomp = 49.30 h · R + paging, T_comp = 49.18 h · R + paging, paging = max(0.84 h,
+  this test's Δ system time extrapolated linearly).
+* **Verdict (on the decompressor):** PASS if the interval's top ≤ 53.5 h (with room if ≤ 52.5 h); MARGINAL or worse
+  if its bottom > 53.5 h; FAIL if its bottom > 54.5 h; else INCONCLUSIVE. Levers (fresh PGO, speculative batching)
+  are built only if the verdict is not "PASS with room". A job counts only if all four runs complete.
+* Note for the lead: the decompress 18635280 is **pending, not running** (ReqNodeNotAvail): berzelius-cpu has a
+  maintenance reservation 2026-12-08 14:00–17:00Z and a 3-day job cannot start before it ends.
