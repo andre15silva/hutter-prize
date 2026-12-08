@@ -6524,3 +6524,11 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   capacity priced per byte; ±15 on the ±7 line), QAT ends 4× further from the parent than rounding. Three attempts
   (token targeting, level tables by bound, scale refit by engine) without a path to 0.3 MB ⇒ plateau; the int4 theme
   holds no ≥ 0.3 MB family on this evidence. Write-up `docs/notes/89-int4-gap-anatomy.md`.
+
+## 2026-12-08T16:10Z — slot 89 — lead-approved row-scale refit on b80w_fin (pre-registration)
+* Run: `harness/slot89/srefit.sh` (`exp/89-int4-gap@f57bcaf`) on `runs/80-bundle/b80w_fin/train/model.tch` + `mixed_q7.npz`:
+  codes frozen, Adam on log row-scales (lr 2e-4 cosine, betas 0.9/0.99), groups with index % 16 == 1, 2 groups/step × 2
+  A100, one pass; s rounded to bf16, written back as q·s (exporter round-trip asserted), then the same strict
+  `rx3a.full_eval` as slot 80. Budget ≤ 2 GPU-h on 371 including debugging.
+* Kill line: strict gain < 0.0005 bits/token vs b80w_fin 1.4090081 ⇒ abandon. If it passes: NP2 export
+  (bytes / sha256 / FNV), ΔS at s = 0.734 and 0.5. No release, no CPU full runs.
