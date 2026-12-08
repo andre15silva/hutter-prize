@@ -6451,3 +6451,40 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   better than their reference by > 0.003 and B3 is not worse than k40-c128 by > 0.003.
 * Erratum (slot 91, same entry): the CE side of the λ trade is +0.0069 nats = +0.0100 bits/token ≈ +0.45 MB (p2l2x20,
   gap 0.0412 → 0.0481), not +0.39 MB; against ≈ −0.98 MB of weight bytes the conclusion is unchanged.
+
+## 2026-12-08T12:30Z — slot 89 — token-side anatomy: kill line met; new lead: codes-fixed row-scale gradients (pre-registration)
+* **Token side (job 18650389, `$HP_WORK/runs/89-gap/tokgap-18650389.out`, script `exp/89-int4-gap:harness/slot89/tokgap.py`).**
+  p2l2x20 vs parent2 on s33-k40 (6.29 M rows, gap 0.0703): the relative gap is flat over position in the document
+  (4.9–5.7 % from 256 rows on; 9.9 % in the first 16), over documents (per-document relative gap p10/p50/p90 =
+  3.8/5.3/9.2 %; the 25 % of rows in the worst documents hold 26.5 % of the gap) and over byte kinds (code bytes 5.1 %,
+  letters 6.2 %, digits 5.2 %, markup 5.9 % relative). 98.0 % of the gap sits on novel 12-grams (in-document repeats:
+  6.6 % of rows, 1.3 % of the gap). By the symmetric difficulty bin (mean of both losses) rows at 1–8 bits hold 78 % of
+  the gap, i.e. it sits where the bits are. **Kill line met: no token class targets the gap; the coder will not absorb
+  it on repeats.** The int4 gap is a uniform ≈ 5 % relative loss on novel text.
+* **RD audit from existing arms (no new runs).** QAT ±7 at λ = 0 (arm l0, 5 ep): 1.39797 at 4.42 MB, gap 0.050 to its
+  parent; the size term adds only ≈ 0.017 at the operating point. CE vs container is near linear, not 2^-2R:
+  0.023 bits/token per MB (l1x20→l2x20), 0.051 (l2x20→l3x20), and ±15 (h1q15) sits on the same line (0.020 per MB from
+  ctl). QAT moves the weights far from the parent: relative error energy 10.7 % (p2l2x20) vs 2.5 % for RTN of the parent
+  on the same scales; only 32 % of codes equal RTN(parent) (λ = 0: 3.6 % / 53 %). Script `harness/slot89/wdiff.py`.
+* **New lead (from slot 48's exact full-package gradient of p2l2x20, `runs/48-wcode/grad-full/grad.pt`).** The deployed
+  function's derivative w.r.t. each row scale with the codes fixed, g_r = Σ_c g_rc·deq_rc, is large and systematic:
+  Σ|g_r| = 0.57 bits/token per unit relative scale change over 39,355 rows; split halves (groups %4 = 0 vs the rest)
+  correlate 0.996, sign agreement 92.6 %. LSQ trains the scales with Σ g·(round(x) − x), not with this derivative, and
+  slot 40's fp32 stage (lr 1e-7) does not move them, so no run has fitted the scales of the fixed codes. With the sum
+  of diagonal curvatures calibrated on slot 03's c13 (random 0.7 % scale noise ⇒ +0.0006), Σh ≈ 16–25, the Newton gain
+  is ≥ (Σ|g|)²/(2Σh) ≈ 0.0066–0.010 bits/token (0.3–0.46 MB of S) under a diagonal quadratic model. Zero bytes, zero run
+  time (the scales are already bf16 in the container).
+* **Pre-registered test (CPU):** gradient steps s_r ← s_r·exp(−η g_r) at five step sizes (RMS relative change
+  0.25–4 %), bf16-rounded and written with the real NP2 writer; the entry's engine (`row_ce_20`, slot 62's A19 fixture,
+  1,360,924 scored rows) scores each against the re-encoded base. **Kill line: best step < 0.002 bits/token better
+  than base ⇒ dead (≤ 90 KB).** ≥ 0.002 ⇒ second iteration needs a fresh gradient (GPU, lead).
+
+## 2026-12-08T12:10Z — slot 92 — family 2 (dormant MLP units) KILLED; jobs 18650439 / 18650440 (CPU, 4 cores × 6 min)
+* `exp/92-dormant-units@a3f0e80` `harness/explore92/dormant92.py` (slot 31's CPU forward), 120 in-sample documents,
+  265,722 scored positions: b80w_fin strict 1.43331, parent2 bf16 1.36657 bits/token on the sample.
+* b80w_fin: 0 of 16,384 MLP neurons never fire, 0 fire on < 1 % of rows (minimum 1.8 %), ReDo score < 0.1: 1 neuron
+  (zeroing it: −0.000024 bits/token). parent2: 0 / 0 / 2 (+0.000055). Kill line (≥ 1,000 live neurons with score < 0.1)
+  missed by ~1000×. No idle capacity to recycle; ceiling ≤ 1 KB. Evidence `runs/92/dorm-{fin,parent}.{json,npz}`.
+* Also dead by reading (no job): size-term rate model vs NP2's real marginal cost (C1 = pooled order-0 code entropy, NP2
+  within ≈ 2 % of that floor, slot 65). Theme verdict and residual ideas (QAT-phase Shampoo, λ schedule; both ≤ ~0.15 MB):
+  docs/notes/92-context-match.md. No GPU request. CPU ≈ 1 core-hour.

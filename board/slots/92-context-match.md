@@ -29,3 +29,8 @@ between the coder's condition and the training condition, weighted by where the 
 3. Latent-weight averaging (EMA/LAWA) at the end of QAT before rounding (≈ 45–135 KB ceiling).
 5. Importance sampling of hard documents / batch-size and step-count re-tune (efficiency only; capped by slot 68).
 6. Training package vs coder stream identity (folded into this slot's first check).
+
+## Status 2026-12-08T12:10Z — done
+Family 1 dead by reading (board/log.md 10:40Z). Family 2, dormant MLP units / ReDo recycling: measured dead (0 of 16,384
+neurons fire on < 1 % of rows in b80w_fin or parent2; jobs 18650439/40). No training-recipe family with a plausible
+0.3 MB ceiling found; write-up docs/notes/92-context-match.md. CPU ≈ 1 core-hour, no GPU.
