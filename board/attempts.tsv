@@ -252,3 +252,6 @@ time_utc	group	id	saved_kb	basis	label
 2026-12-08T15:30Z	explore	89-scale-refit	43	extrapolated	
 2026-12-08T11:05Z	explore	95-encoder-fit	-670	extrapolated	
 2026-12-08T11:00Z	explore	93-trained-not-shipped	0	extrapolated	
+2026-12-08T17:00Z	explore	94-posterior-shipping	-132	extrapolated	
+2026-12-08T18:10Z	explore	94-random-base	0	extrapolated	
+2026-12-08T18:10Z	explore	94-hot-tied-layers	0	extrapolated	

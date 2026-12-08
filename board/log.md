@@ -6580,3 +6580,18 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * Rest of my list below the bar by reading/arithmetic (shape at fixed bytes ≤ 0.15 MB per 71/94/litreview; hours ledger
   ≤ 0.4 MB with ≈ 2 h headroom per 88; specialists, long context, meta-learned online learner). Write-up
   `docs/notes/93-trained-not-shipped.md`. Slot closed; no GPU request.
+
+## 2026-12-08T18:10Z — slot 94 — round 6 slot closed: every family on my list dead by reading or arithmetic; no jobs (0 core-h)
+* Family 2 (seeded random base + coded residual): dead by reading. Slot 10 arm E: PRNG-frozen MLP-up is worth r = 0.89
+  per shipped parameter, below deleting it. A small base only dithers the grid, which is a quantiser change (closed).
+* Family 11 (tied consecutive layers kept hot in cache, so compute-for-capacity costs less than its FLOPs): dead by
+  reading. Under AttnRes a loop is worth 0.09–0.22 of a unique copy, and from scratch it hurts (slot 25). Slot 10's
+  r = 1.19 holds only for plain residuals at 2× FLOPs. Even at half the hour cost the top-block loop is ≤ 0.27 MB.
+* Families 3–9 (coder-weighted loss, precision vs params, meta-learned online adaptation, external text, coding order,
+  decoder-side weight synthesis, depth:width) are closed by slots 07/09/10/12/28/38/45/46/51/55/59/67/84/87 or fall
+  below the bar by arithmetic. Table in docs/notes/94-posterior-shipping.md §1.
+* By-product, a pre-registration line for any future redesign screen: at equal container bytes and equal engine time
+  a redesign needs r ≥ 1.069–1.095 effective parameters per container byte (s 0.73, β 0.124–0.168 per e-fold; 1.10–1.14
+  at s 0.5), i.e. equal function at ≤ 2.90–2.97 bits/weight. Census of measured designs (§2): only the cycle-tied
+  stack (1.19, but at 2× FLOPs) and semantic dictionary codes at small size (≈ 1.03–1.07) come near; none at equal time.
+* No GPU request. Write-up docs/notes/94-posterior-shipping.md.
