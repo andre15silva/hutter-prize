@@ -62,7 +62,6 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 | what | why | status |
 |---|---|---|
 | **Row-scale refit (slot 89)** | the final container's row scales re-fitted with the int4 codes frozen: 0 bytes, 0 run time, ≈ −43 KB expected. Kill line: < 0.0005 bits/token gain on the strict eval | ≤ 2 GPU-h; an add-on for the next full build |
-| **Round 6 explorers (slots 93–95)** | redesigns that move the bytes-vs-loss line instead of a point on it; bar ≥ 0.5 MB, killed with CPU work or arithmetic before any GPU | CPU only, ≤ 30 core-h each; a survivor would get the month's one ladder screen (≈ 40 GPU-h) |
 | **Slot 80 candidate: decompression** (main line) | full compress finished Dec 7: **S = 92,961,110 (−427,846 B vs cmix-neif 2.0)**, inside the predicted band. Waiting for the round trip | decompress job 18635280 (≈ 50–60 h); queued behind the cluster's CPU maintenance (Dec 8, 14:00–17:00), so it starts after that and ends ≈ Dec 10–11 |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
@@ -149,6 +148,16 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    * 92: train/coder mismatch (none: same cuts, weights and masked rows) and dormant units (none: every MLP neuron fires on
      ≥ 1.8 % of rows): ≤ 1 KB.
    Together with slots 68 and 72: within today's compute and container bytes, the transformer has no 0.3 MB lever left.
+8. **Round 6 (slots 93–95, Dec 8): redesigns, all below the 0.5 MB bar, all by arithmetic on measured numbers (0 jobs).**
+   * 93: train instead of ship (a shipped teaching set, or online training in the decoder): from-scratch training needs 2–5
+     epochs at ≥ 48 h each on one core (decoder has ≤ 28 h); online training costs +29 MB over the first epoch.
+   * 94: ship a sample from a weight posterior (MIRACLE / bits-back): ideal ≤ 208 KB vs ≈ 340 KB coding overhead. By-product:
+     **any redesign must give ≥ 1.07–1.10× effective parameters per container byte at equal engine time** (≤ 2.90–2.97
+     bits/weight at today's quality vs 3.17). No measured design reaches it at equal run time.
+   * 95: the encoder grows a smaller shipped model and writes it into the archive only (weights counted once): widened models
+     need 100–190 M rows to pull ahead; the encoder has 15–30 M. +0.7…+2.7 MB.
+   Every way to get a cheaper weight byte (code it better, pay once, replace it with run time, store more in it) is now closed
+   at the 0.5 MB bar.
 
 Honest expectation today: the best measured result (slot 80, −0.43 MB, decode pending) is ≈ 46 % of the award margin;
 0.51 MB is still missing. Nothing measured so far shows a path to the rest. Round 3 of fresh explorers (slots 51–72)

@@ -212,6 +212,10 @@ Fresh explorers so far (one line per family, with the measured outcome):
   10–100× too optimistic on this model. Retired.
 * 91: QAT branch point / re-warm on the bf16 trajectory: ≤ 0.02 MB (QAT forgets its start). Retired.
 * 92: train/coder context mismatch (none) and dormant MLP units (none; ≤ 1 KB). Retired.
+* 93: train instead of ship (teaching set or online training in the decoder): 3.4–17× short on one core; online +29 MB. Retired.
+* 94: posterior / bits-back weight shipping (MIRACLE): ideal ≤ 208 KB vs ≈ 340 KB overhead. Bar for any redesign: ≥ 1.07×
+  effective parameters per container byte at equal engine time. Retired.
+* 95: encoder-side growth of a smaller shipped model (weights once): 15–30 M rows vs 100–190 M needed; +0.7..+2.7 MB. Retired.
 * 82: data lens: revision-metadata field links (09's, already coded by the leader); sorted list runs (≤ 0.14 MB); number
   progressions (≈ 0.1 MB realistic); infobox schema (≤ 48 KB); word completion (≈ 0); a co-occurrence "trigger" model for
   far-back rare words (held-out 0.03–0.04 MB, killed). Lesson: exactly computable structure is used up at the 0.3 MB bar;
