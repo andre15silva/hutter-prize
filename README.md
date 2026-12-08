@@ -61,7 +61,6 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| **Round 5 explorers (slots 89–92)** | four fresh-context agents on the transformer only: two on the int4 rounding loss (≈ 3.2 MB measured gap), two on the training recipe. Bar: ≥ 0.3 MB plausible ceiling, killed cheaply first | CPU only, ≤ 30 core-h each; any GPU test (≤ 6 GPU-h) is the lead's call |
 | **Slot 80 candidate: decompression** (main line) | full compress finished Dec 7: **S = 92,961,110 (−427,846 B vs cmix-neif 2.0)**, inside the predicted band. Waiting for the round trip | decompress job 18635280 (≈ 50–60 h); queued behind the cluster's CPU maintenance (Dec 8, 14:00–17:00), so it starts after that and ends ≈ Dec 10–11 |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
@@ -136,6 +135,18 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 6. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
    scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the
    tokenizer, failed its CPU gate before any GPU (slot 34); no other redesign candidate is queued.
+7. **Round 5 (slots 89–92, Dec 8): the transformer, all negative at the 0.3 MB bar.**
+   * 89: the int4 gap is spread evenly (int4 ≈ 5 % worse than bf16 at every position, document and byte kind; 98 % of it on
+     novel text). Across runs, loss falls on one straight line against container bytes (±15 grid included): the gap is
+     capacity bought back at a near-constant price per byte. Row-scale refit with frozen codes: ≈ −43 KB (±50 %), 0 bytes,
+     0 run time, ≈ 1–2 GPU-h. Queued as an add-on for the next full build.
+   * 90: full-precision corrections on frozen int4 codes (row/column scales, low-rank adapters, every weight free): ≤ 0.001
+     bits/token. The int4 point is locally flat; K-FAC over-predicted by 10–100×, so check any second-order estimate on
+     held-out documents.
+   * 91: where QAT branches off the bf16 run and how hard it re-warms: ≤ 0.02 MB (QAT forgets its start: 32 % of codes survive).
+   * 92: train/coder mismatch (none: same cuts, weights and masked rows) and dormant units (none: every MLP neuron fires on
+     ≥ 1.8 % of rows): ≤ 1 KB.
+   Together with slots 68 and 72: within today's compute and container bytes, the transformer has no 0.3 MB lever left.
 
 Honest expectation today: the best measured result (slot 80, −0.43 MB, decode pending) is ≈ 46 % of the award margin;
 0.51 MB is still missing. Nothing measured so far shows a path to the rest. Round 3 of fresh explorers (slots 51–72)

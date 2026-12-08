@@ -206,6 +206,12 @@ Fresh explorers so far (one line per family, with the measured outcome):
   S = 92,961,110 (−140 KB). Quant-Noise in the same run: −0.0018 bits/token but +76 KB container, retired. Done.
 * 81: product-key memory layers at equal container bytes: lose to MLP width per added parameter (r ≈ 0.63–0.83). Retired.
 * 88 (main line): run time of the slot 80 candidate (≈ 52.1 h projected, 50.0–54.3 h); a fresh PGO profile: no gain. Done.
+* 89: int4 gap anatomy: even across text (98 % on novel text); loss linear in container bytes across all runs; row-scale refit
+  with frozen codes ≈ −43 KB (queued). Retired.
+* 90: full-precision corrections on frozen int4 codes (scales, low-rank adapters, free weights): ≤ 0.001 bits/token; K-FAC
+  10–100× too optimistic on this model. Retired.
+* 91: QAT branch point / re-warm on the bf16 trajectory: ≤ 0.02 MB (QAT forgets its start). Retired.
+* 92: train/coder context mismatch (none) and dormant MLP units (none; ≤ 1 KB). Retired.
 * 82: data lens: revision-metadata field links (09's, already coded by the leader); sorted list runs (≤ 0.14 MB); number
   progressions (≈ 0.1 MB realistic); infobox schema (≤ 48 KB); word completion (≈ 0); a co-occurrence "trigger" model for
   far-back rare words (held-out 0.03–0.04 MB, killed). Lesson: exactly computable structure is used up at the 0.3 MB bar;
