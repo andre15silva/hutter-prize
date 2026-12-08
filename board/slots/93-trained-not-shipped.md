@@ -44,3 +44,10 @@ CPU budget is > 1.409 + 0.155 bits/token, the family is dead.
 6. Specialist models at equal total bytes, encoder-routed per document (dead by reasoning; 26/53).
 7. Compressed long context / gist rows extending reach (<= 0.27 MB by slot 61).
 8. Meta-learned online learner with cross-document memory (07/12/47/55 neighbourhood).
+
+## Status 2026-12-08T11:00Z: closed, dead by arithmetic on the real learning curve
+Beehive's from-scratch log of this architecture: the 0.5 MB target needs ~2–5 cooled epochs of full-size SGD (3.4–17×
+the ≤ 28 h a one-core decoder has, even dropping the CM stack). The pre-registered 100×-compute line is therefore *not*
+met by compute alone. The family dies on data: a ≤ 1.5 MB teaching set would need ≥ 300× compression of ≥ 593 M rows at
+near-full quality. The online form costs +29.2 MB (prequential 1.853 vs 1.2697 bits/row). See
+`docs/notes/93-trained-not-shipped.md`. The rest of my list is below the bar by reading.

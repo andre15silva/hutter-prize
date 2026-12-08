@@ -6556,3 +6556,27 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * No jobs and no CPU core-hours used. Evidence: docs/notes/95-encoder-fit.md; source numbers in docs/notes/05 §2.4–2.5,
   12 (tier 3 result) and 28 (sweep table, e16 projections). Weak point: 05's curves are C40 (a memorisation regime) and use
   the trainer's LR. 12's low-LR arms (29–35 %) say a gentler CPU schedule only learns more slowly.
+
+## 2026-12-08T11:00Z — slot 93 (fresh, round 6) — family "weights as the output of a CPU training run" (dataset distillation / decoder-side training): DEAD by arithmetic on the real learning curve
+* Claimed `board/slots/93-trained-not-shipped.md` (pre-registered line: dead if even a 100× distillation multiplier on
+  CPU compute leaves the from-scratch loss above the 0.5 MB target). First two picks (rules route to counting weights
+  once; comp9-computable blocks) were dead by reading (slots 76, 12/95).
+* Evidence: upstream beehive's from-scratch run of the shipped architecture (9,285,596 params, full package, e930 →
+  int4 1.2697 package bits/row), `$HP_WORK/upstream/cmix-neif-beehive/training/beehive/records/phase1/log.jsonl.gz`;
+  `exp/93-trained-not-shipped@4f2f0af harness/slot93/curve93.py`, output `$HP_WORK/runs/93/curve93.out` (login node, < 1 min).
+* Curve (bits/row, uncooled; first epoch = held-out): 2.19 @ 59 M rows, 1.86 @ 297 M, 1.62 @ 1 epoch, 1.52 @ 2, 1.46 @ 4,
+  1.40 @ 10, 1.277 @ 930. Target to save ≥ 0.5 MB: ≤ 1.399 (s 0.73) / 1.458 (s 0.5) at a zero-byte teaching set.
+* Compute: ≥ 55.7 MFLOP per training row ⇒ ≥ 48 h/epoch at 192 GFLOP/s peak (≈ 96 h at 50 %); ≤ 28 h available even
+  with the whole CM stack dropped. With a 0.07 cooling credit the target needs ~2–5 epochs = 3.4–17× over (34–68×
+  without credit). **The pre-registered compute line is NOT met** (100× would pass).
+* Data kills it: all 593 M unique rows seen once reach only 1.62 held-out; a ≤ 0.5–1.5 MB teaching set must replace
+  several passes over them (≥ 300× data compression at near-full quality). At equal bytes real data is ≈ 0.55 short
+  (k40 rung, 12.5 M rows ≈ 3 MB coded: ≈ 2.02 held-out from slot 67). Literature DD: ≈ 5–20× at large loss, loses to
+  shipped weights per byte. Weak point: the DD multiplier is literature, not measured here.
+* Online form (train on decoded text): prequential first-epoch mean 1.853 bits/row = +0.584 vs shipped ⇒ +29.2 MB at
+  s 0.73 against 6.94 MB saved, before needing ≥ 48 h of training compute. Dead.
+* Side fact: slot 67's in-sample advantage (≈ 0.12–0.16 at full epochs) means ≈ 80 % of the network's value over its
+  PPMd input is general skill; free regeneration would be worth ≈ 3.5 MB, but no one-core decoder can afford it.
+* Rest of my list below the bar by reading/arithmetic (shape at fixed bytes ≤ 0.15 MB per 71/94/litreview; hours ledger
+  ≤ 0.4 MB with ≈ 2 h headroom per 88; specialists, long context, meta-learned online learner). Write-up
+  `docs/notes/93-trained-not-shipped.md`. Slot closed; no GPU request.
