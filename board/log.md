@@ -6595,3 +6595,12 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   at s 0.5), i.e. equal function at ≤ 2.90–2.97 bits/weight. Census of measured designs (§2): only the cycle-tied
   stack (1.19, but at 2× FLOPs) and semantic dictionary codes at small size (≈ 1.03–1.07) come near; none at equal time.
 * No GPU request. Write-up docs/notes/94-posterior-shipping.md.
+
+## 2026-12-08T16:05Z — lead — slot 89's row-scale refit on b80w_fin: KILLED (below its pre-registered line)
+* Job 18650947 (2 × A100, 40 min ⇒ 1.34 GPU-h on 371), completed before the login-node outage; the slot 89 agent was lost
+  in the outage, so the lead records the result. Output: `$HP_WORK/runs/89-gap/srefit/` (srefit.json, srefit-18650947.out).
+* Strict eval (full, 487,298,491 positions): **1.4087697** vs b80w_fin 1.4090081 ⇒ **−0.0002384 bits/token**, under the
+  kill line of −0.0005. Stride eval −0.0002736. Only 3,141 rows changed: bf16 rounding of the scales (steps of 0.4–0.8 %)
+  undoes most moves (mean |Δlog s| 0.0004).
+* Worth ≈ −10.6 KB at s = 0.734 (−7.3 KB at s = 0.5), 0 container bytes, 0 run time. Not exported; not worth a full build
+  on its own. Closed. GPU this month (ours) ≈ 82 GPU-h equivalent incl. CPU.

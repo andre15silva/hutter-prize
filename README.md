@@ -61,8 +61,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| **Row-scale refit (slot 89)** | the final container's row scales re-fitted with the int4 codes frozen: 0 bytes, 0 run time, ≈ −43 KB expected. Kill line: < 0.0005 bits/token gain on the strict eval | ≤ 2 GPU-h; an add-on for the next full build |
-| **Slot 80 candidate: decompression** (main line) | full compress finished Dec 7: **S = 92,961,110 (−427,846 B vs cmix-neif 2.0)**, inside the predicted band. Waiting for the round trip | decompress job 18635280 (≈ 50–60 h); queued behind the cluster's CPU maintenance (Dec 8, 14:00–17:00), so it starts after that and ends ≈ Dec 10–11 |
+| **Slot 80 candidate: decompression** (main line) | full compress finished Dec 7: **S = 92,961,110 (−427,846 B vs cmix-neif 2.0)**, inside the predicted band. Waiting for the round trip | decompress job 18635280, running since Dec 8 15:02 UTC on node223; ends ≈ Dec 10–11 |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
 ## Results so far
@@ -140,7 +139,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    * 89: the int4 gap is spread evenly (int4 ≈ 5 % worse than bf16 at every position, document and byte kind; 98 % of it on
      novel text). Across runs, loss falls on one straight line against container bytes (±15 grid included): the gap is
      capacity bought back at a near-constant price per byte. Row-scale refit with frozen codes: ≈ −43 KB (±50 %), 0 bytes,
-     0 run time, ≈ 1–2 GPU-h. Queued as an add-on for the next full build.
+     0 run time; run on the final container (1.34 GPU-h): strict −0.00024 bits/token (≈ −11 KB), below its −0.0005 kill line
+     (bf16 scale rounding undoes most moves). Closed.
    * 90: full-precision corrections on frozen int4 codes (row/column scales, low-rank adapters, every weight free): ≤ 0.001
      bits/token. The int4 point is locally flat; K-FAC over-predicted by 10–100×, so check any second-order estimate on
      held-out documents.
