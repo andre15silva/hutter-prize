@@ -61,6 +61,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
+| **Round 5 explorers (slots 89–92)** | four fresh-context agents on the transformer only: two on the int4 rounding loss (≈ 3.2 MB measured gap), two on the training recipe. Bar: ≥ 0.3 MB plausible ceiling, killed cheaply first | CPU only, ≤ 30 core-h each; any GPU test (≤ 6 GPU-h) is the lead's call |
 | **Slot 80 candidate: decompression** (main line) | full compress finished Dec 7: **S = 92,961,110 (−427,846 B vs cmix-neif 2.0)**, inside the predicted band. Waiting for the round trip | decompress job 18635280 (≈ 50–60 h); queued behind the cluster's CPU maintenance (Dec 8, 14:00–17:00), so it starts after that and ends ≈ Dec 10–11 |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
