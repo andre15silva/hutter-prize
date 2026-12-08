@@ -6504,3 +6504,23 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   copy); kill line 2 failed (rank-1: ΔS ≈ +144 KB at int8). The int4 point is locally near-stationary: the gap is
   non-local, consistent with slot 72. Warning for all Fisher-guided methods on this model: second-order predictions
   were 10–100× optimistic. Remnant (zero-byte scale retune on full-data gradients, ≤ 0.05–0.13 MB) not requested.
+
+## 2026-12-08T15:30Z — slot 89 — codes-fixed row-scale refit on the entry's engine: kill line met (≈ −43 KB); slot closed
+* Jobs 18650521 (6 checkpoint variants → upstream export chain; base re-export byte-identical to p2l2x20's container,
+  sha 97ed942a…), 18650658 / 18650677 / 18650856 (engine scoring, `row_ce_20` without the fingerprint check, slot 62's A19
+  fixture, 1,360,924 scored rows, base 1.424909). 18650446 void (the slot-62 binary checks the shipped fingerprint: E207).
+  Code `exp/89-int4-gap@e8b2936` `harness/slot89/`; evidence `runs/89-gap/scale{1,2,3}/`.
+* Steps s ← bf16(s·e^(−ηg)) along slot 48's exact full-package gradient (codes fixed): every all-row step is worse
+  (RMS 0.1 % +0.0011 vs −0.0019 predicted; the opposite sign +0.0052, so the gradient's first-order term is right,
+  −0.0021, but the curvature is ≈ 10³× the diagonal c13 estimate on the head/prior-embedding/layer-0 rows that carry the
+  largest gradients; RMS 0.25–2 %: +0.014 … +1.13). Per family the first order holds where curvature is mild: mlp.up
+  −0.00053 (pred. −0.00052), mlp.down −0.00016 (−0.00016), head −0.00032 (−0.00023); attention +0.00016 and embeddings
+  0.0000 fail. Best (up 0.4 % + down 0.4 % + head 0.2 %): **−0.00096 bits/token, container +8 B ⇒ ≈ −43 KB of S** (s 0.73).
+  Pre-registered line (< 0.002 ⇒ dead): **met, dead as a family.** Same verdict as slot 90's held-out CPU test.
+* Residue for the main line (not a request): a free, zero-byte, zero-time scale refit of the final container is worth
+  ≈ 30–65 KB; `harness/slot89/srefit.py` + `srefit.sh` (codes-frozen Adam on log-scales over every 4th group,
+  ≈ 1–2 GPU-h, CPU-syntax-checked only) would do it on b80w_fin.
+* Slot summary: token side uniform (≈ 5 % relative everywhere, 98 % on novel text), frontier near-linear in bytes (gap =
+  capacity priced per byte; ±15 on the ±7 line), QAT ends 4× further from the parent than rounding. Three attempts
+  (token targeting, level tables by bound, scale refit by engine) without a path to 0.3 MB ⇒ plateau; the int4 theme
+  holds no ≥ 0.3 MB family on this evidence. Write-up `docs/notes/89-int4-gap-anatomy.md`.

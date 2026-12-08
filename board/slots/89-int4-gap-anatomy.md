@@ -34,3 +34,10 @@ the gap, no targeted recovery can reach 0.3 MB and the family is dead; I then mo
 5. Repeat-vs-novel split of the gap (memorised text that repeats in enwik9 is covered by match/SEMCACHE).
 6. RD audit: post-hoc 5/6-bit points and size-term sweep, gap vs a same-rate Gaussian channel: price of bits or QAT path?
 7. Archive-side carrier for what int4 forgets: dead by arithmetic (text sent twice).
+
+## Outcome (2026-12-08T15:30Z): closed, dead at the 0.3 MB bar
+* Token side: the gap is a uniform ≈ 5 % relative loss (positions, documents, byte kinds), 98 % of it on novel text.
+* RD audit: CE vs container bytes is near linear along the ±7 frontier and ±15 continues it; QAT ends 4× further from the
+  parent than rounding. The gap is capacity priced per byte (slot 72's verdict, sharpened).
+* Zero-byte levers on fixed codes: level tables bounded ≤ 0.002 bits/token; codes-fixed row-scale refit measured on the
+  entry's engine at −0.00096 bits/token (≈ −43 KB). Write-up `docs/notes/89-int4-gap-anatomy.md`.
