@@ -6540,3 +6540,19 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   overhead against ≤ 208 KB ideal gain; slot 66: the per-weight-precision part (0.118 b/w diagonal) keeps ≤ 0.28 after
   QAT (≤ 75 KB). Off-grid samples also need int8 kernels (hours). Below the 0.5 MB bar on every line; no job run.
 * Moving to the next family on my list (see slot file); no CPU used yet.
+
+## 2026-12-08T11:05Z — slot 95 (fresh, round 6) — encoder-side fitting: collision with 12, on-line seeds killed by arithmetic
+* Claimed `board/slots/95-encoder-fit.md`: comp9 ships a smaller seed and trains it into a full-size W' in the encoder's
+  spare hours; only archive9 carries W' (weights paid once). On reading the slots, this is slot 12's tier 3 (lower slot wins).
+* The part 12 did not test: seeds on the size line (slot 28's retrained arms) instead of post-hoc edits. Break-even recovery
+  is r = 0.53–0.68 (p768) and 0.55–0.70 (p512). The 0.5 MB bar needs r ≥ 0.93–0.95 (p768) or 0.74–0.82 (p512).
+* Encoder budget: 15–30 M rows (12). Growth to full width at that budget, from slot 05's C40 pilot curves: widened arms are
+  +0.0009 / +0.0086 / +0.0068 bits/token *worse* than control at epochs 1/2/4 and cross only between epochs 4 and 8
+  (≈ 100–190 M rows). So r ≤ 0 at 0.6–1.25 C40 epochs. At r = 0: +0.67…+1.23 MB (p768) and +1.44…+2.68 MB (p512). **Dead.**
+* Other picks: REC coding of weights is slot 94's, a shipped training set is slot 93's (both lower slots). Semi-static
+  tables (Rissanen ≈ 0), memorisation redirect (67: ≤ 14 KB), tokenisation bits-back (11: ~3 KB), encoder extra training
+  (≈ 0), a delta-coded snapshot partner (+26 h decode, dead on time), an encoder-trained small partner (≤ 0.2 MB) and
+  zero-byte spelling features (≤ 0.1 MB) are all dead by reading.
+* No jobs and no CPU core-hours used. Evidence: docs/notes/95-encoder-fit.md; source numbers in docs/notes/05 §2.4–2.5,
+  12 (tier 3 result) and 28 (sweep table, e16 projections). Weak point: 05's curves are C40 (a memorisation regime) and use
+  the trainer's LR. 12's low-LR arms (29–35 %) say a gentler CPU schedule only learns more slowly.
