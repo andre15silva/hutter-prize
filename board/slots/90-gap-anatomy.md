@@ -40,3 +40,10 @@ and the slot reports the anatomy only.
 6. Zero-byte bin-conditional-mean reconstruction (dead by reading via 35 unless retrained → codebook, closed).
 7. Run time buying precision via a second zero-byte dequantisation mixed in (≤ 53's −0.039 %).
 8. First-occurrence vs repeat split of the gap (the repeat part is recoverable by SEMCACHE / CPU for free).
+
+## Scope after the collision with slot 89 (2026-12-08T11:30Z)
+Slot 89 claimed the same theme minutes later and, as the lower slot, keeps the anatomy (tensors, tokens, coder price,
+RD audit). Slot 90 narrows to: (a) the non-weight share (dead by reading: slots 04 H3 and 45 M3a), and (b) **continuous
+corrections on top of frozen int4 codes** — is the int4 point locally improvable (full-rank local Newton gain on the
+real data), and do low-rank fp adapters, row scales or column scales buy ≥ 0.3 MB at their bytes. Kill lines in
+board/log.md (2026-12-08T11:30Z).

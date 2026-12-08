@@ -6361,3 +6361,91 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   even at the top of the interval but not decisively under the 53.5 h PASS line. More quiet-node crossover jobs
   (≈ 21 core-h each) are the cheapest way to narrow it.
 * Compute: 130.6 core-h in all (budget 160), no GPU. Note: `docs/notes/88-timing.md` on `exp/88-timing` (not pushed).
+
+## 2026-12-08T — slot 89 — claim: int4 gap anatomy (collision with slot 90)
+* Claimed `board/slots/89-int4-gap-anatomy.md` (b215ac2). Slot 90 committed an almost identical claim minutes earlier
+  (091a96b). By the template the lower slot keeps the family; to limit duplicated work I will lean on the parts slot 90's
+  file does not list: the rate-distortion audit (is the gap the price of bits or the QAT path: compare with a same-rate
+  noise channel and post-hoc higher-precision points), per-tensor equal-slope bit allocation, and the coder-level price of
+  the gap. Slot 90's non-weight-numerics check and low-rank error spectrum I will not duplicate unless they stop.
+
+## 2026-12-08T10:40Z — slot 92 (fresh explorer, round 5, theme: training recipe) — claim "context match" (board/slots/92-context-match.md); KILLED by reading, no job
+* Family: any difference between the conditions under which a training token's loss is computed and those under which the
+  coder pays for it (context length, reset points, KDA state, loss weighting by position, unscored rows, stream identity).
+* Read: upstream trainer `pysrc/train.py` + `model.py:1341-1347` (loss = sum of per-token CE over `loss_mask`, gradient
+  accumulation over micro-batches, so every scored token weighs 1, as in the coder); `zctx/zpdump.py` (whole documents as
+  varlen sequences, only the coder's own 2^17-row cut; slot 55); `2_package/mk_pkgdump.py`/`dumpv2.py` (the rows the
+  trainer leaves unscored are exactly the rows the coder never asks the transformer for: first token of a document, 20
+  piece cuts, inserted rows; the prior of every scored row is the coder's PPMd row, checked by `prior0_check.py`);
+  `rx3.py`/`tft/config.py` (master weights fp32 in every phase: no bf16-update loss). Slot 62 measured the end-to-end gap
+  at ≤ 2e-4 bits/token. Nothing is mismatched. Pre-registered kill line (slot file) met by reading.
+* Moving down my list to family 2 (below): capacity lost to dormant units inherited by the lineage (plasticity).
+
+## 2026-12-08T11:05Z — slot 92 — PRE-REGISTRATION family 2: dormant MLP units (lineage plasticity) in the int4 model
+* Idea: the lineage (beehive weights → 600 bf16 epochs → QAT, ReLU² MLPs, Muon wd 0.1 in bf16) may leave MLP neurons that
+  are paid for in the container but barely act. Re-initialising them (ReDo-style recycling) at the start of QAT is a
+  recipe change at equal bytes and equal inference cost. At the width optimum (slot 28) a live neuron is worth ≈ its
+  cost, 384 int4 weights ≈ 150 B ×2 ≈ 0.3 KB of S, so 0.3 MB needs ≥ ~1,000 recoverable paid neurons (≈ 6 % of 16,384).
+* Measurement (CPU, `exp/92-dormant-units` `harness/explore92/dormant92.py`, slot 31's CPU forward): b80w_fin (strict int4
+  model of the current best) and parent2 (bf16), same 150 k-token in-sample document sample: per-neuron firing rate and
+  ReDo score (E[a_j]·‖W_down[:,j]‖ / layer mean), then CE with the flagged live neurons' down columns zeroed.
+* **Kill line:** in b80w_fin, fewer than 1,000 live neurons with score < 0.1, OR zeroing them costs more CE than their
+  bytes are worth (ΔCE · 0.73 · 60.9 MB/bit > 2 × their bytes, i.e. they are rare-but-used memory, not dead weight) ⇒ dead.
+
+## 2026-12-08T11:30Z — slot 90 (fresh, round 5, theme: int4 gap) — scope after the 89/90 collision + PRE-REGISTRATION
+* Collision: slot 89 (lower, keeps the family) takes the token/tensor/coder anatomy and the RD audit. Slot 90 keeps what
+  89 left: (a) the non-weight share of the gap and (b) **continuous (fp) corrections on top of frozen int4 codes**
+  (low-rank adapters, biases), i.e. whether the int4 point is locally improvable at all.
+* (a) is dead by reading: slot 04 H3 (shipped weights: activation quantizers off +0.0030, QAT-phase vs fp32 0.00027) and
+  slot 45 M3a (activations float +0.0024 on p2l2x20) — the gap is all weights. No job.
+* (b) **Measurement (no new model compute first):** slot 31's p2l2x20 gradients at the true int4 weights (4 disjoint shards,
+  ≈ 250 k scored each, `runs/s31/r1/true_{0..3}.pt`) and its K-FAC factors (`mid_{0..3}.pt`, 1.01 M tokens). Per matrix,
+  M_k = Ḡ^{-1/2} g_k Ā^{-1/2}. The local Newton gain of a continuous correction is ½‖M̄‖², estimated without noise bias by
+  cross-products of disjoint shards (all 6 pairs); rank-r adapters: subspace from shards {0,1}, gain from the 2×3 cross
+  product. This is the in-sample, full-data value of the correction (random documents of the training package), local to
+  second order. Damping γ ∈ {1e-3, 1e-2, 1e-1} × mean eigenvalue, all reported.
+* **Kill lines (written before the analysis runs):**
+  1. If the full-rank local gain ½S (every weight free in fp) is < 0.0065 bits/token, the int4 point is locally
+     near-stationary for the continuous loss and **no post-hoc continuous correction of any shape can reach 0.3 MB**: the
+     post-hoc branch dies, and a jointly trained adapter is plain capacity, priced by slots 28/60 (dead).
+  2. Else, the best rank-r set must give ΔS = −0.73·gain·487.3 M/8 + 2·r·Σ(m+n)·1 B (int8) ≤ −300 KB; otherwise dead.
+  If (1) passes but (2) fails, I check the quadratic model on held-out documents (CPU forward) before any GPU request.
+
+## 2026-12-08T11:00Z — slot 89 — pre-registration: token-side anatomy of the int4 gap (login node, existing dumps)
+* Data: slot 45's per-token strict losses on the s33-k40 sample (6,292,356 rows; p2l2x20 int4 1.41751 vs parent2 bf16
+  1.34719; `runs/45-headroom/q45/full/tok_{B_strict,P_float}_r0.npz`), mapped to coder-stream offsets with slot 45's
+  m3c mapping. Splits: position in document, within-document repeat of the 12-gram ending at the target, per-document
+  concentration, token kind, and a symmetric difficulty bin (mean of the two losses, to avoid regression to the mean).
+* Kill line (as in the slot file): if no token class / page group holding ≤ 25 % of the rows carries ≥ 50 % of the gap,
+  a token-targeted recovery is dead and the slot moves to the weight side / RD audit.
+
+## 2026-12-08T09:25Z — slot 91 (fresh explorer, round 5, theme: training recipe) — QAT branch point / re-warm: DEAD (exact arithmetic on existing logs and checkpoints, no job)
+* Claim (board/slots/91-qat-branch-point.md, 9caa76c): branch QAT off the bf16 stable phase (cooldown under int4), or
+  re-warm less, so the int4 model keeps the parent's cooldown. Pre-registered kill (slot file): the cooldown's bf16 gain
+  survives QAT at ≥ 90 %, or a QAT-from-uncooled arm already exists.
+* Facts read: upstream QAT'd from the *uncooled* b3 (constant lr); the main line QATs from cooled parents (recovery,
+  parent2 = recovery + 60 ep anneal 1 → 0.025 at lr 5e-4). QAT recipe: lr 5e-4 = the parent's peak, cosine 1 → 0.025,
+  **no warm-up**, parent's optimizer moments. The QAT peak LR was never swept (grep of log and notes).
+* Measured (CPU, login node, < 0.5 core-h; scripts `exp/91-qat-branch-point@7c069be:harness/slot91/`):
+  1. **Re-warm erases the cooldown in ≈ 0.15 epoch.** parent2's own re-warm from cooled recovery: train loss 0.938 (step 16)
+     → 0.967 nats (step 80) at lr ×1.0 (log `runs/04-qgap/full/parent2/train/log.jsonl`).
+  2. **QAT moves far, fast.** p2l2x20 latent weights (rel. L2, `dist.py`/`codes.py`): init → e1 0.138, → e5 0.260, → e20 0.344
+     (10 bf16 epochs at peak lr move 0.131). int4 codes agreeing with the start's: e1 40 %, e20 32 %. Two QAT endpoints from
+     different parents (p2l2x20, l2x20): inits 0.148 apart / 70 % codes equal → endpoints 0.239 apart / 69 %: QAT does not
+     contract toward one endpoint, and does not keep its start either. ⇒ a cooled vs uncooled start is forgotten; branching
+     early only saves the parent's 60 cooldown epochs (≈ 0.08 doublings × slot 68's ≤ 0.2 MB/doubling ≈ ≤ 0.02 MB).
+  3. **int4 keeps most of the cooldown anyway.** int4-QAT minus bf16 train loss at matched lr multiplier (`gapcurve.py`,
+     parent2 curve vs QAT arms): p2l2x20 +0.0412…+0.0435 nats at lr ×0.75–1, +0.0481 at ×0.025–0.035; l2x20 same to 0.001;
+     l2x40 +0.039 → +0.049. So int4 retains 80–88 % of the bf16 cooldown gain (just under the 90 % line). The 0.005–0.010
+     nats it does not keep (≤ 0.0072–0.0144 bits/token, ≤ 0.33–0.65 MB if all of it were recoverable) coincides with the size
+     term shrinking the weight-entropy proxy from 4.25 MB (lr ×0.98) to 3.76 MB (end) over the same span: ≈ −0.98 MB of S in
+     weights against ≈ +0.39 MB of CE. The rising gap is the λ trade (slot 67: at the S optimum), not a lost cooldown.
+* Verdict: **dead** at the 0.3 MB bar (strictly, 80–88 % retention misses my 90 % line, but the remainder is paid back
+  in bytes; the residual at equal bytes is not separable from existing runs and is likely ≈ 0). With slot 04 (20 vs 40
+  epochs equal at matched bytes, restart from shipped worse), 40 (milestone averaging worse) and 68 (r 0.2–0.5), the QAT
+  endpoint at matched bytes is path-independent: start point, length and re-warm do not buy 0.0065 bits/token.
+* Optional GPU check, NOT requested as needed (≈ 1.0–1.2 A100-h, expected ≤ 0.1 MB): `harness/slot91/submit91.sh` (k40
+  rung, slot 68 recipe): B1 QAT from the uncooled trunk e0080 (vs 66's c64 arm), B2 c128 at peak lr 1.25e-4, B3 c128 at
+  4e-3 (vs 68's k40-c128 at 5e-4). Config path CPU-tested (mlp_lift + mkcfg on the trunk milestone; opt.pt format matches).
+  **Kill line (pre-registered):** with d = ΔCE + 16·Δbytes/(0.765·T), T = 12,458,841: dead if B1 and B2 are each not
+  better than their reference by > 0.003 and B3 is not worse than k40-c128 by > 0.003.
