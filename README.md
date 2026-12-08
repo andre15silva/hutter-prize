@@ -128,21 +128,21 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    (PASS by the rule, but node noise leaves 45.7–61.7 h). Before any submission, time the final candidate decisively:
    control and candidate run in crossover on the same pinned cores (each core runs both, in both orders), or on an exclusive node. Cheap time margin if needed: a fresh PGO profile collected through the real
    `-e` path (slot 15: the shipped profile is worth ≈ 5 %, ≈ 2.5 h) and slot 08's bit-exact speculative batching (1.5–2 h).
-5. **Recipe add-ons, measured at full scale (slot 80, Dec 5):** Muon weight decay 0 in QAT works: strict 1.41117 bits/token
-   (−0.0025 vs `p2l2x20`) with a 14 KB smaller container, ≈ −105 KB at s = 0.5 and −146 KB at s = 0.765. Quant-Noise on top
-   gains a further −0.0018 bits/token but grows the container by 76 KB, so the bundle failed its pre-registered line and
-   Quant-Noise is retired. Next: slot 40's finish on the wd 0 model (≤ 6 GPU-h), its coder slope on CPU, then a full build
-   with the combined candidate's CPU changes. Census incomes (slot 74, ≈ 25 KB, CPU only) are still unbundled.
+5. **Recipe add-ons (slot 80, done):** Muon weight decay 0 in QAT plus slot 40's finish, with the combined candidate's CPU
+   changes, compressed in full on Dec 7: S = 92,961,110 (−139,896 B vs the combined candidate; predicted −130 KB).
+   Quant-Noise is retired (container +76 KB). Its run time projects to ≈ 52.1 h (slot 88), so ≈ 1.4 h of headroom under our
+   rule and ≈ 2.4 h under the limit, central. Census incomes (slot 74, ≈ 25 KB, CPU only) are still unbundled.
 6. **Screen redesigns with the ladder before paying for them** (slot 33): a change that needs a new transformer from
    scratch can now be sized for ≈ 40 GPU-h instead of ≈ 500, to sign and order of magnitude. The first candidate, the
    tokenizer, failed its CPU gate before any GPU (slot 34); no other redesign candidate is queued.
 
-Honest expectation today: the best measured result (the combined candidate, −0.29 MB) is ≈ 31 % of the award margin;
-weight decay 0 (slot 80) adds about −0.1 … −0.15 MB before its finish, still short of −0.93 MB. Nothing measured so far shows a
-path to the award. Round 3 of fresh explorers (slots 51–72) re-measured every load-bearing number we could doubt and
-all held; the one large measured gap left is the int4 rounding loss (≈ 3.2 MB, growing with training length), which
+Honest expectation today: the best measured result (slot 80, −0.43 MB, decode pending) is ≈ 46 % of the award margin;
+0.51 MB is still missing. Nothing measured so far shows a path to the rest. Round 3 of fresh explorers (slots 51–72)
+re-measured every load-bearing number we could doubt and all held; round 4 (slots 82–87) found the CPU side exhausted at
+the 0.3 MB bar. The one large measured gap left is the int4 rounding loss (≈ 3.2 MB, growing with training length), which
 every quantiser change so far has failed to recover after retraining. With ≈ 100 GPU-h per month, broad GPU screens are
-no longer affordable; new ideas must first pass a CPU or arithmetic test.
+no longer affordable; new ideas must first pass a CPU or arithmetic test. A decisive timing only matters for a candidate
+that clears the award line, so it is deferred until one does.
 
 ## How the project is organised
 
