@@ -202,8 +202,10 @@ Fresh explorers so far (one line per family, with the measured outcome):
   drift to correlation ≈ 0.29 (0.07 bits/weight saved, ≈ 0.08 MB); pulling them together costs 3× what it saves. Retired.
 * 79: intermediate-layer predictions (logit lens through the shipped head) as extra mixer experts: best mixture
   −0.000003 bits/token (2000× short); the final layer already mixes every block. Retired.
-* 80 (main line): one 20-epoch QAT run bundling Muon wd 0 + Quant-Noise, then slot 40's finish. Active.
-* 81: product-key memory layers at equal container bytes (gain per added parameter vs MLP width). Active.
+* 80 (main line): Muon weight decay 0 in QAT (+ slot 40's finish): −0.0022 bits/token and −16 KB container vs stk1, full run
+  S = 92,961,110 (−140 KB). Quant-Noise in the same run: −0.0018 bits/token but +76 KB container, retired. Done.
+* 81: product-key memory layers at equal container bytes: lose to MLP width per added parameter (r ≈ 0.63–0.83). Retired.
+* 88 (main line): run time of the slot 80 candidate (≈ 52.1 h projected, 50.0–54.3 h); a fresh PGO profile: no gain. Done.
 * 82: data lens: revision-metadata field links (09's, already coded by the leader); sorted list runs (≤ 0.14 MB); number
   progressions (≈ 0.1 MB realistic); infobox schema (≤ 48 KB); word completion (≈ 0); a co-occurrence "trigger" model for
   far-back rare words (held-out 0.03–0.04 MB, killed). Lesson: exactly computable structure is used up at the 0.3 MB bar;
