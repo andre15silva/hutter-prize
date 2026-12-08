@@ -6346,3 +6346,18 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * Per the rule the levers run: lever (a), a fresh PGO profile through the real `-e` path, is collecting its profile
   (job 18646958, instrumented candidate L1 twin to 30 MB). Details: `docs/notes/88-timing.md` on `exp/88-timing`.
 * Compute so far ≈ 86 core-h (builds 0.7, void first submission 0.5, timing 84.4).
+
+## 2026-12-08T05:50Z — slot 88 — timing: lever (a) fresh PGO measured (no resolved speed-up); slot closed
+* Profile collected through the real `-e` path (18646970, candidate L1 twin built with `make prof_gen`, to 30 MB;
+  the embedded blocks are decoded by the release twin, because the instrumented image cannot decode blocks the
+  release helper coded: first attempt 18646958 stopped at E178). Profile 229,848 B (`$HP_RUNS/88-pgo/default.profdata`).
+* Builds: `88-rel-pgo` comp9 3,768,495 B (**+599 B**), `88-l1-pgo`. Crossover vs `88-l1-cand` (18647597–599, one
+  empty node each, ABBA/BAAB, 25 MB): **coded bytes identical**, instructions +0.026 %, **cycle ratio 0.984 [0.944,
+  1.026]** (post-hoc robust 0.993 [0.983, 1.003]) → ≤ 0.8 h, not resolved from zero. Not recommended.
+* Lever (b) (slot 08's speculative batching): not built; ≈ 1.5–2 h for the decompressor, several days of engineering
+  (PPMd run-ahead with undo), ≈ 80–100 core-h of checks before a full run.
+* **Recommendation:** run the slot 80 candidate's decompress as is (18635280, pending until the maintenance ends at
+  2026-12-08 17:00Z); its time projects to 52.1 h (95 % 50.0–54.3; robust 52.4 [51.1, 53.7]), under the 54.52 h limit
+  even at the top of the interval but not decisively under the 53.5 h PASS line. More quiet-node crossover jobs
+  (≈ 21 core-h each) are the cheapest way to narrow it.
+* Compute: 130.6 core-h in all (budget 160), no GPU. Note: `docs/notes/88-timing.md` on `exp/88-timing` (not pushed).
