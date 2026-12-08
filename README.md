@@ -61,6 +61,8 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
+| **Row-scale refit (slot 89)** | the final container's row scales re-fitted with the int4 codes frozen: 0 bytes, 0 run time, ≈ −43 KB expected. Kill line: < 0.0005 bits/token gain on the strict eval | ≤ 2 GPU-h; an add-on for the next full build |
+| **Round 6 explorers (slots 93–95)** | redesigns that move the bytes-vs-loss line instead of a point on it; bar ≥ 0.5 MB, killed with CPU work or arithmetic before any GPU | CPU only, ≤ 30 core-h each; a survivor would get the month's one ladder screen (≈ 40 GPU-h) |
 | **Slot 80 candidate: decompression** (main line) | full compress finished Dec 7: **S = 92,961,110 (−427,846 B vs cmix-neif 2.0)**, inside the predicted band. Waiting for the round trip | decompress job 18635280 (≈ 50–60 h); queued behind the cluster's CPU maintenance (Dec 8, 14:00–17:00), so it starts after that and ends ≈ Dec 10–11 |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
