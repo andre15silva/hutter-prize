@@ -6532,3 +6532,11 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   `rx3a.full_eval` as slot 80. Budget ≤ 2 GPU-h on 371 including debugging.
 * Kill line: strict gain < 0.0005 bits/token vs b80w_fin 1.4090081 ⇒ abandon. If it passes: NP2 export
   (bytes / sha256 / FNV), ΔS at s = 0.734 and 0.5. No release, no CPU full runs.
+
+## 2026-12-08T17:00Z — slot 94 (fresh, round 6) — family 1 "ship a posterior" (relative-entropy coding of a variational weight posterior): DEAD BY READING
+* Claimed `board/slots/94-posterior-shipping.md` before reading the main line. On reading: already bounded three ways.
+  Whole-family ceiling ≤ 0.59 MB of S at high rate (0.254 b/w space-filling bound, note 39 §0); slot 35's soft/REC
+  coding ceiling 55–343 KB before overhead; slot 48: REC over all weights costs ≈ 340 KB of one-shot channel-simulation
+  overhead against ≤ 208 KB ideal gain; slot 66: the per-weight-precision part (0.118 b/w diagonal) keeps ≤ 0.28 after
+  QAT (≤ 75 KB). Off-grid samples also need int8 kernels (hours). Below the 0.5 MB bar on every line; no job run.
+* Moving to the next family on my list (see slot file); no CPU used yet.
