@@ -28,3 +28,9 @@ script with a pre-registered kill line.
 3. Optimiser of the int4 stage (Muon vs sign/Adam updates near rounding thresholds), LR/batch retune.
 4. Training window length vs the coder's streaming positions (taken by slot 92).
 5. Hard-example / capacity-aware reweighting in the last epochs.
+
+## 2026-12-08T09:30Z — result: DEAD at the bar (exact arithmetic on existing runs, no job)
+Re-warm erases a cooled start in ≈ 0.15 epoch; QAT moves the weights 34 % (rel. L2) and keeps 32 % of the start's codes;
+int4 retains 80–88 % of the bf16 cooldown gain and the rest is the size term's byte trade. The QAT endpoint at matched
+bytes is path-independent. Notes: docs/notes/91-qat-branch-point.md. Optional ladder check (≈ 1 A100-h) in
+`exp/91-qat-branch-point:harness/slot91/submit91.sh`, not requested as needed.

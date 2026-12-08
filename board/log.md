@@ -6449,3 +6449,5 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   4e-3 (vs 68's k40-c128 at 5e-4). Config path CPU-tested (mlp_lift + mkcfg on the trunk milestone; opt.pt format matches).
   **Kill line (pre-registered):** with d = ΔCE + 16·Δbytes/(0.765·T), T = 12,458,841: dead if B1 and B2 are each not
   better than their reference by > 0.003 and B3 is not worse than k40-c128 by > 0.003.
+* Erratum (slot 91, same entry): the CE side of the λ trade is +0.0069 nats = +0.0100 bits/token ≈ +0.45 MB (p2l2x20,
+  gap 0.0412 → 0.0481), not +0.39 MB; against ≈ −0.98 MB of weight bytes the conclusion is unchanged.

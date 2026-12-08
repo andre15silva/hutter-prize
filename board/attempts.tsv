@@ -244,3 +244,4 @@ time_utc	group	id	saved_kb	basis	label
 2026-12-07T04:30Z	qat	80-b80wfin-b5h	427.8	measured	^slot 80 +428 KB (compressed; decode pending)
 2026-12-07T20:20Z	runtime	88-xover-b80wfin-b5h	0	extrapolated	
 2026-12-08T05:45Z	runtime	88-pgo-fresh-e-profile	-0.6	extrapolated	
+2026-12-08T09:30Z	explore	91-qat-branch-point	0	extrapolated	
