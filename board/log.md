@@ -6488,3 +6488,19 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * Also dead by reading (no job): size-term rate model vs NP2's real marginal cost (C1 = pooled order-0 code entropy, NP2
   within ≈ 2 % of that floor, slot 65). Theme verdict and residual ideas (QAT-phase Shampoo, λ schedule; both ≤ ~0.15 MB):
   docs/notes/92-context-match.md. No GPU request. CPU ≈ 1 core-hour.
+
+## 2026-12-08T13:40Z — slot 90 (fresh, round 5) — continuous corrections on frozen int4 codes: KILLED at both lines
+* Jobs 18650390 (cross-fitted K-FAC gains, `ana90.py`), 18650405 (smoke), 18650445 (α sweep), 18650659 (±α symmetry),
+  18650660 (activations float); 18650409 void (sbatch split the spec at commas). ≈ 4 core-h, no GPU. Code
+  `exp/90-gap-anatomy@6ede9eb` `harness/slot90/`; evidence `runs/90-gap/`; write-up `docs/notes/90-gap-anatomy.md`.
+* p2l2x20, slot 31's 4 true-weight gradient shards (1.01 M scored) + K-FAC. Cross-fitted K-FAC prediction (γ 0.01):
+  every weight free 0.704 bits/token, row scales 0.023, column scales 0.016, rank-1 adapters 0.031, rank-4 0.047.
+* Held-out validation (60 other documents, 132,914 scored, base 1.472820; paired noise ≈ ±0.0003): best row scales
+  −0.00021 (α 0.01), column scales −0.00094 (α 0.03), rank-1 −0.00017 (α 0.003), rank-4 never better, every weight free
+  −0.0010 (α 0.001). True curvature along these directions is 5–200× the K-FAC Fisher's; the same with activations in
+  float (activation quantizers off: base +0.0026, row-scale curve unchanged).
+* Noise-free extrapolation (gain ≈ S/2κ): row scales ≈ 0.0016, column scales ≈ 0.001–0.003, rank-1 ≈ 0.0002, every
+  weight free ≈ 0.007 bits/token. Kill line 1 met in substance (local fp freedom ≈ 10 % of the gap at most, for a full fp
+  copy); kill line 2 failed (rank-1: ΔS ≈ +144 KB at int8). The int4 point is locally near-stationary: the gap is
+  non-local, consistent with slot 72. Warning for all Fisher-guided methods on this model: second-order predictions
+  were 10–100× optimistic. Remnant (zero-byte scale retune on full-data gradients, ≤ 0.05–0.13 MB) not requested.
