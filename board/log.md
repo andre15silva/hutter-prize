@@ -6604,3 +6604,9 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   undoes most moves (mean |Δlog s| 0.0004).
 * Worth ≈ −10.6 KB at s = 0.734 (−7.3 KB at s = 0.5), 0 container bytes, 0 run time. Not exported; not worth a full build
   on its own. Closed. GPU this month (ours) ≈ 82 GPU-h equivalent incl. CPU.
+
+## 2026-12-10T15:30Z — lead — slot 80 candidate verified: round trip exact
+* Decompress job 18635280 (node223, -c 2, started 2026-12-08T15:02Z): exit 0, out 1,000,000,000 B, sha256 159b8535… =
+  enwik9 ⇒ **roundtrip=OK**. Wall 48.33 h; peak tree RSS 10,261,208 KB (9.79 GiB).
+* **S = 92,961,110 (−427,846 B vs cmix-neif 2.0) is now our best verified result**, replacing stk1 (93,190,774).
+  Award line still 506,044 B away. Run time: slot 88's projection (≈ 52.1 h, 95 % 50.0–54.3 h) stands.

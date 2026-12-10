@@ -20,8 +20,8 @@ billing rate (2 logical CPUs for ≈ 60 h).
 | Official awarded record (fx2-cmix-transformer, Jul 2026) | 100,424,672 | what the prize page shows |
 | **Best pending valid entry (cmix-neif 2.0, 30 Oct 2026)** | **93,388,956** | **the real number to beat**. Passed the committee's tests on 3 Dec and is open for public comment; the next award needs 1 % better. No better entry announced as of 7 Dec ([docs/community.md](docs/community.md)) |
 | Minimum for an award if that entry is accepted (−1 %) | 92,455,066 | |
-| **Our best, verified** | **93,190,774 (−198,182 B)** | `stk1` (slot 40: `p2l2x20` with its oscillating int4 codes frozen, then one epoch of upstream's low-learning-rate stage). Full compression (archive 89,407,434 B, compressor 3,783,340 B) and round-trip decompression exact (sha256 159b8535…), peak RSS 9.78 GiB; the extrapolation said −211 KB. Previous: `p2l2x20` 93,251,989 (−136,967 B), also verified. About 1/5 of the award margin |
-| **Slot 80 candidate, compressed (decode pending)** | **92,961,110 (−427,846 B)** | weight-decay-0 model + slot 40's finish + the combined candidate's CPU changes (slot 80). Archive 89,193,214 B, compressor 3,767,896 B: −139,896 B vs the combined candidate, predicted −130 KB (band −108…−146). Compress 48.65 h wall on our node (the combined candidate's took 61.44 h on another node: node-to-node noise dominates), peak RSS 9.78 GiB (10,260,016 KB; the limit is 10 GiB). Decompression running (Dec 7). About 46 % of the award margin; 506,044 B still to go |
+| Previous verified | 93,190,774 (−198,182 B) | `stk1` (slot 40: `p2l2x20` with its oscillating int4 codes frozen, then one epoch of upstream's low-learning-rate stage). Full compression (archive 89,407,434 B, compressor 3,783,340 B) and round-trip decompression exact (sha256 159b8535…), peak RSS 9.78 GiB; the extrapolation said −211 KB. Previous: `p2l2x20` 93,251,989 (−136,967 B), also verified. About 1/5 of the award margin |
+| **Our best, verified: slot 80 candidate** | **92,961,110 (−427,846 B)** | weight-decay-0 model + slot 40's finish + the combined candidate's CPU changes (slot 80). Archive 89,193,214 B, compressor 3,767,896 B: −139,896 B vs the combined candidate (predicted −130 KB, band −108…−146). **Round trip exact** (decompress Dec 10, sha256 159b8535…). Wall time on our nodes: compress 48.65 h, decompress 48.33 h; peak RSS 9.79 GiB (limit 10). Projected reference-machine time ≈ 52.1 h (slot 88; 95 % 50.0–54.3 h). About 46 % of the award margin; 506,044 B still to go |
 | **Slot 80 candidate, run time (slot 88, Dec 7–8)** | ≈ 52.1 h projected | Partial-run crossover against the published cmix-neif 2.0 build on the same pinned cores (4 nodes, 16 runs, identical bytes between copies): +2.85 % instructions (exact), ≈ +1.5 % cycles per instruction. Decompressor projected at **52.11 h (95 % interval 50.03–54.29 h)** against our ≤ 53.5 h rule and the 54.52 h limit: **inconclusive** by the pre-registered rule (other jobs on the nodes caused bursts of noise). A fresh PGO profile gave no resolved speed-up (cycles 0.984, interval 0.944–1.026); speculative batching (≈ 1.5–2 h) was costed but not built. 131 core-h |
 | **Combined candidate, round trip exact** | **93,101,006 (−287,950 B)** | `stk1` + no BITLSTM reset + half-size second cache on layer 12 (slot 50). Archive 89,316,982 B, compressor 3,784,024 B; predicted 93,081,000 (band 93,038,000–93,116,000). Decompression exact (Nov 30), peak RSS 9.78 GiB. Run time: **52.6 h projected, a PASS by the pre-registered rule (≤ 53.5 h), but low confidence**: +2.63 % instructions (exact), and in a same-node test two identical control runs differed by 21–36 % in cycles, so the projection's range is 45.7–61.7 h. A decisive timing is deferred to the final submission candidate. About 31 % of the award margin |
 | Baseline verified end to end on our cluster | 93,388,956 | our build compresses enwik9 to an archive **byte-identical** to the published one, and the published archive decompresses to enwik9 (59.9 h / 61.7 h on our slower nodes; peak memory 9.79 GiB) |
@@ -30,14 +30,14 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart of all 233 attempts, as KB of S saved versus cmix-neif 2.0, over time and by area. The best measured result is the slot 80 candidate at +428 KB (full compression; decompression running), 506 KB short of the award threshold at +934 KB; the best result with an exact round trip is the combined candidate at +288 KB. By area, retraining the transformer: 58 tried, 27 above zero; editing shipped weights: 25 tried, 1 above zero; spending run time: 28 tried, 7 above zero; fresh-context explorers: 122 tried, 15 above zero. 58 attempts lost more than 500 KB." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart of all 233 attempts, as KB of S saved versus cmix-neif 2.0, over time and by area. The best measured result is the slot 80 candidate at +428 KB (full compression and exact round trip), 506 KB short of the award threshold at +934 KB. By area, retraining the transformer: 58 tried, 27 above zero; editing shipped weights: 25 tried, 1 above zero; spending run time: 28 tried, 7 above zero; fresh-context explorers: 122 tried, 15 above zero. 58 attempts lost more than 500 KB." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
 better; the dashed line is the award). On the left, dots sit at the time the result came in; on the right, the same dots
 are grouped by area. **Filled blue** = measured on the full data; **hollow** = extrapolated from a slice, which can
 still move by tens of KB (`stk1` fell from +250 to +211 KB once scored with the real coder). The blue step line is the
-best measured result so far: +428 KB (the slot 80 candidate, full compression run; its decompression is running), 506 KB short of the award. Results worse than
+best measured result so far: +428 KB (the slot 80 candidate, full compression run, exact round trip), 506 KB short of the award. Results worse than
 −500 KB are clamped into the shaded band at the bottom. Most of the gain has come from the transformer; the CPU side added ≈ 90 KB through two changes ported from
 ex-girlfriend 2.0 (slot 42), and other CPU-side ideas sit at or below zero. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
 
@@ -61,7 +61,6 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
 
 | what | why | status |
 |---|---|---|
-| **Slot 80 candidate: decompression** (main line) | full compress finished Dec 7: **S = 92,961,110 (−427,846 B vs cmix-neif 2.0)**, inside the predicted band. Waiting for the round trip | decompress job 18635280, running since Dec 8 15:02 UTC on node223; ends ≈ Dec 10–11 |
 | Watching GPU runs live ([protocol §7](docs/protocol.md)) | a collapsed run was once visible after 3 minutes but caught after 16 epochs | watcher sweeps every run every 10 min (alarm-only) |
 
 ## Results so far
@@ -159,7 +158,7 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
    Every way to get a cheaper weight byte (code it better, pay once, replace it with run time, store more in it) is now closed
    at the 0.5 MB bar.
 
-Honest expectation today: the best measured result (slot 80, −0.43 MB, decode pending) is ≈ 46 % of the award margin;
+Honest expectation today: the best verified result (slot 80, −0.43 MB, round trip exact) is ≈ 46 % of the award margin;
 0.51 MB is still missing. Nothing measured so far shows a path to the rest. Round 3 of fresh explorers (slots 51–72)
 re-measured every load-bearing number we could doubt and all held; round 4 (slots 82–87) found the CPU side exhausted at
 the 0.3 MB bar. The one large measured gap left is the int4 rounding loss (≈ 3.2 MB, growing with training length), which

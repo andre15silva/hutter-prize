@@ -318,7 +318,7 @@
 <circle cx="345.5" cy="266.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>l3-stk1 (qat): +198 KB, measured - verified: stk1 +198 KB (full round trip)</title></circle>
 <circle cx="323.0" cy="245.1" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>l3-50-stk1-b5h (runtime): +288 KB, measured - combined +288 KB (round trip exact; time PASS by rule, low confidence)</title></circle>
 <circle cx="472.6" cy="312.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>83-cold-start (explore): +0 KB, measured</title></circle>
-<circle cx="536.4" cy="212.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>80-b80wfin-b5h (qat): +428 KB, measured - slot 80 +428 KB (compressed; decode pending)</title></circle>
+<circle cx="536.4" cy="212.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>80-b80wfin-b5h (qat): +428 KB, measured - verified: slot 80 +428 KB (round trip exact)</title></circle>
 <path d="M62.0,312.7 H103.1 V310.1 H122.9 V304.9 H205.3 V280.5 H323.0 V245.1 H536.4 V212.3 H582.0" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="103.1" cy="310.1" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
 <circle cx="122.9" cy="304.9" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
@@ -337,7 +337,7 @@
 <text x="201.3" y="159.5" font-size="11" text-anchor="start" fill="#52514e">verified: +137 KB (full round trip)</text>
 <line x1="146.0" x2="146.0" y1="278.1" y2="137.1" stroke="#8a8984" stroke-width="0.8"/>
 <text x="142.0" y="134.1" font-size="11" text-anchor="start" fill="#52514e">predicted: +126 KB (measured slope)</text>
-<circle cx="633.5" cy="212.3" r="4.1" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>80-b80wfin-b5h (qat): +428 KB, measured - slot 80 +428 KB (compressed; decode pending)</title></circle>
+<circle cx="633.5" cy="212.3" r="4.1" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>80-b80wfin-b5h (qat): +428 KB, measured - verified: slot 80 +428 KB (round trip exact)</title></circle>
 <circle cx="633.5" cy="266.2" r="4.1" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>l3-stk1 (qat): +198 KB, measured - verified: stk1 +198 KB (full round trip)</title></circle>
 <circle cx="633.5" cy="280.5" r="4.1" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>l3-p2l2x20 (qat): +137 KB, measured - verified: +137 KB (full round trip)</title></circle>
 <circle cx="633.5" cy="304.9" r="4.1" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>qat20-p2l2x (qat): +33 KB, measured</title></circle>
