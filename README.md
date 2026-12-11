@@ -30,16 +30,19 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart of all 233 attempts, as KB of S saved versus cmix-neif 2.0, over time and by area. The best measured result is the slot 80 candidate at +428 KB (full compression and exact round trip), 506 KB short of the award threshold at +934 KB. By area, retraining the transformer: 58 tried, 27 above zero; editing shipped weights: 25 tried, 1 above zero; spending run time: 28 tried, 7 above zero; fresh-context explorers: 122 tried, 15 above zero. 58 attempts lost more than 500 KB." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart titled 247 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 28 of 59 above zero; editing weights 1 of 25; spending more CPU time 7 of 30; fresh-eyes explorers 16 of 133." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
 better; the dashed line is the award). On the left, dots sit at the time the result came in; on the right, the same dots
-are grouped by area. **Filled blue** = measured on the full data; **hollow** = extrapolated from a slice, which can
-still move by tens of KB (`stk1` fell from +250 to +211 KB once scored with the real coder). The blue step line is the
-best measured result so far: +428 KB (the slot 80 candidate, full compression run, exact round trip), 506 KB short of the award. Results worse than
-−500 KB are clamped into the shaded band at the bottom. Most of the gain has come from the transformer; the CPU side added ≈ 90 KB through two changes ported from
-ex-girlfriend 2.0 (slot 42), and other CPU-side ideas sit at or below zero. Data: [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
+are grouped by area. **Filled blue** = measured on the full data; **hollow** = estimated from a slice (dashed rings:
+predicted or superseded), which can still move by tens of KB (`stk1` fell from +250 to +211 KB once scored with the real
+coder). The blue step line is the best measured result so far, with each step labelled in plain words: +428 KB (the
+slot 80 candidate, full compression run, exact round trip), 506 KB short of the award. Results worse than −500 KB sit
+in the shaded band at the bottom. Most of the gain has come from the transformer; the CPU side added ≈ 90 KB through two
+changes ported from ex-girlfriend 2.0 (slot 42), and other CPU-side ideas sit at or below zero. The chart is 16:9 with
+large type so it can be posted as an image (`docs/img/progress-{light,dark}.png`). Data:
+[board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
 
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
 recipe: a classical context-mixing compressor (the cmix lineage) plus a small transformer that was

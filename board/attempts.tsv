@@ -3,7 +3,7 @@
 #   85 KB per extra CPU-hour (what freeing an hour costs: slot 06, fxcm parse-only); changes that free time are not credited.
 # basis: measured = full data (all 487,298,491 transformer positions, exact container bytes);
 #   extrapolated = measured on a slice/prefix (C40 probe, 10 % coder prefix, GPU slices) and projected to the full stream.
-# label: usually empty. Only for the few points a reader must find (a new best, the current candidate), under ~40 characters.
+# label: usually empty. Only labels of record steps (rows that set a new best measured result) are drawn, in plain English, under ~35 characters.
 #   A leading "^" puts it above the dot, "<" left of it (it may float up with a leader line); without a prefix it goes
 #   right of the dot. Labels that would overlap are dropped, and over 48 characters are cut (prefixed) or not drawn
 #   (plain: a note). The best measured result is labelled automatically. Render the chart and look at it before committing.
@@ -123,7 +123,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-23T12:24Z	explore	32-blockdesign-insert-sconv	-7	extrapolated	
 2026-11-23T12:24Z	explore	32-blockdesign-insert-canon	0	extrapolated	
 2026-11-23T14:30Z	qat	28-p512-e16	-1007	extrapolated	
-2026-11-23T23:16Z	qat	l3-p2l2x20	137	measured	<verified: +137 KB (full round trip)
+2026-11-23T23:16Z	qat	l3-p2l2x20	137	measured	longer quantization-aware training
 2026-11-24T04:05Z	qat	34-tokenizer-U1	-700	extrapolated	
 2026-11-24T12:10Z	explore	35-gptq-latent	-4130	extrapolated	
 2026-11-24T10:45Z	explore	36-cm3r20	2.5	extrapolated	
@@ -226,7 +226,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-11-26T13:40Z	explore	77-weight-free-encoder	-115895	extrapolated	
 2026-11-26T10:19Z	explore	78-paired-layers	0	extrapolated	
 2026-11-29T13:38Z	qat	l3-stk1	198.2	measured	<verified: stk1 +198 KB (full round trip)
-2026-11-28T16:02Z	runtime	l3-50-stk1-b5h	288.0	measured	^combined +288 KB (round trip exact; time PASS by rule, low confidence)
+2026-11-28T16:02Z	runtime	l3-50-stk1-b5h	288.0	measured	frozen 4-bit weights + CPU tweaks
 2026-11-30T09:30Z	explore	79-layer-experts	-3	extrapolated	
 2026-12-04T17:00Z	explore	82-trigger-recall	0	extrapolated	
 2026-12-04T17:00Z	explore	84-repeat-residual	0	extrapolated	
@@ -241,7 +241,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-12-05T07:30Z	qat	80-b80qw	215	extrapolated	
 2026-12-05T07:30Z	qat	80-b80w	283	extrapolated	^wd 0 QAT: +283 KB (before finish)
 2026-12-05T06:55Z	qat	80-b80w-fin	328.2	extrapolated	^b80w + finish: +328 KB (L1 slope)
-2026-12-07T04:30Z	qat	80-b80wfin-b5h	427.8	measured	<verified: slot 80 +428 KB (round trip exact)
+2026-12-07T04:30Z	qat	80-b80wfin-b5h	427.846	measured	no weight decay while training the 4-bit model
 2026-12-07T20:20Z	runtime	88-xover-b80wfin-b5h	0	extrapolated	
 2026-12-08T05:45Z	runtime	88-pgo-fresh-e-profile	-0.6	extrapolated	
 2026-12-08T09:30Z	explore	91-qat-branch-point	0	extrapolated	
