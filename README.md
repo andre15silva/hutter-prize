@@ -44,6 +44,18 @@ changes ported from ex-girlfriend 2.0 (slot 42), and other CPU-side ideas sit at
 large type so it can be posted as an image (`docs/img/progress-{light,dark}.png`). Data:
 [board/attempts.tsv](board/attempts.tsv). Chart: `python3 harness/analysis/plot_progress.py`.
 
+### The same attempts, against what they cost
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-compute-dark.svg">
+  <img src="docs/img/progress-compute-light.svg" alt="Four panels with the same y axis (KB saved vs cmix-neif 2.0) and the best measured result as a step line, against (a) calendar time, (b) cumulative GPU-hours, about 1,105 in total (736 A100-h plus 5,915 CPU core-h at 1/16), (c) cumulative LLM tokens of all agents, 3.2 billion, and (d) number of experiments, 247. The best result is +428 KB; the award line is +934 KB." width="880">
+</picture>
+
+Most agent tokens were spent in the first ten days (2.9 of 3.2 B by Nov 28), when the swarm was widest; the last two
+steps (+288 → +428 KB) came mostly from GPU training. Data: [board/compute_series.tsv](board/compute_series.tsv)
+(`python3 harness/analysis/compute_series.py`: our Slurm jobs by working directory, tokens from the agent
+transcripts). Chart: `python3 harness/analysis/plot_compute.py`.
+
 The prize page lags reality. Since July 2026 a dozen entries have appeared, all following the same
 recipe: a classical context-mixing compressor (the cmix lineage) plus a small transformer that was
 **pretrained offline on enwik9 itself** and is shipped inside the programs (so its weights are
