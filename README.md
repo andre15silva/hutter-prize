@@ -51,8 +51,8 @@ large type so it can be posted as an image (`docs/img/progress-{light,dark}.png`
   <img src="docs/img/progress-compute-light.svg" alt="Four panels with the same y axis (KB saved vs cmix-neif 2.0) and the best measured result as a step line, against (a) calendar time, (b) cumulative GPU-hours, about 1,105 in total (736 A100-h plus 5,915 CPU core-h at 1/16), (c) cumulative LLM tokens of all agents, 3.2 billion, and (d) number of experiments, 247. The best result is +428 KB; the award line is +934 KB." width="880">
 </picture>
 
-Most agent tokens were spent in the first ten days (2.9 of 3.2 B by Nov 28), when the swarm was widest; the last two
-steps (+288 → +428 KB) came mostly from GPU training. Data: [board/compute_series.tsv](board/compute_series.tsv)
+Most agent tokens were spent in the first ten days (2.9 of 3.2 B by Nov 28), when the swarm was widest. The last step
+(+288 → +428 KB) cost ≈ 0.13 B tokens and ≈ 86 GPU-h, mostly one GPU training run. Data: [board/compute_series.tsv](board/compute_series.tsv)
 (`python3 harness/analysis/compute_series.py`: our Slurm jobs by working directory, tokens from the agent
 transcripts). Chart: `python3 harness/analysis/plot_compute.py`.
 
