@@ -6610,3 +6610,10 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   enwik9 ⇒ **roundtrip=OK**. Wall 48.33 h; peak tree RSS 10,261,208 KB (9.79 GiB).
 * **S = 92,961,110 (−427,846 B vs cmix-neif 2.0) is now our best verified result**, replacing stk1 (93,190,774).
   Award line still 506,044 B away. Run time: slot 88's projection (≈ 52.1 h, 95 % 50.0–54.3 h) stands.
+
+## 2026-12-11T12:00Z — lead — proposed: training-length scaling law (not started)
+* Budget: ≈ 76 of ≈ 100 GPU-h used in the last 30 days on 2026-371; ≈ 24 left; ≈ 70 free from ≈ Jan 3.
+* Slot 68's "≈ 0.2 MB per doubling" is a straight-line extrapolation (3 points per rung, 3 doublings out; rungs disagree
+  r 0.53 vs 0.31). Before anyone asks for a ≈ 500 GPU-h run, fit a real law: rungs k40/k20/k10 to 512–1,024 epochs, QAT at
+  every octave, 2 seeds, joint fit in size and epochs, one pre-registered held-out point (k10 @ 512). ≈ 40–60 GPU-h.
+  Awaiting the owner's go; README "What is next" item 9.

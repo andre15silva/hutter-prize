@@ -157,6 +157,19 @@ paid for twice in the score). The best of them is cmix-neif 2.0. See [docs/rules
      need 100–190 M rows to pull ahead; the encoder has 15–30 M. +0.7…+2.7 MB.
    Every way to get a cheaper weight byte (code it better, pay once, replace it with run time, store more in it) is now closed
    at the 0.5 MB bar.
+9. **Proposed, not started (Dec 11): a proper training-length scaling law before any big training run.** The only lever
+   left is more training (slot 68: ≈ 0.2 MB per doubling of epochs, range 0.05–0.47 MB, ≈ 500 A100-h for the first
+   doubling, less for each next one; reaching the award line would take ≈ 3 doublings ≈ 3,500 A100-h). That estimate is a
+   straight line through 3 points per rung, stretched 3 doublings (128 → ≈ 1,000 epochs); the two rungs disagree at the far
+   end (r 0.53 vs 0.31), which is most of the range. Plan (≈ 40–60 GPU-h):
+   * train the ladder rungs (k40, k20, k10) to 512 epochs, and k40/k20 to 1,024, so the data reaches the real regime;
+   * QAT at every octave (16 … 1,024) and measure the post-QAT loss, the quantity that matters;
+   * 2 seeds for error bars;
+   * fit a joint loss law in model size and epochs (start from the data-constrained form of Muennighoff et al. 2023);
+   * validate by pre-registering a prediction for a held-out point (k10 at 512 epochs) before running it.
+   Decision it settles: if the law gives ≥ 0.5 MB per doubling, ask the owner for a big run; if ≈ 0.2 MB, don't spend
+   the ≈ 500 GPU-h. It also gives a yardstick for quantisers that keep more of what training adds (see slot 68's "what
+   would reopen it"). Timing: k40 first (≈ 10 GPU-h) to build and debug the pipeline; the rest after ≈ Jan 3 (see Compute).
 
 Honest expectation today: the best verified result (slot 80, −0.43 MB, round trip exact) is ≈ 46 % of the award margin;
 0.51 MB is still missing. Nothing measured so far shows a path to the rest. Round 3 of fresh explorers (slots 51–72)
@@ -184,3 +197,8 @@ GPU-h per week); both have closed. Since Dec 4 they use the group allocation `be
 ≈ 100 GPU-h per month. CPU core-hours count at 1/16 GPU-h; a full compression run pins one physical core (2 logical CPUs, ≈ 60 h on our nodes) and costs ≈ 7.5 GPU-h; runs before Dec 5
 reserved 4 logical CPUs (≈ 15 GPU-h each). Model training uses A100 GPUs.
 Usage is tracked in [docs/compute.md](docs/compute.md).
+
+**Budget on Dec 11 (rolling 30 days, our jobs only):** ≈ 76 of ≈ 100 GPU-h used (51.9 GPU-h on GPUs + 382 CPU core-h ≈
+23.9), so ≈ 24 left. Most of it (46.4) is slot 80's training on Dec 4, which leaves the window around Jan 3; ≈ 70 GPU-h
+are free from then. The account as a whole is over its 2,000 h/month allocation because of other projects on it, so our
+jobs may queue at lower priority.
