@@ -6617,3 +6617,12 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   r 0.53 vs 0.31). Before anyone asks for a ≈ 500 GPU-h run, fit a real law: rungs k40/k20/k10 to 512–1,024 epochs, QAT at
   every octave, 2 seeds, joint fit in size and epochs, one pre-registered held-out point (k10 @ 512). ≈ 40–60 GPU-h.
   Awaiting the owner's go; README "What is next" item 9.
+
+## 2026-12-22T09:00Z — lead — idea swarm (slot 96): 72 ideas → 36 triaged → short list; nothing reaches the award
+* One workflow, 35 agents (12 generator lenses, dedup vs all slots, estimator + red team per batch of 4, 3 judges, lead
+  synthesis), ≈ 4.9 M agent tokens, 0 jobs. Report: docs/notes/96-idea-swarm/README.md; full table: triage.json.
+* Result: expected ≈ 60 KB from the short list + CPU bank, ≈ 150 KB if every central estimate holds, ≈ 300 KB at every
+  high end; the award needs 506 KB. The only 0.2 MB lever is still a training doubling (item 9).
+* Short list (first tests): I31 H200 throughput check (0.2 GPU-h, needs the owner's Hopper session), I36 weight nowcast
+  (0.2), I08 KDA-gate GL(64) gauge fix (CPU screen, then ≈ 7 GPU-h), I30 frz2 + fp32 on b80w (6.4), I15 QAT update rule
+  (Jan, ≈ 8). CPU bank I34 (rANS recode, census incomes, dead code, scale refit: ≈ 45 KB). Not started; awaiting go.

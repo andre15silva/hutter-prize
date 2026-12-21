@@ -193,6 +193,12 @@ the 0.3 MB bar. The one large measured gap left is the int4 rounding loss (≈ 3
 every quantiser change so far has failed to recover after retraining. With ≈ 100 GPU-h per month, broad GPU screens are
 no longer affordable; new ideas must first pass a CPU or arithmetic test. A decisive timing only matters for a candidate
 that clears the award line, so it is deferred until one does.
+10. **Idea swarm (slot 96, Dec 22): 72 new ideas, 36 triaged, none reaches the award.** One workflow of 35 agents
+   (12 idea lenses, dedup against every slot, an estimate and a red team per idea, three judges); 0 jobs. Expected
+   ≈ 60 KB from the short list, ≈ 150 KB if every central estimate holds. Short list: an H200 throughput check and a
+   weight-nowcast check (0.2 GPU-h each; they price a training doubling), a missed exact symmetry in the KDA gates
+   (CPU screen, then ≈ 7 GPU-h), one more frozen epoch + fp32 on the slot 80 model (6.4 GPU-h), and a CPU bank of
+   measured crumbs (≈ 45 KB). Report: [docs/notes/96-idea-swarm/](docs/notes/96-idea-swarm/README.md). Not started.
 
 ## How the project is organised
 
