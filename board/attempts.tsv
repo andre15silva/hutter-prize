@@ -257,3 +257,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-12-08T16:05Z	qat	89-srefit	438.4	extrapolated	
 2026-12-22T11:05Z	explore	98-gate-gauge	-47	extrapolated	
 2026-12-22T11:05Z	explore	98-gate-rank32	-1058	extrapolated	
+2026-12-22T14:00Z	posthoc	97-rans-recode	455.494	extrapolated	slot 80 + rANS weight recode (exact bytes, full run pending)
+2026-12-22T14:00Z	explore	97-dead-code	0.25	extrapolated	
+2026-12-22T14:00Z	explore	97-census-incomes	-10	extrapolated	
+2026-12-22T14:00Z	explore	97-prl	-1	extrapolated	

@@ -30,7 +30,7 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart titled 249 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 28 of 59 above zero; editing weights 1 of 25; spending more CPU time 7 of 30; fresh-eyes explorers 16 of 135." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart titled 253 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 28 of 59 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 17 of 138." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
@@ -201,6 +201,8 @@ that clears the award line, so it is deferred until one does.
    measured crumbs (≈ 45 KB). Report: [docs/notes/96-idea-swarm/](docs/notes/96-idea-swarm/README.md). Started Dec 22 as
    slots 97–99. **98 (gate symmetry): closed on CPU, 0 GPU-h** — today's gate codes are sparse in their own basis and
    any gauge makes them dense, so it costs bytes (best +38 KB per copy); cutting gate rank to 32 costs 6× break-even.
+   **97 (small savings): one banked** — a better entropy coder for the weights (rANS) saves **27,648 B** exactly
+   (S 92,933,462 once a full run confirms it); removing unused code (≈ 0.25 KB), census incomes and PRL lose or tie.
 
 ## How the project is organised
 

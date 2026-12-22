@@ -275,7 +275,8 @@ def render(rows, mode):
         text(cx, FY1 + 60, f"{npos} of {len(rs)} > 0", 14, th["text2"], "middle")
 
     # --- footer
-    text(ML - 50, H - 16, f"Each dot is one experiment designed, run and scored by Claude Code agents, Nov 18 – Dec 10, "
+    tlast = max(r["t"] for r in rows)
+    text(ML - 50, H - 16, f"Each dot is one experiment designed, run and scored by Claude Code agents, Nov 18 – {tlast:%b} {tlast.day}, "
          f"2026; {nmeas} measured on all of enwik9. Self-measured on our cluster; not yet submitted.", 14, th["muted"])
     o.append("</svg>")
     return "\n".join(o)

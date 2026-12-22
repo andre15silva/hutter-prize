@@ -6646,3 +6646,15 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   8–61 KB; score post-hoc code changes on the real container. Per-family trees on today's container: untested.
 * 7.3 core-h (jobs 18816798, …831, …843, …905, …932, …975). Branch exp/98-kda-gate-gauge @ 3899bc0;
   docs/notes/98-kda-gate-gauge.md there.
+
+## 2026-12-22T14:00Z — slot 97 (crumbs bank, I34) — rANS recode banked (−27,648 B, full run pending); rest killed
+* (a) Lanning's row-predicted rANS on b80w_fin: container 3,469,278 → 3,453,325 (−15,953 per copy); reader code +2.1 KB
+  in each program ⇒ comp9 3,754,078, archive9 89,179,384 (slot 80 payload reassembled) ⇒ **S 92,933,462 (−27,648 B vs
+  slot 80; −455,494 vs cmix-neif 2.0)**. Exact: native tensor dump identical; build without the flag = slot 80 comp9
+  byte for byte; 20.04 M prefix encode matches slot 88's L1 at all 400 checkpoints; prefix decode exact; the real
+  archive9 decoded 19.75 MB exactly. Needs the next full verification run.
+* (b) never-executed code: only ≈ 0.25 KB of S is truly removable (the rest runs later or in rare cases) ⇒ killed (< 3 KB).
+* (c) census incomes: the coder spends 8.96 bits/value; slot 74's model costs more on every field (≈ +10 KB) ⇒ killed.
+* (d) slot 89 refit exported (+ rANS: hybrid 3,453,265 B, exact) for the next run; PRL −39 B on a 35 M prefix for
+  ≈ +1 KB of program ⇒ dropped; IND needs 192 MB of tables + time ⇒ not a crumb.
+* 22.3 core-h (≈ 1.4 GPU-h eq.). Branch exp/97-crumbs-bank @ c3110c5 (flag HP97_RANS); bundled-run plan in its slot file.
