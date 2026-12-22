@@ -30,7 +30,7 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart titled 253 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 28 of 59 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 17 of 138." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart titled 254 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 29 of 60 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 17 of 138." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
@@ -203,6 +203,9 @@ that clears the award line, so it is deferred until one does.
    any gauge makes them dense, so it costs bytes (best +38 KB per copy); cutting gate rank to 32 costs 6× break-even.
    **97 (small savings): one banked** — a better entropy coder for the weights (rANS) saves **27,648 B** exactly
    (S 92,933,462 once a full run confirms it); removing unused code (≈ 0.25 KB), census incomes and PRL lose or tie.
+   **99 (one more frozen epoch, then the fp32 epoch): passes, narrowly** — strict −0.00049 bits/token for +2.6 KB of
+   container ⇒ ≈ −17 KB (−10 KB at the lower pass-through); 7 GPU-h. Together with 97: projected S ≈ 92.917 M, to be
+   confirmed by one bundled full run.
 
 ## How the project is organised
 

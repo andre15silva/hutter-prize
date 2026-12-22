@@ -6658,3 +6658,12 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * (d) slot 89 refit exported (+ rANS: hybrid 3,453,265 B, exact) for the next run; PRL −39 B on a 35 M prefix for
   ≈ +1 KB of program ⇒ dropped; IND needs 192 MB of tables + time ⇒ not a crumb.
 * 22.3 core-h (≈ 1.4 GPU-h eq.). Branch exp/97-crumbs-bank @ c3110c5 (flag HP97_RANS); bundled-run plan in its slot file.
+
+## 2026-12-22T19:30Z — slot 99 (frz2 + fp32 on b80w, I30) — passes its line, narrowly
+* b80w → frz1 → frz2 → fp32: strict 1.4085185 vs b80w_fin 1.4090081 (ΔCE −0.00049; line −0.0004); NP2 3,471,874 B
+  (+2,596) ⇒ **ΔS −16.7 KB at s 0.734, −9.7 KB at s 0.5** (line −5 KB). frz2 alone ≈ b80w_fin (+0.00006); the fp32
+  epoch on top adds −0.00055. Single run, paired comparison (same frz1 state, same fp32 order); margin 0.00009.
+* GPU: jobs 18816679 (frz2, 1.98 GPU-h) + 18816680 (fp32, 5.00) + exports ≈ 7.05 GPU-h eq of the 7.5 cap.
+* Container for the next full run: $HP_WORK/runs/99-frz2fp32/b80w_frz2_fin/export_np2w/container.np2.c5 (sha256 573be788…).
+  Open item: the build's FX_WEIGHTS_FNV fingerprint must be recomputed by the build tooling (plain FNV-1a over the file
+  does not reproduce b80w_fin's value). Branch exp/99-frz2-fp32 @ 6459f49; kill line pushed in b9ad51d before any job.
