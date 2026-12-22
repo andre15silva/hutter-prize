@@ -19,7 +19,7 @@ JOB="${SLURM_JOB_ID:-manual$$}"
 : "${ARM:?}" "${PARENT_ARM:?}" "${PKGROOT:?}"
 PLAN="${PLAN:-16}"; STOP="${STOP:-2}"; LR="${LR:-1e-7}"; FINAL_MULT="${FINAL_MULT:-1e-8}"
 # slot 80: own run tree (slot 40: runs/40-fp32/$ARM)
-A="$HP_WORK/runs/80-bundle/$ARM"; RUN="$A/jobs/$JOB"
+A="$HP_WORK/runs/${FIN_RUNS:-80-bundle}/$ARM"; RUN="$A/jobs/$JOB"
 source "$HPG/qgap/lib.sh"
 mkdir -p "$RUN/logs" "$A/watch"
 T_END="$(hp_t_end)"

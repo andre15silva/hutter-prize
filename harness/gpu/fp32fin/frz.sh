@@ -18,7 +18,7 @@ JOB="${SLURM_JOB_ID:-manual$$}"
 : "${PARENT_ARM:?}" "${PKGROOT:?}" "${FREEZE_NPZ:?}"
 EM="${EPOCHS_MORE:-1}"; ARMS="${ARMS:-ctl frz}"
 # slot 80: own run tree (slot 40: runs/40-fp32/frz)
-B="$HP_WORK/runs/80-bundle/frz"; RUN="$B/jobs/$JOB"; RUN0="$RUN"
+B="$HP_WORK/runs/${FIN_RUNS:-80-bundle}/frz"; RUN="$B/jobs/$JOB"; RUN0="$RUN"
 source "$HPG/qgap/lib.sh"
 mkdir -p "$RUN/logs"
 date -u +%FT%TZ; hostname; nvidia-smi; cat "$HPG/../VERSION" 2>/dev/null
