@@ -140,6 +140,25 @@ float Mixer::Mix() {
   return p_;
 }
 
+#if HP97_PRL
+// Slot 97: cmix-wolf P14's PRL lever (port of Z's h3_prl_patch_20260926; cmix-wolf-2 src/mixer/mixer.cpp,
+// GPL-3.0): a row that has seen few updates keeps a high step even after the mixer's global step schedule has
+// decayed: decay = max(global(steps_), row(n)), row(n) = 1.0 / 0.7 / 0.3 / floor at n < 1k / 5k / 25k / else.
+static inline void PrlDecay(ContextData* data, float* decay) {
+  const uint32_t n = data->n;
+  data->n = n + 1u;
+  float rd = mixdecay::kFinal;
+  if (n < 25000u) {
+    rd = 0.3f;
+    if (n < 5000u) {
+      rd = 0.7f;
+      if (n < 1000u) rd = 1.0f;
+    }
+  }
+  if (rd > *decay) *decay = rd;
+}
+#endif
+
 void Mixer::Perceive(int bit) {
   ContextData* primed = primed_data_;
   primed_data_ = nullptr;
@@ -162,9 +181,16 @@ void Mixer::Perceive(int bit) {
       return;
   }
    // ++data->steps;
+#if HP97_PRL
+  ContextData* data = primed ? primed : GetContextData();
+  PrlDecay(data, &decay);
+  update = decay * update;
+  update *= mxlr_g_;
+#else
   update = decay * update;
   update *= mxlr_g_;
   ContextData* data = primed ? primed : GetContextData();
+#endif
 
   mixw_t* const weights = &data->weights[0];
   const float* const inputs = &inputs_[0];
@@ -265,9 +291,16 @@ bool Mixer::BankPrepUpdate(int bit, float* update_out) {
   if(fabsf(update)<0.000000000005f && extra_inputs_size_>0) {
       return false;
   }
+#if HP97_PRL
+  bank_data_ = primed ? primed : GetContextData();
+  PrlDecay(bank_data_, &decay);
+  update = decay * update;
+  update *= mxlr_g_;
+#else
   update = decay * update;
   update *= mxlr_g_;
   bank_data_ = primed ? primed : GetContextData();
+#endif
 
   *update_out = update;
   return true;

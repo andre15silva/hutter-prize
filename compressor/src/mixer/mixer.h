@@ -32,6 +32,9 @@ struct ContextData {
   ContextData& operator=(ContextData&&) = default;
   //unsigned long long steps;
   arena_row_t weights, extra_weights;
+#if HP97_PRL
+  uint32_t n = 0;   // slot 97 / cmix-wolf PRL: updates applied to this row (never reset)
+#endif
 
 };
 
