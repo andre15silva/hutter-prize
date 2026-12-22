@@ -33,5 +33,49 @@ no full compress or decompress run (the lead bundles one verification run).
   without a build of the stripped program for the bundled run.
 * Compute cap 48 core-h on berzelius-2026-371 (CPU partition), every job id logged here.
 
-## Jobs
-(filled in as they run)
+## Results so far (2026-12-22)
+### (a) rANS recode of b80w_fin — exact bytes
+* Container (job 18816721, `harness/slot97/pack_a.sbatch`): NP2 3,469,278 B (sha256 11bcf1d7…) → chained rANS
+  **3,453,325 B (−15,953 per copy)**, sha256 ff6839e9…, FNV 0x82575f71249ba247; 86 matrices in the rANS stream
+  (Lanning's 2.0 run replaced 73). Python round trip rebuilds the NP2 file byte for byte; **native round trip EXACT**:
+  our loader built for NP2 and with `-DHP42… -DHP97_RANS=1` dumps all 597 tensors identically (43,058,716 B, sha256
+  13412674…). File: `$HP_WORK/runs/97-crumbs/a-b80wfin/hybrid.c5`.
+* Release build 18816810 (`builds/97-rel-rans`, rev 500e542, HP42 switches + `-DHP97_RANS=1`): **comp9 3,754,078 B
+  (−13,818)**: program 214,256 (+2,135), decoder part 186,713 (+2,123), container −15,953.
+* Control build 18816793 (`builds/97-rel-ctl`, same rev, switches off except HP42): comp9 3,767,896 B, sha256
+  534ce975… = the slot 80 candidate's comp9, so the guarded patches are byte-neutral when off.
+* Archive reassembled from the slot 80 archive's payload (`harness/slot97/reassemble.py`; the same tool reproduces the
+  slot 80 archive byte for byte from its comp9): **archive 89,179,384 B (−13,830)** ⇒ **S 92,933,462, ΔS −27,648 B**
+  (conditional on the payload being unchanged, which holds when the decoded weights are identical; prefix runs below).
+
+### (c) census incomes re-priced — KILLED (< 8 KB)
+Job 18816799 (`harness/slot97/census_reprice.py` on the slot 80 L1 dump of 18599029). The census line is stream
+bytes 3,743,139–13,023,913 (CPU-only, 1,394,903 B coded). 142,842 income bracket tokens `kr/o`; the coder spends
+**8.96 bits per position o (+ its TAB)**, i.e. 2.3 bits *below* uniform-in-2,500 (11.29): the CM/PPMd contexts of the
+census line already take more than the interpolation structure offers. Slot 74's structured model priced against what
+the coder spends (136,907 tokens matched to their pages by the 4-tuple of positions, 95.8 %):
+
+| field | coder bits/o | structured (lognormal f prior) | Δ if the coder were replaced |
+|---|---:|---:|---:|
+| household | 9.45 | 9.97 | +2.2 KB (worse) |
+| family | 9.04 | 9.74 | +3.0 KB |
+| male | 9.12 | 9.67 | +2.4 KB |
+| female | 8.97 | 9.53 | +2.4 KB |
+
+Replacing the position coding loses ≈ 10 KB; the best static mixture of coder and structured model (λ fitted on
+one half of the records, scored on the other) saves **0.2–0.7 KB**. Below the 8 KB kill line: killed. (The male/female
+f prior is not fitted; household/family use slot 74's priors.)
+
+## Jobs (berzelius-2026-371, CPU partition)
+| job | what | CPUs × wall |
+|---|---|---|
+| 18816721 | (a) pack + round trips | 1 × 0:07 |
+| 18816732, 18816799 | (c) census re-pricing | 2 × 0:01 each |
+| 18816793 | control release build (HP42 only) | 4 × 0:06 |
+| 18816794 | coverage build, failed at the cut guard (instrumentation takes addresses) | 4 × 0:01 |
+| 18816809 | L1 build with PRL | 4 × 0:07 |
+| 18816810 / 18816811 | (a) release / L1 builds with HP97_RANS | 4 × 0:07 each |
+| 18816835 | coverage L1 build (exp/97-cov-tmp@0f123c8: guard off, never shipped) | 4 |
+| 18816850 / 18816851 | (a) prefix encode / decode, STOP 20,042,800 | 2 |
+| 18816852 | (a) real reassembled archive9, 80 min prefix decode vs encoder stream | 2 |
+| 18816853 | (d) PRL prefix encode, STOP 35,074,900 vs slot 88's B runs | 2 |
