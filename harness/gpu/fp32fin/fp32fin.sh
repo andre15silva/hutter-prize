@@ -51,7 +51,7 @@ if [ "${WATCH_SIDECAR:-1}" = 1 ] && [ -s "$HP_REPO/harness/gpu/watch/watch.py" ]
   ( cd "$A" && WATCH_OCC_PY="$HP_PY" "$HP_PY" "$HP_REPO/harness/gpu/watch/watch.py" sidecar "$A" ${WATCH_REF:+--ref "$WATCH_REF"} \
       --interval 60 --mode "${WATCH_MODE:-alarm}" > "$RUN/logs/watch.log" 2>&1 ) & WS=$!
 fi
-hp_stage train-1 "$(( $(hp_left) - 300 ))s" bash "$HPG/trun.sh" "$NGPU" "$HPG/fp32fin/rx3a_stop.py" "$A/cfg.json"
+hp_stage train-1 "$(( $(hp_left) - ${TRAIN_RESERVE_S:-300} ))s" bash "$HPG/trun.sh" "$NGPU" "$HPG/fp32fin/rx3a_stop.py" "$A/cfg.json"
 [ -n "$WS" ] && kill "$WS" 2>/dev/null
 grep -h "^EVAL\|STATE saved\|rank check\|loaded\|mixed precision\|Error\|error" "$RUN/logs/train-1.log" | tail -n 30
 # final model of the arm = the epoch-STOP milestone (rx3a saves model.tch again after the loop: identical state)
