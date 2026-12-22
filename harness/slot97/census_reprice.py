@@ -137,8 +137,9 @@ def main():
         key[k].append(p)
     # per-field accumulators: name -> [n, C_o, C_struct(uniform f), C_struct(lognormal f)]
     acc = defaultdict(lambda: np.zeros(4))
+    pairs = []   # (record index, coder bits, structured bits uniform-f, structured bits lognormal) of priced tokens
     matched = unmatched = ambiguous = 0
-    for r in recs:
+    for ri, r in enumerate(recs):
         os_ = tuple(t[1] for t in r)
         cand = key.get(os_)
         if not r:
@@ -161,8 +162,8 @@ def main():
                 if v < 10000 or N < 2:
                     a[2] += t[2]; a[3] += t[2]; continue
                 L, W = br_of(v, HH_BR)
-                a[2] += struct_cost(v, L, W, N, None)
-                a[3] += struct_cost(v, L, W, N, 0.1)
+                s1, s2 = struct_cost(v, L, W, N, None), struct_cost(v, L, W, N, 0.1)
+                a[2] += s1; a[3] += s2; pairs.append((ri, t[2], s1, s2))
             else:
                 # earnings brackets are 2,500 wide below $50,000: the census bracket is the token's bracket.
                 # N (full-time workers of that sex) is not in the text: f prior lognormal around rel * P.
@@ -170,8 +171,8 @@ def main():
                     a[2] += t[2]; a[3] += t[2]; continue
                 L, W = v // 2500 * 2500, 2500
                 N = max(2, P)
-                a[2] += struct_cost(v, L, W, N, 0.02, prior_N=P)
-                a[3] += struct_cost(v, L, W, N, 0.01, prior_N=P)
+                s1, s2 = struct_cost(v, L, W, N, 0.02, prior_N=P), struct_cost(v, L, W, N, 0.01, prior_N=P)
+                a[2] += s1; a[3] += s2; pairs.append((ri, t[2], s1, s2))
     print(f'tokens matched to a page {matched:,}, unmatched {unmatched:,}, ambiguous {ambiguous:,}')
     tot = np.zeros(4)
     for nm in ('HH', 'FAM', 'M', 'F'):
@@ -185,6 +186,24 @@ def main():
     print(f'ALL  n={int(tot[0]):6,d}  saved {(tot[1] - tot[2]) / 8:,.0f} B (uniform-f prior) / {(tot[1] - tot[3]) / 8:,.0f} B '
           f'(lognormal prior), on {tot[0] / max(ntok, 1) * 100:.1f} % of the income tokens; scaled to all tokens '
           f'{(tot[1] - tot[3]) / 8 * ntok / max(tot[0], 1):,.0f} B')
+
+    # Static linear mixture of the two distributions at the coded symbol (a valid distribution over o):
+    # P = lam * 2^-C + (1 - lam) * 2^-S.  lam fitted on even records, scored on odd records (and vice versa).
+    q = np.array(pairs)
+    for col, nm in ((2, 'uniform-f'), (3, 'lognormal')):
+        lams = np.linspace(0.0, 1.0, 101)
+        def cost(sel, lam):
+            return float(-np.log2(lam * 2.0 ** -q[sel, 1] + (1 - lam) * 2.0 ** -q[sel, col]).sum())
+        out = 0.0
+        for fit, ev in ((q[:, 0] % 2 == 0, q[:, 0] % 2 == 1), (q[:, 0] % 2 == 1, q[:, 0] % 2 == 0)):
+            lam = min(lams, key=lambda l: cost(fit, l))
+            out += q[ev, 1].sum() - cost(ev, lam)
+            print(f'mixture ({nm}): lambda fitted {lam:.2f}')
+        print(f'mixture ({nm}) coder + structured, held-out halves: saved {out / 8:,.0f} B on {len(q):,} priced tokens '
+              f'(scaled to all income tokens {out / 8 * ntok / len(q):,.0f} B)')
+    # per-token: how often the coder beats the structured model
+    print(f'tokens where the coder is cheaper than the structured model: {np.mean(q[:, 1] < q[:, 3]) * 100:.1f} %; '
+          f'coder bits quartiles {np.percentile(q[:, 1], [25, 50, 75])}, structured {np.percentile(q[:, 3], [25, 50, 75])}')
 
 
 if __name__ == '__main__':
