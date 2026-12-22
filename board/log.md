@@ -6667,3 +6667,15 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * Container for the next full run: $HP_WORK/runs/99-frz2fp32/b80w_frz2_fin/export_np2w/container.np2.c5 (sha256 573be788…).
   Open item: the build's FX_WEIGHTS_FNV fingerprint must be recomputed by the build tooling (plain FNV-1a over the file
   does not reproduce b80w_fin's value). Branch exp/99-frz2-fp32 @ 6459f49; kill line pushed in b9ad51d before any job.
+
+## 2026-12-23T00:40Z — lead — idea swarm 2 (slot 100): 448 ideas → 273 → 54 deep → short list; nothing reaches the award
+* 20 seeded islands × 4 fresh-context generations (each told only its island's earlier titles + "find a different
+  basin", rotating provocations) + 12 revivers of closed slots; sharded dedup, global merge, quick screen of all 273,
+  estimate + red team on 54, two skeptic lenses on the top 18, 4 judges. 201 agents, ≈ 19.4 M agent tokens, 0 jobs.
+  First launch hit the usage limit (37 generations failed); resumed after the owner reset it (55 results reused).
+* Result: cheap stackable items ≈ 100 KB if all hit central, ≈ 30–40 KB expected. Only award-scale lever: more training
+  compute (owner decision). Short list (first tests ≈ 4 GPU-h eq, mostly CPU): J092 judge-disk timing risk on the
+  banked margin, J008/J006 calendar day↔year twins, J062 layer-0 mixer row cap, J126 skip-path floor stage, J018
+  re-price the hour buyers, January QAT gates (J027 wd-0 trunk, J029, J038, J077).
+* Context resets: yield flat across generations (24/22/23/23 of 100 reached deep triage); g4 produced 3 of the
+  short-list items; new basins were small (≤ 30 KB) or protective. Report: docs/notes/100-idea-swarm-2/README.md.

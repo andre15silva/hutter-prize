@@ -206,6 +206,13 @@ that clears the award line, so it is deferred until one does.
    **99 (one more frozen epoch, then the fp32 epoch): passes, narrowly** — strict −0.00049 bits/token for +2.6 KB of
    container ⇒ ≈ −17 KB (−10 KB at the lower pass-through); 7 GPU-h. Together with 97: projected S ≈ 92.917 M, to be
    confirmed by one bundled full run.
+11. **Idea swarm 2 (slot 100, Dec 23): 448 ideas from 20 starting points, each explored by 4 agents with fresh contexts;
+   nothing reaches the award.** 201 agents, 0 jobs. Cheap items that stack: ≈ 100 KB if all hit their central
+   estimate, ≈ 30–40 KB expected. The only award-scale lever is still more training compute. New, small finds: a
+   possible run-time risk from the judge's disk speed (protects the margin we have), calendar day↔year pages coded
+   twice, a silent 10,000-row cap in the first mixer layer, and the 61 % of bits that skip the mixers. Fresh
+   contexts kept the yield flat across rounds (≈ 23 of 100 ideas reached deep triage each round). Report:
+   [docs/notes/100-idea-swarm-2/](docs/notes/100-idea-swarm-2/README.md).
 
 ## How the project is organised
 
