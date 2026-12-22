@@ -117,6 +117,9 @@
 
 #include "../meld.h"
 #include "weights_io.h"
+#if HP97_RANS   // slot 97: chained row-predicted rANS matrices (Lanning)
+#include "residual_matrix.h"
+#endif
 
 #include <cmath>
 #include <cstdarg>
@@ -380,6 +383,15 @@ struct BinDecoder {
     return node - (1u << nbits);
   }
 
+#if HP97_RANS
+  static void observe(CountNode* n, unsigned bit, uint32_t limit) {
+    if (bit) ++n->n1; else ++n->n0;
+    if (uint32_t(n->n0) + n->n1 > limit) {
+      n->n0 = std::max(1u, unsigned(n->n0) >> 1);
+      n->n1 = std::max(1u, unsigned(n->n1) >> 1);
+    }
+  }
+#endif
   int decode_cbit(CountNode* n, uint32_t limit) {
     uint32_t p = 2048u * n->n0 / (uint32_t(n->n0) + n->n1);
     if (p < 1) p = 1;
@@ -476,7 +488,25 @@ __attribute__((noinline, cold)) void NpZiffern(const WTensor& t, uint8_t key, ui
 
 WeightsFile LoadId(Reader& r, const char* path) {
   const uint32_t n_tensors = r.u32();
+#if HP97_RANS
+  // slot 97: header n, nA, K, lenA, extra; the extra section (behind stream A) is the
+  // matrix directory (u16 count, then gap/mode byte pairs) and one rANS stream for all
+  // external INT4W matrices; the rest of the file is stream B as before
+  const uint32_t nA = r.u32(), K = r.u32(), lenA = r.u32(), extra = r.u32();
+  r.need(size_t(lenA) + extra);
+  Reader section{r.p + lenA, extra, path};
+  uint16_t count_external;
+  section.read(&count_external, sizeof(count_external));
+  section.need(2 * size_t(count_external) + 4);
+  const uint8_t* directory = section.p;
+  const uint8_t* after_directory = directory + 2 * count_external;
+  uint32_t next_external = count_external ? directory[0] : nA;
+  matrix_ans::Reader chain(after_directory, section.left - 2 * count_external);
+  const size_t tail_offset = size_t(lenA) + extra;
+#else
   const uint32_t nA = r.u32(), lenA = r.u32(), K = r.u32();
+  const size_t tail_offset = lenA;
+#endif
   // stream A starts after the header; its zero cache byte is not stored
   BinDecoder dec(r.p - 1, size_t(lenA) + 1);
   const size_t nx = K / 4 + 1;
@@ -518,10 +548,10 @@ WeightsFile LoadId(Reader& r, const char* path) {
     if (i == nA) {
       // end of stream A: the K low bytes of the carried number are the head of
       // stream B, in front of it its zero cache byte (skipped unread)
-      const size_t nb = size_t(1) + K + (r.left - lenA);
+      const size_t nb = size_t(1) + K + (r.left - tail_offset);
       bufB = static_cast<uint8_t*>(std::malloc(nb));
       std::memcpy(bufB + 1, x, K);
-      std::memcpy(bufB + 1 + K, r.p + lenA, r.left - lenA);
+      std::memcpy(bufB + 1 + K, r.p + tail_offset, r.left - tail_offset);
       dec = BinDecoder(bufB, nb);
       NpFrisch(m);
     }
@@ -620,10 +650,27 @@ WeightsFile LoadId(Reader& r, const char* path) {
         // width context (T, N over the coded rows, cs[k] column sums of |q|,
         // n coded rows so far); a zero row stays as calloc left it
         int8_t* out = reinterpret_cast<int8_t*>(t.data);
+#if HP97_RANS
+        bool external = false;
+        if (i == next_external) {
+          if (directory == after_directory || directory[1] >= 48 || t.ndim != 2) msg_stop(235);
+          matrix_ans::selected_pass(out, rows, cols, directory[1], chain);
+          directory += 2;
+          next_external = directory == after_directory ? nA : i + directory[0];
+          external = true;
+        }
+#endif
         uint64_t* cs = static_cast<uint64_t*>(std::calloc(cols, sizeof(uint64_t)));
         uint64_t n = 0, T = 0, N = 0;
         for (size_t r0 = 0; r0 < rows; r0++) {
           int8_t* row = out + r0 * cols;
+#if HP97_RANS
+          if (external) {
+            bool zero = std::all_of(row, row + cols, [](int8_t value) { return value == 0; });
+            BinDecoder::observe(&m->zrow, zero, CNT_LIMIT_ZROW);
+            if (zero) continue;
+          } else
+#endif
           if (dec.decode_cbit(&m->zrow, CNT_LIMIT_ZROW)) continue;
           uint64_t rs = 0;
           for (size_t k = 0; k < cols; k++) {
@@ -633,7 +680,21 @@ WeightsFile LoadId(Reader& r, const char* path) {
             uint64_t cc = (cs[k] * 65536 + 64 * M) / (n + 64);
             uint64_t b = (8 * rr * cc) / (M * 65536);
             b = b < 8 ? 0 : (b > 8 + 23 ? 23 : b - 8);
+#if HP97_RANS
+            CountNode* nodes = &m->cint4w[b * 16];
+            int v;
+            if (external) {
+              v = row[k];
+              unsigned node = 1;
+              for (int shift = 3; shift >= 0; --shift) {
+                unsigned bit = (unsigned(v + 7) >> shift) & 1u;
+                BinDecoder::observe(&nodes[node], bit, CNT_LIMIT_INT4W);
+                node = node * 2 + bit;
+              }
+            } else v = int(dec.decode_ctree(nodes, 4, CNT_LIMIT_INT4W)) - 7;
+#else
             int v = int(dec.decode_ctree(&m->cint4w[b * 16], 4, CNT_LIMIT_INT4W)) - 7;
+#endif
             row[k] = int8_t(v);
             uint64_t a = uint64_t(v < 0 ? -v : v);
             rs += a;
@@ -713,6 +774,10 @@ WeightsFile LoadId(Reader& r, const char* path) {
     }
     if (npkey) NpZiffern(t, npkey, x, nx);
   }
+#if HP97_RANS
+  if (directory != after_directory) msg_stop(235);
+  chain.finish();
+#endif
   if (n_cn != size_t(kNamenN) || fnv != std::integral_constant<unsigned long long, namen::Fnv()>::value)
     msg_stop(268);
   for (size_t c = 0; c < 65536; c++) std::free(m->cname[c]);

@@ -4,7 +4,7 @@
 #SBATCH -n 1
 #SBATCH -c 4
 #SBATCH -t 01:00:00
-#SBATCH -o logs/%x-%j.out
+#SBATCH -o /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/97-crumbs/logs/%x-%j.out
 # Loader test (slot 04): builds the compressor of one commit with ANOTHER
 # weight container embedded.  The container is copied over the shipped file
 # name in the build's source copy, its FNV-1a 64 is computed here and passed as

@@ -4,7 +4,7 @@
 #SBATCH -n 1
 #SBATCH -c 2
 #SBATCH -t 02:00:00
-#SBATCH -o logs/%x-%j.out
+#SBATCH -o /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/97-crumbs/logs/%x-%j.out
 # Loader test (slot 04): exact round trip of a prefix of the coder stream with
 # one build (made by ltbuild.sbatch, i.e. with -DL1_HARNESS=1 and the
 # container's fingerprint).  Two modes, run as two jobs (afterok):
@@ -26,6 +26,7 @@
 #   sbatch -A $HP_ACCOUNT -d afterok:<encjob> --export=ALL,MODE=dec,BUILD=04-lt-x,OUTDIR=<dir>,STOP=15032100 ltrun.sbatch
 #
 # Every run needs ~10.3 GB: two cores.
+# Slot 97: EXTRA_ENV="VAR=value ..." is passed to the program (e.g. HP97_COV_OUT for coverage builds).
 set -uo pipefail
 source "${HP_REPO:-/proj/assert-berzelius/users/x_andaf/hutter-prize}/harness/env.sh"
 : "${MODE:?}" "${BUILD:?}" "${OUTDIR:?}" "${STOP:?}"
@@ -46,7 +47,7 @@ T0=$(date +%s)
 if [ "$MODE" = enc ]; then
   cp "$HP_ENWIK9" ./enwik9
   /usr/bin/time -v -o "$RES/enc_time.txt" "${APP[@]}" env PATH="$WD:/usr/local/bin:/usr/bin:/bin" \
-    L1_LOG="$RES/l1_progress.tsv" L1_STOP="$STOP" ./cmix > "$RES/enc_stdout.log" 2> "$RES/enc_stderr.log"
+    L1_LOG="$RES/l1_progress.tsv" L1_STOP="$STOP" ${EXTRA_ENV:-} ./cmix > "$RES/enc_stdout.log" 2> "$RES/enc_stderr.log"
   RC=$?
   T1=$(date +%s)
   ls -la "$WD" > "$RES/enc_ls.txt"
@@ -71,11 +72,11 @@ w = open(sys.argv[1], "rb").read(); s = open(sys.argv[2], "rb").read()
 open("archive9", "wb").write(bytes(4096) + w + s + struct.pack("<ii", len(s), len(w)))' \
     "$RES/weights.c5" "$RES/stream.bin"
   /usr/bin/time -v -o "$RES/dec_time.txt" "${APP[@]}" env L1_DECODE=1 L1_DSTOP="$STOP" \
-    L1_DLOG="$RES/l1_decode.tsv" ./cmix > "$RES/dec_stdout.log" 2> "$RES/dec_stderr.log"
+    L1_DLOG="$RES/l1_decode.tsv" ${EXTRA_ENV:-} ./cmix > "$RES/dec_stdout.log" 2> "$RES/dec_stderr.log"
   RC=$?
   T1=$(date +%s)
   ls -la "$WD" > "$RES/dec_ls.txt"
-  D=.input_decomp.cmix.temp
+  D=.input_decomp.cmix.temp; [ -f "$D" ] || D=.cmix.temp   # slot 42: the L1_DSTOP decoder writes .cmix.temp
   {
     echo "exit_code=$RC"; echo "wall_s=$((T1 - T0))"
     echo "decode_line=$(grep -v '^#' "$RES/l1_decode.tsv" 2>/dev/null | tr '\t' ' ')"
@@ -85,6 +86,7 @@ open("archive9", "wb").write(bytes(4096) + w + s + struct.pack("<ii", len(s), le
     if cmp -s "$D" "$RES/ref_prefix.bin"; then echo "roundtrip=EXACT"
     else echo "roundtrip=DIFFERENT $(cmp "$D" "$RES/ref_prefix.bin" 2>&1 | head -1)"; fi
   } >> "$INFO"
+  [ -f "$D" ] && cp -f "$D" "$RES/decoded_prefix.bin"
 fi
 echo "end=$(date -u +%FT%TZ)" >> "$INFO"
 cat "$INFO"
