@@ -6632,3 +6632,17 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * 97 crumbs bank (I34: rANS recode, dead code, census incomes; CPU ≤ 48 core-h), 98 KDA-gate GL(64) gauge fix (I08: CPU
   screen, GPU ≤ 8 only if it passes), 99 frz2 + fp32 on b80w (I30: GPU ≤ 7.5). Kill lines pre-registered in each slot
   file on its branch. Total cap ≈ 18.5 GPU-h eq. I31 (H200 check) waits for the owner's Hopper session.
+
+## 2026-12-22T11:05Z — slot 98 (KDA-gate GL(64) gauge fix, I08) — closed on the CPU screen, 0 GPU-h
+* Symmetry confirmed in code (trainer `LowRankCastedLinear` = up then down; engine requantises the 64-d bottleneck to
+  int8 with a static per-gate scale); holds within noise after refitting that scale.
+* Bytes: today's gate codes are sparse in their own basis (25.5 % zeros, 2.95 bits/weight); every gauge makes them dense
+  (3.11–3.59 bits/weight), cancelling the 16.7 % fewer weights. Full container: pivot-up +63.1 KB, pivot-down +59.7,
+  LQ +38.0 per copy; the whitened gauge saves 38 KB only by quantising coarsely (+0.069 bits/token). At matched CE, plain
+  coarsening of today's codes beats every gauge (ΔCE ≈ 0.016: 24 KB vs 0.6 KB per copy) ⇒ attempts row −47 KB.
+* Rank 32: +0.0284 bits/token float damage = 6× break-even (line 3×) ⇒ not sent to GPU (row: ≈ −1.06 MB). Forget gates
+  alone +0.0064 (2.8× own break-even; not pre-registered, not run).
+* Side finding: NP2's int4 trees are shared across tensor families, so changing one family's codes moves the others by
+  8–61 KB; score post-hoc code changes on the real container. Per-family trees on today's container: untested.
+* 7.3 core-h (jobs 18816798, …831, …843, …905, …932, …975). Branch exp/98-kda-gate-gauge @ 3899bc0;
+  docs/notes/98-kda-gate-gauge.md there.

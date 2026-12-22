@@ -30,7 +30,7 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart titled 247 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 28 of 59 above zero; editing weights 1 of 25; spending more CPU time 7 of 30; fresh-eyes explorers 16 of 133." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart titled 249 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 28 of 59 above zero; editing weights 1 of 25; spending more CPU time 7 of 30; fresh-eyes explorers 16 of 135." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
@@ -198,7 +198,9 @@ that clears the award line, so it is deferred until one does.
    ≈ 60 KB from the short list, ≈ 150 KB if every central estimate holds. Short list: an H200 throughput check and a
    weight-nowcast check (0.2 GPU-h each; they price a training doubling), a missed exact symmetry in the KDA gates
    (CPU screen, then ≈ 7 GPU-h), one more frozen epoch + fp32 on the slot 80 model (6.4 GPU-h), and a CPU bank of
-   measured crumbs (≈ 45 KB). Report: [docs/notes/96-idea-swarm/](docs/notes/96-idea-swarm/README.md). Not started.
+   measured crumbs (≈ 45 KB). Report: [docs/notes/96-idea-swarm/](docs/notes/96-idea-swarm/README.md). Started Dec 22 as
+   slots 97–99. **98 (gate symmetry): closed on CPU, 0 GPU-h** — today's gate codes are sparse in their own basis and
+   any gauge makes them dense, so it costs bytes (best +38 KB per copy); cutting gate rank to 32 costs 6× break-even.
 
 ## How the project is organised
 
