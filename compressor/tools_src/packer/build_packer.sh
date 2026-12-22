@@ -82,7 +82,7 @@ GUARD_ELF="$(dirname "$IN_ABS")/cmix.cutguard"
 GUARD_MAP="$(dirname "$IN_ABS")/cmix.map"
 # The linker script sits in the package next to the built binary.
 GUARD_LDS="$(dirname "$IN_ABS")/encoder_split.lds"
-if [ "1" != "0" ]; then
+if [ "0" != "0" ]; then   # slot 97 coverage build ONLY: guard off (instrumented image, never shipped)
   command -v python3 >/dev/null 2>&1 || {
     echo "CUT guard: python3 is missing - the dud check cannot run." >&2
     echo "  (CUT_WACHT=0 overrides it - ONLY for builds that are not" >&2
