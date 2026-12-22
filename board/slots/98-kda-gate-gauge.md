@@ -34,3 +34,17 @@ Branch `exp/98-kda-gate-gauge` (worktree `$HP_WORK/wt/98`, from `exp/80-qat-bund
 
 ## Status
 2026-12-22: claimed; kill lines registered.
+
+**2026-12-22: CLOSED on CPU, both arms; no GPU used.** Note: docs/notes/98-kda-gate-gauge.md.
+* Symmetry confirmed in trainer, quantiser and engine: nothing between up and down but the int8 bottleneck quantiser
+  with a **static** learned scale; float gauges with a refitted scale change CE by ≤ 0.0005 ± 0.0002.
+* Gauge arm: exact NP2 bytes per copy at the gauges' finest requantisation (per-row MSE-optimal step, same grid):
+  pivot-up +63.1 KB, pivot-down +59.7 KB, orthonormal-triangular +38.0 KB (gates coded alone: +2.4 / −2.3 / −9.2 KB),
+  each with +0.012…+0.028 bits/token of re-rounding damage. At matched CE, coarsening today's codes beats every gauge.
+  Kill line (saving < 15 KB per copy) ⇒ closed. Cause: today's codes are sparse in their own basis (25.5 % zeros,
+  2.95 bits/weight); any GL(64) change of basis makes them dense (3.1–3.6 bits/weight).
+* Rank arm: float damage rank 32 +0.0284 ± 0.0009 bits/token (> 0.0138 line) ⇒ not run. Rank 48 +0.0071, forget-only
+  rank 32 +0.0064, rank 16 +0.109. Whitened SVD energy in the top 32: 0.98 (forget), 0.96 (output).
+* Side finding: NP2's int4 trees are shared across families, so changing one family's codes costs 8–61 KB in the other
+  tensors (score post-hoc code changes with the real container).
+* Compute: CPU 7.3 core-h (jobs 18816798, 18816831, 18816843, 18816905, 18816932, 18816975); GPU 0.
