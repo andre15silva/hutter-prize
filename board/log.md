@@ -6626,3 +6626,9 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * Short list (first tests): I31 H200 throughput check (0.2 GPU-h, needs the owner's Hopper session), I36 weight nowcast
   (0.2), I08 KDA-gate GL(64) gauge fix (CPU screen, then ≈ 7 GPU-h), I30 frz2 + fp32 on b80w (6.4), I15 QAT update rule
   (Jan, ≈ 8). CPU bank I34 (rANS recode, census incomes, dead code, scale refit: ≈ 45 KB). Not started; awaiting go.
+
+## 2026-12-22T10:00Z — lead — slots 97–99 started (owner's go on the swarm short list)
+* Budget check: ≈ 76.3 of ≈ 100 GPU-h used in the last 30 days (51.9 GPU-h + 389.5 CPU core-h/16); ≈ 24 left.
+* 97 crumbs bank (I34: rANS recode, dead code, census incomes; CPU ≤ 48 core-h), 98 KDA-gate GL(64) gauge fix (I08: CPU
+  screen, GPU ≤ 8 only if it passes), 99 frz2 + fp32 on b80w (I30: GPU ≤ 7.5). Kill lines pre-registered in each slot
+  file on its branch. Total cap ≈ 18.5 GPU-h eq. I31 (H200 check) waits for the owner's Hopper session.
