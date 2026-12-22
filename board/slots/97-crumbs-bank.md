@@ -66,6 +66,17 @@ Replacing the position coding loses ≈ 10 KB; the best static mixture of coder 
 one half of the records, scored on the other) saves **0.2–0.7 KB**. Below the 8 KB kill line: killed. (The male/female
 f prior is not fitted; household/family use slot 74's priors.)
 
+### (d) codes-fixed row-scale refit (slot 89) exported, and its rANS recode
+* Job 18816898 (`harness/slot97/refit_export.sbatch`, slot 80's own export scripts): control export of b80w_fin's
+  model reproduces the shipped container exactly (3,469,278 B, sha256 11bcf1d7…); slot 89's refit
+  (`runs/89-gap/srefit/model.tch`, strict −0.0002384 bits/token, job 18650947) exports to **3,469,262 B** (−16 B),
+  sha256 2f8c5895…, FNV 0x1ceff14eeb9d41ea: `$HP_WORK/runs/97-crumbs/refit/refit/container.np2.c5`. (The job is
+  marked FAILED only because its last `cmp | wc` line returns 1 under pipefail; both exports finished.)
+* Its rANS recode (job 18816971): **3,453,265 B** (−15,997 per copy), sha256 799ce50c…, FNV 0x8bae45ca8a66ba37,
+  native round trip EXACT (dump sha256 9a522309…): `$HP_WORK/runs/97-crumbs/a-refit/hybrid.c5`. This is the container
+  for the bundled run if b80w_fin stays the model; the refit's −0.00024 bits/token (≈ −7…−11 KB at s 0.5…0.734) is
+  an L0 prediction that only the full run measures.
+
 ## Jobs (berzelius-2026-371, CPU partition)
 | job | what | CPUs × wall |
 |---|---|---|
@@ -79,3 +90,6 @@ f prior is not fitted; household/family use slot 74's priors.)
 | 18816850 / 18816851 | (a) prefix encode / decode, STOP 20,042,800 | 2 |
 | 18816852 | (a) real reassembled archive9, 80 min prefix decode vs encoder stream | 2 |
 | 18816853 | (d) PRL prefix encode, STOP 35,074,900 vs slot 88's B runs | 2 |
+| 18816896 / 18816897 | (b) coverage prefix encode / decode, STOP 20,042,800 | 2 |
+| 18816898 | (d) refit export (+ control export) | 2 × 0:17 |
+| 18816971 | (d) rANS recode of the refit container | 1 × 0:05 |
