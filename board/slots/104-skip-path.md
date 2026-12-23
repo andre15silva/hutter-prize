@@ -50,3 +50,17 @@ Screen, 1-core sbatch job (`harness/slot104/skip_screen.py`), on skip bits only 
   to show the learning regret, and the same arms on the 18.9–25 MB slice.
 * Pass-through: coder bits → S 1:1 (the stage changes only the interval split; no model trajectory changes).
   Full-stream KB = G fraction x (skip cost share of the slice's coded cost) x 85.8 MB payload.
+
+## Result 2026-12-23 — **killed** (screen job 18826801; follow-up diagnostic 18827066 OOM, 18827076)
+* Swarm numbers checked: on the primary 50–75 MB slice the skip path is 48.2 % of coded bits and 0.391 % of the cost
+  (146,734 bits; 11,454 errors at 11.25 bits, 88 % of the cost); the 61 % / 0.61 % figures hold only on the early
+  18.9–25 MB slice. Full stream ≈ 335–525 KB of skip cost, so the 3 % line is ≈ 10–16 KB.
+* G (best two-feature arm, base + agr3 + tfs, minus the base-only recalibration) = **0.055 %** of skip cost (± 0.034)
+  on the primary slice, 0.595 % (± 0.32) on the early slice, against the 3 % line. **Kill.** ≈ 0.2–3 KB full stream.
+  The errors are concentrated but the final is already calibrated on every proposed feature (errors / expected errors
+  0.73–1.28 per value).
+* Side finding (diagnostic, not pre-registered): on skip bits the deployed floor stage is no better than no floor stage
+  (+0.05 % / +2.1 %), and a floor stage that keeps the gate's continuous probability with one learned ratio per
+  side × bit position (prequential) would cost −0.66 % / −3.3 % vs the floor output, ≈ 2–10 KB on the full stream,
+  zero bytes and time. Exact C change and check in docs/notes/104-skip-path.md §4 (not built).
+* Compute: ≈ 0.35 CPU core-h of the 6 allowed; no GPU.
