@@ -48,3 +48,14 @@ Branch `exp/103-mixer-row-cap` (worktree `$HP_WORK/wt/103`, from `c94d7a2`), cod
 2026-12-23: claimed; kill line registered.
 2026-12-23: build `103-l1-rowcap` job 18826771 (ltbuild, rev 7a58d3e, b80w_fin container, `-DHP103=1`); L1 job 18826772
 (`harness/slot103/l1run103.sbatch`, -c 6, ctl/A/A' to 25,053,500 B), runs `$HP_WORK/runs/103-rowcap/l1/`.
+
+**2026-12-23: CLOSED by K2 (K1 holds).** Note: docs/notes/103-mixer-row-cap.md.
+* K1 (control counters, job 18827598): 7 of 20 layer-0 mixers have ≥ 10 % of their non-skipped article bits on the
+  pooled row: mx14 0.91, mx15 0.90, mx16 0.71, mx10 0.67, mx9 0.49, mx19cxt 0.35, wordscxt 0.19. Holds.
+* K2 (job 18826772, timed out at 2:45 on a loaded node, exact to 21.35 MB): on 18.94–21.35 MB (control 301,989 B)
+  arm A is **+167 B (+0.055 %) worse**, A' +188 B worse; needed ≤ −60 B. Loss grows ≈ +70 B/MB from the flush on.
+  S-equivalent (pass-through 1.0): A +37.9 KB, A' +31.7 KB (worse). Fails.
+* Deviations: slice ends at 21.35 MB, not 25.05 MB (time-out; my STOP_PCT=5 would have stopped at 24.55 MB anyway);
+  control counters from a separate control run of the same binary (bytes identical to job 18637116).
+* Compute: jobs 18826771 (build, 0.54 core-h), 18826772 (16.55 core-h), 18827598 (2.70 core-h), 18827595 (cancelled
+  while pending, 0) = 19.8 core-h ≈ 1.24 GPU-h eq. No GPU.

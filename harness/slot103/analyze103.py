@@ -41,6 +41,8 @@ def counters(path):
 
 P = {a: prog(os.path.join(R, a, "l1_progress.tsv")) for a in ARMS if os.path.exists(os.path.join(R, a, "l1_progress.tsv"))}
 C = {a: counters(os.path.join(R, a, "stderr.log")) for a in P}
+if os.environ.get("COUNTERS"):   # control counters from another run of the same binary
+    C["ctl"] = counters(os.environ["COUNTERS"])
 
 if REF:
     ref = prog(REF)
