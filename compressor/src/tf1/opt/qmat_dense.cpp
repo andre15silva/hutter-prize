@@ -714,23 +714,9 @@ __attribute__((noinline)) static int relu2q_phase2_z(const QDense& m, float* y, 
 }
 #endif
 #if HP107_FUSED
-// keep <=> fl(h / s_static) > 0.5 <=> h > T: correctly rounded division is
-// monotone in h, and T is the largest float with fl(T / s_static) <= 0.5
-// (0.5 s_static is exact and gives 0.5; step up one ulp at a time)
-static float ms107_keep_thr(float s0) {
-  float v = 0.5f * s0;
-  for (;;) {
-    uint32_t b;
-    std::memcpy(&b, &v, 4);
-    b++;
-    float u;
-    std::memcpy(&u, &b, 4);
-    if (u / s0 > 0.5f) return v;
-    v = u;
-  }
-}
 // relu2q_phase2_z in one pass (the same arithmetic per lane, then the same
 // packing and index): codes min(h / s_row, 127) where h > thr, else 0
+// (MS 6: thr is ms107_keep_ythr, tested on y before the square)
 __attribute__((noinline)) static int relu2q_phase2_zf(const QDense& m, const float* y, float thr,
                                                       float s_row, uint8_t* q_out,
                                                       uint16_t* idx_out) {
@@ -740,6 +726,16 @@ __attribute__((noinline)) static int relu2q_phase2_zf(const QDense& m, const flo
   const __m256 vz = _mm256_setzero_ps();
   const int ng2 = m.ngroups & ~1;
   for (int g = 0; g < ng2; g += 2) {
+#if HP107_YMASK
+    __m256 y0 = _mm256_load_ps(y + 8 * g);
+    __m256 y1 = _mm256_load_ps(y + 8 * g + 8);
+    y0 = _mm256_and_ps(_mm256_cmp_ps(y0, vt, _CMP_GT_OQ), y0);
+    y1 = _mm256_and_ps(_mm256_cmp_ps(y1, vt, _CMP_GT_OQ), y1);
+    y0 = _mm256_mul_ps(y0, y0);
+    y1 = _mm256_mul_ps(y1, y1);
+    const __m256 t0 = _mm256_min_ps(_mm256_div_ps(y0, vs), v127);
+    const __m256 t1 = _mm256_min_ps(_mm256_div_ps(y1, vs), v127);
+#else
     __m256 y0 = _mm256_max_ps(_mm256_load_ps(y + 8 * g), vz);
     __m256 y1 = _mm256_max_ps(_mm256_load_ps(y + 8 * g + 8), vz);
     y0 = _mm256_mul_ps(y0, y0);
@@ -748,6 +744,7 @@ __attribute__((noinline)) static int relu2q_phase2_zf(const QDense& m, const flo
                                     _mm256_min_ps(_mm256_div_ps(y0, vs), v127));
     const __m256 t1 = _mm256_and_ps(_mm256_cmp_ps(y1, vt, _CMP_GT_OQ),
                                     _mm256_min_ps(_mm256_div_ps(y1, vs), v127));
+#endif
     __m256i q16 = _mm256_packs_epi32(_mm256_cvtps_epi32(t0), _mm256_cvtps_epi32(t1));
     q16 = _mm256_permute4x64_epi64(q16, _MM_SHUFFLE(3, 1, 2, 0));
     __m128i q8v = _mm_packus_epi16(_mm256_castsi256_si128(q16),
@@ -756,10 +753,17 @@ __attribute__((noinline)) static int relu2q_phase2_zf(const QDense& m, const flo
   }
   if (m.ngroups & 1) {
     const int g = m.ngroups - 1;
+#if HP107_YMASK
+    __m256 yv = _mm256_load_ps(y + 8 * g);
+    yv = _mm256_and_ps(_mm256_cmp_ps(yv, vt, _CMP_GT_OQ), yv);
+    yv = _mm256_mul_ps(yv, yv);
+    const __m256 t = _mm256_min_ps(_mm256_div_ps(yv, vs), v127);
+#else
     __m256 yv = _mm256_max_ps(_mm256_load_ps(y + 8 * g), vz);
     yv = _mm256_mul_ps(yv, yv);
     const __m256 t = _mm256_and_ps(_mm256_cmp_ps(yv, vt, _CMP_GT_OQ),
                                    _mm256_min_ps(_mm256_div_ps(yv, vs), v127));
+#endif
     __m256i q = _mm256_cvtps_epi32(t);
     __m128i q16 = _mm_packs_epi32(_mm256_castsi256_si128(q),
                                   _mm256_extracti128_si256(q, 1));
@@ -804,7 +808,9 @@ inline int ms107_relu2_row(const QDense& m, float* y, float rin, float s_next,
   const float ym = ms107_max0(y, no);
   const float s = ms107_scale(s_next, ym * ym);  // relu^2 is monotone: max = ym^2
   *s_used = s;
-#if HP107_FUSED
+#if HP107_YMASK
+  return relu2q_phase2_zf(m, y, ms107_keep_ythr(s_next), s, q_out, idx_out);
+#elif HP107_FUSED
   return relu2q_phase2_zf(m, y, ms107_keep_thr(s_next), s, q_out, idx_out);
 #elif HP107_ZDOWN
   return relu2q_phase2_z(m, y, s_next, s, q_out, idx_out);
@@ -892,6 +898,20 @@ void qgemm_quant_bias_ms(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
   if (m.rows_padded > 1024) die("E199");
   qgemm_2phase_ms(m, act0, astr, rin0, s_next, q_out0, nullptr, nullptr, s_used0, ostr, n);
 }
+#if HP107_YMASK
+int qgemv_relu2q_ms6(const QDense& m, const uint8_t* act, float s_next, float ythr,
+                     uint8_t* q_out, uint16_t* idx_out, float* s_used) {
+  if (m.d_in != 192) die("E196");
+  if (m.rows_padded > 1024) die("E197");
+  alignas(64) float y[1024];
+  EpiF32Max e{y, _mm256_setzero_ps(), _mm_setzero_ps()};
+  run_g8<6, PFN_DEFAULT>(m, act, e);
+  const float ym = e.max0();
+  const float s = ms107_scale(s_next, ym * ym);
+  *s_used = s;
+  return relu2q_phase2_zf(m, y, ythr, s, q_out, idx_out);
+}
+#endif
 #if HP107_FUSED
 void qgemv_add_rho(const QDense& m, const uint8_t* act, float rho, float* out) {
   EpiAddRho e{out, _mm256_set1_ps(rho)};

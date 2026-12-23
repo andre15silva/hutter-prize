@@ -987,8 +987,13 @@ struct TransformerOptImpl : ZRow {
     {
       PSCOPE(PS_MM_MLP_UP);
       if (n == 1)
+#if HP107_YMASK
+        r->nnz = qgemv_relu2q_ms6(mm.up.m, r->q5, mm.down_s_act, mm.down_ythr, r->q768, r->idx768,
+                                  &r->ms_down);
+#else
         r->nnz = qgemv_relu2q_ms(mm.up.m, r->q5, r->ms_rin[0], mm.down_s_act, r->q768, r->idx768,
                                  &r->ms_down);
+#endif
       else
         qgemm_relu2q_ms(mm.up.m, r->q5, ZS, r->ms_rin, mm.down_s_act, r->q768, r->idx768, &r->nnz,
                         &r->ms_down, ZS, n);

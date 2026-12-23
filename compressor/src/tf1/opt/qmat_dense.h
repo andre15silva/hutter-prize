@@ -77,6 +77,11 @@ void qgemv_quant_bias_ms(const QDense& m, const uint8_t* act, float rin,
 void qgemm_quant_bias_ms(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
                          const float* rin0, float s_next, uint8_t* q_out0,
                          float* s_used0, ptrdiff_t ostr, int n);
+#if HP107_YMASK
+// (c) of MS 6: ythr = ms107_keep_ythr(s_next), precomputed per layer
+int qgemv_relu2q_ms6(const QDense& m, const uint8_t* act, float s_next, float ythr,
+                     uint8_t* q_out, uint16_t* idx_out, float* s_used);
+#endif
 #if HP107_FUSED
 // (b) with a ratio (MS 5): out[r] = fma(rho, float(dot[r]) * scale[r], out[r])
 // (gemm: rho of row j at byte offset j * ostr from rho0)

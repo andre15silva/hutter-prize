@@ -24,6 +24,9 @@
 //      row max in the mlp.up epilogue, one pass for the relu^2 codes, the ratio
 //      in the epilogues of the mlp.down and output projections as
 //      out = fma(rho, fold * x, out), which is 4's scratch + add_scaled192
+//   6  5 with the static-zero test moved onto the mlp.up output: relu(y) and
+//      "relu(y)^2 / s > 0.5" become one mask y > y_thr (y_thr per layer, set
+//      when the arenas are built); the same codes as 4 and 5
 // HP107_MINSCALE = 0 (default) compiles to the unchanged program.
 #pragma once
 
@@ -33,11 +36,15 @@
 // the variant's parts
 #define HP107_V (HP107_MINSCALE == 2 || HP107_MINSCALE == 3)    // softmax values
 #define HP107_ALL (HP107_MINSCALE == 3)                         // the other matvec inputs
-#define HP107_ZDOWN (HP107_MINSCALE == 4 || HP107_MINSCALE == 5)  // mlp.down keeps the static zero set
-#define HP107_FUSED (HP107_MINSCALE == 5)                       // 4's arithmetic in fused kernels
+#define HP107_ZDOWN (HP107_MINSCALE >= 4 && HP107_MINSCALE <= 6)  // mlp.down keeps the static zero set
+#define HP107_FUSED (HP107_MINSCALE == 5 || HP107_MINSCALE == 6)                     // 4's arithmetic in fused kernels
+#define HP107_YMASK (HP107_MINSCALE == 6)                       // 5 with the zero test on y (one mask)
 
 #if HP107_MINSCALE
 #include <immintrin.h>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
 
 namespace fx2 {
 namespace opt {
@@ -70,6 +77,40 @@ inline float ms107_scale(float s, float amax) {
   const float t = amax / 127.0f;
   return (amax > 0.0f && t < s) ? t : s;
 }
+
+#if HP107_ZDOWN
+// keep <=> fl(h / s) > 0.5 <=> h > T: correctly rounded division is monotone
+// in h, and T is the largest float with fl(T / s) <= 0.5 (0.5 s is exact and
+// gives 0.5; step up one ulp at a time; h, s > 0)
+inline float ms107_next_up(float v) {
+  uint32_t b;
+  std::memcpy(&b, &v, 4);
+  b++;
+  std::memcpy(&v, &b, 4);
+  return v;
+}
+inline float ms107_next_down(float v) {
+  uint32_t b;
+  std::memcpy(&b, &v, 4);
+  b--;
+  std::memcpy(&v, &b, 4);
+  return v;
+}
+inline float ms107_keep_thr(float s0) {
+  float v = 0.5f * s0;
+  for (float u = ms107_next_up(v); u / s0 <= 0.5f; u = ms107_next_up(v)) v = u;
+  return v;
+}
+// the same test on y >= 0 before the square: fl(y * y) > T <=> y > Y, Y the
+// largest float with fl(Y * Y) <= T (fl(y * y) is monotone in y >= 0)
+inline float ms107_keep_ythr(float s0) {
+  const float T = ms107_keep_thr(s0);
+  float y = std::sqrt(T);
+  while (y * y > T) y = ms107_next_down(y);
+  for (float u = ms107_next_up(y); u * u <= T; u = ms107_next_up(y)) y = u;
+  return y;
+}
+#endif
 
 // out[i] *= r over 192 floats (no-op for r == 1)
 inline void ms107_scale192(float* out, float r) {

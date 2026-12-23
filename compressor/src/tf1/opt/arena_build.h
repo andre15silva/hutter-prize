@@ -28,6 +28,8 @@
 #pragma once
 
 #include <cstddef>
+
+#include "minscale107.h"
 #include <cstdint>
 #include <vector>
 
@@ -101,6 +103,9 @@ struct MlpArenas {
   QSite up;                  // 768x192, biased; relu2q epilogue s_next below
   QSparse4 down;             // int4 columns, raw-u8 input (relu^2 output)
   float down_s_act;   // = mlp.down activation scale (relu2q s_next)
+#if HP107_YMASK
+  float down_ythr;    // slot 107 MS 6: ms107_keep_ythr(down_s_act)
+#endif
 };
 
 // Tensors of the side channels (preceding tokens, match byte and length

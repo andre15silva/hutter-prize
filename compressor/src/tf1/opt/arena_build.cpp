@@ -225,6 +225,9 @@ void OptModel::load(const char* weights_path) {
     const int d_mlp = static_cast<int>(wf.T(TID("blocks.#.mlp.up.weight.q"), l).shape[0]);
     mlp[l].up = TF_QSITE("blocks.#.mlp.up", l, d_mlp, D);
     mlp[l].down = TF_QSP4("blocks.#.mlp.down", l, d_mlp, &mlp[l].down_s_act);
+#if HP107_YMASK
+    mlp[l].down_ythr = ms107_keep_ythr(mlp[l].down_s_act);
+#endif
   }
 
   unembed = TF_QSITE("unembedding", -1, V, D);
