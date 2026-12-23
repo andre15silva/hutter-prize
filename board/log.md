@@ -6695,3 +6695,14 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   continuous probability with one prequential ratio per side × bit position saves ≈ 2–10 KB, 0 bytes, 0 time. C change
   described in docs/notes/104-skip-path.md §4 (branch exp/104-skip-path @ 4046e7b); worth one L1 prefix check (≈ 5 core-h).
 * 0.35 core-h (jobs 18826801, 18827066, 18827076).
+
+## 2026-12-23T03:10Z — slot 106 (January QAT gates) — J038 passes (≈ −47 KB, no training); J077, J029 killed; J027 halved
+* J038 per-row int8 activation min-scale (scale = min(static, row max/127)), zero-shot, deterministic CPU reference
+  eval: b80w_fin −0.00123 ± 0.00019 / −0.00116 ± 0.00018 (two disjoint slices); slot 99 model −0.00105 ± 0.00017;
+  shuffle controls within ±0.00025. ⇒ ≈ −47 KB at s 0.734 (−32 at 0.5); MLP-down + attention-out carry most of it.
+  Needs an engine change (quantize_i8), not training; container unchanged. Not yet measured in the engine/L1 or timed.
+* J077 killed (prior scale moved ×3 from init; finer rounding there gains nothing). J029 killed (late-rate ratio 0.88
+  vs line 1.5). J027: weight-norm ratio 1.30/1.15; after matched cooldowns 47.6 % of the wd-0 gap is early cooling
+  (line 60 %) ⇒ survives, re-priced ≈ 20–25 KB central; full-scale trunk not funded.
+* 0.54 GPU-h + 5.1 core-h (GPU 18826810, 18826948; CPU 18826746, 18826781, 18826879, 18826944, 18827064).
+  Branch exp/106-qat-gates @ c9e95db. Next: J038-A engine change + L1 check (CPU only).
