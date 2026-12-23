@@ -48,3 +48,25 @@ Builds ≈ 0.3 core-h each; row_ce slice ≈ 1–2 core-h; L1 job 4 runs, `-c 5`
 
 ## Log
 * 2026-12-23: claimed; pre-registration above pushed before any job.
+* 14:15Z check job 18827492 (8 cores): torch arms fine; the row_ce builds lacked the container fingerprint (E207),
+  fixed. Rerun on a larger slice: **job 18827528** (8 cores, 17 min), 96 whole documents of slot 106's sample
+  (shard 10, ≤ 8,192 rows), 174,881 scored rows, `runs/107-minscale/check2/`.
+* Default build is byte-identical: `107-l1-ctl` (job 18827559, rev 421a9c6, HP42 + L1 switches, b80w_fin container)
+  comp9 sha256 0586e097…, image 39a70ea6… = slot 88's `88-l1-cand`. (A first build, 18827494, differed by 11 bytes in
+  `van_row`: a local pointer in the off-path; the off-path now keeps the original text.) `107-l1-ctl99` (18827560):
+  slot 99 container, FNV 0x5602914d9a6f847b (plain FNV-1a-64 of the file, computed by ltbuild.sbatch; it does
+  reproduce b80w_fin's 0xa6224bb74648885a).
+
+### Step 2: engine vs PyTorch reference (same 96 documents, `compare107.py`)
+| variant | engine Δ bits/token (MS0 1.363310) | PyTorch arm Δ (static 1.363102) | engine − PyTorch |
+|---|---:|---:|---:|
+| MS1 mlp.down + out-proj | **−0.001039 ± 0.000244** | −0.000968 ± 0.000208 | −0.00007 ± 0.00029 |
+| MS2 + softmax V | −0.001068 ± 0.000243 | −0.000873 ± 0.000206 | −0.00020 ± 0.00028 |
+| MS3 all but keys | −0.001115 ± 0.000262 | −0.000948 ± 0.000236 | −0.00017 ± 0.00030 |
+| (PyTorch, every site) | | −0.001009 ± 0.000210 | |
+
+Engine static vs PyTorch static +0.00021 ± 0.00023 (slot 62: +0.00007). Paired engine increments: MS2 − MS1
+−0.000028 ± 0.000102, MS3 − MS1 −0.000076 ± 0.000138 (noise). 98.7 % of rows change by a little (median |Δ| 0.006
+bits): per-document Δ correlate weakly (r 0.13–0.24) between engine and PyTorch because both are dominated by
+rounding noise; the totals agree. **The engine realises the reference gain.** L1 arms: MS1 (family A) and MS3 (all
+practical sites; MS2 dropped: V adds nothing in either evaluator).
