@@ -907,14 +907,16 @@ struct TransformerOptImpl : ZRow {
       g_ms107_vrho = ms_vr[vi];
 #endif
 #if HP107_MINSCALE >= 3
-      const float* coef = ms_coef;
-#else
-      const float* coef = L.coef;
-#endif
       if (nn < WIN)
-        attn_step_var(kvi[vi], qq, coef, L.sv, static_cast<int>(nn), pre, 0.0f);
+        attn_step_var(kvi[vi], qq, ms_coef, L.sv, static_cast<int>(nn), pre, 0.0f);
       else
-        attn_step_fixed(kvi[vi], qq, coef, L.sv, pre, 0.0f);
+        attn_step_fixed(kvi[vi], qq, ms_coef, L.sv, pre, 0.0f);
+#else
+      if (nn < WIN)
+        attn_step_var(kvi[vi], qq, L.coef, L.sv, static_cast<int>(nn), pre, 0.0f);
+      else
+        attn_step_fixed(kvi[vi], qq, L.coef, L.sv, pre, 0.0f);
+#endif
 #if HP107_MINSCALE >= 2
       g_ms107_vrho = nullptr;
 #endif
