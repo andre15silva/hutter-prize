@@ -46,3 +46,5 @@ Branch `exp/103-mixer-row-cap` (worktree `$HP_WORK/wt/103`, from `c94d7a2`), cod
 
 ## Status
 2026-12-23: claimed; kill line registered.
+2026-12-23: build `103-l1-rowcap` job 18826771 (ltbuild, rev 7a58d3e, b80w_fin container, `-DHP103=1`); L1 job 18826772
+(`harness/slot103/l1run103.sbatch`, -c 6, ctl/A/A' to 25,053,500 B), runs `$HP_WORK/runs/103-rowcap/l1/`.
