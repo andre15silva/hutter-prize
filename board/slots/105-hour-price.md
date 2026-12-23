@@ -42,3 +42,7 @@ Builds 3 × ≈ 0.25 core-h; run job `-c 5 --mem 42000M` (billing ≈ 5.3) × �
 (≤ 14.6 core-h). Total ≤ 15.4 core-h.
 
 ## Log
+* 2026-12-23 ≈ 12:05Z builds (`ltbuild.sbatch`, `-c 2`, 7 min each): `105-l1-w` 18826798 (df63655, comp9 3,768,766 B),
+  `105-l1-t8` 18826799 (c94d7a2, 3,768,607 B), `105-l1-t10` 18826800 (c94d7a2, 3,768,580 B); ctl `88-l1-cand`
+  3,768,601 B. 0.73 core-h.
+* 12:22Z run job **18826942** (node224, cores 118–121, siblings idle, billing 5), TAG `105-hour/p1`, stop 30,064,200.
