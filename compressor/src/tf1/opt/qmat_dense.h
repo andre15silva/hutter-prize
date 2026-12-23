@@ -12,6 +12,7 @@
 #pragma once
 
 #include "qmat.h"
+#include "minscale107.h"
 
 namespace fx2 {
 namespace opt {
@@ -58,6 +59,25 @@ void qgemm_relu2q(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
                   int* nnz0, ptrdiff_t ostr, int n);
 void qgemm_quant_bias(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
                       float s_next, uint8_t* q_out0, ptrdiff_t ostr, int n);
+
+#if HP107_MINSCALE
+// slot 107 (minscale107.h): (c) and (d) with the per-row min-scale of the
+// quantised output.  The row's float output is first multiplied by rin (its
+// input row's ratio; 1 when the input quantiser is static), then quantised
+// with s_t = min(s_next, absmax/127); s_used receives s_t.  The gemm forms
+// read rin0 / write s_used0 with the same byte stride ostr as the outputs.
+int qgemv_relu2q_ms(const QDense& m, const uint8_t* act, float rin, float s_next,
+                    uint8_t* q_out, uint16_t* idx_out, float* s_used);
+void qgemm_relu2q_ms(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
+                     const float* rin0, float s_next, uint8_t* q_out0,
+                     uint16_t* idx_out0, int* nnz0, float* s_used0,
+                     ptrdiff_t ostr, int n);
+void qgemv_quant_bias_ms(const QDense& m, const uint8_t* act, float rin,
+                         float s_next, uint8_t* q_out, float* s_used);
+void qgemm_quant_bias_ms(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
+                         const float* rin0, float s_next, uint8_t* q_out0,
+                         float* s_used0, ptrdiff_t ostr, int n);
+#endif
 
 // -------- packed int4 alternative (epilogue (a) + test i32 only) --------
 // act is SIGNED int8, zero-padded to m.stride4; corr7 = 7 * sum_i qa[i].

@@ -593,6 +593,95 @@ void qgemm_quant_bias(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
   qgemm_2phase(m, act0, astr, s_next, q_out0, nullptr, nullptr, ostr, n);
 }
 
+#if HP107_MINSCALE
+// slot 107: the min-scale forms of (c) and (d) (see qmat_dense.h)
+namespace {
+inline void ms107_mul(float* y, int n, float r) {
+  if (r == 1.0f) return;
+  const __m256 vr = _mm256_set1_ps(r);
+  for (int i = 0; i < n; i += 8) _mm256_store_ps(y + i, _mm256_mul_ps(_mm256_load_ps(y + i), vr));
+}
+// relu^2 codes of one row with its own scale; returns nnz
+inline int ms107_relu2_row(const QDense& m, float* y, float rin, float s_next,
+                           uint8_t* q_out, uint16_t* idx_out, float* s_used) {
+  const int no = 8 * m.ngroups;
+  ms107_mul(y, no, rin);
+  const float ym = ms107_max0(y, no);
+  const float s = ms107_scale(s_next, ym * ym);  // relu^2 is monotone: max = ym^2
+  *s_used = s;
+  return relu2q_phase2(m, y, s, q_out, idx_out);
+}
+inline void ms107_bias_row(const QDense& m, float* y, float rin, float s_next,
+                           uint8_t* q_out, float* s_used) {
+  const int no = 8 * m.ngroups;
+  ms107_mul(y, no, rin);
+  const float s = ms107_scale(s_next, ms107_absmax(y, no));
+  *s_used = s;
+  quant_bias_phase2(m, y, s, q_out);
+}
+}  // namespace
+
+int qgemv_relu2q_ms(const QDense& m, const uint8_t* act, float rin, float s_next,
+                    uint8_t* q_out, uint16_t* idx_out, float* s_used) {
+  if (m.d_in != 192) die("E196");
+  if (m.rows_padded > 1024) die("E197");
+  alignas(64) float y[1024];
+  EpiF32 e{y};
+  run_g8<6, PFN_DEFAULT>(m, act, e);
+  return ms107_relu2_row(m, y, rin, s_next, q_out, idx_out, s_used);
+}
+
+void qgemv_quant_bias_ms(const QDense& m, const uint8_t* act, float rin,
+                         float s_next, uint8_t* q_out, float* s_used) {
+  if (m.d_in != 192) die("E198");
+  if (m.rows_padded > 1024) die("E199");
+  alignas(64) float y[1024];
+  EpiF32 e{y};
+  run_g8<6, PFN_DEFAULT>(m, act, e);
+  ms107_bias_row(m, y, rin, s_next, q_out, s_used);
+}
+
+__attribute__((noinline)) static void qgemm_2phase_ms(const QDense& m, const uint8_t* act0,
+                                                      ptrdiff_t astr, const float* rin0, float s_next,
+                                                      uint8_t* q_out0, uint16_t* idx_out0,
+                                                      int* nnz0, float* s_used0, ptrdiff_t ostr,
+                                                      int n) {
+  alignas(64) float y[QGEMM_TILE][1024];
+  for (int b = 0; b < n; b += QGEMM_TILE) {
+    const int k = n - b < QGEMM_TILE ? n - b : QGEMM_TILE;
+    qgemm(m, act0 + b * astr, astr, y[0], static_cast<ptrdiff_t>(sizeof(y[0])), k, false);
+    for (int j = 0; j < k; j++) {
+      const ptrdiff_t o = (b + j) * ostr;
+      const float rin = *reinterpret_cast<const float*>(reinterpret_cast<const char*>(rin0) + o);
+      float* su = reinterpret_cast<float*>(reinterpret_cast<char*>(s_used0) + o);
+      if (idx_out0)
+        *reinterpret_cast<int*>(reinterpret_cast<char*>(nnz0) + o) = ms107_relu2_row(
+            m, y[j], rin, s_next, q_out0 + o,
+            reinterpret_cast<uint16_t*>(reinterpret_cast<char*>(idx_out0) + o), su);
+      else
+        ms107_bias_row(m, y[j], rin, s_next, q_out0 + o, su);
+    }
+  }
+}
+
+void qgemm_relu2q_ms(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
+                     const float* rin0, float s_next, uint8_t* q_out0,
+                     uint16_t* idx_out0, int* nnz0, float* s_used0,
+                     ptrdiff_t ostr, int n) {
+  if (m.d_in != 192) die("E196");
+  if (m.rows_padded > 1024) die("E197");
+  qgemm_2phase_ms(m, act0, astr, rin0, s_next, q_out0, idx_out0, nnz0, s_used0, ostr, n);
+}
+
+void qgemm_quant_bias_ms(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
+                         const float* rin0, float s_next, uint8_t* q_out0,
+                         float* s_used0, ptrdiff_t ostr, int n) {
+  if (m.d_in != 192) die("E198");
+  if (m.rows_padded > 1024) die("E199");
+  qgemm_2phase_ms(m, act0, astr, rin0, s_next, q_out0, nullptr, nullptr, s_used0, ostr, n);
+}
+#endif
+
 void qgemv_i32(const QDense& m, const uint8_t* act, int32_t* out) {
   EpiI32 e{out};
   dispatch<PFN_DEFAULT>(m, act, e);

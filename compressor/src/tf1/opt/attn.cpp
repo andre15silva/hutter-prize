@@ -22,6 +22,7 @@
 //   4. PV over kept rows only: int8 V row -> vpmovsxbd + vcvtdq2ps + fmadd
 //      into 8 fp32 accumulators; (sv/den) folded into one final multiply.
 #include "attn.h"
+#include "minscale107.h"
 #include "../tf1_config.h"
 
 #include <immintrin.h>
@@ -435,6 +436,38 @@ inline int32_t quant_e_pairs(const float* eb, int n, int32_t* ep) {
   return _mm_cvtsi128_si32(lo);
 }
 
+#if HP107_MINSCALE >= 2
+}  // namespace
+const float* g_ms107_vrho = nullptr;
+namespace {
+// slot 107: quant_e_pairs with the per-slot V ratios: the normaliser sums the
+// unscaled e_q (the softmax), the packed weights are round(e * rho * EQ_MAX),
+// so PV = sum_j p_j rho_j v_j (int8 v_j quantised with s_j = rho_j * sv)
+inline int32_t quant_e_pairs_ms(const float* eb, const float* rho, int n, int32_t* ep) {
+  const __m256 vmax = _mm256_set1_ps(static_cast<float>(EQ_MAX));
+  const int G = (n + 7) >> 3;
+  __m256i vs = _mm256_setzero_si256();
+  for (int g = 0; g < G; g++) {
+    const __m256 e = _mm256_load_ps(eb + 8 * g);
+    vs = _mm256_add_epi32(vs, _mm256_cvtps_epi32(_mm256_mul_ps(e, vmax)));
+    const __m256i x = _mm256_cvtps_epi32(
+        _mm256_mul_ps(_mm256_mul_ps(e, _mm256_loadu_ps(rho + 8 * g)), vmax));
+    const __m256i ev = _mm256_shuffle_epi32(x, _MM_SHUFFLE(2, 0, 2, 0));
+    const __m256i od = _mm256_shuffle_epi32(x, _MM_SHUFFLE(3, 1, 3, 1));
+    const __m256i pr = _mm256_or_si256(ev, _mm256_slli_epi32(od, 16));
+    _mm_storel_epi64(reinterpret_cast<__m128i*>(ep + 4 * g),
+                     _mm256_castsi256_si128(pr));
+    _mm_storel_epi64(reinterpret_cast<__m128i*>(ep + 4 * g + 2),
+                     _mm256_extracti128_si256(pr, 1));
+  }
+  __m128i lo = _mm_add_epi32(_mm256_castsi256_si128(vs),
+                             _mm256_extracti128_si256(vs, 1));
+  lo = _mm_add_epi32(lo, _mm_shuffle_epi32(lo, _MM_SHUFFLE(1, 0, 3, 2)));
+  lo = _mm_add_epi32(lo, _mm_shuffle_epi32(lo, _MM_SHUFFLE(2, 3, 0, 1)));
+  return _mm_cvtsi128_si32(lo);
+}
+#endif
+
 // np slot pairs; v = 128-byte pair rows [v(2p,c), v(2p+1,c)] for c = 0..63
 #define PVI_ROW(A, OFF)                                                     \
   A = _mm256_add_epi32(                                                    \
@@ -668,7 +701,12 @@ inline void attn_impl_shkv(const AttnKV& kv, const int8_t* q192,
     int kept;
     (void)exp_pass<FIXED>(g_sc3[h], n, m3[h], thr, g_eb3[h], kept);
     if (kept3) kept3[h] = kept;
+#if HP107_MINSCALE >= 2
+    const int32_t sq = g_ms107_vrho ? quant_e_pairs_ms(g_eb3[h], g_ms107_vrho, n, g_ep3[h])
+                                    : quant_e_pairs(g_eb3[h], n, g_ep3[h]);
+#else
     const int32_t sq = quant_e_pairs(g_eb3[h], n, g_ep3[h]);
+#endif
     rq3[h] = sv3[h] / static_cast<float>(sq);
   }
   pv_int_pairs3(&kv.v[0][0][0], (n + 1) >> 1, rq3, out192);

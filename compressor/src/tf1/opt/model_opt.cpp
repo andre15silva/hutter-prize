@@ -47,6 +47,7 @@
 #include "kda_math.h"
 #include "qmat_dense.h"
 #include "qmat_sparse.h"
+#include "minscale107.h"
 
 // Debug-only component isolation for the naive-vs-opt cross-check (never
 // defined in the production build targets): swap the fused KDA step and/or
@@ -379,6 +380,13 @@ struct ZRow : ArRow {
   int nnz;
   int tok;
   PaketChannels pk;
+#if HP107_MINSCALE
+  // slot 107 (minscale107.h): per-row scales / ratios
+  float ms_down;    // s_t of the mlp.down input
+  float ms_op;      // s_t of the output-projection input
+  float ms_rin[5];  // ratios of the rms-normed q5 inputs (MS 3; else 1)
+  float ms_gd;      // s_t of the gate down input (MS 3)
+#endif
 };
 struct TransformerOptImpl : ZRow {
   OptModel M;
@@ -437,6 +445,13 @@ struct TransformerOptImpl : ZRow {
   alignas(64) float sc_key[D];
   alignas(64) float pre[D];   // the row buffers are in ZRow
   alignas(64) int8_t qq[D], kk[D], vv[D];
+#if HP107_MINSCALE >= 2
+  // slot 107: per-slot V ratios s_t / sv of each window layer's ring (1 = static)
+  alignas(64) float ms_vr[NVAN][WIN + 32];
+#endif
+#if HP107_MINSCALE >= 3
+  float ms_coef[NH];  // coef[h] * the query head's ratio
+#endif
   alignas(64) uint8_t q8p[224];  // V rounded to 32
   alignas(64) uint16_t idxp[224 + 16];
   alignas(64) float logits[208];
@@ -509,6 +524,10 @@ struct TransformerOptImpl : ZRow {
     fw_dW = reinterpret_cast<float*>(spool.p + kda_sz + kv_sz);
     for (int b = 0; b < FWK; b++)
       for (int j = 0; j < DMLP; j++) fw_pt[b][j] = -1;
+#if HP107_MINSCALE >= 2
+    for (int v = 0; v < NVAN; v++)
+      for (int i = 0; i < WIN + 32; i++) ms_vr[v][i] = 1.0f;
+#endif
     kst = reinterpret_cast<KdaState*>(spool.p);
     if (kind == AttnKind::KVF32)
       kvf = reinterpret_cast<AttnKVF32*>(spool.p + kda_sz);
@@ -548,6 +567,55 @@ struct TransformerOptImpl : ZRow {
     else
       qgemm_quant_bias(m, act, ZS, s, q, ZS, n);
   }
+#if HP107_MINSCALE
+  // slot 107: quantise x (n floats) with the row's min-scale; returns s_t
+  static float ms_quant192_u8(const float* x, float s, uint8_t* q) {
+    const float st = ms107_scale(s, ms107_absmax(x, 192));
+    quant192_u8(x, st, q);
+    return st;
+  }
+  static float ms_quant64_i8(const float* x, float s, int8_t* q) {
+    const float st = ms107_scale(s, ms107_absmax(x, 64));
+    quant64_i8(x, st, q);
+    return st;
+  }
+  // the matmul whose input row j was quantised with st_j instead of s: out_j += (st_j / s) W q_j
+  // (the row's a buffer is free scratch whenever this runs)
+  static void mm_add_ms(const QDense& m, const uint8_t* act, ZRow* r, float s,
+                        float ZRow::*st, int n) {
+    mm_f32(m, act, r->a, n);
+    for (int j = 0; j < n; j++) add_scaled192(r[j].ar_f, r[j].*st / s, r[j].a);
+  }
+  // rms-norm + m min-scaled quantised copies (MS 3; else today's fused pass
+  // and ratios 1)
+  static void ms_norm_quant(const float* x, float* xn, const float* s, int m, uint8_t* q,
+                            float* rin) {
+#if HP107_MINSCALE >= 3
+    rms_norm192(x, xn);
+    const float amax = ms107_absmax(xn, 192);
+    for (int k = 0; k < m; k++) {
+      const float st = ms107_scale(s[k], amax);
+      quant192_u8(xn, st, q + k * 192);
+      rin[k] = st / s[k];
+    }
+#else
+    if (m == 5)
+      rms_norm_quant192_multi(x, xn, s, 5, q);
+    else if (m == 3)
+      rms_norm_quant192_x3(x, xn, s, q, q + 192, q + 2 * 192);
+    else
+      rms_norm_quant192(x, xn, s[0], q);
+    for (int k = 0; k < m; k++) rin[k] = 1.0f;
+#endif
+  }
+  static void ms_mm_quant_bias(const QDense& m, ZRow* r, const uint8_t* act, int k, float s,
+                               uint8_t* q, int n) {
+    if (n == 1)
+      qgemv_quant_bias_ms(m, act, r->ms_rin[k], s, q, &r->ms_gd);
+    else
+      qgemm_quant_bias_ms(m, act, ZS, &r->ms_rin[k], s, q, &r->ms_gd, ZS, n);
+  }
+#endif
 
   // the rope rows of position pos; the libm fallback beyond the shipped table
   // out of line
@@ -598,6 +666,10 @@ struct TransformerOptImpl : ZRow {
   // kimi (KDA) layer ki for the rows r[0, n); the output goes to each row's ar_f
   void kimi_layer(int ki, ZRow* r, int n) {
     KimiArenas& L = M.kimi[ki];
+#if HP107_MINSCALE
+    kimi_layer_ms(L, ki, r, n);
+    return;
+#endif
     {
       PSCOPE(PS_EL_NQ_KIMI);
       const float s5[5] = {L.qp.s_act, L.kp.s_act, L.vp.s_act, L.fg_up.s_act,
@@ -648,6 +720,88 @@ struct TransformerOptImpl : ZRow {
     }
   }
 
+#if HP107_MINSCALE
+  // slot 107: kimi_layer with min-scale quantisers (minscale107.h)
+  void kimi_layer_ms(KimiArenas& L, int ki, ZRow* r, int n) {
+    {
+      PSCOPE(PS_EL_NQ_KIMI);
+      const float s5[5] = {L.qp.s_act, L.kp.s_act, L.vp.s_act, L.fg_up.s_act,
+                           L.og_up.s_act};
+      for (int j = 0; j < n; j++) ms_norm_quant(r[j].x, r[j].xn, s5, 5, r[j].q5, r[j].ms_rin);
+    }
+    {
+      PSCOPE(PS_MM_KQKV);
+      mm_f32(L.qp.m, r->q5, r->a, n);
+      mm_f32(L.kp.m, r->q5 + D, r->b, n);
+      mm_f32(L.vp.m, r->q5 + 2 * D, r->c, n);
+#if HP107_MINSCALE >= 3
+      for (int j = 0; j < n; j++) {
+        ms107_scale192(r[j].a, r[j].ms_rin[0]);
+        ms107_scale192(r[j].b, r[j].ms_rin[1]);
+        ms107_scale192(r[j].c, r[j].ms_rin[2]);
+      }
+#endif
+    }
+#if HP107_MINSCALE >= 3
+    {
+      PSCOPE(PS_MM_GUP);
+      ms_mm_quant_bias(L.fg_up.m, r, r->q5 + 3 * D, 3, L.fg_down.s_act, r->q64b, n);
+    }
+    {
+      PSCOPE(PS_MM_GDN);
+      mm_f32(L.fg_down.m, r->q64b, r->graw, n);
+      for (int j = 0; j < n; j++) ms107_scale192(r[j].graw, r[j].ms_gd / L.fg_down.s_act);
+    }
+    {
+      PSCOPE(PS_MM_GUP);
+      ms_mm_quant_bias(L.og_up.m, r, r->q5 + 4 * D, 4, L.og_down.s_act, r->q64b, n);
+    }
+    {
+      PSCOPE(PS_MM_GDN);
+      mm_f32(L.og_down.m, r->q64b, r->og192, n);
+      for (int j = 0; j < n; j++) ms107_scale192(r[j].og192, r[j].ms_gd / L.og_down.s_act);
+    }
+#else
+    {
+      PSCOPE(PS_MM_GUP);
+      mm_quant_bias(L.fg_up.m, r->q5 + 3 * D, L.fg_down.s_act, r->q64b, n);
+    }
+    {
+      PSCOPE(PS_MM_GDN);
+      mm_f32(L.fg_down.m, r->q64b, r->graw, n);
+    }
+    {
+      PSCOPE(PS_MM_GUP);
+      mm_quant_bias(L.og_up.m, r->q5 + 4 * D, L.og_down.s_act, r->q64b, n);
+    }
+    {
+      PSCOPE(PS_MM_GDN);
+      mm_f32(L.og_down.m, r->q64b, r->og192, n);
+    }
+#endif
+    {
+      PSCOPE(PS_KD_BETA);
+      for (int j = 0; j < n; j++)
+        for (int h = 0; h < NH; h++)
+          r[j].braw[h] = dot192(r[j].xn, L.beta_w + size_t(h) * D);
+    }
+    {
+      PSCOPE(PS_KD_STEP);
+      for (int j = 0; j < n; j++)   // the recurrence: rows in stream order
+        kda_layer_step(L.kw, kst[ki], r[j].a, r[j].b, r[j].c, r[j].graw, r[j].og192, r[j].braw,
+                       r[j].gn);
+    }
+    {
+      PSCOPE(PS_EL_OQ);
+      for (int j = 0; j < n; j++) r[j].ms_op = ms_quant192_u8(r[j].gn, L.op.s_act, r[j].q5);
+    }
+    {
+      PSCOPE(PS_MM_KOP);
+      mm_add_ms(L.op.m, r->q5, r, L.op.s_act, &ZRow::ms_op, n);
+    }
+  }
+#endif
+
   // window layer vi for the rows r[0, n) at positions t0 + j.  kv_only: an
   // unread row in the last layer, which needs only its K and V in the ring
   // (everything after the insert only feeds the output head).
@@ -656,20 +810,35 @@ struct TransformerOptImpl : ZRow {
     {
       PSCOPE(PS_EL_NQ_VAN);
       const float s3[3] = {L.qp.s_act, L.kp.s_act, L.vp.s_act};
+#if HP107_MINSCALE
+      for (int j = 0; j < n; j++) ms_norm_quant(r[j].x, r[j].xn, s3, 3, r[j].q5, r[j].ms_rin);
+#else
       for (int j = 0; j < n; j++)
         rms_norm_quant192_x3(r[j].x, r[j].xn, s3, r[j].q5, r[j].q5 + D, r[j].q5 + 2 * D);
+#endif
     }
     {
       PSCOPE(PS_MM_VQKV);
       if (!kv_only) mm_f32(L.qp.m, r->q5, r->a, n);
       mm_f32(L.kp.m, r->q5 + D, r->b, n);
       mm_f32(L.vp.m, r->q5 + 2 * D, r->c, n);
+#if HP107_MINSCALE >= 3
+      for (int j = 0; j < n; j++) {
+        if (!kv_only) ms107_scale192(r[j].a, r[j].ms_rin[0]);
+        ms107_scale192(r[j].b, r[j].ms_rin[1]);
+        ms107_scale192(r[j].c, r[j].ms_rin[2]);
+      }
+#endif
     }
     for (int j = 0; j < n; j++)   // KV ring and window scan: rows in stream order
       van_row(vi, r[j], t0 + j, kv_only);
     if (!kv_only) {
       PSCOPE(PS_MM_VOP);
+#if HP107_MINSCALE
+      mm_add_ms(L.op.m, r->q5, r, L.op.s_act, &ZRow::ms_op, n);
+#else
       mm_add(L.op.m, r->q5, r->ar_f, n);
+#endif
     }
   }
 
@@ -691,10 +860,20 @@ struct TransformerOptImpl : ZRow {
       if (!kv_only) rope_apply_192(qf, sp, cp);
       if constexpr (KVP == 1) {
         rope_apply_64(kf, sp, cp);
+#if HP107_MINSCALE >= 3
+        if (!kv_only)
+          for (int h = 0; h < NH; h++)
+            ms_coef[h] = L.coef[h] * (ms_quant64_i8(qf + h * DH, L.sq[h], qq + h * DH) / L.sq[h]);
+#else
         if (!kv_only)
           for (int h = 0; h < NH; h++) quant64_i8(qf + h * DH, L.sq[h], qq + h * DH);
+#endif
         quant64_i8(kf, L.sk[0], kk);
+#if HP107_MINSCALE >= 2
+        ms_vr[vi][tj % WIN] = ms_quant64_i8(vf, L.sv[0], vv) / L.sv[0];
+#else
         quant64_i8(vf, L.sv[0], vv);
+#endif
       } else {
         rope_apply_192(kf, sp, cp);
         for (int h = 0; h < NH; h++) {
@@ -724,18 +903,37 @@ struct TransformerOptImpl : ZRow {
       }
       if (kv_only) return;
       PSCOPE(PS_AT_STEP);
+#if HP107_MINSCALE >= 2
+      g_ms107_vrho = ms_vr[vi];
+#endif
+#if HP107_MINSCALE >= 3
+      const float* coef = ms_coef;
+#else
+      const float* coef = L.coef;
+#endif
       if (nn < WIN)
-        attn_step_var(kvi[vi], qq, L.coef, L.sv, static_cast<int>(nn), pre, 0.0f);
+        attn_step_var(kvi[vi], qq, coef, L.sv, static_cast<int>(nn), pre, 0.0f);
       else
-        attn_step_fixed(kvi[vi], qq, L.coef, L.sv, pre, 0.0f);
+        attn_step_fixed(kvi[vi], qq, coef, L.sv, pre, 0.0f);
+#if HP107_MINSCALE >= 2
+      g_ms107_vrho = nullptr;
+#endif
     }
     PSCOPE(PS_EL_OQ);
+#if HP107_MINSCALE
+    w.ms_op = ms_quant192_u8(pre, L.op.s_act, w.q5);
+#else
     quant192_u8(pre, L.op.s_act, w.q5);
+#endif
   }
 
   // the MLP of layer l for the rows r[0, n)
   void mlp_block(int l, ZRow* r, int n) {
     MlpArenas& mm = M.mlp[l];
+#if HP107_MINSCALE
+    mlp_block_ms(mm, l, r, n);
+    return;
+#endif
     {
       PSCOPE(PS_EL_NQ_MLP);
       for (int j = 0; j < n; j++) rms_norm_quant192(r[j].x, r[j].xn, mm.up.s_act, r[j].q5);
@@ -765,15 +963,65 @@ struct TransformerOptImpl : ZRow {
 #endif
   }
 
+#if HP107_MINSCALE
+  // slot 107: mlp_block with the min-scale relu^2 codes (minscale107.h)
+  void mlp_block_ms(MlpArenas& mm, int l, ZRow* r, int n) {
+    {
+      PSCOPE(PS_EL_NQ_MLP);
+      for (int j = 0; j < n; j++) ms_norm_quant(r[j].x, r[j].xn, &mm.up.s_act, 1, r[j].q5, r[j].ms_rin);
+    }
+    {
+      PSCOPE(PS_MM_MLP_UP);
+      if (n == 1)
+        r->nnz = qgemv_relu2q_ms(mm.up.m, r->q5, r->ms_rin[0], mm.down_s_act, r->q768, r->idx768,
+                                 &r->ms_down);
+      else
+        qgemm_relu2q_ms(mm.up.m, r->q5, ZS, r->ms_rin, mm.down_s_act, r->q768, r->idx768, &r->nnz,
+                        &r->ms_down, ZS, n);
+    }
+    {
+      PSCOPE(PS_MM_MLP_DOWN);
+      for (int j = 0; j < n; j++) {
+        ZRow& w = r[j];
+        const bool dense = w.nnz > static_cast<int>(QMAT_SPARSE_DENSITY_THRESHOLD * mm.down.d_in);
+        if (w.ms_down == mm.down_s_act) {
+          if (dense)
+            qsparse4_dense_add(mm.down, w.q768, w.ar_f);
+          else
+            qsparse4_add(mm.down, w.q768, w.idx768, w.nnz, w.ar_f);
+        } else {
+          if (dense)
+            qsparse4_dense_f32(mm.down, w.q768, w.a);
+          else
+            qsparse4_f32(mm.down, w.q768, w.idx768, w.nnz, w.a);
+          add_scaled192(w.ar_f, w.ms_down / mm.down_s_act, w.a);
+        }
+      }
+    }
+#if !L1_NO_FW   // L1 ablation (project addition, default off)
+    if (fw_gel && l >= NL - FWK)
+      fw_apply(l - (NL - FWK), r->nnz, r->ms_down);
+#endif
+  }
+#endif
+
   // the embedding of row r (token r.tok, prior row r.prior_f32, side channels
   // pk) and source 0 of its depth mix
   __attribute__((noinline)) void zb_embed(ZRow& r) {
     const float* tok_row = M.tok_table + size_t(r.tok) * D;
     if (M.paket.present) tok_row = paket_token_row(r.tok);
     int nnzp;
+#if HP107_MINSCALE >= 3
+    float ms_sp;
+#endif
     {
       PSCOPE(PS_EL_PRIORQ);
+#if HP107_MINSCALE >= 3
+      ms_sp = ms107_scale(M.prior_s_act, ms107_absmax(r.prior_f32, 208));
+      prior_quant_raw(r.prior_f32, ms_sp, q8p);
+#else
       prior_quant_raw(r.prior_f32, M.prior_s_act, q8p);  // raw u8; q8p[208..224)=0
+#endif
       nnzp = qsparse_make_idx(q8p, V, idxp);
       const uint16_t fillv = nnzp ? idxp[nnzp - 1] : 0;
       for (int k = nnzp; k < nnzp + 8; k++) idxp[k] = fillv;
@@ -784,6 +1032,9 @@ struct TransformerOptImpl : ZRow {
         qsparse4_dense_f32(M.prior, q8p, yb);
       else
         qsparse4_f32(M.prior, q8p, idxp, nnzp, yb);
+#if HP107_MINSCALE >= 3
+      ms107_scale192(yb, ms_sp / M.prior_s_act);
+#endif
     }
     {
       PSCOPE(PS_EL_EMBED);
@@ -1096,6 +1347,11 @@ struct TransformerOptImpl : ZRow {
                        const float* fold, float s_act, float* acc_out) {
     (void)d_in;
     alignas(32) int16_t qa[32];
+#if HP107_MINSCALE >= 3
+    const float s_row = ms107_scale(s_act, ms107_absmax(f, 32));
+    const float ms_r = s_row / s_act;
+    s_act = s_row;
+#endif
     for (int i = 0; i < 32; i++) {
       float v = f[i] / s_act;   // as below: true division, clamp, round half to even
       if (v < -128.0f) v = -128.0f;
@@ -1117,7 +1373,12 @@ struct TransformerOptImpl : ZRow {
       const __m256i h4567 = _mm256_hadd_epi32(_mm256_hadd_epi32(r[4], r[5]), _mm256_hadd_epi32(r[6], r[7]));
       const __m256i s = _mm256_add_epi32(_mm256_permute2x128_si256(h0123, h4567, 0x20),
                                          _mm256_permute2x128_si256(h0123, h4567, 0x31));
+#if HP107_MINSCALE >= 3
+      const __m256 t = _mm256_mul_ps(_mm256_mul_ps(_mm256_loadu_ps(fold + o), _mm256_cvtepi32_ps(s)),
+                                     _mm256_set1_ps(ms_r));
+#else
       const __m256 t = _mm256_mul_ps(_mm256_loadu_ps(fold + o), _mm256_cvtepi32_ps(s));
+#endif
       _mm256_storeu_ps(acc_out + o, _mm256_add_ps(_mm256_loadu_ps(acc_out + o), t));
     }
   }
@@ -1198,6 +1459,20 @@ struct TransformerOptImpl : ZRow {
       ar_read();                                  // x = the final read (q 2 NL, M.ar_q_final)
     }
 
+#if HP107_MINSCALE >= 3
+    float ms_ru = 1.0f;
+    {
+      PSCOPE(PS_EL_NQ_FIN);
+      ms_norm_quant(x, xn, &M.unembed.s_act, 1, q5, &ms_ru);
+    }
+    std::memcpy(sc_key, sc_l2_stage, sizeof(float) * D);
+    {
+      PSCOPE(PS_MM_UNEMB);
+      qgemv_f32(M.unembed.m, q5, logits);  // rows_padded 208
+      if (ms_ru != 1.0f)
+        for (int o = 0; o < V; o++) logits[o] *= ms_ru;
+    }
+#else
     {
       PSCOPE(PS_EL_NQ_FIN);
       rms_norm_quant192(x, xn, M.unembed.s_act, q5);
@@ -1207,6 +1482,7 @@ struct TransformerOptImpl : ZRow {
       PSCOPE(PS_MM_UNEMB);
       qgemv_f32(M.unembed.m, q5, logits);  // rows_padded 208
     }
+#endif
     {
       PSCOPE(PS_EL_HEAD);
       head_plm_softcap_softmax(logits, prior_f32, dot192(M.plm_w, xn), probs208);
