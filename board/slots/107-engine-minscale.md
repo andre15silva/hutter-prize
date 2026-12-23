@@ -70,3 +70,10 @@ Engine static vs PyTorch static +0.00021 ± 0.00023 (slot 62: +0.00007). Paired 
 bits): per-document Δ correlate weakly (r 0.13–0.24) between engine and PyTorch because both are dominated by
 rounding noise; the totals agree. **The engine realises the reference gain.** L1 arms: MS1 (family A) and MS3 (all
 practical sites; MS2 dropped: V adds nothing in either evaluator).
+* 13:46Z **L1 job 18827705** (node221, cores 2/3/8/9/33, billing 5, limit 3:30): ms1, ms3 (b80w_fin), ctl99, ms1_99
+  to 35,074,900, ms1's stream kept for the decode. The node is loaded (load 90–130): at 1.3 h the runs are
+  1.26–1.35× slower than slot 88's B1 run of the control, so ms3 may not reach the stop inside the limit.
+  **Rule fixed now, before reading any article-section delta:** if a run does not reach the stop, every arm is
+  compared at the last common tick that is a multiple of 501,070 (with its own F_bytes), as slot 105's exclusions rule.
+  The queued decode (18827766, afterok, limit 3:15) was cancelled: under this load a 35 MB decode would not fit; the
+  decode is resubmitted after the job with DSTOP 25,053,500 (6.0 MB of transformer-coded articles).
