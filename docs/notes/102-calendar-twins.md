@@ -56,5 +56,81 @@ Bound = 16,743 × (6.7 + 4.98) × 0.6 / 8 = **14.7 KB**, or 16.7 KB with the b./
 kill line is 30 KB. Even with every one of the 40,148 dated year-page entries a rank-0 twin, the bound is 35 KB,
 and without the 0.6 capture the measured hits give 24.4 KB. **Killed.**
 
-## 4. J008: cost of the deletable lines (cold slice)
-(filled in from the dump below)
+## 4. J008: cost of the deletable lines (cold slice), KILLED
+**No dump covers the block.** Slot 24's ship dump stops at 149.8 MB, and a warm L1 run to 304 MB is ~60+ core-h. So
+I ran a cold slice:
+* build `09-ord` (slot 09: leader tree, `-DL1_HARNESS=1 -DL1_DUMP=1 -DL1_SHUF=1`);
+* `L1_ORDER_IN` moved the 3,417-page block to the front of the ordered units (`prep_slice.py`);
+* the L1 run stopped at 29,022,714.
+
+Job **18827049**: 2 cores, 2:55 h, 5.9 core-h. Output in `runs/102-slice/09-ord/l1_dump.bin`. The block was coded
+at dump offset 18,932,800-29,022,714.
+
+The 09-ord stream is not byte-identical to `stream_full.bin`: it lacks the alias-substring dedup in some links. The
+line structure is the same, 345,430 of 345,468 lines (99.3 % line-head agreement), so `dump_cost.py` maps leader
+lines to dump lines by index.
+
+Calibration, warm (leader's exact window costs) / cold (slice dump) on the same lines:
+
+| span | stream bytes | warm | cold | warm/cold |
+|---|---:|---:|---:|---:|
+| years, decades, centuries | 6.13 MB | 576.7 KB | 635.2 KB | 0.908 |
+| **days** | 3.63 MB | 319.4 KB | 334.8 KB | **0.954** |
+| months .. Births/Deaths in | 0.33 MB | 45.5 KB | 55.4 KB | 0.821 |
+
+Exact cold cost of day-page list lines by class (dump `fin`), split into date link / first link (name) / rest:
+
+| class (deleted?) | lines | cold KB | window-priced KB | bits/line | date | name | rest |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| exact render, deletable | 5,142 | 13.6 | 22.9 | 21.1 | 5.5 | 14.1 | 1.5 |
+| spacing variant, deletable | 4,689 | 12.3 | 20.0 | 21.0 | 4.6 | 14.5 | 1.9 |
+| exact/spacing, demoted (order) | 1,938 | 4.9 | 7.7 | 20.2 | 3.5 | 15.0 | 1.7 |
+| normalised-equal | 2,498 | 7.7 | 12.4 | 24.5 | 6.4 | 13.3 | 4.9 |
+| same first link | 8,170 | 46.2 | 44.5 | 45.2 | 5.0 | 15.5 | 24.8 |
+| no twin | 22,153 | 185.4 | 112.9 | 67.0 | 4.2 | 26.8 | 36.0 |
+| b./d. deaths lines (year pages) | 4,026 | 13.5 | 24.3 | 26.8 | 5.8 | 14.3 | 6.6 |
+
+**What this shows.** A twin's description is already nearly free: 1.5-2 bits per line, because the match model
+locks on after the name. A twin line costs ~21 bits, about 60 % of its window price, and the name is most of that
+(~14 bits). Lines with no twin cost 67 bits, 1.6x their window price. The window rate therefore overstates twin
+costs, as the panel said.
+
+**Kill test (pre-registered, calibrated):** deletable day lines 24.7 KB + b./d. after-date 9.6 KB = **34.3 KB;
+34.3 - 11 = 23.3 KB < 25 KB, so J008 is KILLED.** Uncalibrated cold costs give 36.5 - 11 = 25.5 KB, right at the
+line. Neither number includes:
+* the damage to kept lines (the panel's 10-20 KB: in-sample memorised continuations broken at ~9.8k deletion points);
+* the b./d. pointer (~1.5-2 KB);
+* the cost of re-injection into the model histories.
+
+The realistic net is ~0-12 KB, well below the bar.
+
+**J006 cross-check with real costs.** An expert that made the date and the name free on every rank-0 hit would
+save:
+* day twins of all classes: 443 kbit cold = 55.4 KB; × 0.954 warm/cold, × 0.746 rank-0 rate, × 0.6 capture
+  = 23.6 KB;
+* the b./d. names: 4.1 KB.
+
+That is 27.7 KB, still below 30 KB, and it is already generous: it assumes the whole name cost is saved, not the
+6.7 bits of slot 14. **J006 stays killed.**
+
+## 5. Verdict and what is left
+Both ideas are killed. The calendar twins are real: 9.8k deletable day lines, 22k twins of any kind, rank-0 for 75 %.
+But the leader already pays only ~21 bits for a twin line, and ~14 of those bits are the name. The name is the part
+neither idea can make free without a pointer, and a pointer costs about what the name costs. The kill holds for
+**any** calendar-twin scheme: 9.8k deletable lines × 21 bits = 25.9 KB cold is the whole prize for day pages.
+
+One fact for others: **no-twin day lines cost 67 bits** (185 KB cold over 22k lines, about half the day-page
+cost). If anything in this block is worth attacking, it is those, not the twins.
+
+## Jobs
+* 18826770: crash, unicode digit.
+* 18826836: titles were dictionary-coded, mapping failed.
+* 18826895: off-by-one in the rank mapping.
+* 18826935: `diag_order.py`.
+* 18826954: count job.
+* 18827017: `prep_slice.py`.
+* 18827067: final count with the deletable set.
+* **18827049: cold-slice L1 dump, 5.9 core-h.**
+* 18827916, 18827937, 18828552, 18828787: dump_cost runs (debugging, interim, final).
+
+Total ≈ 6.0 core-h ≈ 0.38 GPU-h eq, under the 8 core-h cap.

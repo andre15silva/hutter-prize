@@ -58,5 +58,10 @@ lines minus 11 KB is below 25 KB. The deletable set is the most generous rule-re
   differs, rendered from a per-page style), both kept only where a year-sorted merge reproduces their position;
 * plus the b./d. year<->year deaths lines after their date link.
 
-## Status
-Kill lines pushed before any job. Amendment above pushed before the slice run.
+## Status 2026-12-23: both KILLED (details in `docs/notes/102-calendar-twins.md`)
+* **J006:** the analytic bound is 14.7 KB (16.7 KB with b./d.), below 30 KB. The cross-check with the real dump
+  costs (date + name made free on every rank-0 twin) gives at most 27.7 KB.
+* **J008:** the deletable lines (9,831 day lines + 4,026 b./d. deaths lines after the date) cost 34.3 KB
+  (calibrated cold-slice dump, job 18827049). 34.3 - 11 = 23.3 KB < 25 KB, so it is killed, before ~10-20 KB of
+  memorisation damage. A twin line costs ~21 bits: ~5 for the date, ~14 for the name, ~1.5 for the description.
+* Compute: ≈ 6.0 CPU core-h (0.38 GPU-h eq).
