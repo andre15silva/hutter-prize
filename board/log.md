@@ -6719,3 +6719,14 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   file, ≈ 2 TB written, millions of random 4 KiB re-reads) and ask for local NVMe, as the leader did. No contact made.
 * Side result: the smaller pool costs ≈ 0.63 h CPU in the replay, under the 0.84 h slot 88 assumed.
 * 13.6 core-h (jobs 18826837, 18827004, 18827110–18827113). Branch exp/101-judge-disk @ 43ce09a.
+
+## 2026-12-23T14:00Z — slot 103 (J062 layer-0 mixer 10,000-row cap) — closed: flush-at-text loses ≈ 38 KB
+* Code path confirmed (Mixer::GetContextData caps at 10,000 rows, then falls back to context_base_; only non-skip
+  bits call Prime()). K1 holds: share of non-skipped article bits on the pooled row is 0.91 (mx14), 0.90 (mx15),
+  0.71 (mx16), 0.67 (mx10), 0.49 (mx9), 0.35 (mx19cxt), 0.19 (wordscxt); 13 other mixers < 10 %.
+* K2 fails: on slice 18.94–21.35 MB (control 301,989 B), arm A (flush at text start, clone pooled row) +167 B
+  (+0.055 %, ≈ +38 KB S-eq); arm A′ (flush, zero rows) +188 B. Line was ≤ −60 B. Loss grows ≈ +70 B/MB, no turn.
+  Likely reading (not measured): the map refills within a few hundred KB, so a flush only reshuffles ownership and
+  discards 15 MB of training. Raising the cap is ruled out by RAM. Untested RAM-neutral idea: hashed fixed table or
+  low-hit eviction.
+* 19.8 core-h (jobs 18826771, 18826772, 18827598). Branch exp/103-mixer-row-cap @ 8f021d9.
