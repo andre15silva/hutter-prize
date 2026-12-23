@@ -24,6 +24,10 @@ SEP = b'  L/\xdf\x98N\n'
 MONTHS = 'January February March April May June July August September October November December'.split()
 
 
+def isd(s):
+    return len(s) > 0 and all('0' <= c <= '9' for c in s)
+
+
 def kalkey(t):
     """(group, value) as in order_codec.h KalKey, or None."""
     for mo, m in enumerate(MONTHS):
@@ -31,7 +35,7 @@ def kalkey(t):
             if t == m:
                 return (5, mo)
             r = t[len(m):]
-            if not r.startswith(' ') or not r[1:].isdigit() or len(r) - 1 > 6:
+            if not r.startswith(' ') or not isd(r[1:]) or len(r) - 1 > 6:
                 return None
             v = int(r[1:])
             if len(r) - 1 <= 2:
@@ -41,11 +45,11 @@ def kalkey(t):
             return None
     if len(t) > 10 and (t.startswith('Deaths in ') or t.startswith('Births in ')):
         r = t[10:]
-        return (7, 2 * int(r) + (t[0] == 'B')) if (len(t) <= 14 and r.isdigit()) else None
+        return (7, 2 * int(r) + (t[0] == 'B')) if (len(t) <= 14 and isd(r)) else None
     bc = t.endswith(' BC') and len(t) > 3
     m = t[:-3] if bc else t
     i = 0
-    while i < len(m) and m[i].isdigit():
+    while i < len(m) and '0' <= m[i] <= '9':
         i += 1
     if i == 0 or i > 6:
         return None
