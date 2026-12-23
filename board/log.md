@@ -6772,3 +6772,19 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 * Prefix round trip exact (encode 18828985, decode 18829314, 2,505,351 B). Note for the bundled run: the decode
   step must look for `.cmix.temp` as well as `.input_decomp.cmix.temp` (old ltrun.sbatch on the experiment branches).
 * 5.9 core-h. Branch exp/108-skip-floor @ 3e77ac1. Bundle `-DHP108_FLOOR=1` into the next verification run.
+
+## 2026-12-23T23:50Z — slot 107 (J038-A engine min-scale) — MS6 BANKS: ΔS −48.0 KB, +0.117 h, prefix decode exact
+* Engine matches the PyTorch reference (MS1: −0.00104 ± 0.00024 bits/token vs −0.00097 ± 0.00021 in slot 106's
+  evaluator); almost all from the MLP down-projection input. Default build byte-identical to slot 88's 88-l1-cand.
+* L1 coder vs slot 88's control (to 30.06 MB unless noted): MS1 (down + out-proj inputs) −49.0 KB, +1.12 % instr
+  (+0.56 h) ⇒ KILL on time; MS3 (all inputs) −52.4 KB, +2.38 % ⇒ KILL; MS1 on the slot 99 container −40.4 KB;
+  MS4 (keep the static zero set) −48.8 KB; MS5 (MS4 fused) same bytes, +0.32 %; **MS6 (relu + zero test as one mask)
+  −48.0 KB (band −60.6 to −31.4), +0.231 % instr ⇒ +0.117 h** (line ≤ −25 KB, ≤ 0.15 h) ⇒ BANK. Image +1,176 B,
+  container unchanged. MS5 stream decodes exactly to 10,021,400 (job 18830230); MS6 codes are bit-identical.
+* Gain comes from finer codes on non-zero entries, not new non-zeros. Time came from extra passes over the
+  1,024-wide vector; fusing fixed it. `perf stat` on the 96-document fixture predicts L1 article cost at ×0.67–0.68,
+  so engine variants can be priced in ≈ 2 core-minutes.
+* Correction: plain FNV-1a-64 of the container does reproduce slot 99's FX_WEIGHTS_FNV (0x5602914d9a6f847b); slot
+  99's note was wrong. Caveat: no same-node cycle measurement for MS6; the full run is the timing check.
+* 28.7 core-h across 20 jobs. Branch exp/107-engine-minscale @ f617002. Bundle `-DHP107_MINSCALE=6`.
+* Bundle now: rANS (97) + slot 99 container + MS6 (107) + HP108_FLOOR (108) ⇒ projected S ≈ 92.87 M at ≈ 52.2 h.

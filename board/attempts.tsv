@@ -275,3 +275,6 @@ time_utc	group	id	saved_kb	basis	label
 2026-12-23T17:10Z	explore	102-j006-calendar-expert	0	extrapolated	
 2026-12-23T17:10Z	explore	102-j008-calendar-dedup	0	extrapolated	
 2026-12-23T22:10Z	explore	108-skip-floor	5.9	extrapolated	
+2026-12-23T23:50Z	posthoc	107-engine-minscale-ms6	475.8	extrapolated	slot 80 + engine per-row activation min-scale (L1 coder bytes, +0.12 h)
+2026-12-23T23:50Z	explore	107-ms1-unfused	0	extrapolated	
+2026-12-23T23:50Z	explore	107-ms3-all-inputs	0	extrapolated	
