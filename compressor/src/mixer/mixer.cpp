@@ -45,6 +45,19 @@ Mixer::Mixer(const std::valarray<float>& inputs,
           + 63u) >> 6)
       : 0u;
   mixw_full_ = (unsigned short)full;
+#if HP103
+  {
+    static int next_l1 = 24;
+    int id = -1;
+    if (inputs_size_ == 25) id = next_l1++;
+    else id = (int)extra_inputs_size_;
+    if (id >= 0 && id < hp103::kMixers) {
+      hp103_id_ = id;
+      hp103::inputs_n[id] = (int)inputs_size_;
+    }
+    if (!hp103::registered) { hp103::registered = true; atexit(hp103::Dump); }
+  }
+#endif
   const unsigned int want = (unsigned int)8;
   mixw_lines_ = (unsigned short)(want < full ? want : full);
   {
@@ -75,8 +88,21 @@ ContextData* Mixer::GetContextData() {
       data = &it->second;
     } else {
       //auto [it, success] = context_map_.emplace(std::piecewise_construct, std::make_tuple(context_), std::make_tuple(inputs_.size(), extra_inputs_.size()));
+#if HP103
+      auto [it, success] = context_map_.insert({context_, Hp103NewRow()});
+      data = &it->second;
+      if (hp103_id_ >= 0) {
+        ++hp103::created[hp103_id_][hp103::zone];
+        hp103::map_end[hp103_id_][hp103::zone] = context_map_.size();
+        if (context_map_.size() >= limit) {
+          if (!hp103_flushed_ && !hp103::cap_pos[hp103_id_]) hp103::cap_pos[hp103_id_] = hp103::pos + 1;
+          if (hp103_flushed_ && !hp103::cap_pos2[hp103_id_]) hp103::cap_pos2[hp103_id_] = hp103::pos + 1;
+        }
+      }
+#else
       auto [it, success] = context_map_.insert({context_, ContextData(inputs_size_, extra_inputs_size_)});
       data = &it->second;
+#endif
     }
   }
 
@@ -88,6 +114,12 @@ ContextData* Mixer::GetContextData() {
 
 void Mixer::Prime() {
   primed_data_ = GetContextData();
+#if HP103
+  if (hp103_id_ >= 0) {
+    ++hp103::primes[hp103_id_][hp103::zone];
+    if (primed_data_ == &context_base_) ++hp103::pooled[hp103_id_][hp103::zone];
+  }
+#endif
   const char* const w = (const char*)&primed_data_->weights[0];
   if (__builtin_expect(mixw_lines_ == (unsigned short)8, 1)) {
 #pragma unroll
@@ -360,3 +392,58 @@ void PerceiveBankX(Mixer* m, unsigned int count, int bit, const float* xt) {
   for (unsigned int k = 0; k < live; ++k) m[idx[k]].BankTrainExtra(upd[k]);
 }
 
+
+#if HP103
+// A new row: from the free list of a flushed map if there is one, else
+// freshly allocated (zero, as before).  After a flush in arm A the row starts
+// as a copy of the pooled row; in arm A' at zero.
+ContextData Mixer::Hp103NewRow() {
+  if (!hp103_flushed_) return ContextData(inputs_size_, extra_inputs_size_);
+  if (hp103_free_ && !hp103_free_->empty()) {
+    ContextData d = hp103_free_->back();
+    hp103_free_->pop_back();
+    for (unsigned int i = 0; i < inputs_size_; ++i)
+      d.weights[i] = hp103_clone_ ? context_base_.weights[i] : 0.0f;
+    for (unsigned int i = 0; i < extra_inputs_size_; ++i)
+      d.extra_weights[i] = hp103_clone_ ? context_base_.extra_weights[i] : 0.0f;
+    return d;
+  }
+  ContextData d(inputs_size_, extra_inputs_size_);
+  if (hp103_clone_) {
+    for (unsigned int i = 0; i < inputs_size_; ++i) d.weights[i] = context_base_.weights[i];
+    for (unsigned int i = 0; i < extra_inputs_size_; ++i) d.extra_weights[i] = context_base_.extra_weights[i];
+  }
+  return d;
+}
+
+void Mixer::Hp103Flush(bool clone) {
+  if (context_map_.size() < 10000) return;
+  if (!hp103_free_) hp103_free_ = new std::vector<ContextData>();
+  hp103_free_->reserve(context_map_.size());
+  for (auto it = context_map_.begin(); it != context_map_.end(); ++it)
+    hp103_free_->push_back(it->second);
+  context_map_.clear();
+  hp103_flushed_ = true;
+  hp103_clone_ = clone;
+  simd_cache_valid_ = false;
+  simd_cached_data_ = nullptr;
+  primed_data_ = nullptr;
+  bank_data_ = nullptr;
+  if (hp103_id_ >= 0) hp103::flushed[hp103_id_] = 1;
+}
+
+namespace hp103 {
+void Dump() {
+  fprintf(stderr, "#hp103 arm=%d pos=%llu zone=%d zone_start=%llu,%llu,%llu,%llu\n", Arm(), pos, zone,
+          zone_start[0], zone_start[1], zone_start[2], zone_start[3]);
+  fprintf(stderr, "#hp103\tmixer\tinputs\tzone\tprimes\tpooled\tcreated\tmap_end\tcap_pos\tcap_pos2\tflushed\n");
+  for (int m = 0; m < kMixers; ++m) {
+    if (!inputs_n[m]) continue;
+    for (int z = 0; z < kZones; ++z)
+      fprintf(stderr, "hp103\t%d\t%d\t%d\t%llu\t%llu\t%llu\t%llu\t%llu\t%llu\t%d\n", m, inputs_n[m], z,
+              primes[m][z], pooled[m][z], created[m][z], map_end[m][z], cap_pos[m], cap_pos2[m], flushed[m]);
+  }
+  fflush(stderr);
+}
+}  // namespace hp103
+#endif

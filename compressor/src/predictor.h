@@ -74,6 +74,9 @@ class Predictor {
   int Tf1ZwangByte() const { return tf1_engine_ ? tf1_engine_->ZwangByte() : -1; }
   void WordlblBlockEnde() { wordlbl_ = word_label::Neu(wordlbl_); }
   void MetalrBlockEnde();
+#if HP103
+  void Hp103Flush(bool clone) { for (auto& m : mixer_0_) m.Hp103Flush(clone); }
+#endif
   void PpmdWaermen();
   void SemByteStart(int pb);
   uint32_t SemCorrect(uint32_t p32);

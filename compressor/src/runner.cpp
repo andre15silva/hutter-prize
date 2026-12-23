@@ -581,6 +581,21 @@ __attribute__((noinline)) static void AfterStreamByte(Predictor* p, unsigned cha
     timestamp_skip::Ende();
   }
   TextStartByte(p);
+#if HP103
+  // slot 103: zones of the counters, and the flush of arms A / A' at the last
+  // byte of the text start (the next byte is the first article byte)
+  ++hp103::pos;
+  if (!MetablockInert()) {
+    int z = hp103::zone;
+    if (z == 0 && metablock::mk.Endet()) z = 1;
+    if (z == 1 && metablock::mk.TaFertig()) {
+      z = 2;
+      if (hp103::Arm() == 1 || hp103::Arm() == 2) p->Hp103Flush(hp103::Arm() == 1);
+    }
+    if (z == 2 && hp103::pos >= hp103::kSplit) z = 3;
+    while (hp103::zone < z) hp103::zone_start[++hp103::zone] = hp103::pos;
+  }
+#endif
   (void)p; (void)c;
 }
 

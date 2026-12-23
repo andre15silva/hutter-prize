@@ -15,6 +15,7 @@
 #include "../mixer_chain.h"
 
 #include "../mixer_lr_restart.h"
+#include "../hp103.h"
 #include <memory>
 
 typedef float mixw_t;
@@ -64,6 +65,10 @@ class Mixer {
   unsigned long long Steps() const { return steps_; }
   unsigned long long MetalrSteps() const { return steps_; }
   void MetalrSteps0() { steps_ = 0; }
+#if HP103
+  // slot 103: flush a capped map (arm A / A'), see hp103.h
+  void Hp103Flush(bool clone);
+#endif
 
  private:
   ContextData* GetContextData();
@@ -88,6 +93,13 @@ class Mixer {
   unsigned short mixw_lines_ = 0;
   unsigned short mixw_xlines_ = 0;
   unsigned short mixw_full_ = 0;
+#if HP103
+  int hp103_id_ = -1;
+  bool hp103_flushed_ = false;
+  bool hp103_clone_ = false;
+  std::vector<ContextData>* hp103_free_ = nullptr;
+  ContextData Hp103NewRow();
+#endif
 };
 
 void MixBankMain(Mixer* m, unsigned int count, float* out);
