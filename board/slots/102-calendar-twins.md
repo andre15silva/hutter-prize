@@ -36,5 +36,27 @@ Day pages ("May 17") and year pages ("1575") list the same dated facts with the 
 * **J006:** kill if the analytic bound is < 30 KB.
 * If one passes: scope the implementation (decoder code bytes, risk) and report, without building it.
 
+## Amendment before the cost run (2026-12-23, after the count job, before any dump)
+The count job (18826954) gives J006's bound of **14.7 KB, which is below 30 KB, so J006 is KILLED**. Details in the
+results section below. The window-priced cost of the J008 candidates is well above the kill line, so step 4 needs
+real per-byte costs. A warm dump to 304 MB is out of the cap, so I use a **cold slice** instead:
+* build `09-ord` (slot 09: leader tree, `-DL1_HARNESS=1 -DL1_DUMP=1 -DL1_SHUF=1`);
+* `L1_ORDER_IN` moves the 3,417-page calendar block (leader ranks 143,227-146,643, stream 294,233,842-304,323,757,
+  10.09 MB) to the front of the ordered units (`harness/explore102/prep_slice.py`);
+* the run stops at 29,022,714 (block end), with 2 cores and ~2.5 h.
+
+Known biases:
+* (i) cold history: the person articles have not been seen yet;
+* (ii) the BITLSTM weight-slot switch and the tf1 prompt block are keyed to page count 143,227, so the moved block
+  runs on the article slot.
+
+Both are expected to raise costs. **Calibration:** I scale the slice's cost of the deletable lines by the ratio
+warm/cold of the same pages. Warm = the leader's exact window costs over the day-page group (stream_rate.tsv),
+cold = the dump over the same bytes. The kill line is unchanged: J008 dies if the calibrated cost of the deletable
+lines minus 11 KB is below 25 KB. The deletable set is the most generous rule-renderable one:
+* exact day<->year renders, plus "rest"-class lines (same text after the date link; only the `*`/separator spacing
+  differs, rendered from a per-page style), both kept only where a year-sorted merge reproduces their position;
+* plus the b./d. year<->year deaths lines after their date link.
+
 ## Status
-Kill lines pushed before any job.
+Kill lines pushed before any job. Amendment above pushed before the slice run.
