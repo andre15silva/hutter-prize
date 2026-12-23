@@ -33,6 +33,18 @@
 
 #include <cstdint>
 
+// Slot 108 (HP108_FLOOR=1): the skip branch keeps the gate's own probability.
+// qz = 2^32 / (1 + e^|z|), the gate's error probability in units of 2^-32, from
+// a fixed table (|z| - 7 in steps of 1/64, value at the step's centre, clamped
+// at the top, >= 1) that the constructor fills with integer arithmetic only
+// (no libm in the coder path: encoder and decoder agree bit for bit).
+// Per cell side x bit position x metablock: k (errors), E (sum of qz), n;
+//   err = qz * (k + a) / (E * 2^-32 + a),  a = 8,  clamped to [1, 2^31];
+// halving of k, E and n at n = 2^22.  An empty cell codes with qz itself.
+#ifndef HP108_FLOOR
+#define HP108_FLOOR 0
+#endif
+
 namespace floor_stage {
 
 constexpr int kCLog = 12;          // prior weight C = 2^12 bits
@@ -54,6 +66,12 @@ static_assert(kFMax >= 0 && kFMax <= kFMaxCap, "kFMax in 0..64");
 static_assert(kZStep >= 1 && kZStep <= 4, "kZStep in 1..4");
 
 struct Cell { uint32_t n, k; };
+#if HP108_FLOOR
+constexpr int kQN = 1024;          // qz table: |z| in [7, 23) by 1/64
+constexpr int kQStep = 64;
+constexpr uint64_t kQA = 8;        // prior a = 8 errors' worth
+struct QCell { uint32_t n, k; uint64_t e; };
+#endif
 
 struct Stage {
   Cell c[kCtx];
@@ -69,8 +87,25 @@ struct Stage {
   // the two constructors are profiled; inlined, the branches and the loop of
   // this stage would change their control flow and void their PGO profile
   // (a hash mismatch in the profiled build).  As calls, their CFG stays the same.
+#if HP108_FLOOR
+  uint32_t q_[kQN];
+  QCell s_[32];
+  uint64_t cur_q = 0;
+#endif
   __attribute__((noinline, minsize)) Stage() {
     for (int i = 0; i < kCtx; ++i) { c[i].n = 0; c[i].k = 0; }
+#if HP108_FLOOR
+    // t = e^-(7 + (i + 1/2)/64) in units of 2^-64; t *= e^-1/64 per step.
+    uint64_t t = 0x3b4bc8c000840eULL;
+    const uint64_t r = 0xfc07f55ff77d2494ULL;
+    for (int i = 0; i < kQN; ++i) {
+      uint64_t q = (uint64_t)(((unsigned __int128)t << 32) /
+                              (((unsigned __int128)1 << 64) + t));
+      q_[i] = q < 1 ? 1u : (uint32_t)q;
+      t = (uint64_t)(((unsigned __int128)t * r) >> 64);
+    }
+    for (int i = 0; i < 32; ++i) { s_[i].n = 0; s_[i].k = 0; s_[i].e = 0; }
+#endif
   }
 
   // p16: what the coder would use; ovr/skip/bitl: path of the bit; z: logit
@@ -87,6 +122,23 @@ struct Stage {
     int idx;
     if (skip) {
       if (!skip_on) return base;
+#if HP108_FLOOR
+      {
+        const float az = z < 0.0f ? -z : z;
+        int b = (int)((az - kZMin) * (float)kQStep);
+        if (!(b >= 0)) b = 0;
+        if (b > kQN - 1) b = kQN - 1;
+        const int si = side * 16 + ((use_meta && meta) ? 8 : 0) + (use_bp ? (bp & 7) : 0);
+        cur = kCtx + si;
+        cur_q = q_[b];
+        const QCell& e = s_[si];
+        uint64_t err = (uint64_t)(((unsigned __int128)cur_q * ((((uint64_t)e.k) + kQA) << 32)) /
+                                  (e.e + (kQA << 32)));
+        if (err < 1) err = 1;
+        if (err > ((uint64_t)1 << 31)) err = (uint64_t)1 << 31;
+        return side ? (uint32_t)(((uint64_t)1 << 32) - err) : (uint32_t)err;
+      }
+#endif
       const float az = z < 0.0f ? -z : z;
       int b = (int)((az - kZMin) * (float)zstep);
       if (!(b >= 0)) b = 0;
@@ -112,6 +164,16 @@ struct Stage {
 
   __attribute__((noinline)) void Update(int bit) {
     if (cur < 0) return;
+#if HP108_FLOOR
+    if (cur >= kCtx) {
+      QCell& q = s_[cur - kCtx];
+      ++q.n;
+      q.e += cur_q;
+      if (bit != side) ++q.k;
+      if (q.n >= ((uint32_t)1 << half_log)) { q.n >>= 1; q.k >>= 1; q.e >>= 1; }
+      return;
+    }
+#endif
     Cell& e = c[cur];
     ++e.n;
     if (bit != side) ++e.k;
