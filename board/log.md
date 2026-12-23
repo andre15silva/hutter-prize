@@ -6679,3 +6679,9 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   re-price the hour buyers, January QAT gates (J027 wd-0 trunk, J029, J038, J077).
 * Context resets: yield flat across generations (24/22/23/23 of 100 reached deep triage); g4 produced 3 of the
   short-list items; new basins were small (≤ 30 KB) or protective. Report: docs/notes/100-idea-swarm-2/README.md.
+
+## 2026-12-23T01:00Z — lead — slots 101–106 started (owner's go on swarm 2's short list)
+* 101 judge-disk timing risk (J092; ≤ 16 core-h), 102 calendar day↔year twins (J008/J006; ≤ 8 core-h), 103 layer-0
+  mixer row cap (J062; ≤ 24 core-h), 104 skip-path floor stage (J126; ≤ 6 core-h), 105 re-price the hour buyer
+  (J018; ≤ 16 core-h), 106 January QAT gates (J077, J029, J027, J038; ≤ 1.5 GPU-h + 8 core-h).
+* Total cap ≈ 78 core-h + 1.5 GPU-h ≈ 6.4 GPU-h eq, of ≈ 15 left this month. Kill lines pre-registered per slot branch.
