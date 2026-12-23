@@ -30,7 +30,7 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart titled 264 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 30 of 61 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 19 of 147." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart titled 266 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 30 of 61 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 19 of 149." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
@@ -220,7 +220,8 @@ that clears the award line, so it is deferred until one does.
    leader was timed on local NVMe. Our submission should describe its paging and ask for the same. Flushing the first mixer
    layer's full row table at the start of article text loses about 38 KB, although the table really is full (slot 103). Spare
    run time has no buyer (slot 105): the best way to spend a freed hour returns about 15 KB, while an added hour costs
-   69–85 KB. Freeing CPU time is therefore insurance for the time limit, not bytes.
+   69–85 KB. Freeing CPU time is therefore insurance for the time limit, not bytes. Calendar lines that
+   appear on both a day page and a year page are worth at most 15–23 KB to exploit, under both kill lines (slot 102).
 
 ## How the project is organised
 

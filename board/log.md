@@ -6743,3 +6743,18 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   hour costs ≥ 69–85 KB/h while run time binds. J016/J019/J091/J015/J017 set to 0 KB in S (timing insurance only).
   Optional: tau 7→6 on today's stack as a seller of timing insurance (cost 98–101 KB/h before the layer-12 cache).
 * 14.5 core-h (builds 18826798–18826800, run 18826942). Branch exp/105-hour-price @ 84e37fb.
+
+## 2026-12-23T17:10Z — slot 102 (J008/J006 calendar day↔year twins) — both killed below their lines
+* Calendar block = leader ranks 143,227–146,643 (3,417 pages, stream 294.23–304.32 MB; starts exactly at the BITLSTM
+  weight-slot switch). Day pages 367 (3.63 MB, 319 KB coded); year pages 5.37 MB, 504 KB coded.
+* Twins: 6,002 exact renders + 5,767 differing only in `*`/separator spacing; J008's deletable set 9,831 lines; plus
+  4,026 deaths lines on year pages that are b./d.-swapped renders of births lines.
+* J006 (twin expert): 74.6 % of twinned day lines hit the first remaining year candidate; bound 14.7 KB (16.7 with
+  deaths lines; ≤ 27.7 with generous real costs) vs line 30 KB ⇒ killed.
+* J008 (delete + reconstruct): cold-slice per-byte dump with slot 09's ordered build (calendar moved first), warm-
+  calibrated (×0.954 day, ×0.908 year). A twin line costs ≈ 21 bits. Deletable 34.3 KB − 11 KB = 23.3 KB vs line
+  25 KB ⇒ killed; realistic net after damage to kept lines ≈ 0–12 KB.
+* Findings: slot 76's list_items.py read the order file's second column as a page index (it is a page id), so its
+  per-zone counts are unreliable. Untwinned day lines cost 67 bits each, 185 KB total — the real target in this block.
+  Per-byte dump kept at runs/102-slice/09-ord/l1_dump.bin.
+* ≈ 6.0 core-h (main job 18827049). Branch exp/102-calendar-twins @ fb9f38a.
