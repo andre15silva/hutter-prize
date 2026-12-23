@@ -6758,3 +6758,6 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   per-zone counts are unreliable. Untwinned day lines cost 67 bits each, 185 KB total — the real target in this block.
   Per-byte dump kept at runs/102-slice/09-ord/l1_dump.bin.
 * ≈ 6.0 core-h (main job 18827049). Branch exp/102-calendar-twins @ fb9f38a.
+
+## 2026-12-23T17:40Z — slot 108 started (skip-path floor stage, from slot 104 §4); cap 8 core-h, CPU only
+* Budget check: 90.5 GPU-h eq used in the last 30 days (59.4 GPU-h + 496.4 core-h); slot 107 still running.
