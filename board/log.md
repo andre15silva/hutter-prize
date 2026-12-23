@@ -6761,3 +6761,14 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
 
 ## 2026-12-23T17:40Z — slot 108 started (skip-path floor stage, from slot 104 §4); cap 8 core-h, CPU only
 * Budget check: 90.5 GPU-h eq used in the last 30 days (59.4 GPU-h + 496.4 core-h); slot 107 still running.
+
+## 2026-12-23T22:10Z — slot 108 (skip-path floor stage, HP108_FLOOR) — PASS, ≈ −6 KB, no time cost; bundle it
+* Adaptive gate-error estimate in floor_stage Stage::P32/Update skip branch only (1024-entry integer qz table, 32
+  cells, err = qz·(k+8)/(E·2^-32+8) in 64-bit ints, halving at n = 2^22; no libm, no division in the table build).
+* Twins in job 18828984 to 6 % (30,064,200): control byte-identical to slot 88 at 601 ticks. Arm 4,957,163 vs
+  4,957,247 B: Δ −84 B vs line ≤ −56 B. Pre-article +45 B, articles −129 B (every 1 MB window negative).
+  Instructions +0.0017 %. comp9 +165 B.
+* ΔS ≈ −5.9 KB (pass-through 1.0; band −4 to −8). If the gain per MB fades as slot 104 saw at 50–75 MB, ≈ −2 to −3 KB.
+* Prefix round trip exact (encode 18828985, decode 18829314, 2,505,351 B). Note for the bundled run: the decode
+  step must look for `.cmix.temp` as well as `.input_decomp.cmix.temp` (old ltrun.sbatch on the experiment branches).
+* 5.9 core-h. Branch exp/108-skip-floor @ 3e77ac1. Bundle `-DHP108_FLOOR=1` into the next verification run.
