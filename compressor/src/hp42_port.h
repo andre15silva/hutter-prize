@@ -46,6 +46,18 @@
 #error "HP42_SEM_L12_HALF needs HP42_SEM_L12"
 #endif
 
+// HP105_SEM_WIDE_REL (slot 105, project addition): HP42_SEM_WIDE's search (16 buckets per table, re-rank 512) on
+// the release instance only; the layer-12 instance keeps the release search (4 buckets, re-rank 128).  The
+// constants of semantic_cache.h take the wide values (array sizes); SemByteStart picks the search of the instance
+// *sp_ at run time.  The candidate set of the narrow instance is then 2^10 instead of 2^9 slots: it is a set
+// (stamped open addressing, insertion in the visiting order), so the selected candidates are the same.
+#ifndef HP105_SEM_WIDE_REL
+#define HP105_SEM_WIDE_REL 0
+#endif
+#if HP105_SEM_WIDE_REL && (!HP42_SEM_L12 || HP42_SEM_WIDE)
+#error "HP105_SEM_WIDE_REL needs HP42_SEM_L12 and excludes HP42_SEM_WIDE"
+#endif
+
 #if HP42_SEM_L12
 namespace hp42 {
 // the mixer read of layer 12 of the last read row (written by zb_layers in

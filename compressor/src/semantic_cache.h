@@ -54,7 +54,7 @@ constexpr int kD = 128;                // key dimensions
 constexpr int kL = 16;                 // SimHash tables
 constexpr int kB = 18;                 // bits per table
 constexpr int kM = 15;                 // newest entries kept per bucket
-#if HP42_SEM_WIDE
+#if HP42_SEM_WIDE || HP105_SEM_WIDE_REL
 constexpr int kFlip = 15;              // slot 42 / EG2 change 1 (release 3)
 #else
 constexpr int kFlip = 3;               // extra buckets per table
@@ -88,7 +88,7 @@ constexpr int kWtMax = 24;             // bytes a neighbour is followed
 constexpr int kWhLog = 25;             // stream history ring of 2^kWhLog bytes
 constexpr uint64_t kHist = (uint64_t)1 << kWhLog;
 // re-ranking depth, end-stage learning rate and key mean
-#if HP42_SEM_WIDE
+#if HP42_SEM_WIDE || HP105_SEM_WIDE_REL
 constexpr int kPre = 512;              // slot 42 / EG2 change 1 (release 128)
 #else
 constexpr int kPre = 128;              // candidates re-ranked by the cosine
@@ -103,7 +103,7 @@ constexpr int kUC6 = 8 * 4 * 2 * 64;     // bit x similarity x agreement x previ
 constexpr uint32_t kUAge = 65536;        // near / far neighbours
 constexpr int kSureE3 = 990;             // a bit with P >= this / 1000 for one value skips the end stage
 constexpr int kCandMax = kL * kProbe * kM;
-#if HP42_SEM_WIDE
+#if HP42_SEM_WIDE || HP105_SEM_WIDE_REL
 constexpr int kDedupLog = 10;          // slot 42 / EG2 change 1 (release 9)
 #else
 constexpr int kDedupLog = 9;           // set of the kPre selected candidates

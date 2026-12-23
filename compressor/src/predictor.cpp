@@ -950,6 +950,12 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   strom_pb &= 0xFF;   // the previous stream byte; recent_bytes_[0] is the last injected one behind an injection
   TreffByteStart(strom_pb);   // the top-1 path stage reads nothing of the cache
 #endif
+#if HP105_SEM_WIDE_REL
+  // slot 105: the widened search on the release instance only (array sizes stay at the wide maxima)
+  const bool wide105 = (sp_ == &sem_);
+  const int kProbe = wide105 ? semantic_cache::kProbe : 4;
+  const int kPre = wide105 ? semantic_cache::kPre : 128;
+#endif
   if (!s.key) SemInit();
   s.ufresh = 1;   // layer-0 input: the next byte predicted is this stream byte
   // 1. the previous byte is complete: its entry goes into the memory and
@@ -1096,7 +1102,7 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
       n2 += (uint32_t)(v * v);
     }
   }
-  size_t bix[kL * kProbe];
+  size_t bix[kL * semantic_cache::kProbe];
   {
     const uint32_t part = (uint32_t)((((uint64_t)strom_pb + 1u) * 0x9E3779B97F4A7C15ull) >> (64 - kB));
     int32_t dh[kL * semantic_cache::kB];   // (slot 42: sized for the largest geometry)
@@ -1144,7 +1150,11 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   // sketch distances of the valid entries at least kGap stream bytes back;
   // counting sort by distance keeps the visiting order on ties, an entry met
   // again is skipped; the kPre first are re-ranked by the int4 cosine
+#if HP105_SEM_WIDE_REL
+  const int kNB = kL * kProbe;
+#else
   constexpr int kNB = kL * kProbe;
+#endif
   const uint64_t oldest = s.nins > kN ? s.nins - kN : 0;
   const uint64_t enear = spos + 1 >= (uint64_t)kGap ? s.nh[(spos + 1 - kGap) & 4095] : 0;
   int nc = 0;
@@ -1171,7 +1181,7 @@ __attribute__((noinline)) void Predictor::SemByteStart(int strom_pb) {
   // has the same distance: the selected entries are a set (open addressing,
   // slots of other lookups carry an older stamp)
   int npre = 0;
-  uint32_t pid[kPre];
+  uint32_t pid[semantic_cache::kPre];
   {
     if (++s.dstamp == 0) {   // wrap: forget all stamps
       for (int x = 0; x < kDedup; ++x) s.dst[x] = 0;
