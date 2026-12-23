@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Slot 102: calendar day<->year twins (J008 deletion / J006 expert), exact counts and window-priced costs.
 
-usage: twins.py ENWIK9 STREAM_FULL STREAM_RATE_TSV OUTDIR
+usage: twins.py ENWIK9 STREAM_FULL STREAM_RATE_TSV OUTDIR ORDER
+  ORDER: runs/e09/order_leader.txt ('rank page_id'); stream page k = rank k (checked on plain-text titles)
 
 * Raw side (enwik9): calendar pages by KalKey group (order_codec.h). Year pages (group 0) and day pages (group 4)
   are split into sections (E events, B births, D deaths, O other). List entries are parsed.
@@ -19,7 +20,7 @@ usage: twins.py ENWIK9 STREAM_FULL STREAM_RATE_TSV OUTDIR
 import sys, re, json, math, collections
 import numpy as np
 
-ENW, STREAM, RATE, OUT = sys.argv[1:5]
+ENW, STREAM, RATE, OUT, ORDER = sys.argv[1:6]
 SEP = b'  L/\xdf\x98N\n'
 MONTHS = 'January February March April May June July August September October November December'.split()
 
@@ -80,14 +81,15 @@ unesc = lambda s: s.replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', 
 
 # ---------------------------------------------------------------- raw pages
 data = open(ENW, 'rb').read()
-pg = re.compile(rb'<title>(.*?)</title>.*?<text[^>]*?(?:/>|>(.*?)</text>)', re.S)
-raw = {}
+pg = re.compile(rb'<title>(.*?)</title>\s*<id>(\d+)</id>.*?<text[^>]*?(?:/>|>(.*?)</text>)', re.S)
+raw = {}; id2t = {}
 for m in pg.finditer(data):
     t = m.group(1).decode('utf-8', 'replace')
     k = kalkey(unesc(t))
     if k is None:
         continue
-    raw[unesc(t)] = (k, (m.group(2) or b'').decode('utf-8', 'replace'))
+    raw[unesc(t)] = (k, (m.group(3) or b'').decode('utf-8', 'replace'))
+    id2t[int(m.group(2))] = unesc(t)
 del data
 print('raw calendar pages', len(raw), collections.Counter(k[0] for k, _ in raw.values()), file=sys.stderr, flush=True)
 
@@ -101,19 +103,28 @@ while i >= 0:
 seps.append(len(sb))
 spage = {}           # title -> (start of SEP, end)
 grp_bytes = collections.Counter(); grp_pages = collections.Counter(); grp_span = {}
-for a, b in zip(seps[:-1], seps[1:]):
+order = {}
+for line in open(ORDER):
+    r, q = line.split(); order[int(r)] = int(q)
+tchk = collections.Counter()
+for kk, (a, b) in enumerate(zip(seps[:-1], seps[1:])):
     s = a + len(SEP)
     e = sb.find(b'\n', s, b)
     if e < 0:
         continue
-    t = sb[s:e].decode('utf-8', 'replace')
-    k = kalkey(t)
-    if k is None:
+    st = sb[s:e].decode('utf-8', 'replace')
+    t = id2t.get(order.get(kk, -1))
+    if kalkey(st) is not None:
+        tchk['plain_title_agrees' if st == t else 'plain_title_disagrees'] += 1
+        if st != t and tchk['plain_title_disagrees'] < 5:
+            print('title mismatch', kk, a, repr(st), repr(t), file=sys.stderr)
+    if t is None:
         continue
+    k = kalkey(t)
     spage[t] = (a, b, e + 1)
     grp_bytes[k[0]] += b - a; grp_pages[k[0]] += 1
     lo, hi = grp_span.get(k[0], (1 << 62, 0)); grp_span[k[0]] = (min(lo, a), max(hi, b))
-print('stream pages', len(seps) - 1, 'calendar', len(spage), 'spans', grp_span, file=sys.stderr, flush=True)
+print('stream pages', len(seps) - 1, 'calendar', len(spage), 'spans', grp_span, dict(tchk), file=sys.stderr, flush=True)
 
 # ---------------------------------------------------------------- window prices
 rows = [l.split('\t') for l in open(RATE) if l[:1].isdigit()]
@@ -445,7 +456,7 @@ for g in sorted(grp_bytes):
     grp[g] = dict(pages=grp_pages[g], stream_bytes=grp_bytes[g], span=[lo, hi],
                   cost_a_bytes=round(sum(cost_a(spage[t][0], spage[t][1]) for t in spage if kalkey(t)[0] == g) / 8))
 res = dict(
-    groups=grp, alignment=dict(align), day_lines=day_lines, classes=dict(cls_cnt),
+    groups=grp, title_check=dict(tchk), alignment=dict(align), day_lines=day_lines, classes=dict(cls_cnt),
     class_cost={k: dict(lines=v[0], stream_bytes=v[1], cost_a_B=round(v[2] / 8), cost_b_B=round(v[3] / 8))
                 for k, v in cls_cost.items()},
     year_entries=ycount,
