@@ -113,7 +113,7 @@ for kk, (a, b) in enumerate(zip(seps[:-1], seps[1:])):
     if e < 0:
         continue
     st = sb[s:e].decode('utf-8', 'replace')
-    t = id2t.get(order.get(kk, -1))
+    t = id2t.get(order.get(kk + 1, -1))   # segment k (after the k-th anchor) is rank k+1; rank 0 precedes the first anchor
     if kalkey(st) is not None:
         tchk['plain_title_agrees' if st == t else 'plain_title_disagrees'] += 1
         if st != t and tchk['plain_title_disagrees'] < 5:
