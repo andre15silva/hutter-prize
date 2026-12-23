@@ -8,10 +8,15 @@ Arms (every batched Quantize = activation quantiser; weights keep their strict i
   off        activation quantisers are identity (reference; slot 90 measured +0.0026 on p2l2x20)
   min_prior  'min' at the prior-embedding input only (J077 info)
   off_prior  prior-embedding input in float only (J077 info; co-adapted, so it bounds nothing by itself)
+  rep        static again (CPU determinism check)
+  scF        static with every scale x F (e.g. sc1.004): a 'rounding lottery' null arm, ~0 systematic effect
+  minscF     'min' with the static scale x F (lottery replicate of 'min')
+  min@RE / off@RE   'min' / 'off' only at sites whose module name matches the regex RE (per-site breakdown)
+Arms are separated by ';' (a regex may contain ','); the first arm is the base of every paired difference.
 Per site (static pass): share of rows with max|x| < qmax*s/4, share of entries clipped (|x/s| beyond the int range).
 Documents: slot 31's sample (package documents <= 16,384 rows, permuted with seed 31), shards --shards of --nshards.
 """
-import argparse, json, os, sys, time
+import argparse, json, os, re, sys, time
 sys.path.insert(0, "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/31/harness/explore31")
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
@@ -30,7 +35,7 @@ ap.add_argument("--maxlen", type=int, default=16384)
 ap.add_argument("--seed", type=int, default=31)
 ap.add_argument("--batch-rows", type=int, default=4096)
 ap.add_argument("--threads", type=int, default=8)
-ap.add_argument("--arms", default="static,min,off,min_prior,off_prior")
+ap.add_argument("--arms", default="static;min;off;min_prior;off_prior")
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
 torch.set_num_threads(a.threads)
@@ -63,10 +68,15 @@ def make_fwd(name, mod):
 
     def fwd(input, initialize_scales_steps=None, return_ints=False):
         arm = MODE["arm"]
-        if arm == "static" and not MODE.get("stats"):
+        if arm in ("static", "rep") and not MODE.get("stats"):
             return orig(input, initialize_scales_steps, return_ints)
-        scoped = arm in ("min", "off") or (arm.endswith("_prior") and name in PRIOR)
-        kind = arm.split("_")[0] if scoped else "static"
+        if "@" in arm:
+            k0, rx = arm.split("@", 1)
+            scoped = re.search(rx, name) is not None
+        else:
+            k0 = arm.split("_")[0]
+            scoped = arm in ("min", "off") or arm.startswith("sc") or arm.startswith("minsc") or (arm.endswith("_prior") and name in PRIOR)
+        kind = k0 if scoped else "static"
         blocks = mod.reshape_input(input).to(q.arithmetic_dtype)
         s = mod.scale.view(-1).unsqueeze(0).unsqueeze(-1).to(q.scale_dtype).type_as(blocks)
         if MODE.get("stats"):
@@ -81,6 +91,12 @@ def make_fwd(name, mod):
             return orig(input, initialize_scales_steps, return_ints)
         if kind == "off":
             return input
+        if kind.startswith("minsc"):
+            s = s * float(kind[5:])
+            kind = "min"
+        elif kind.startswith("sc"):
+            s = s * float(kind[2:])
+            return ((blocks / s).round().clamp(q.qmin, q.qmax) * s).to(input.dtype).view(input.shape)
         amax = blocks.abs().amax(-1, keepdim=True) / q.qmax
         st = torch.where(amax > 0, torch.minimum(s.expand_as(amax), amax), s.expand_as(amax))
         out = (blocks / st).round().clamp(q.qmin, q.qmax) * st
@@ -148,7 +164,10 @@ nb = np.array([int(b["loss_mask"].sum()) for b in batches])
 nsc = int(nb.sum())
 log("data: %d docs, %d rows, %d scored, %d batches" % (len(docs), tok, nsc, len(batches)))
 
-arms = a.arms.split(",")
+arms = a.arms.split(";")
+for arm in arms:
+    if "@" in arm:
+        log("arm %s: %d sites" % (arm, sum(re.search(arm.split("@", 1)[1], n) is not None for n, _ in AQ)))
 per = {arm: np.zeros(len(batches)) for arm in arms}
 os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
 

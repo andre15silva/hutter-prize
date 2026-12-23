@@ -49,3 +49,25 @@ grey and does not fund it.
   (log parsing on the login node, `harness/slot106/rate106.py` → `runs/106-gates/rate106.json`). J027 step 1 = unclear
   (k10 median 1.298) → step 2 submitted: job 18826810 (1 A100, 4 cooldown arms concurrently, -t 0:50). J038 CPU job
   18826781 (8 cores, 250 k rows, 217,647 scored tokens, 62 batches).
+* 2026-12-23: step 2's first job 18826810 ran k20 only (the two k10 arms ran out of memory with 4 arms on a 40 GB A100);
+  k10 rerun as job 18826948. J038 replicated on disjoint documents (job 18826879, with per-site arms and a determinism
+  repeat), on the slot 99 model (job 18826944) and against rounding-lottery null arms (job 18827064).
+* Compute used: GPU 14:18 + 18:00 on 1 A100 = **0.54 GPU-h**; CPU 8 cores × 38 min + 4 × 0.3 min = **5.1 core-h**
+  (≈ 0.32 GPU-h eq). Total ≈ 0.86 GPU-h eq of the 1.5 GPU-h + 8 core-h cap.
+
+## Results (details: docs/notes/106-qat-gates.md)
+| gate | measured | kill line | verdict |
+|---|---|---|---|
+| J077 | prior act. scale init 0.000813 → 0.00274 after 1 QAT epoch → 0.00244 (b80w_fin): ×3.0 | > ×1.5 from init | **KILLED** (p 0.05); prior min-scale −0.00004, prior float +0.0014 |
+| J029 | late (e12–e20) matched-byte rate b80w −0.00221/ep vs p2l2x20 −0.00252/ep: ratio 0.88 | < 1.5 | **KILLED**; wd-0 lead −0.0048 (e9) → −0.0024 (e20) |
+| J027 s1 | median ‖W_wd0‖/‖W_ctl‖ e16: k10 1.298, k20 1.149 | live > 1.3, dead ≤ 1.1 | unclear → step 2 |
+| J027 s2 | cooled gap k10 −0.00635 → −0.00304, k20 −0.00236 → −0.00152; pooled shrink 47.6 % | > 60 % | **survives**, but ~half is cooling: central ≈ 20–25 KB ≪ −60 KB bar |
+| J038 | zero-shot per-row min-scale: b80w_fin −0.00123 ± 0.00019 / −0.00116 ± 0.00018 (two slices), slot 99 model −0.00105 ± 0.00017; null arms ±0.00025 | < 0.0003 kill, ≥ 0.0005 funds the QAT arm | **PASS** |
+
+**J038 S-equivalent (zero-shot, s 0.734 / 0.5):** slot 99 model −47 KB / −32 KB (all 160 sites); mlp.down + out-proj +
+softmax values only −38 / −26 KB. CPU slice and PyTorch reference: not yet an engine/L1 number.
+
+**January programme (recommendation):** (1) J038-A engine per-row min-scale, 0 GPU, L1 check + time cost, bank at
+≤ −25 KB L1 and ≤ 0.15 h; (2) J038-B slot 99 finish (frz2 + fp32) redone with min-scale in the training forward,
+≈ 9 GPU-h, pass at ≤ −60 KB vs slot 99 and ≥ 0.0003 beyond zero-shot; (3) J027 full-scale trunk not funded (survives
+the line, cooled central ≈ 20–25 KB for ≈ 61 GPU-h); (4) J029 and J077 closed.
