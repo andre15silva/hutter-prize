@@ -17,7 +17,7 @@ usage: twins.py ENWIK9 STREAM_FULL STREAM_RATE_TSV OUTDIR ORDER
 * Prices: the leader's exact per-window cost (0.1 % windows). (a) uniform window rate; (b) the window's cost on its
   list-line bytes only (upper bound for list lines).
 """
-import sys, re, json, math, collections
+import sys, os, re, json, math, collections
 import numpy as np
 
 ENW, STREAM, RATE, OUT, ORDER = sys.argv[1:6]
@@ -296,6 +296,8 @@ deltas = collections.Counter()
 rank0 = collections.Counter()
 examples = collections.defaultdict(list)
 dele = []          # (title, ordn, stream bytes, cost_a, cost_b)
+DELCLS = tuple(os.environ.get('DELCLS', 'exact,rest').split(','))
+LINES = []         # every day-page list line: (title, ordn, class, deleted, start, end)
 flags = collections.Counter()
 order_viol = 0
 day_lines = 0
@@ -323,7 +325,7 @@ for t, (k, L, _) in pages.items():
             if not m or S == 'O':
                 c = 'unparsed' if S != 'O' else 'other_section'
                 cls_cnt[c] += 1
-                entries.append((ordn, line, None, None, c))
+                entries.append((ordn, line, None, None, c, None))
                 continue
             Y, sep, rest = m.group(1), m.group(2), m.group(3)
             yv = yearval(Y)
@@ -356,10 +358,10 @@ for t, (k, L, _) in pages.items():
             cls_cnt[best] += 1
             if len(examples[best]) < 6:
                 examples[best].append([D, line[:140], bc[3][:140] if bc else None])
-            entries.append((ordn, line, yv, bc, best))
+            entries.append((ordn, line, yv, bc, best, line[:m.start(3)].replace(Y, 'Y', 1)))
             yprev = yv
         # J008 deletion set within this section: exact renders whose position a year-sorted merge reproduces
-        delset = {i for i, e in enumerate(entries) if e[4] == 'exact'}
+        delset = {i for i, e in enumerate(entries) if e[4] in DELCLS}
         for _ in range(50):
             kept = [e for i, e in enumerate(entries) if i not in delset]
             rend = sorted([entries[i] for i in delset], key=lambda e: (e[2], e[3][1]))
@@ -380,12 +382,20 @@ for t, (k, L, _) in pages.items():
             delset = set()
         # flags: one binary decision per candidate of this (D, S) (rendered here or not)
         flags['cands'] += len(cands); flags['rendered'] += len(delset)
+        style = collections.Counter(entries[i][5] for i in delset).most_common(1)
         for i in delset:
             e = entries[i]
+            if e[5] != style[0][0]:
+                flags['style_exceptions'] += 1
+            flags['del_' + e[4]] += 1
             p = pos_of(t, e[0])
             if p is None:
                 flags['no_span'] += 1; continue
             dele.append((t, e[0], p[1] - p[0], cost_a(*p), cost_b(*p)))
+        for i, e in enumerate(entries):
+            p = pos_of(t, e[0])
+            if p is not None:
+                LINES.append((t, e[0], e[4], int(i in delset), p[0], p[1]))
         # cost by class
         for e in entries:
             p = pos_of(t, e[0])
@@ -436,6 +446,7 @@ for t, (k, L, _) in pages.items():
                 q = sb.find(b']', a, b)
                 a2 = q + 1 if q >= 0 else a
                 bd_cost[0] += 1; bd_cost[1] += b - a2; bd_cost[2] += cost_a(a2, b); bd_cost[3] += cost_b(a2, b)
+                LINES.append((t, ordn, 'bd', 1, a, b))
             if len(bd_ex) < 6:
                 bd_ex.append([t, line[:140]])
 
@@ -462,7 +473,8 @@ res = dict(
     year_entries=ycount,
     j008=dict(deletable_lines=len(dele), stream_bytes=del_bytes, cost_a_B=round(del_a / 8), cost_b_B=round(del_b / 8),
               order_demotions=order_viol, candidates=flags['cands'], rendered=flags['rendered'],
-              flag_bits_iid=round(flag_bits), flag_B=round(flag_bits / 8), no_span=flags['no_span']),
+              flag_bits_iid=round(flag_bits), flag_B=round(flag_bits / 8), no_span=flags['no_span'],
+              classes=list(DELCLS), flags=dict(flags)),
     bd=dict(counts=dict(bd), deletable_after_date=dict(lines=bd_cost[0], stream_bytes=bd_cost[1],
                                                        cost_a_B=round(bd_cost[2] / 8), cost_b_B=round(bd_cost[3] / 8))),
     j006=dict(twins=twins, rank0_hits=hits, top3_not0=rank0['top3'], H_delta_bits=H,
@@ -471,6 +483,9 @@ res = dict(
     examples=examples, bd_examples=bd_ex,
 )
 json.dump(res, open(OUT + '/twins.json', 'w'), indent=1, default=str)
+with open(OUT + '/lines.tsv', 'w') as f:
+    for d in LINES:
+        f.write('%s\t%d\t%s\t%d\t%d\t%d\n' % d)
 with open(OUT + '/deletable.tsv', 'w') as f:
     for d in dele:
         f.write('%s\t%d\t%d\t%.1f\t%.1f\n' % d)
