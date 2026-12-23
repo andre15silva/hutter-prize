@@ -127,3 +127,15 @@ practical sites; MS2 dropped: V adds nothing in either evaluator).
 * Run: `107-l1-ms6` (b80w_fin), one arm, **-c 1**, to 22,047,080 (same P as MS5). Its bytes must equal MS5's at every
   tick; Δh as MS5. BANK if Δh ≤ 0.15 h (bytes: MS4's ΔS with MS6's program size). No separate decode: the codes are
   bit-identical to MS5's (every tick's bytes equal), whose stream decode is job 18830230.
+
+### MS6 result and verdict
+* **MS6** (job 18831722, `p4/ms6`, -c 1, to 22,047,080): bytes **equal to MS4/MS5 at all 441 common ticks**;
+  article instructions **+0.231 %** (per 1 MB +0.22/+0.23/+0.25), pre +0.203 % ⇒ **Δh +0.117 h** (κ = 1; with the
+  slot 99 same-node κ band 1.017: +0.119 h). comp9 3,769,777 (+1,176 B).
+* ΔS (MS4's run to 30,064,200, MS6's program): **−48.0 KB** central (a), band −60.6 … −31.4, (b) −42.7 KB.
+* Prefix decode of the MS5 stream (job 18830230) to 10,021,400: **EXACT** (sha256 8b7caa37…; MS5 = MS6 codes).
+* **Verdict: BANK MS6** (ΔS −48.0 KB ≤ −25 KB, Δh 0.117 h ≤ 0.15 h, decode exact). **KILL** MS1 (+0.56 h), MS3
+  (+1.20 h); MS4 (+0.57 h) and MS5 (+0.161 h) superseded. MS1 on the slot 99 container: −40.4 KB at +0.56 h.
+* Compute: 28.66 core-h of the 30 (20 jobs, sacct), plus ≈ 0.1 core-h of `perf` profiling on the login node.
+  The two `check107` jobs with SKIP_TORCH=1 end FAILED only because the final `tail torch.log` has no file; their
+  outputs are complete.
