@@ -106,3 +106,24 @@ practical sites; MS2 dropped: V adds nothing in either evaluator).
   Δh = ΔIpre/Ipre · 1.07 h + ΔIart/Iart · 49.49 h at κ = 1 vs B1. ΔS is taken from MS4's run (same bytes).
   BANK as before: ΔS ≤ −25 KB **and** Δh ≤ 0.15 h. Then a prefix decode of the MS5 stream to 10,021,400
   (every min-scale code path runs on every token; the cap does not allow a longer one).
+
+### MS4 / MS5 results (before MS6)
+* **MS4** (job 18829043, `runs/107-minscale/p2/ms4`, to 30,064,200): ΔS **−48.8 KB** [band −61.4, −32.2] (dB_pre −404,
+  dB_art −1,020, 2 × +757 B program); article instructions **+1.137 %**, pre +0.801 % ⇒ Δh **+0.571 h**. Same bytes as
+  MS1 (−49.0 KB): keeping the static zero set costs nothing on the coder (the engine check's −20 % was noise), but the
+  unfused arithmetic costs as much as MS1's extra columns. Fails the time line.
+* **MS5** (job 18830229, `p3/ms5`, to 22,047,080): output bytes **equal to MS4's at all 441 common ticks** (the last
+  row of a stopped run carries the +1 B final flush); article instructions **+0.320 %** (per 1 MB +0.31/+0.31/+0.34),
+  pre +0.260 % ⇒ Δh **+0.161 h** at κ = 1: fails the 0.15 h line by 0.011 h. ΔS = MS4's −48.8 KB (program +1,057 B
+  instead of +757: −0.6 KB less, ΔS −48.2 KB).
+* Row-fixture instructions map onto L1 article instructions with one factor: MS4 1.674 % → 1.137 % (0.679), MS5
+  0.478 % → 0.320 % (0.669).
+
+### MS6 (pre-registered before its L1 run)
+* `HP107_MINSCALE=6` = MS5 with relu and the static-zero test as one mask on the mlp.up output, y > Y (Y = the largest
+  float with fl(Y²) ≤ T, T the largest with fl(T/s) ≤ 0.5; per layer at arena build). Check job 18831698
+  (`check6/`): per-row bits **bit-identical to MS5**; row-fixture instructions vs MS0 **+0.356 %** (MS5 +0.478 %).
+  Projection with the factor 0.67: articles ≈ +0.24 %, Δh ≈ 0.12 h.
+* Run: `107-l1-ms6` (b80w_fin), one arm, **-c 1**, to 22,047,080 (same P as MS5). Its bytes must equal MS5's at every
+  tick; Δh as MS5. BANK if Δh ≤ 0.15 h (bytes: MS4's ΔS with MS6's program size). No separate decode: the codes are
+  bit-identical to MS5's (every tick's bytes equal), whose stream decode is job 18830230.
