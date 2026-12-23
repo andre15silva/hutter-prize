@@ -10,7 +10,7 @@
 # tree, b80w_fin container) vs slot 106's PyTorch evaluator (eval107.py: one document per batch, arms static / min /
 # min restricted to the families of each engine variant) on the SAME whole documents.
 #   sbatch [--export=ALL,TOKENS=40000,REV=HEAD] harness/slot107/check107.sbatch
-# MSLIST (engine variants, default "0 1 2 3"), ARMS (PyTorch arms; RE1..RE3 usable), an existing $R/fx.bin is reused.
+# PERF=1 counts user instructions/cycles per engine (ms*.perf). MSLIST (engine variants, default "0 1 2 3"), ARMS (PyTorch arms; RE1..RE3 usable), an existing $R/fx.bin is reused.
 # Out: $HP_RUNS/107-minscale/check/{docs.txt,torch.json,fx.bin,ms*.perdoc.tsv,ms*.rowbits.f32,ms*.result.txt}
 set -uo pipefail
 source /proj/assert-berzelius/users/x_andaf/hutter-prize/harness/env.sh
@@ -69,7 +69,8 @@ sleep 2
 wait $(jobs -p | grep -v "^$TPID$") 2>/dev/null
 # 4. the engines on the fixture (concurrently, one core each)
 for M in $MSLIST; do
-  ( /usr/bin/time -v apptainer exec --cleanenv --no-home -B /proj -B "$W" "$HP_SIF" env ROWBITS=$R/ms$M.rowbits.f32 \
+  PF=""; [ "${PERF:-0}" = 1 ] && PF="perf stat -x, -e instructions:u,cycles:u -o $R/ms$M.perf --"
+  ( /usr/bin/time -v $PF apptainer exec --cleanenv --no-home -B /proj -B "$W" "$HP_SIF" env ROWBITS=$R/ms$M.rowbits.f32 \
       $R/bin/row_ce_ms$M $CONT $R/fx.bin $R/ms$M.perdoc.tsv > $R/ms$M.result.txt 2> $R/ms$M.time ) &
 done
 wait

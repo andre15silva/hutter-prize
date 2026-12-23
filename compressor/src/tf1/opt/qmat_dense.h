@@ -77,6 +77,13 @@ void qgemv_quant_bias_ms(const QDense& m, const uint8_t* act, float rin,
 void qgemm_quant_bias_ms(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
                          const float* rin0, float s_next, uint8_t* q_out0,
                          float* s_used0, ptrdiff_t ostr, int n);
+#if HP107_FUSED
+// (b) with a ratio (MS 5): out[r] = fma(rho, float(dot[r]) * scale[r], out[r])
+// (gemm: rho of row j at byte offset j * ostr from rho0)
+void qgemv_add_rho(const QDense& m, const uint8_t* act, float rho, float* out);
+void qgemm_add_rho(const QDense& m, const uint8_t* act0, ptrdiff_t astr, float* out0,
+                   ptrdiff_t ostr, const float* rho0, int n);
+#endif
 #endif
 
 // -------- packed int4 alternative (epilogue (a) + test i32 only) --------

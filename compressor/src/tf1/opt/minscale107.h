@@ -20,6 +20,10 @@
 //   4  1, but the mlp.down codes keep the static scale's zero set: an entry
 //      that rounds to 0 at s stays 0, the others are quantised with s_t (the
 //      sparse mlp.down kernel then reads exactly as many columns as today)
+//   5  4 with the same arithmetic (bit-identical outputs) in fused kernels: the
+//      row max in the mlp.up epilogue, one pass for the relu^2 codes, the ratio
+//      in the epilogues of the mlp.down and output projections as
+//      out = fma(rho, fold * x, out), which is 4's scratch + add_scaled192
 // HP107_MINSCALE = 0 (default) compiles to the unchanged program.
 #pragma once
 
@@ -29,7 +33,8 @@
 // the variant's parts
 #define HP107_V (HP107_MINSCALE == 2 || HP107_MINSCALE == 3)    // softmax values
 #define HP107_ALL (HP107_MINSCALE == 3)                         // the other matvec inputs
-#define HP107_ZDOWN (HP107_MINSCALE == 4)                       // mlp.down keeps the static zero set
+#define HP107_ZDOWN (HP107_MINSCALE == 4 || HP107_MINSCALE == 5)  // mlp.down keeps the static zero set
+#define HP107_FUSED (HP107_MINSCALE == 5)                       // 4's arithmetic in fused kernels
 
 #if HP107_MINSCALE
 #include <immintrin.h>

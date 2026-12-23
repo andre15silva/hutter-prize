@@ -86,6 +86,48 @@ struct EpiI32 {
   }
 };
 
+#if HP107_FUSED
+// slot 107 (MS 5): EpiF32 that also keeps the running max of the outputs (from 0)
+struct EpiF32Max {
+  float* out;
+  __m256 mx;
+  __m128 mx4;
+  inline void operator()(int g, __m256i sums, const float* scl) {
+    const __m256 t = _mm256_mul_ps(_mm256_cvtepi32_ps(sums), _mm256_load_ps(scl));
+    _mm256_storeu_ps(out + 8 * g, t);
+    mx = _mm256_max_ps(mx, t);
+  }
+  inline void g4(int g, __m128i sums, const float* scl) {
+    const __m128 t = _mm_mul_ps(_mm_cvtepi32_ps(sums), _mm_load_ps(scl));
+    _mm_storeu_ps(out + 4 * g, t);
+    mx4 = _mm_max_ps(mx4, t);
+  }
+  inline float max0() const {
+    __m128 lo = _mm_max_ps(_mm256_castps256_ps128(mx), _mm256_extractf128_ps(mx, 1));
+    lo = _mm_max_ps(lo, mx4);
+    lo = _mm_max_ps(lo, _mm_movehl_ps(lo, lo));
+    lo = _mm_max_ss(lo, _mm_movehdup_ps(lo));
+    return _mm_cvtss_f32(lo);
+  }
+};
+// slot 107 (MS 5): EpiAdd with the row ratio, out = fma(rho, float(dot) * scale, out)
+// (the same arithmetic as EpiF32 into scratch, then add_scaled192)
+struct EpiAddRho {
+  float* out;
+  __m256 rho;
+  inline void operator()(int g, __m256i sums, const float* scl) {
+    const __m256 t = _mm256_mul_ps(_mm256_cvtepi32_ps(sums), _mm256_load_ps(scl));
+    _mm256_storeu_ps(out + 8 * g, _mm256_fmadd_ps(rho, t, _mm256_loadu_ps(out + 8 * g)));
+  }
+  inline void g4(int g, __m128i sums, const float* scl) {
+    const __m128 t = _mm_mul_ps(_mm_cvtepi32_ps(sums), _mm_load_ps(scl));
+    _mm_storeu_ps(out + 4 * g,
+                  _mm_fmadd_ps(_mm256_castps256_ps128(rho), t, _mm_loadu_ps(out + 4 * g)));
+  }
+};
+#endif
+
+
 // ---------------------------------------------------------------------------
 // core: 8-row groups, d_in <= 256 (NC chunks of 32 columns)
 // ---------------------------------------------------------------------------
@@ -341,6 +383,21 @@ struct EpiN {
     _mm256_storeu_ps(out + 8 * g, t);
   }
 };
+#if HP107_FUSED
+// slot 107 (MS 5): EpiN add with row j's ratio rho_j (at byte offset j * ostr from rho0)
+struct EpiNRho {
+  float* out0;
+  ptrdiff_t ostr;
+  const float* rho0;
+  inline void operator()(int g, int j, __m256i sums, const float* scl) {
+    float* out = reinterpret_cast<float*>(reinterpret_cast<char*>(out0) + j * ostr);
+    const __m256 rho = _mm256_broadcast_ss(
+        reinterpret_cast<const float*>(reinterpret_cast<const char*>(rho0) + j * ostr));
+    const __m256 t = _mm256_mul_ps(_mm256_cvtepi32_ps(sums), _mm256_load_ps(scl));
+    _mm256_storeu_ps(out + 8 * g, _mm256_fmadd_ps(rho, t, _mm256_loadu_ps(out + 8 * g)));
+  }
+};
+#endif
 
 template <class Epi>
 inline void dispatch_packed(const QPacked& m, const int8_t* act, int32_t corr7,
@@ -656,6 +713,83 @@ __attribute__((noinline)) static int relu2q_phase2_z(const QDense& m, float* y, 
   return nnz;
 }
 #endif
+#if HP107_FUSED
+// keep <=> fl(h / s_static) > 0.5 <=> h > T: correctly rounded division is
+// monotone in h, and T is the largest float with fl(T / s_static) <= 0.5
+// (0.5 s_static is exact and gives 0.5; step up one ulp at a time)
+static float ms107_keep_thr(float s0) {
+  float v = 0.5f * s0;
+  for (;;) {
+    uint32_t b;
+    std::memcpy(&b, &v, 4);
+    b++;
+    float u;
+    std::memcpy(&u, &b, 4);
+    if (u / s0 > 0.5f) return v;
+    v = u;
+  }
+}
+// relu2q_phase2_z in one pass (the same arithmetic per lane, then the same
+// packing and index): codes min(h / s_row, 127) where h > thr, else 0
+__attribute__((noinline)) static int relu2q_phase2_zf(const QDense& m, const float* y, float thr,
+                                                      float s_row, uint8_t* q_out,
+                                                      uint16_t* idx_out) {
+  const __m256 vs = _mm256_set1_ps(s_row);
+  const __m256 vt = _mm256_set1_ps(thr);
+  const __m256 v127 = _mm256_set1_ps(127.0f);
+  const __m256 vz = _mm256_setzero_ps();
+  const int ng2 = m.ngroups & ~1;
+  for (int g = 0; g < ng2; g += 2) {
+    __m256 y0 = _mm256_max_ps(_mm256_load_ps(y + 8 * g), vz);
+    __m256 y1 = _mm256_max_ps(_mm256_load_ps(y + 8 * g + 8), vz);
+    y0 = _mm256_mul_ps(y0, y0);
+    y1 = _mm256_mul_ps(y1, y1);
+    const __m256 t0 = _mm256_and_ps(_mm256_cmp_ps(y0, vt, _CMP_GT_OQ),
+                                    _mm256_min_ps(_mm256_div_ps(y0, vs), v127));
+    const __m256 t1 = _mm256_and_ps(_mm256_cmp_ps(y1, vt, _CMP_GT_OQ),
+                                    _mm256_min_ps(_mm256_div_ps(y1, vs), v127));
+    __m256i q16 = _mm256_packs_epi32(_mm256_cvtps_epi32(t0), _mm256_cvtps_epi32(t1));
+    q16 = _mm256_permute4x64_epi64(q16, _MM_SHUFFLE(3, 1, 2, 0));
+    __m128i q8v = _mm_packus_epi16(_mm256_castsi256_si128(q16),
+                                   _mm256_extracti128_si256(q16, 1));
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(q_out + 8 * g), q8v);
+  }
+  if (m.ngroups & 1) {
+    const int g = m.ngroups - 1;
+    __m256 yv = _mm256_max_ps(_mm256_load_ps(y + 8 * g), vz);
+    yv = _mm256_mul_ps(yv, yv);
+    const __m256 t = _mm256_and_ps(_mm256_cmp_ps(yv, vt, _CMP_GT_OQ),
+                                   _mm256_min_ps(_mm256_div_ps(yv, vs), v127));
+    __m256i q = _mm256_cvtps_epi32(t);
+    __m128i q16 = _mm_packs_epi32(_mm256_castsi256_si128(q),
+                                  _mm256_extracti128_si256(q, 1));
+    _mm_storel_epi64(reinterpret_cast<__m128i*>(q_out + 8 * g),
+                     _mm_packus_epi16(q16, q16));
+  }
+  int nnz = 0;
+  const int nblk = m.rows_padded / 32;
+  for (int b = 0; b < nblk; b++) {
+    __m256i v = _mm256_load_si256(
+        reinterpret_cast<const __m256i*>(q_out + 32 * b));
+    uint32_t mz = static_cast<uint32_t>(_mm256_movemask_epi8(
+        _mm256_cmpeq_epi8(v, _mm256_setzero_si256())));
+    uint32_t mk = ~mz;
+    for (int k = 0; k < 4; k++) {
+      const uint32_t m8 = (mk >> (8 * k)) & 0xFF;
+      __m128i lut = _mm_loadl_epi64(
+          reinterpret_cast<const __m128i*>(g_bitpos.t[m8]));
+      __m128i i16 = _mm_add_epi16(
+          _mm_cvtepu8_epi16(lut),
+          _mm_set1_epi16(static_cast<short>(32 * b + 8 * k)));
+      _mm_storeu_si128(reinterpret_cast<__m128i*>(idx_out + nnz), i16);
+      nnz += __builtin_popcount(m8);
+    }
+  }
+  for (int r = m.rows_padded & ~31; r < m.rows_padded; r++)
+    if (q_out[r]) idx_out[nnz++] = static_cast<uint16_t>(r);
+  return nnz;
+}
+#endif
 namespace {
 inline void ms107_mul(float* y, int n, float r) {
   if (r == 1.0f) return;
@@ -670,7 +804,9 @@ inline int ms107_relu2_row(const QDense& m, float* y, float rin, float s_next,
   const float ym = ms107_max0(y, no);
   const float s = ms107_scale(s_next, ym * ym);  // relu^2 is monotone: max = ym^2
   *s_used = s;
-#if HP107_ZDOWN
+#if HP107_FUSED
+  return relu2q_phase2_zf(m, y, ms107_keep_thr(s_next), s, q_out, idx_out);
+#elif HP107_ZDOWN
   return relu2q_phase2_z(m, y, s_next, s, q_out, idx_out);
 #else
   return relu2q_phase2(m, y, s, q_out, idx_out);
@@ -691,9 +827,20 @@ int qgemv_relu2q_ms(const QDense& m, const uint8_t* act, float rin, float s_next
   if (m.d_in != 192) die("E196");
   if (m.rows_padded > 1024) die("E197");
   alignas(64) float y[1024];
+#if HP107_FUSED
+  // the row max in the epilogue (MS 5 has no input ratio: rin is 1)
+  if (rin != 1.0f) die("E107");
+  EpiF32Max e{y, _mm256_setzero_ps(), _mm_setzero_ps()};
+  run_g8<6, PFN_DEFAULT>(m, act, e);
+  const float ym = e.max0();
+  const float s = ms107_scale(s_next, ym * ym);
+  *s_used = s;
+  return relu2q_phase2_zf(m, y, ms107_keep_thr(s_next), s, q_out, idx_out);
+#else
   EpiF32 e{y};
   run_g8<6, PFN_DEFAULT>(m, act, e);
   return ms107_relu2_row(m, y, rin, s_next, q_out, idx_out, s_used);
+#endif
 }
 
 void qgemv_quant_bias_ms(const QDense& m, const uint8_t* act, float rin,
@@ -745,6 +892,23 @@ void qgemm_quant_bias_ms(const QDense& m, const uint8_t* act0, ptrdiff_t astr,
   if (m.rows_padded > 1024) die("E199");
   qgemm_2phase_ms(m, act0, astr, rin0, s_next, q_out0, nullptr, nullptr, s_used0, ostr, n);
 }
+#if HP107_FUSED
+void qgemv_add_rho(const QDense& m, const uint8_t* act, float rho, float* out) {
+  EpiAddRho e{out, _mm256_set1_ps(rho)};
+  dispatch<PFN_DEFAULT>(m, act, e);
+}
+
+void qgemm_add_rho(const QDense& m, const uint8_t* act0, ptrdiff_t astr, float* out0,
+                   ptrdiff_t ostr, const float* rho0, int n) {
+  EpiNRho e{out0, ostr, rho0};
+  if (m.d_in == 64)
+    run_g8_n<2, PFN_DEFAULT>(m, act0, astr, n, e);
+  else if (m.d_in == 192)
+    run_g8_n<6, PFN_DEFAULT>(m, act0, astr, n, e);
+  else
+    die("E195");
+}
+#endif
 #endif
 
 void qgemv_i32(const QDense& m, const uint8_t* act, int32_t* out) {

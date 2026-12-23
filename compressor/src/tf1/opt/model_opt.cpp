@@ -386,6 +386,9 @@ struct ZRow : ArRow {
   float ms_op;      // s_t of the output-projection input
   float ms_rin[5];  // ratios of the rms-normed q5 inputs (MS 3; else 1)
   float ms_gd;      // s_t of the gate down input (MS 3)
+#if HP107_FUSED
+  float ms_rho;     // ms_op / s of the output projection (MS 5 gemm path)
+#endif
 #endif
 };
 struct TransformerOptImpl : ZRow {
@@ -583,8 +586,17 @@ struct TransformerOptImpl : ZRow {
   // (the row's a buffer is free scratch whenever this runs)
   static void mm_add_ms(const QDense& m, const uint8_t* act, ZRow* r, float s,
                         float ZRow::*st, int n) {
+#if HP107_FUSED
+    if (n == 1) {
+      qgemv_add_rho(m, act, r->*st / s, r->ar_f);
+    } else {
+      for (int j = 0; j < n; j++) r[j].ms_rho = r[j].*st / s;
+      qgemm_add_rho(m, act, ZS, r->ar_f, ZS, &r->ms_rho, n);
+    }
+#else
     mm_f32(m, act, r->a, n);
     for (int j = 0; j < n; j++) add_scaled192(r[j].ar_f, r[j].*st / s, r[j].a);
+#endif
   }
   // rms-norm + m min-scaled quantised copies (MS 3; else today's fused pass
   // and ratios 1)
@@ -992,11 +1004,19 @@ struct TransformerOptImpl : ZRow {
           else
             qsparse4_add(mm.down, w.q768, w.idx768, w.nnz, w.ar_f);
         } else {
+#if HP107_FUSED
+          const float rho = w.ms_down / mm.down_s_act;
+          if (dense)
+            qsparse4_dense_add_rho(mm.down, w.q768, rho, w.ar_f);
+          else
+            qsparse4_add_rho(mm.down, w.q768, w.idx768, w.nnz, rho, w.ar_f);
+#else
           if (dense)
             qsparse4_dense_f32(mm.down, w.q768, w.a);
           else
             qsparse4_f32(mm.down, w.q768, w.idx768, w.nnz, w.a);
           add_scaled192(w.ar_f, w.ms_down / mm.down_s_act, w.a);
+#endif
         }
       }
     }

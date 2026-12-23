@@ -18,6 +18,7 @@
 #pragma once
 
 #include "qmat.h"
+#include "minscale107.h"
 
 namespace fx2 {
 namespace opt {
@@ -53,6 +54,12 @@ void qsparse4_i32(const QSparse4& m, const uint8_t* q8, const uint16_t* idx,
 void qsparse4_dense_f32(const QSparse4& m, const uint8_t* q8, float* out);
 void qsparse4_dense_add(const QSparse4& m, const uint8_t* q8, float* out);
 void qsparse4_dense_i32(const QSparse4& m, const uint8_t* q8, int32_t* out);
+#if HP107_FUSED
+// slot 107 (MS 5): the add forms with a ratio, out = fma(rho, (acc - corr) * fold, out)
+void qsparse4_add_rho(const QSparse4& m, const uint8_t* q8, const uint16_t* idx,
+                      int nnz, float rho, float* out);
+void qsparse4_dense_add_rho(const QSparse4& m, const uint8_t* q8, float rho, float* out);
+#endif
 
 // Build the nonzero index list of q8[0..n) (e.g. the quantized prior).
 // Writes in 16 B blocks: idx must have n + 8 entries of room; slack entries

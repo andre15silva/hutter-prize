@@ -473,6 +473,37 @@ void qsparse4_dense_add(const QSparse4& m, const uint8_t* q8, float* out) {
   epi4_add(acc, corr, m.fold, out);
 }
 
+#if HP107_FUSED
+namespace {
+inline void epi4_add_rho(const int32_t* acc, int32_t corr, const float* fold, float rho,
+                         float* out) {
+  const __m256i vc = _mm256_set1_epi32(corr);
+  const __m256 vr = _mm256_set1_ps(rho);
+  for (int k = 0; k < 24; k++) {
+    __m256i d = _mm256_sub_epi32(
+        _mm256_load_si256(reinterpret_cast<const __m256i*>(acc + 8 * k)), vc);
+    __m256 y = _mm256_mul_ps(_mm256_cvtepi32_ps(d), _mm256_load_ps(fold + 8 * k));
+    _mm256_storeu_ps(out + 8 * k, _mm256_fmadd_ps(vr, y, _mm256_loadu_ps(out + 8 * k)));
+  }
+}
+}  // namespace
+
+void qsparse4_add_rho(const QSparse4& m, const uint8_t* q8, const uint16_t* idx,
+                      int nnz, float rho, float* out) {
+  alignas(64) int32_t acc[192];
+  warm_epilogue(m.fold, out);
+  int32_t corr = sparse4_accum<true>(m.cols, q8, idx, nnz, acc);
+  epi4_add_rho(acc, corr, m.fold, rho, out);
+}
+
+void qsparse4_dense_add_rho(const QSparse4& m, const uint8_t* q8, float rho, float* out) {
+  alignas(64) int32_t acc[192];
+  warm_epilogue(m.fold, out);
+  int32_t corr = dense4_accum(m.cols, q8, m.d_in, acc);
+  epi4_add_rho(acc, corr, m.fold, rho, out);
+}
+#endif
+
 void qsparse4_dense_i32(const QSparse4& m, const uint8_t* q8, int32_t* out) {
   alignas(64) int32_t acc[192];
   int32_t corr = dense4_accum(m.cols, q8, m.d_in, acc);
