@@ -30,7 +30,7 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart titled 254 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 29 of 60 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 17 of 138." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart titled 255 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 29 of 60 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 18 of 139." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is

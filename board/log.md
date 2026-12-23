@@ -6685,3 +6685,13 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   mixer row cap (J062; ≤ 24 core-h), 104 skip-path floor stage (J126; ≤ 6 core-h), 105 re-price the hour buyer
   (J018; ≤ 16 core-h), 106 January QAT gates (J077, J029, J027, J038; ≤ 1.5 GPU-h + 8 core-h).
 * Total cap ≈ 78 core-h + 1.5 GPU-h ≈ 6.4 GPU-h eq, of ≈ 15 left this month. Kill lines pre-registered per slot branch.
+
+## 2026-12-23T02:40Z — slot 104 (skip-path floor stage, J126) — killed
+* Pre-registered screen on slot 45's wide dumps: best 2-feature arm saves 0.055 % ± 0.034 of skip-path cost on 50–75 MB
+  (line 3 %) ⇒ ≈ 0.2–3 KB. The final logit already prices the features (actual/expected errors 0.73–1.28 per value).
+* Corrected numbers: skip bits are 48 % (50–75 MB) to 61 % (early) of coded bits but only 0.39–0.61 % of coded cost
+  (≈ 335–525 KB full stream), 88 % of it in ≈ 220–250 k errors.
+* Side finding (not pre-registered): on skip bits the deployed floor stage is no better than none; keeping the gate's
+  continuous probability with one prequential ratio per side × bit position saves ≈ 2–10 KB, 0 bytes, 0 time. C change
+  described in docs/notes/104-skip-path.md §4 (branch exp/104-skip-path @ 4046e7b); worth one L1 prefix check (≈ 5 core-h).
+* 0.35 core-h (jobs 18826801, 18827066, 18827076).
