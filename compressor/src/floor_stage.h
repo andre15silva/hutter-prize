@@ -39,7 +39,8 @@
 // at the top, >= 1) that the constructor fills with integer arithmetic only
 // (no libm in the coder path: encoder and decoder agree bit for bit).
 // Per cell side x bit position x metablock: k (errors), E (sum of qz), n;
-//   err = qz * (k + a) / (E * 2^-32 + a),  a = 8,  clamped to [1, 2^31];
+//   err = qz * (k + a) / (E * 2^-32 + a),  a = 8,  clamped to [1, 2^31]
+// (u64 only: numerator << 16, denominator >> 16);
 // halving of k, E and n at n = 2^22.  An empty cell codes with qz itself.
 #ifndef HP108_FLOOR
 #define HP108_FLOOR 0
@@ -98,9 +99,9 @@ struct Stage {
     // t = e^-(7 + (i + 1/2)/64) in units of 2^-64; t *= e^-1/64 per step.
     uint64_t t = 0x3b4bc8c000840eULL;
     const uint64_t r = 0xfc07f55ff77d2494ULL;
+    // qz = t / (1 + t) * 2^32 = (t - t^2 + ...) >> 32 (t <= 9.1e-4: the cubic term is < 1e-9 relative).
     for (int i = 0; i < kQN; ++i) {
-      uint64_t q = (uint64_t)(((unsigned __int128)t << 32) /
-                              (((unsigned __int128)1 << 64) + t));
+      const uint64_t q = (t - (uint64_t)(((unsigned __int128)t * t) >> 64)) >> 32;
       q_[i] = q < 1 ? 1u : (uint32_t)q;
       t = (uint64_t)(((unsigned __int128)t * r) >> 64);
     }
@@ -132,8 +133,8 @@ struct Stage {
         cur = kCtx + si;
         cur_q = q_[b];
         const QCell& e = s_[si];
-        uint64_t err = (uint64_t)(((unsigned __int128)cur_q * ((((uint64_t)e.k) + kQA) << 32)) /
-                                  (e.e + (kQA << 32)));
+        // qz < 2^22, k + a <= 2^22 + 8, E < 2^45: numerator < 2^61, denominator in units of 2^16 (exact to 2^-19).
+        uint64_t err = ((cur_q * ((uint64_t)e.k + kQA)) << 16) / ((e.e + (kQA << 32)) >> 16);
         if (err < 1) err = 1;
         if (err > ((uint64_t)1 << 31)) err = (uint64_t)1 << 31;
         return side ? (uint32_t)(((uint64_t)1 << 32) - err) : (uint32_t)err;

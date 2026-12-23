@@ -14,9 +14,9 @@ and learning one ratio per side × bit position codes skip bits 0.5–2.3 % chea
 ## Change (switch `HP108_FLOOR=1`, `compressor/src/floor_stage.h`, skip branch of `Stage::P32`/`Update` only)
 * qz = 2^32 / (1 + e^|z|) (the gate's error probability, units of 2^-32) from a 1024-entry table (|z| − 7 by 1/64,
   value at the step centre, clamped at the top, ≥ 1), filled in the constructor with integer arithmetic only
-  (Q64 recursion t ← t·e^(−1/64)); no libm in the coder path.
+  (Q64 recursion t ← t·e^(−1/64), qz = (t − t²) >> 32, no division); no libm in the coder path.
 * Cell = side × bit position × metablock (32 cells); state k (u32), E = Σ qz (u64), n (u32).
-* err = qz·(k + a)/(E·2^-32 + a), a = 8, as `(u128)qz·((k + a) << 32) / (E + (a << 32))`, clamped [1, 2^31];
+* err = qz·(k + a)/(E·2^-32 + a), a = 8, in u64 as `((qz·(k + a)) << 16) / ((E + (a << 32)) >> 16)`, clamped [1, 2^31];
   Update: k += (bit ≠ side), E += qz, n += 1; halve k, E, n at n = 2^22.
 * Mixer-path cells unchanged (kFMax = 0). P32/Update stay noinline; the switch off compiles the old code exactly.
 
@@ -47,4 +47,8 @@ Build ≈ 0.25 core-h; twins 2.72 billing × ≤ 2.42 h ≤ 6.6 core-h; round tr
 (cap 8). If the twins job would push past the cap, it stops at the limit and the last common tick decides.
 
 ## Log
-* 2026-12-23: pre-registration pushed before any job.
+* 2026-12-23: pre-registration pushed before any job (0f9bdd8).
+* Build 18828891 (0f9bdd8, u128 division): comp9 3,768,885 B = +284 B vs ctl (constructor +151, P32 +135, Update
+  +105 B of code). Twins 18828897 and round trip 18828898 cancelled after 2 min (still preprocessing), to measure
+  the slimmer version instead: same estimator, u64 only (table without division, denominator >> 16). Metric and
+  kill line unchanged.
