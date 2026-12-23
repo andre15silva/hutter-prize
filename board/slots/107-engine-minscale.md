@@ -1,0 +1,50 @@
+# Slot 107: per-row int8 activation min-scale in the compressor's engine (J038-A)
+
+_Claimed 2026-12-23. Branch `exp/107-engine-minscale` (worktree `$HP_WORK/wt/107`, from `exp/97-crumbs-bank@c3110c5`
+= the slot 80 candidate's compressor c94d7a2 + slot 97's guarded patches), code `harness/slot107/`, runs
+`$HP_RUNS/107-minscale/`, builds `$HP_WORK/builds/107-*`. CPU only, account berzelius-2026-371, **cap 30 core-h**.
+Source: slot 106's J038 gate (exp/106-qat-gates@c9e95db; zero-shot PyTorch min-scale −0.00123 bits/token on b80w_fin,
+−0.00105 on the slot 99 model; mlp.down −0.00086 and attention out-proj −0.00033 carry it)._
+
+## Question
+Does the gain of `s_t = min(s_static, max|x_t|/127)` per row (token vector, per block) at the int8 activation
+quantisers survive in the real engine and coder, at what run-time cost?
+
+## Engine change (compile switch `HP107_MINSCALE`, default 0 = byte-identical program)
+In `src/tf1/opt` (model_opt.cpp, qmat_dense.cpp, glue.cpp, attn.cpp), per row: absmax of the float vector that is
+quantised, s_t = min(s, absmax/127) (s if absmax = 0), quantise with s_t (same rounding/clamp as today), and multiply
+the consuming matvec's output (or the attention weights of that V slot) by ρ = s_t/s. Encoder and decoder run the
+same code on the same values, so the coded stream decodes exactly; the container is unchanged (0 B).
+* `HP107_MINSCALE=1` (family A): mlp.down input (relu² codes; the fast-weight head reads the same codes with s_t)
+  + attention output-projection input (12 KDA + 4 window layers).
+* `HP107_MINSCALE=2` (family B): A + softmax values (per-slot V scale folded into the quantised attention weights).
+* `HP107_MINSCALE=3` (all practical sites): B + every other matvec input quantiser that is cheap to rescale
+  (rms-normed q/k/v/gate/mlp.up/unembedding inputs, gate down inputs, prior, query heads). What is left out is
+  listed in the results.
+
+## Steps
+1. Implement; default build must give the slot 80 candidate's L1 image byte for byte (comp9 sha256 of `88-l1-cand`).
+2. Engine vs reference: `row_ce` (slot 62) built from this tree on a short package slice (whole documents from slot
+   106's sample), static vs each variant, per-document bits next to slot 106's PyTorch evaluator (static / min, same
+   documents, one document per batch).
+3. L1 prefix runs to **35,074,900 B** (7 %, slot 88's stop): b80w_fin container, variants chosen after step 2, plus the
+   slot 99 container (b80w_frz2_fin) control and family-A arm; one job, each run on its own physical core.
+   Control bytes and instructions for b80w_fin = `88-l1-cand` (deterministic; slot 88/105 runs).
+4. Prefix decode of the family-A stream (b80w_fin): must be EXACT.
+
+## Pre-registered conversion and bank line (written before any job)
+* Bytes: ΔS = Δpre + Δart × F_bytes (slot 42's `analyze42.py`, article start 19,040,660; central (a); at
+  35,074,900 F_bytes = 32.64) + 2 × Δcomp9 (L1 image size difference of the switch, stated as such).
+* Hours (reference machine, slot 105's formula): Δh = (ΔI_pre/I_pre)·1.07 h + (ΔI_art/I_art)·49.49 h·κ, κ = 1
+  central (user instructions, exact), band up to the same-node cycle ratio ÷ instruction ratio of the slot 99 pair.
+* **BANK** (for the next full verification run): ΔS ≤ −25 KB **and** Δh ≤ 0.15 h, prefix decode exact.
+  Otherwise **KILL**; if only the family-A variant passes, report it as the bankable one.
+* The engine check (step 2) is not a kill line; a variant whose engine ΔCE is less than half the reference's on the
+  same documents is investigated before it goes to L1.
+
+## Budget
+Builds ≈ 0.3 core-h each; row_ce slice ≈ 1–2 core-h; L1 job 4 runs, `-c 5`, ≈ 3.2 h ≈ 16 core-h; prefix decode
+≈ 5 core-h. Total ≤ 30 core-h.
+
+## Log
+* 2026-12-23: claimed; pre-registration above pushed before any job.
