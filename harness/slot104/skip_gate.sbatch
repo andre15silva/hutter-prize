@@ -3,7 +3,7 @@
 #SBATCH -p berzelius-cpu
 #SBATCH -n 1
 #SBATCH -c 1
-#SBATCH --mem=16G
+#SBATCH --mem=40G
 #SBATCH -t 01:00:00
 #SBATCH -o /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/104-skip-path/logs/%x-%j.out
 # Slot 104 follow-up diagnostic: gate vs floor stage vs final on skip bits, and a floor stage with the gate's

@@ -55,14 +55,18 @@ def main():
     # what 16-bit quantisation alone would do to the gate (the coder's p16 = 1 + 65534 p, no floor stage)
     p = 1.0 / (1.0 + np.exp(-z))
     p16 = np.floor(1 + 65534 * p)
+    del p
     res['gate_p16'] = split_cost(np.log(p16 / (65536.0 - p16)), bit, side)
+    del p16
     print(json.dumps({k: res[k] for k in ['n_skip', 'side_disagree_final', 'gate', 'pfloor', 'final', 'gate_p16']},
                      indent=1), flush=True)
     err = bit != side
     q = 1.0 / (1.0 + np.exp(np.abs(z)))
     bp = BP[np.maximum(X['ctx'].astype(np.int64), 1)]
     az = np.abs(z)
-    Xc = dict(q=q, err=err, blk=((X['pos'].astype(np.int64) // 1_000_000) & 1).astype(np.uint8))
+    pos = X['pos'].astype(np.int64)
+    del X, keep
+    Xc = dict(q=q, err=err, blk=((pos // 1_000_000) & 1).astype(np.uint8))
     arms = {}
     for nm, zb in [('fine_0.25', np.clip(((az - 7.0) * 4).astype(np.int64), 0, 95)),
                    ('coarse_1.0', np.clip((az - 7.0).astype(np.int64), 0, 23)),
@@ -76,6 +80,7 @@ def main():
                 rr = preq_r(cell, Xc, aa) if mode == 'preq' else crossfit_r(cell, ncell, Xc, aa)
                 qn = np.minimum(q * rr, 0.5)
                 c = float(np.where(err, -np.log(qn), -np.log1p(-qn)).sum() / LN2)
+                del rr, qn
                 arms['%s_a%g_%s' % (nm, aa, mode)] = c
                 print('%-24s %8.1f  vs pfloor %+.3f %%  vs final %+.3f %%  (%.0f s)' %
                       ('%s_a%g_%s' % (nm, aa, mode), c, 100 * (c - res['pfloor']['total']) / res['pfloor']['total'],
