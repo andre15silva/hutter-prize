@@ -94,3 +94,15 @@ practical sites; MS2 dropped: V adds nothing in either evaluator).
   Same conversion and the same BANK line (ΔS ≤ −25 KB central (a) at P = 30,064,200, F_bytes 48.98, incl. 2 × Δcomp9;
   Δh ≤ 0.15 h at κ = 1; decode exact). MS1/ms1_99 are read at the same P. To stay inside the 30 core-h cap,
   job 18827705 is cancelled once every arm has passed 30,064,200.
+
+### MS5 = MS4 in fused kernels (pre-registered before its L1 run)
+* `HP107_MINSCALE=5`: MS4's arithmetic, fused (row max in the mlp.up epilogue, one pass for the relu² codes with the
+  static-zero test as a threshold compare, ratio as an fma in the mlp.down / out-proj epilogues).
+  Check job 18830144 (`runs/107-minscale/check5/`, 96 documents, 174,881 rows, `perf stat` user instructions):
+  MS5 per-row bits **bit-identical to MS4** (`cmp` of rowbits.f32); instructions vs MS0: MS4 **+1.674 %**,
+  MS5 **+0.478 %** (cycles too noisy on a shared node to use).
+* Run: `107-l1-ms5` (b80w_fin), one arm, -c 2, to **22,047,080** (3.0 MB of articles; the per-1 MB article instruction
+  deltas of MS1 were flat at 1.07–1.24 %, so 3 MB fixes the rate). Its bytes must equal MS4's at every common tick.
+  Δh = ΔIpre/Ipre · 1.07 h + ΔIart/Iart · 49.49 h at κ = 1 vs B1. ΔS is taken from MS4's run (same bytes).
+  BANK as before: ΔS ≤ −25 KB **and** Δh ≤ 0.15 h. Then a prefix decode of the MS5 stream to 10,021,400
+  (every min-scale code path runs on every token; the cap does not allow a longer one).
