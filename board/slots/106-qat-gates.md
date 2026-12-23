@@ -1,0 +1,47 @@
+# Slot 106 — cheap gates for January's QAT programme (J077, J029, J027, J038)
+
+Claimed 2026-12-23 UTC (idea swarm 2, docs/notes/100-idea-swarm-2/README.md §2 item 6; triage.json rows J027, J029,
+J038, J077). Branch `exp/106-qat-gates` (worktree `$HP_WORK/wt/106`), code `harness/slot106/`, runs
+`$HP_WORK/runs/106-gates/`. Cap 1.5 GPU-h + 8 CPU core-h (account berzelius-2026-371). No full compression runs.
+
+## Question
+Which full-scale QAT arms are worth ~30–45 GPU-h in January? Four gates, cheapest first. Pass-through for any S figure:
+**ΔS = s·ΔCE·487,298,491/8 + 2·ΔC, s = 0.734** (b80w_fin's measured L1 slope; 0.001 bits/token ≈ 44.7 KB); also at s 0.5.
+The full-scale bar for any January arm is pre-registered here: **≤ −60 KB vs the slot 99 model (b80w_frz2_fin)**.
+
+## Kill lines (pre-registered before any job; from the short list, made precise)
+
+**J077 (0 GPU): was the PPMd-prior activation scale optimised?** Read `scale_init` and `k` of the activation
+`Quantization` in the recipe; compute the init value (analytic k·mean|p| and the actual value in b80w's step-0 QAT
+state `init_q0_model.tch`), its trajectory e1…e20 and in b80w_fin, and compare with the shipped 0.0022736.
+**Kill (p → 0.05) if the trained scale sits more than ×1.5 from its init in either direction**
+(|ln(s_trained / s_init)| > ln 1.5): QAT chose the clip. If within ×1.5, the lever stays at p 0.1 and its eval-only step
+(clip-only / floor-only at the prior site) rides the J038 CPU job.
+
+**J029 (0 GPU): QAT length at wd 0.** From the per-step logs (same seed, same data order, same 20-epoch cosine) of
+b80w (wd 0) and p2l2x20 (wd 0.1), plus l2x40 and m46wd0/m46ctl for context: per-epoch mean train bits/token CE_e and C1
+proxy C_e (`rate/weight_symbol_entropy_proxy_B`); matched-byte rate **d = OLS slope over e12…e20 of
+CE_e + λ·C_e**, λ = 16/(0.734·487,298,491) = 4.47e-8 bits/token per byte. **Kill the length arm unless
+d_b80w ≤ 1.5·d_p2l2x20** (both negative = improving; if d_p2l2x20 ≥ 0, survive only if d_b80w < −0.0003/epoch).
+If it survives: specify the peak-LR / longer-QAT resume arm for January as I15's Muon-control arm (no separate job).
+
+**J027 step 1 (CPU): effective-LR confound.** Per-tensor Frobenius norms of the slot 44 e16 states, wd0
+(`runs/44-ladder/kN/wd0`) vs ctl (`runs/33-ladder/kN/ftlr0.0005/ctl`, same parent, same step 7102), k10 and k20,
+Muon-governed matrices; statistic = median per-tensor ratio ‖W_wd0‖/‖W_ctl‖ (also norm-weighted mean and the share of
+tensors > 1.3). **Confound live if the median > 1.3 at either rung; dead if ≤ 1.1 at both; else unclear.** Step 2 runs
+only if live or unclear.
+
+**J027 step 2 (~0.35 GPU-h): matched cooldowns.** Both e16 states at k10 and k20, 2 epochs, LR from the e16 value to 0
+(same schedule for both; each arm keeps its own Muon wd), same data order; re-measure the bf16 gap on the rung's eval
+package. **Kill J027 if the pooled gap shrinks by more than 60 %**: 1 − (g10c + g20c)/(g10 + g20) > 0.6, where g are the
+uncooled e16 gaps (−0.0064 k10, −0.0024 k20, slot 44) re-read with the same eval.
+
+**J038 (CPU slice instead of ~0.3 GPU-h): activation rounding vs clip.** Zero-shot on b80w_fin, paired on held-out
+documents: arm M = every int8 activation quantiser uses s_t = min(s_static, max|x_t|/127) per row (token), so the clip is
+unchanged wherever today clips; control = static. Per site: share of rows with max|x_t| < 127·s/4 and share of clipped
+entries. **Kill (close the activation family, no training) if M gains < 0.0003 bits/token.** A January QAT resume
+(per-row min-scale vs matched static control, kill ΔCE > −0.001) is funded only if M gains ≥ 0.0005; 0.0003–0.0005 is
+grey and does not fund it.
+
+## Status
+* 2026-12-23: claimed; kill lines pushed before any job.
