@@ -45,3 +45,7 @@ grey and does not fund it.
 
 ## Status
 * 2026-12-23: claimed; kill lines pushed before any job.
+* 2026-12-23: **J077 read (0 GPU)** and **J027 step 1** (CPU job 18826746, 4 cores, < 1 min): see Results. **J029 read**
+  (log parsing on the login node, `harness/slot106/rate106.py` → `runs/106-gates/rate106.json`). J027 step 1 = unclear
+  (k10 median 1.298) → step 2 submitted: job 18826810 (1 A100, 4 cooldown arms concurrently, -t 0:50). J038 CPU job
+  18826781 (8 cores, 250 k rows, 217,647 scored tokens, 62 batches).
