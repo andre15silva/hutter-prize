@@ -15,7 +15,7 @@ set -uo pipefail
 source /proj/assert-berzelius/users/x_andaf/hutter-prize/harness/env.sh
 WT=$HP_WORK/wt/107
 A=$WT/harness/slot107
-R=$HP_RUNS/107-minscale/check; mkdir -p $R/bin
+R=${OUTR:-$HP_RUNS/107-minscale/check}; mkdir -p $R/bin
 TOKENS=${TOKENS:-40000}
 REV=${REV:-HEAD}
 B=$HP_RUNS/80-bundle/b80w_fin
@@ -28,16 +28,23 @@ cp $A/row_ce.cpp $W/row_ce.cpp
 # 1. the engine variants (as slot 62's a19_engine.sbatch, + -DHP107_MINSCALE=k), built in parallel
 cat > "$W/build.sh" <<'EOS'
 set -uo pipefail
-W=$1; R=$2; M=$3
-FL="-O3 -m64 -std=c++17 -march=x86-64-v3 -mtune=znver2 -mrecip=none -fno-pie -fno-direct-access-external-data -fno-rtti -fvisibility=hidden -ffp-model=precise -ffp-contract=off -fno-math-errno -fno-threadsafe-statics -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -fdata-sections -ffunction-sections -Wno-unused-variable -DSEED=923 -DUPDATE_LIMIT=3000 -DNDEBUG -fno-c++-static-destructors"
+W=$1; R=$2; M=$3; FNV=$4
+FL="-DFX_WEIGHTS_FNV=$FNV -O3 -m64 -std=c++17 -march=x86-64-v3 -mtune=znver2 -mrecip=none -fno-pie -fno-direct-access-external-data -fno-rtti -fvisibility=hidden -ffp-model=precise -ffp-contract=off -fno-math-errno -fno-threadsafe-statics -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -fdata-sections -ffunction-sections -Wno-unused-variable -DSEED=923 -DUPDATE_LIMIT=3000 -DNDEBUG -fno-c++-static-destructors"
 SRC="src/tf1/opt/model_opt.cpp src/tf1/opt/arena_build.cpp src/tf1/opt/attn.cpp src/tf1/opt/glue.cpp src/tf1/opt/kda.cpp src/tf1/opt/qmat_dense.cpp src/tf1/opt/qmat_sparse.cpp src/tf1/kernels.cpp src/tf1/weights_io.cpp src/tf1/weights_io_compressed.cpp"
 cd $W/src/compressor && clang++-18 $FL -DHP107_MINSCALE=$M -no-pie -I. $W/row_ce.cpp $SRC -o $R/bin/row_ce_ms$M 2>&1 | grep -i -A3 'error' | head -20
 ls -la $R/bin/row_ce_ms$M
 EOS
 run() { apptainer exec --cleanenv --no-home -B /proj -B "$W" "$HP_SIF" "$@"; }
-for M in 0 1 2 3; do run bash "$W/build.sh" "$W" "$R" $M > $R/build_ms$M.log 2>&1 & done
-# 2. PyTorch reference, one document per batch (writes the document list first)
-(
+FNV=$(python3 -I -c '
+import sys
+h = 14695981039346656037
+for b in open(sys.argv[1], "rb").read():
+    h = ((h ^ b) * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+print("0x%016xULL" % h)' $CONT)
+echo "container=$CONT fnv=$FNV" >> $R/rev.txt
+for M in 0 1 2 3; do run bash "$W/build.sh" "$W" "$R" $M $FNV > $R/build_ms$M.log 2>&1 & done
+# 2. PyTorch reference, one document per batch (writes the document list first); SKIP_TORCH=1 reuses it
+[ "${SKIP_TORCH:-0}" = 1 ] || (
   source /proj/assert-berzelius/users/x_andaf/hutter-prize/harness/gpu/train_env.sh
   hp_train_env $HP_RUNS/s31/pkg
   export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
@@ -50,11 +57,11 @@ for M in 0 1 2 3; do run bash "$W/build.sh" "$W" "$R" $M > $R/build_ms$M.log 2>&
     --tokens $TOKENS --arms "static;min@$RE1;min@$RE2;min@$RE3;min" --docs-out $R/docs.txt --out $R/torch.json \
     2>&1 | grep --line-buffered -v -i -E "warning|raw_cnt"
 ) > $R/torch.log 2>&1 &
-TPID=$!
+TPID=${!:-0}
 # 3. fixture of the same documents (waits for the document list)
 for i in $(seq 1 600); do [ -s $R/docs.txt ] && break; sleep 2; done
 sleep 2
-$HP_WORK/venvs/train-env/.venv/bin/python -I $A/row_fixture.py $HP_WORK/upstream/cmix-neif-2.0 \
+[ "${SKIP_TORCH:-0}" = 1 ] || $HP_WORK/venvs/train-env/.venv/bin/python -I $A/row_fixture.py $HP_WORK/upstream/cmix-neif-2.0 \
   $HP_WORK/pkg/neif2-full/pkg $HP_WORK/pkg/neif2-full/priors $R/fx.bin --doclist $R/docs.txt --cap 8192 \
   > $R/fixture.log 2>&1 || { cat $R/fixture.log; }
 wait $(jobs -p | grep -v "^$TPID$") 2>/dev/null
