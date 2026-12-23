@@ -52,3 +52,10 @@ Build ≈ 0.25 core-h; twins 2.72 billing × ≤ 2.42 h ≤ 6.6 core-h; round tr
   +105 B of code). Twins 18828897 and round trip 18828898 cancelled after 2 min (still preprocessing), to measure
   the slimmer version instead: same estimator, u64 only (table without division, denominator >> 16). Metric and
   kill line unchanged.
+* Build 18828983 (3a59e26, u64): `108-l1-f2`, comp9 3,768,766 B = **+165 B** vs ctl (code: P32 +110, Update +105,
+  constructor +113 B uncompressed). 0.24 core-h (with the first build 0.49).
+* Round trip 18828985 (node222) enc to 2,505,350 OK (847,876 coded B); its dec step decoded to the stop (exit 0) but
+  `ltrun.sbatch` on this base looks for `.input_decomp.cmix.temp` while the decoder writes `.cmix.temp` (slot 107's
+  fix), so it compared nothing. Decode rerun 18829314 (`harness/slot108/dec108.sbatch`, copy of dec107):
+  **roundtrip=EXACT** (2,505,351 B, sha256 ae73c465…). Encoder and decoder agree.
+* Twins 18828984 (node222, cores 0 and 12, siblings idle) running; TAG `108-floor/p1`.
