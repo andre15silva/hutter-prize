@@ -35,3 +35,12 @@ Let dM = (true misses, candidate pool) - (true misses, leader pool), projected t
 * **Risk closed** if dM x 1 ms <= 0.3 h.
 * **Loud flag** if dM x 1 ms >= 1 h: then scope J138 (FW-head gate on confident rows, frees 0.6-1.0 h) without running it.
 * In between: residual risk, reported with numbers.
+
+## Result (2026-12-23)
+**Risk closed.** At 16 GiB the candidate's extra page-cache misses vs the leader are +47,121 over the full stream
+(1,748,869 vs 1,701,748; +2.8 %) → **0.013 h at 1 ms** (kill line 0.3 h). The pool difference changes preads
+(+518 M, CPU 0.63 h = slot 88's paging term), not disk reads. The calibration arm at 15.9 GB reproduces the real
+run's write volume (2.0 vs 2.3 TB) and its 2.6 pages per wait, and 57 % of its 9.7 M waits.
+Remaining risk is the **disk class**: the leader's 49.3 h was measured on local NVMe. The JA default is a pd-ssd
+boot disk. Declare local NVMe in the submission (zero cost). Details: `docs/notes/101-judge-disk.md`.
+Jobs 18826837, 18827004 (capture), 18827110-18827113 (arms); 24,417 s × billing 2 = **13.6 core-h** of 16.
