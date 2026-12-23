@@ -115,9 +115,10 @@ That is 27.7 KB, still below 30 KB, and it is already generous: it assumes the w
 
 ## 5. Verdict and what is left
 Both ideas are killed. The calendar twins are real: 9.8k deletable day lines, 22k twins of any kind, rank-0 for 75 %.
-But the leader already pays only ~21 bits for a twin line, and ~14 of those bits are the name. The name is the part
-neither idea can make free without a pointer, and a pointer costs about what the name costs. The kill holds for
-**any** calendar-twin scheme: 9.8k deletable lines × 21 bits = 25.9 KB cold is the whole prize for day pages.
+But the leader already pays only ~21 bits for a twin line: ~5 for the date, ~14 for the name, ~2 for the
+description. The prize is small because the line count is small, not because the pointer is expensive (rank-0 holds
+for 75 %). The same ceiling applies to **any** calendar-twin scheme: 9.8k deletable lines × 21 bits = 25.9 KB cold
+(24.7 KB warm-calibrated) is the whole prize for exact day-page twins.
 
 One fact for others: **no-twin day lines cost 67 bits** (185 KB cold over 22k lines, about half the day-page
 cost). If anything in this block is worth attacking, it is those, not the twins.
