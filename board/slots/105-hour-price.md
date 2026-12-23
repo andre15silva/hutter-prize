@@ -46,3 +46,9 @@ Builds 3 × ≈ 0.25 core-h; run job `-c 5 --mem 42000M` (billing ≈ 5.3) × �
   `105-l1-t8` 18826799 (c94d7a2, 3,768,607 B), `105-l1-t10` 18826800 (c94d7a2, 3,768,580 B); ctl `88-l1-cand`
   3,768,601 B. 0.73 core-h.
 * 12:22Z run job **18826942** (node224, cores 118–121, siblings idle, billing 5), TAG `105-hour/p1`, stop 30,064,200.
+* 18826942 TIMEOUT at 2:45 (node224 load 100–175; ctl 1.6× slower than slot 88): last common tick 22,548,150 (4.5 %).
+  ctl byte-identical to slot 88 at all 482 common ticks.
+* **Result: KILL.** W (#1a old cache only) ≈ −32 KB / +2.1 h = **15.6 KB/h** (band 9.7–24.0; as-written calibration
+  21.4, band 9–31); tau 8 and tau 10 **lose bytes** (+25 / +78 KB) while adding time: no buyer. Hour price for the
+  project: freed hour ≤ 15 KB/h; added hour ≥ 69–85 KB/h while time binds. Note `docs/notes/105-hour-price.md`.
+  Compute 14.5 core-h.
