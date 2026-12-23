@@ -6730,3 +6730,16 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   discards 15 MB of training. Raising the cap is ruled out by RAM. Untested RAM-neutral idea: hashed fixed table or
   low-hit eviction.
 * 19.8 core-h (jobs 18826771, 18826772, 18827598). Branch exp/103-mixer-row-cap @ 8f021d9.
+
+## 2026-12-23T16:30Z — slot 105 (J018 re-price hour buyers) — killed: no buyer reaches 25 KB/h on the slot 80 stack
+* One job (18826942), four L1 twins on one node: control (slot 88 binary; byte-identical at all 482 shared ticks),
+  W = wider search on the release cache only (HP105_SEM_WIDE_REL: 16 probes, re-rank 512), tau 7→8, tau 7→10. The
+  node was overloaded; read at 22.55 MB (4.5 %), calibrated against slot 42's runs of the same widening.
+* W: ≈ −32 KB for ≈ +2.1 h ⇒ ≈ 15 KB/h (band 9.7–24). The layer-12 cache already covers ≈ 30 % of what wider search
+  found. tau 8: ≈ +25 KB worse, +0.21 h; tau 10: ≈ +78 KB worse, +0.85 h. Bytes worsen in the metadata block (exact)
+  and in every article window: tau 7 is a byte minimum (slot 02 found 7→6 also costs bytes). Refutes slot 104's
+  "skip-path bits are being lost" in this direction.
+* Rates to use: a freed hour is worth ≤ 15 KB/h (only if W is bundled to spend it; else 0, insurance only); an added
+  hour costs ≥ 69–85 KB/h while run time binds. J016/J019/J091/J015/J017 set to 0 KB in S (timing insurance only).
+  Optional: tau 7→6 on today's stack as a seller of timing insurance (cost 98–101 KB/h before the layer-12 cache).
+* 14.5 core-h (builds 18826798–18826800, run 18826942). Branch exp/105-hour-price @ 84e37fb.
