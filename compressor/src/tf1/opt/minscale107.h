@@ -17,12 +17,19 @@
 //      inputs, the gate down inputs, the query heads, the prior input and the
 //      two side-channel projections (keys stay static: per-slot K scales
 //      would change the QK scan kernel)
+//   4  1, but the mlp.down codes keep the static scale's zero set: an entry
+//      that rounds to 0 at s stays 0, the others are quantised with s_t (the
+//      sparse mlp.down kernel then reads exactly as many columns as today)
 // HP107_MINSCALE = 0 (default) compiles to the unchanged program.
 #pragma once
 
 #ifndef HP107_MINSCALE
 #define HP107_MINSCALE 0
 #endif
+// the variant's parts
+#define HP107_V (HP107_MINSCALE == 2 || HP107_MINSCALE == 3)    // softmax values
+#define HP107_ALL (HP107_MINSCALE == 3)                         // the other matvec inputs
+#define HP107_ZDOWN (HP107_MINSCALE == 4)                       // mlp.down keeps the static zero set
 
 #if HP107_MINSCALE
 #include <immintrin.h>

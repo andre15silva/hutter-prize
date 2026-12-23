@@ -15,6 +15,8 @@ Arms (every batched Quantize = activation quantiser; weights keep their strict i
   scF        static with every scale x F (e.g. sc1.004): a 'rounding lottery' null arm, ~0 systematic effect
   minscF     'min' with the static scale x F (lottery replicate of 'min')
   min@RE / off@RE   'min' / 'off' only at sites whose module name matches the regex RE (per-site breakdown)
+  minz@RE    (slot 107) 'min', but entries that round to 0 at the static scale stay 0 (the static zero set)
+  zm@REZ@REM (slot 107) 'minz' at REZ and 'min' at REM
 Arms are separated by ';' (a regex may contain ','); the first arm is the base of every paired difference.
 Per site (static pass): share of rows with max|x| < qmax*s/4, share of entries clipped (|x/s| beyond the int range).
 Documents: slot 31's sample (package documents <= 16,384 rows, permuted with seed 31), shards --shards of --nshards.
@@ -74,7 +76,11 @@ def make_fwd(name, mod):
         arm = MODE["arm"]
         if arm in ("static", "rep") and not MODE.get("stats"):
             return orig(input, initialize_scales_steps, return_ints)
-        if "@" in arm:
+        if arm.startswith("zm@"):  # slot 107: zm@REZ@REM = 'minz' at REZ, 'min' at REM
+            _, rz, rm = arm.split("@", 2)
+            k0 = "minz" if re.search(rz, name) else "min"
+            scoped = re.search(rz, name) is not None or re.search(rm, name) is not None
+        elif "@" in arm:
             k0, rx = arm.split("@", 1)
             scoped = re.search(rx, name) is not None
         else:
@@ -104,6 +110,8 @@ def make_fwd(name, mod):
         amax = blocks.abs().amax(-1, keepdim=True) / q.qmax
         st = torch.where(amax > 0, torch.minimum(s.expand_as(amax), amax), s.expand_as(amax))
         out = (blocks / st).round().clamp(q.qmin, q.qmax) * st
+        if kind == "minz":  # slot 107: min-scale, but entries that round to 0 at the static scale stay 0 (same zero set)
+            out = torch.where((blocks / s).round() == 0, torch.zeros_like(out), out)
         return out.to(input.dtype).view(input.shape)
     return fwd
 

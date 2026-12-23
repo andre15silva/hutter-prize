@@ -436,7 +436,7 @@ inline int32_t quant_e_pairs(const float* eb, int n, int32_t* ep) {
   return _mm_cvtsi128_si32(lo);
 }
 
-#if HP107_MINSCALE >= 2
+#if HP107_V
 }  // namespace
 const float* g_ms107_vrho = nullptr;
 namespace {
@@ -701,7 +701,7 @@ inline void attn_impl_shkv(const AttnKV& kv, const int8_t* q192,
     int kept;
     (void)exp_pass<FIXED>(g_sc3[h], n, m3[h], thr, g_eb3[h], kept);
     if (kept3) kept3[h] = kept;
-#if HP107_MINSCALE >= 2
+#if HP107_V
     const int32_t sq = g_ms107_vrho ? quant_e_pairs_ms(g_eb3[h], g_ms107_vrho, n, g_ep3[h])
                                     : quant_e_pairs(g_eb3[h], n, g_ep3[h]);
 #else

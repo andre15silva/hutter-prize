@@ -11,6 +11,8 @@ import sys
 import numpy as np
 
 D = sys.argv[1]
+# engine variant k : PyTorch arm index (default MS1..3 = arms 1..3)
+PAIRS = [tuple(int(v) for v in x.split(":")) for x in (sys.argv[2] if len(sys.argv) > 2 else "1:1,2:2,3:3").split(",")]
 T = json.load(open(os.path.join(D, "torch.json")))
 docs = [int(x) for x in open(os.path.join(D, "docs.txt")).read().split()]
 td = T["docs"]
@@ -42,7 +44,7 @@ m, s = se_ratio(e0 - tb[arms[0]], tsc)
 out["engine_minus_torch_static"] = dict(delta=m, se=s)
 print("documents %d, scored %d; engine MS0 %.6f, torch static %.6f, engine - torch %+.6f (se %.6f)" % (
     n, tsc.sum(), out["engine_ms0"], out["torch_static"], m, s))
-pairs = {1: arms[1], 2: arms[2], 3: arms[3]}
+pairs = {k: arms[i] for k, i in PAIRS}
 out["variants"] = {}
 for k, arm in pairs.items():
     ck, ek = eng(k)
@@ -58,7 +60,9 @@ for k, arm in pairs.items():
                                        engine_bits_per_token=float(ek.sum() / ck.sum()))
     print("MS%d: engine %+.6f (se %.6f) | torch %-75s %+.6f (se %.6f) | engine - torch %+.6f (se %.6f) | per-doc r %.3f" % (
         k, me, se_e, arm, mt, se_t, md, se_d, r))
-mt, se_t = se_ratio(tb[arms[-1]] - tb[arms[0]], tsc)
-print("torch arm %s (every site): %+.6f (se %.6f)" % (arms[-1], mt, se_t))
-out["torch_all_sites"] = dict(delta=mt, se=se_t)
+out["torch_arms"] = {}
+for arm in arms[1:]:
+    mt, se_t = se_ratio(tb[arm] - tb[arms[0]], tsc)
+    print("torch arm %-80s %+.6f (se %.6f)" % (arm, mt, se_t))
+    out["torch_arms"][arm] = dict(delta=mt, se=se_t)
 json.dump(out, open(os.path.join(D, "compare.json"), "w"), indent=1)

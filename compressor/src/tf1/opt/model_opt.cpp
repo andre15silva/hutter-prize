@@ -445,11 +445,11 @@ struct TransformerOptImpl : ZRow {
   alignas(64) float sc_key[D];
   alignas(64) float pre[D];   // the row buffers are in ZRow
   alignas(64) int8_t qq[D], kk[D], vv[D];
-#if HP107_MINSCALE >= 2
+#if HP107_V
   // slot 107: per-slot V ratios s_t / sv of each window layer's ring (1 = static)
   alignas(64) float ms_vr[NVAN][WIN + 32];
 #endif
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
   float ms_coef[NH];  // coef[h] * the query head's ratio
 #endif
   alignas(64) uint8_t q8p[224];  // V rounded to 32
@@ -524,7 +524,7 @@ struct TransformerOptImpl : ZRow {
     fw_dW = reinterpret_cast<float*>(spool.p + kda_sz + kv_sz);
     for (int b = 0; b < FWK; b++)
       for (int j = 0; j < DMLP; j++) fw_pt[b][j] = -1;
-#if HP107_MINSCALE >= 2
+#if HP107_V
     for (int v = 0; v < NVAN; v++)
       for (int i = 0; i < WIN + 32; i++) ms_vr[v][i] = 1.0f;
 #endif
@@ -590,7 +590,7 @@ struct TransformerOptImpl : ZRow {
   // and ratios 1)
   static void ms_norm_quant(const float* x, float* xn, const float* s, int m, uint8_t* q,
                             float* rin) {
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
     rms_norm192(x, xn);
     const float amax = ms107_absmax(xn, 192);
     for (int k = 0; k < m; k++) {
@@ -734,7 +734,7 @@ struct TransformerOptImpl : ZRow {
       mm_f32(L.qp.m, r->q5, r->a, n);
       mm_f32(L.kp.m, r->q5 + D, r->b, n);
       mm_f32(L.vp.m, r->q5 + 2 * D, r->c, n);
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
       for (int j = 0; j < n; j++) {
         ms107_scale192(r[j].a, r[j].ms_rin[0]);
         ms107_scale192(r[j].b, r[j].ms_rin[1]);
@@ -742,7 +742,7 @@ struct TransformerOptImpl : ZRow {
       }
 #endif
     }
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
     {
       PSCOPE(PS_MM_GUP);
       ms_mm_quant_bias(L.fg_up.m, r, r->q5 + 3 * D, 3, L.fg_down.s_act, r->q64b, n);
@@ -822,7 +822,7 @@ struct TransformerOptImpl : ZRow {
       if (!kv_only) mm_f32(L.qp.m, r->q5, r->a, n);
       mm_f32(L.kp.m, r->q5 + D, r->b, n);
       mm_f32(L.vp.m, r->q5 + 2 * D, r->c, n);
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
       for (int j = 0; j < n; j++) {
         if (!kv_only) ms107_scale192(r[j].a, r[j].ms_rin[0]);
         ms107_scale192(r[j].b, r[j].ms_rin[1]);
@@ -860,7 +860,7 @@ struct TransformerOptImpl : ZRow {
       if (!kv_only) rope_apply_192(qf, sp, cp);
       if constexpr (KVP == 1) {
         rope_apply_64(kf, sp, cp);
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
         if (!kv_only)
           for (int h = 0; h < NH; h++)
             ms_coef[h] = L.coef[h] * (ms_quant64_i8(qf + h * DH, L.sq[h], qq + h * DH) / L.sq[h]);
@@ -869,7 +869,7 @@ struct TransformerOptImpl : ZRow {
           for (int h = 0; h < NH; h++) quant64_i8(qf + h * DH, L.sq[h], qq + h * DH);
 #endif
         quant64_i8(kf, L.sk[0], kk);
-#if HP107_MINSCALE >= 2
+#if HP107_V
         ms_vr[vi][tj % WIN] = ms_quant64_i8(vf, L.sv[0], vv) / L.sv[0];
 #else
         quant64_i8(vf, L.sv[0], vv);
@@ -903,10 +903,10 @@ struct TransformerOptImpl : ZRow {
       }
       if (kv_only) return;
       PSCOPE(PS_AT_STEP);
-#if HP107_MINSCALE >= 2
+#if HP107_V
       g_ms107_vrho = ms_vr[vi];
 #endif
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
       if (nn < WIN)
         attn_step_var(kvi[vi], qq, ms_coef, L.sv, static_cast<int>(nn), pre, 0.0f);
       else
@@ -917,7 +917,7 @@ struct TransformerOptImpl : ZRow {
       else
         attn_step_fixed(kvi[vi], qq, L.coef, L.sv, pre, 0.0f);
 #endif
-#if HP107_MINSCALE >= 2
+#if HP107_V
       g_ms107_vrho = nullptr;
 #endif
     }
@@ -1013,12 +1013,12 @@ struct TransformerOptImpl : ZRow {
     const float* tok_row = M.tok_table + size_t(r.tok) * D;
     if (M.paket.present) tok_row = paket_token_row(r.tok);
     int nnzp;
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
     float ms_sp;
 #endif
     {
       PSCOPE(PS_EL_PRIORQ);
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
       ms_sp = ms107_scale(M.prior_s_act, ms107_absmax(r.prior_f32, 208));
       prior_quant_raw(r.prior_f32, ms_sp, q8p);
 #else
@@ -1034,7 +1034,7 @@ struct TransformerOptImpl : ZRow {
         qsparse4_dense_f32(M.prior, q8p, yb);
       else
         qsparse4_f32(M.prior, q8p, idxp, nnzp, yb);
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
       ms107_scale192(yb, ms_sp / M.prior_s_act);
 #endif
     }
@@ -1349,7 +1349,7 @@ struct TransformerOptImpl : ZRow {
                        const float* fold, float s_act, float* acc_out) {
     (void)d_in;
     alignas(32) int16_t qa[32];
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
     const float s_row = ms107_scale(s_act, ms107_absmax(f, 32));
     const float ms_r = s_row / s_act;
     s_act = s_row;
@@ -1375,7 +1375,7 @@ struct TransformerOptImpl : ZRow {
       const __m256i h4567 = _mm256_hadd_epi32(_mm256_hadd_epi32(r[4], r[5]), _mm256_hadd_epi32(r[6], r[7]));
       const __m256i s = _mm256_add_epi32(_mm256_permute2x128_si256(h0123, h4567, 0x20),
                                          _mm256_permute2x128_si256(h0123, h4567, 0x31));
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
       const __m256 t = _mm256_mul_ps(_mm256_mul_ps(_mm256_loadu_ps(fold + o), _mm256_cvtepi32_ps(s)),
                                      _mm256_set1_ps(ms_r));
 #else
@@ -1461,7 +1461,7 @@ struct TransformerOptImpl : ZRow {
       ar_read();                                  // x = the final read (q 2 NL, M.ar_q_final)
     }
 
-#if HP107_MINSCALE >= 3
+#if HP107_ALL
     float ms_ru = 1.0f;
     {
       PSCOPE(PS_EL_NQ_FIN);
