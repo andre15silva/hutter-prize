@@ -77,3 +77,20 @@ practical sites; MS2 dropped: V adds nothing in either evaluator).
   compared at the last common tick that is a multiple of 501,070 (with its own F_bytes), as slot 105's exclusions rule.
   The queued decode (18827766, afterok, limit 3:15) was cancelled: under this load a 35 MB decode would not fit; the
   decode is resubmitted after the job with DSTOP 25,053,500 (6.0 MB of transformer-coded articles).
+
+### Interim (≈ 2 h into job 18827705, P = 21.5 MB): MS1's run time is far over the line
+* Article instructions: ms1 **+1.155 %** (ms3 +2.43 %), stable per 1 MB window; same-node cycles ms1_99 vs ctl99
+  **+4.6 %**. Δh = 0.58 h at κ = 1 (≈ 2.3 h by cycles) vs the 0.15 h line ⇒ **MS1 and MS3 fail the time line**
+  whatever their bytes (ms1 at 21.5 MB: ΔS −48.9 KB, band −61.5…−26.3, F_bytes 264).
+* Cause (by construction): min-scale makes small relu² values non-zero, so the sparse mlp.down kernel reads more
+  weight columns (more instructions, and more cache misses: cycles rise 4× faster than instructions).
+* **New variant MS4 (designed after this interim, so post hoc):** MS1, but the mlp.down codes keep the static
+  zero set (an entry that rounds to 0 at s stays 0; the others use s_t), so the sparse kernel reads the same columns.
+  Engine check on the same 96 documents (job 18828977, `runs/107-minscale/check3/`): engine **−0.000819 ± 0.000233**
+  (MS1 −0.001039; MS4 − MS1 +0.00022 ± 0.00015); PyTorch arm −0.000623 ± 0.000201 (`minz@mlp.down` alone −0.000234,
+  `min@mlp.down` alone −0.000694, `min@out-proj` alone +0.00005 ± 0.00025).
+* **MS4 pre-registration (before its L1 run):** one run of `107-l1-ms4` (b80w_fin) to **30,064,200** with its stream
+  kept, control = slot 88's B1 (exact bytes, instructions); prefix decode of that stream to 21,546,010.
+  Same conversion and the same BANK line (ΔS ≤ −25 KB central (a) at P = 30,064,200, F_bytes 48.98, incl. 2 × Δcomp9;
+  Δh ≤ 0.15 h at κ = 1; decode exact). MS1/ms1_99 are read at the same P. To stay inside the 30 core-h cap,
+  job 18827705 is cancelled once every arm has passed 30,064,200.

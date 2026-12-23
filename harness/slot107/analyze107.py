@@ -3,7 +3,7 @@
 
   analyze107.py RUNS_DIR [--at BYTES] [--ref stream_rate.tsv] [--ctl80 DIR]
 
-RUNS_DIR holds ms1/ ms3/ ctl99/ ms1_99/ (l1_progress.tsv v2, result.env).  The b80w_fin control is slot 88's run of
+RUNS_DIR holds ms1/ ms3/ ctl99/ ms1_99/ (and/or ms4/) (l1_progress.tsv v2, result.env).  The b80w_fin control is slot 88's run of
 the byte-identical image 88-l1-cand (--ctl80, default runs/88-xover/j1/B1; exact bytes and user instructions).
   dS = dpre + dart * F_bytes (central (a)); band 0.75*min .. 1.25*max of (a), (b) (F_stream); + 2 * dcomp9 (L1 images)
   dh = dIpre/Ipre * 1.07 h + dIart/Iart * 49.49 h * kappa; kappa 1 central, band up to the same-node
@@ -29,10 +29,15 @@ def load(d):
 
 
 def comp9(d):
-    for l in open(os.path.join(d, 'result.env')):
-        if l.startswith('comp9_bytes='):
-            v = l.split('=', 1)[1].strip()
-            return int(v) if v else None
+    env = dict(l.rstrip('\n').split('=', 1) for l in open(os.path.join(d, 'result.env')) if '=' in l)
+    if env.get('comp9_bytes'):
+        return int(env['comp9_bytes'])
+    # older runs (slot 88): the size from the build's own record
+    b = os.path.join(os.environ.get('HP_WORK', ''), 'builds', env.get('build', ''), 'build.env')
+    if os.path.exists(b):
+        for l in open(b):
+            if l.startswith('comp9_bytes='):
+                return int(l.split('=', 1)[1])
     return None
 
 
@@ -51,7 +56,7 @@ def main():
     ap.add_argument('--ref', default=os.path.join(os.environ.get('HP_RUNS', ''), '02-report/stream_rate.tsv'))
     ap.add_argument('--ctl80', default=os.path.join(os.environ.get('HP_RUNS', ''), '88-xover/j1/B1'))
     a = ap.parse_args()
-    arms = [k for k in ['ms1', 'ms3', 'ctl99', 'ms1_99'] if os.path.exists(os.path.join(a.runs, k, 'l1_progress.tsv'))]
+    arms = [k for k in ['ms1', 'ms3', 'ms4', 'ctl99', 'ms1_99'] if os.path.exists(os.path.join(a.runs, k, 'l1_progress.tsv'))]
     R = {k: load(os.path.join(a.runs, k)) for k in arms}
     C9 = {k: comp9(os.path.join(a.runs, k)) for k in arms}
     R['ctl80'] = load(a.ctl80)
@@ -110,7 +115,7 @@ def main():
 
     print()
     for x, y, same in (('ctl80', 'ms1', False), ('ctl80', 'ms3', False), ('ms1', 'ms3', True),
-                       ('ctl99', 'ms1_99', True)):
+                       ('ctl80', 'ms4', False), ('ctl99', 'ms1_99', True)):
         if x in R and y in R:
             price(x, y, f'{y} vs {x}', same)
             print()
