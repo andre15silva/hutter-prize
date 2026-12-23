@@ -59,3 +59,13 @@ Build ≈ 0.25 core-h; twins 2.72 billing × ≤ 2.42 h ≤ 6.6 core-h; round tr
   fix), so it compared nothing. Decode rerun 18829314 (`harness/slot108/dec108.sbatch`, copy of dec107):
   **roundtrip=EXACT** (2,505,351 B, sha256 ae73c465…). Encoder and decoder agree.
 * Twins 18828984 (node222, cores 0 and 12, siblings idle) running; TAG `108-floor/p1`.
+* Twins 18828984 COMPLETED in 2:22 h; both runs reached the stop. ctl is byte-identical to slot 88's `88-l1-cand`
+  at all 601 common ticks.
+* **Result: PASS.** At 30,064,200 the arm is **Δ = −84 B** (θ = 56 B; 58 B with the 85.4 MB coded-stream figure).
+  * Pre-article +45 B; articles −129 B, at −8 … −15 B per MB in every window.
+  * Instructions +0.0017 %. comp9 +165 B.
+  * Projection with pass-through 1.0: ΔS ≈ −6.3 KB coded (band −7.8 … −4.2), −5.9 KB with the program.
+    A realistic range is −2 … −6 KB if the article gain decays as slot 104 saw.
+  * Prefix round trip EXACT.
+  * Bundle into the verification run. Note `docs/notes/108-skip-floor.md`.
+* Compute: 5.9 core-h, GPU 0.
