@@ -30,7 +30,7 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart titled 259 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 30 of 61 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 19 of 142." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart titled 260 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 30 of 61 above zero; editing weights 2 of 26; spending more CPU time 7 of 30; fresh-eyes explorers 19 of 143." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
@@ -213,6 +213,11 @@ that clears the award line, so it is deferred until one does.
    twice, a silent 10,000-row cap in the first mixer layer, and the 61 % of bits that skip the mixers. Fresh
    contexts kept the yield flat across rounds (≈ 23 of 100 ideas reached deep triage each round). Report:
    [docs/notes/100-idea-swarm-2/](docs/notes/100-idea-swarm-2/README.md).
+   First tests: the skip path is too small to matter (slot 104). Per-row activation scaling gains about 47 KB with no
+   training (slot 106), and its engine version is being measured (slot 107). The judge's disk is not a risk against
+   the leader (slot 101): at the judge's 16 GiB memory limit our candidate misses the page cache only 2.8 % more often
+   than cmix-neif 2.0. That costs about 0.01 h, against a 0.3 h kill line. The real exposure is the disk type: the
+   leader was timed on local NVMe. Our submission should describe its paging and ask for the same.
 
 ## How the project is organised
 

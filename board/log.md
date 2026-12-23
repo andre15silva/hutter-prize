@@ -6706,3 +6706,16 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   (line 60 %) ⇒ survives, re-priced ≈ 20–25 KB central; full-scale trunk not funded.
 * 0.54 GPU-h + 5.1 core-h (GPU 18826810, 18826948; CPU 18826746, 18826781, 18826879, 18826944, 18827064).
   Branch exp/106-qat-gates @ c9e95db. Next: J038-A engine change + L1 check (CPU only).
+
+## 2026-12-23T13:40Z — slot 101 (J092 judge-disk timing risk) — closed: +2.8 % page-cache misses vs leader ≈ 0.013 h
+* PPMd-only replay of the real 501 MB coder stream with the candidate's own pager, `mincore()` before every `pread`,
+  memory held at ≈ 9.77 GiB like the real runs. At the judge's 16 GiB limit: candidate 1,748,869 misses vs leader-pool
+  arm 1,701,748 (+47,121, +2.8 %) ⇒ ≈ 0.013 h at 1 ms/miss; kill line 0.3 h. The PPMd paging code is byte-identical
+  in both; the layer-12 cache takes its room from the frame pool, not from page cache.
+* Calibration: replay writes 2.0 TB vs 2.3 TB real; it explains 57 % of the real 9.7 M blocking waits. Misses are
+  very sensitive to free room (0.44 GiB less ⇒ 3.1× misses).
+* Real remaining exposure is the disk class: the leader's 49.2 h was timed on local NVMe (`--local-ssd-nvme`); the
+  Judging Assistant defaults to pd-ssd. Action for the submission: declare the paging behaviour (14 GB sparse page
+  file, ≈ 2 TB written, millions of random 4 KiB re-reads) and ask for local NVMe, as the leader did. No contact made.
+* Side result: the smaller pool costs ≈ 0.63 h CPU in the replay, under the 0.84 h slot 88 assumed.
+* 13.6 core-h (jobs 18826837, 18827004, 18827110–18827113). Branch exp/101-judge-disk @ 43ce09a.
