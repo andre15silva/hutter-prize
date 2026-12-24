@@ -226,6 +226,16 @@ that clears the award line, so it is deferred until one does.
    better error estimate for bits that skip the mixers saves about 6 KB at no time cost and joins the next full run
    (slot 108). **Bundle for the next full run:** rANS (97) + slot 99 model + engine min-scale (107) + skip-bit
    estimate (108) ⇒ projected S ≈ 92.87 M (≈ −90 KB vs today's best; the award line is 92,455,066), at ≈ 52.2 h.
+12. **10 % swarm (slot 109, Dec 24): no route to 10 % found; odds ≈ 0.3 %.** 188 agents, 0 jobs: a shared factual
+   brief, 29 starting points × 3 fresh-context rounds (backcasts from a 2029 winner, relax-and-restore, 8 broken
+   assumptions, distant fields), 348 ideas → 109 merged → 32 deep-triaged with red team and steelman (25 refuted,
+   8/8 steelmen conceded). Why: 80 % of the coded bytes are prose and links, mostly novel word choice; the CPU stack is
+   within tens of KB of its bound; and the model is already at its S-optimal size because weights count twice. 10 %
+   would need 3–5× the effective parameters per shipped byte (every measurement here says ≈ 1×), a ≥ 2.5× faster
+   kernel and 2,000–3,500 A100-h. The one live question: do 2-bit/ternary models trained from scratch lose less
+   than our warm-started int4 tests suggest? Cheap gates (mostly CPU, ≈ 40–60 GPU-h in total) answer it; if they
+   fail by day 60–90 the route is closed on record and the budget goes to the 1 % award. Report:
+   [docs/notes/109-ten-percent-swarm/](docs/notes/109-ten-percent-swarm/README.md).
 
 ## How the project is organised
 

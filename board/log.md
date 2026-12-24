@@ -6796,3 +6796,19 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   fields, 4 scaling-engineering, history and raw data); every idea must claim ≥ 2 MB alone or be an enabler, with an
   arithmetic chain. Then tried-check, merge, screen, deep estimate + red team + steelman (~32), 3 roadmap architects
   (max probability / min compute / max upside), 3 judges, synthesis. ≈ 190 agents.
+
+## 2026-12-24T17:50Z — slot 109 (10 %-target idea swarm) — no route to 10 %; odds ≈ 0.3 % (judges 0.1–1 %)
+* 188 agents (one resume after a usage limit), 0 jobs. 348 raw ideas → 29 dropped as tried → 109 merged → all
+  screened → 32 deep (estimate, red team, steelman): 25 refuted, 7 survive but none ≥ 2 MB unconditionally;
+  8/8 steelmen conceded. 3 roadmaps; all 3 judges rank "gate first, then one rebuild" top.
+* Brief: prose + links are 68.9 MB of the 85.5 MB payload; other classes have ≲ 1 MB reachable; weights 6.94 MB of S
+  (counted twice) make today's size S-optimal; CPU stack −2.9 MB, within tens of KB of its bound; ≈ 1.4 h spare.
+  9 MB needs ≈ 0.19 bits/token, i.e. 3–5× effective params at ≤ 1–1.5 stored bits/param with bf16 quality.
+* The single live question: is low-bit "harshness" (h ≈ 1.9) an artefact of warm starts/short training? Gates:
+  T039 LUT-kernel microbench (2–4 core-h), T036 paper certificate (0), T041 retention table (0.5 core-h), T103
+  prefix-support bit mass (≈ 3 core-h), T092 pre-screen (0.5 core-h), T076 kNN-LM deployment gate (≈ 3 GPU-h),
+  T100 H200 speed ratio (needs owner's Hopper session), T040 low-bit from-scratch rungs (25–35 GPU-h, January).
+  Day 60–90 stopping rule: if neither T040 (r_eff ≥ 1.6 and rising) nor T076 (≥ 0.045 bits/token) is alive,
+  publish the closure.
+* Blind spots flagged: cmix-neif-3.1 upstream unexamined; pass-through (0.765 vs 0.51) unpriced (one ≈ 12 core-h L1
+  run); judge-class timing of the current candidate; rules wording on cores (official text vs Judging Assistant).
