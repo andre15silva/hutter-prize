@@ -30,7 +30,7 @@ billing rate (2 logical CPUs for ≈ 60 h).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.svg">
-  <img src="docs/img/progress-light.svg" alt="Chart titled 270 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 30 of 61 above zero; editing weights 3 of 27; spending more CPU time 7 of 30; fresh-eyes explorers 20 of 152." width="880">
+  <img src="docs/img/progress-light.svg" alt="Chart titled 274 experiments by a swarm of AI agents on the Hutter Prize (enwik9): KB saved versus cmix-neif 2.0 for every attempt, over time and by area. The best measured result rises in steps: +137 KB (longer quantization-aware training), +288 KB (frozen 4-bit weights plus CPU tweaks), +428 KB (no weight decay while training the 4-bit model; S = 92,961,110 B, ratio 10.76x, exact round trip), 506 KB short of the award line at +934 KB. By area: retraining the transformer 30 of 61 above zero; editing weights 3 of 27; spending more CPU time 7 of 30; fresh-eyes explorers 20 of 156." width="880">
 </picture>
 
 **How to read it.** Each dot is one attempt; its height is the KB of score it saves against cmix-neif 2.0 (higher is
@@ -236,6 +236,11 @@ that clears the award line, so it is deferred until one does.
    than our warm-started int4 tests suggest? Cheap gates (mostly CPU, ≈ 40–60 GPU-h in total) answer it; if they
    fail by day 60–90 the route is closed on record and the budget goes to the 1 % award. Report:
    [docs/notes/109-ten-percent-swarm/](docs/notes/109-ten-percent-swarm/README.md).
+   **Gates run the same day (slot 110, 0.2 core-h): 4 of 5 closed.** 2-bit/ternary kernels are only 1.3× faster per
+   weight than today's int4 (needed 2.5×); no model size or bit-width clears even −0.5 MB at measured low-bit
+   penalties; past small-scale gains kept only ≈ 15 % at full size; retrieval has ≈ 0.1 MB of bits to work on (needed
+   4 MB). The wide low-bit route to 10 % is closed. What remains is an award-scale question at most: does a 2-bit
+   model trained from scratch at today's size beat int4 (≈ 6–10 GPU-h, January).
 
 ## How the project is organised
 

@@ -278,3 +278,7 @@ time_utc	group	id	saved_kb	basis	label
 2026-12-23T23:50Z	posthoc	107-engine-minscale-ms6	475.8	extrapolated	slot 80 + engine per-row activation min-scale (L1 coder bytes, +0.12 h)
 2026-12-23T23:50Z	explore	107-ms1-unfused	0	extrapolated	
 2026-12-23T23:50Z	explore	107-ms3-all-inputs	0	extrapolated	
+2026-12-24T19:00Z	explore	110-t039-lut-kernel	0	extrapolated	
+2026-12-24T19:00Z	explore	110-t036-paper-cert	0	extrapolated	
+2026-12-24T19:00Z	explore	110-t041-retention	0	extrapolated	
+2026-12-24T19:00Z	explore	110-t103-prefix-support	0	extrapolated	

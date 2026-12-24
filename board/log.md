@@ -6812,3 +6812,20 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   publish the closure.
 * Blind spots flagged: cmix-neif-3.1 upstream unexamined; pass-through (0.765 vs 0.51) unpriced (one ≈ 12 core-h L1
   run); judge-class timing of the current candidate; rules wording on cores (official text vs Judging Assistant).
+
+## 2026-12-24T19:00Z — slot 110 (10 % CPU gates) — 4 of 5 closed at both award and 10 % lines; T092 skipped
+* T039/T008 kernel microbench: exact AVX2 2-bit/ternary kernels vs the shipped int4 MLP path (d_mlp 2770, worst of
+  3 conditions) 1.28× / 1.32× (best 1.41×; lossy int8-table 1.58–1.71×) vs line 1.5× ⇒ closed. The shipped kernel
+  is compute-bound; the gain is only from smaller arrays. Measured on Zen 4 AVX2.
+* T036/T039/T106 paper certificate: best time-feasible cell at measured low-bit harshness −0.36 MB (generous corner);
+  −2 MB needs the from-scratch penalty at 0.20–0.35× today's ⇒ closed. Weights-counted-once sensitivity: median
+  −0.32 MB.
+* T041 retention: small-rung/bf16 gains keep a median ≈ 0.13–0.15 at full scale post-QAT (wd0 0.17–0.32;
+  Quant-Noise flipped sign); losses are predicted well (0.8–1.4) ⇒ architecture search cancelled; widen rung kill
+  lines ≈ 6–8× for gains.
+* T103 prefix-support bit mass (slot 43 dump): 0.05–0.12 MB at the pre-registered rarity, 3.4 MB even 50× looser,
+  vs line 4 MB ⇒ retrieval basin closed. (Verbatim test tightened after pre-registration; both versions kill.)
+* T092 skipped: no per-row in-sample/held-out dump exists (≈ 0.1 GPU-h job would make one).
+* Implication: T040 wide low-bit rungs are closed by run time (≈ 1.4× params at a 1.3× kernel). Only an equal-N
+  from-scratch int4/2-bit/ternary pair (≈ 6–10 GPU-h, kill if penalty > 0.7× today's) survives, award-scale at most.
+* 0.21 core-h (jobs 18859291, 18859339, 18859359). Branch exp/110-ten-pct-gates @ 506c70e.
