@@ -6788,3 +6788,11 @@ Jobs 18537900 (A, b80qw) and 18537901 (B, b80w) completed on berzelius-2026-371 
   99's note was wrong. Caveat: no same-node cycle measurement for MS6; the full run is the timing check.
 * 28.7 core-h across 20 jobs. Branch exp/107-engine-minscale @ f617002. Bundle `-DHP107_MINSCALE=6`.
 * Bundle now: rANS (97) + slot 99 container + MS6 (107) + HP108_FLOOR (108) ⇒ projected S ≈ 92.87 M at ≈ 52.2 h.
+
+## 2026-12-24T00:30Z — slot 109 started: 10 %-target idea swarm (S ≤ 84.05 M), 0 jobs
+* Owner's request: stop aiming at 1 %; find large steps toward 10 %. Design: 5 grounding agents build a shared brief
+  (bit anatomy, decode compute envelope, scaling evidence, rules envelope, assumption inventory); 29 islands ×
+  3 fresh-context generations (backcasts from a 2029 winner, relax-and-restore ×5, 8 broken assumptions, 6 distant
+  fields, 4 scaling-engineering, history and raw data); every idea must claim ≥ 2 MB alone or be an enabler, with an
+  arithmetic chain. Then tried-check, merge, screen, deep estimate + red team + steelman (~32), 3 roadmap architects
+  (max probability / min compute / max upside), 3 judges, synthesis. ≈ 190 agents.
