@@ -80,5 +80,15 @@ Every gate carries two lines: an **award-scale** line (does it matter for the 1 
 * **Award-scale line:** < 20 % ⇒ kill for the award (share × ≈ 0.1 bits/token × 50 % recovery × 46.6 MB < 0.5 MB).
 * Feasibility check first: if no per-row in-sample / held-out dump exists and it would need GPU, skip and say so.
 
-## Status
-Started 2026-12-24.
+## Status (2026-12-24): done. Notes: `docs/notes/110-ten-pct-gates.md`; results `results/110/`
+| gate | number | line (10 % / award) | verdict |
+|---|---|---|---|
+| 1 kernels | r_min 1.28 (2-bit), 1.32 (ternary); lossy int8-table bound 1.58–1.71 | < 1.5 / < 1.5 | **closed** both |
+| 2 certificate | best feasible ΔS at measured harshness −0.36 MB (generous corner); −2 MB needs κ ≤ 0.20–0.35, −0.5 MB κ ≤ 0.46–0.92 | no cell ≤ −2 / ≤ −0.5 MB | **closed** both (at measured harshness) |
+| 3 retention | decisive slice (rung/bf16 gain → full post-QAT S) median ≈ 0.13–0.15 (wd0 0.17–0.32, QN −0.97, class B 0.13); bf16 losses 0.8–1.4 | < 0.25 / 0.10–0.25 | **T041 cancelled**; award: widen rung lines ≈ 6–8× |
+| 4 T103 bit mass | 0.05–0.12 MB full stream at df ≤ 2 (3.4 MB even at df ≤ 100) | < 4 MB / < 1 MB | **closed** both |
+| 5 T092 | not run: no per-row in/held dump; needs ≈ 0.1 GPU-h (spec in the note) | < 25 % / < 20 % | **skipped** |
+
+T040 (January, 25–35 GPU-h): do not run as planned. Wide arms are closed by time (gate 1); only an equal-N harshness
+pair (≈ 6–10 GPU-h, kill if κ_scratch > 0.7) keeps any award-scale value.
+Jobs 18859291, 18859339, 18859359: 0.21 core-h, no GPU.

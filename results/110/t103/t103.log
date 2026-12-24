@@ -1,0 +1,64 @@
+records 99,211,861; window [18,930,000, 99,211,861) 80,281,861 bytes; final 14.351 MB (4s)
+documents 21,738 (head before the first separator 9 B)
+keys 842,459, occurrences 21,643,578 (19s)
+retrieval done: 99.7% of documents have a neighbour (23s)
+rows verbatim (all bytes match-right, len >= 8): 16.1%; rows with length field >= 8 at the first byte: 84.5%
+
+article-zone final bits in window: 14.351 MB over 21,738 documents
+df<=T	variant	tagged_MB	share_of_article_bits	tagged_bytes
+2	top2	0.0352	0.0025	354,994	deciles 0.009 0.002 0.002 0.002 0.003 0.003 0.002 0.002 0.002 0.001
+2	top2_lenfield	0.0091	0.0006	82,300	deciles 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001
+2	top2_first	0.0312	0.0022	286,422	deciles 0.008 0.002 0.002 0.002 0.003 0.002 0.002 0.002 0.001 0.001
+2	any_earlier	0.1548	0.0108	1,012,185	deciles 0.013 0.007 0.011 0.012 0.010 0.013 0.010 0.012 0.010 0.011
+3	top2	0.0630	0.0044	624,264	deciles 0.013 0.004 0.004 0.004 0.005 0.005 0.004 0.003 0.003 0.003
+3	top2_lenfield	0.0175	0.0012	155,912	deciles 0.002 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001
+3	top2_first	0.0543	0.0038	477,805	deciles 0.012 0.003 0.003 0.003 0.004 0.004 0.003 0.003 0.003 0.002
+3	any_earlier	0.2814	0.0196	1,811,400	deciles 0.021 0.014 0.020 0.023 0.019 0.023 0.019 0.021 0.019 0.020
+5	top2	0.1067	0.0074	1,051,626	deciles 0.018 0.007 0.007 0.007 0.009 0.008 0.007 0.006 0.006 0.005
+5	top2_lenfield	0.0315	0.0022	281,461	deciles 0.003 0.002 0.002 0.002 0.002 0.002 0.002 0.002 0.002 0.002
+5	top2_first	0.0884	0.0062	750,339	deciles 0.016 0.005 0.006 0.006 0.007 0.007 0.005 0.005 0.005 0.004
+5	any_earlier	0.4801	0.0335	3,045,768	deciles 0.031 0.025 0.035 0.038 0.033 0.039 0.034 0.036 0.032 0.033
+10	top2	0.1842	0.0128	1,791,432	deciles 0.026 0.011 0.012 0.012 0.015 0.014 0.013 0.011 0.011 0.009
+10	top2_lenfield	0.0554	0.0039	495,588	deciles 0.004 0.003 0.004 0.004 0.004 0.004 0.004 0.004 0.004 0.004
+10	top2_first	0.1438	0.0100	1,165,981	deciles 0.022 0.009 0.010 0.009 0.011 0.010 0.010 0.009 0.009 0.007
+10	any_earlier	0.8106	0.0565	4,990,686	deciles 0.047 0.044 0.059 0.064 0.056 0.065 0.060 0.060 0.055 0.053
+30	top2	0.3576	0.0249	3,221,804	deciles 0.038 0.020 0.023 0.024 0.027 0.026 0.028 0.025 0.023 0.021
+30	top2_lenfield	0.1040	0.0072	895,895	deciles 0.007 0.006 0.007 0.007 0.007 0.007 0.009 0.008 0.007 0.008
+30	top2_first	0.2559	0.0178	1,903,548	deciles 0.030 0.015 0.018 0.017 0.018 0.018 0.019 0.018 0.016 0.015
+30	any_earlier	1.4906	0.1039	8,419,431	deciles 0.079 0.089 0.109 0.115 0.104 0.116 0.114 0.111 0.099 0.097
+100	top2	0.6287	0.0438	4,847,730	deciles 0.055 0.035 0.040 0.042 0.044 0.045 0.052 0.045 0.043 0.041
+100	top2_lenfield	0.1640	0.0114	1,302,029	deciles 0.011 0.009 0.011 0.010 0.011 0.011 0.014 0.013 0.012 0.012
+100	top2_first	0.4115	0.0287	2,656,632	deciles 0.040 0.025 0.029 0.028 0.028 0.028 0.033 0.030 0.027 0.026
+100	any_earlier	2.5433	0.1772	12,533,012	deciles 0.136 0.163 0.181 0.188 0.177 0.193 0.195 0.188 0.170 0.166
+1000	top2	1.7308	0.1206	9,139,682	deciles 0.102 0.102 0.121 0.118 0.104 0.114 0.137 0.126 0.126 0.144
+1000	top2_lenfield	0.3302	0.0230	2,125,811	deciles 0.019 0.020 0.024 0.022 0.019 0.022 0.025 0.026 0.023 0.027
+1000	top2_first	1.0446	0.0728	4,607,420	deciles 0.070 0.068 0.081 0.073 0.064 0.065 0.080 0.076 0.070 0.078
+1000	any_earlier	5.6891	0.3964	22,228,388	deciles 0.324 0.380 0.393 0.398 0.387 0.409 0.424 0.417 0.398 0.406
+1000000000	top2	5.8431	0.4072	22,302,211	deciles 0.336 0.415 0.430 0.415 0.356 0.357 0.411 0.408 0.434 0.459
+1000000000	top2_lenfield	0.8031	0.0560	4,084,545	deciles 0.055 0.059 0.062 0.052 0.047 0.052 0.055 0.058 0.056 0.060
+1000000000	top2_first	2.4841	0.1731	8,719,267	deciles 0.155 0.175 0.192 0.175 0.157 0.155 0.175 0.179 0.172 0.182
+1000000000	any_earlier	10.9736	0.7647	38,294,417	deciles 0.673 0.769 0.771 0.767 0.736 0.744 0.776 0.781 0.790 0.791
+done 76s
+	Command being timed: "/proj/assert-berzelius/users/x_andaf/hutter-prize-work/venvs/train-env/.venv/bin/python /proj/assert-berzelius/users/x_andaf/hutter-prize-work/wt/110/harness/slot110/t103.py /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/43-replay/dump/l1_dump.bin /proj/assert-berzelius/users/x_andaf/hutter-prize-work/runs/110-gates/t103/18859359/t103.json"
+	User time (seconds): 59.03
+	System time (seconds): 15.55
+	Percent of CPU this job got: 97%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:16.86
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 11496116
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 14787
+	Minor (reclaiming a frame) page faults: 3306569
+	Voluntary context switches: 9400
+	Involuntary context switches: 108
+	Swaps: 0
+	File system inputs: 3773200
+	File system outputs: 32
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
