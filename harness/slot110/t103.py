@@ -126,7 +126,15 @@ def main():
         nbk = doc_keys[nb1[di]] if nb2[di] < 0 else np.union1d(doc_keys[nb1[di]], doc_keys[nb2[di]])
         in_nb[o] = np.isin(occ_key[o], nbk, assume_unique=False)
     any_earlier = first_doc[occ_key] < occ_doc
-    nonverb = ml[occ_s] < MATCH_LEN
+    # verbatim = every byte of the row predicted right by the match channel at length >= 8 (refined criterion);
+    # the pre-registered reading used the length field alone (ml >= 8 at the first byte), but that field is the
+    # length of the current context match whether or not it predicts the byte (60 % of bytes have ml >= 8)
+    nonverb_len = ml[occ_s] < MATCH_LEN
+    bad = ~((d['mb'] == d['c']) & (ml >= MATCH_LEN))
+    cbad = np.concatenate([[0], np.cumsum(bad.astype(np.int64))])
+    nonverb = (cbad[occ_e] - cbad[occ_s]) > 0
+    print(f'rows verbatim (all bytes match-right, len >= {MATCH_LEN}): {1 - nonverb.mean():.1%}; '
+          f'rows with length field >= {MATCH_LEN} at the first byte: {1 - nonverb_len.mean():.1%}', flush=True)
     # first occurrence of the key inside its document
     order = np.lexsort((occ_s, occ_key, occ_doc))
     od, ok = occ_doc[order], occ_key[order]
@@ -158,6 +166,7 @@ def main():
     deciles = np.linspace(0, ndoc, 11).astype(int)
     for T in THRESH:
         for name, sel in (('top2', (dfo <= T) & in_nb & nonverb),
+                          ('top2_lenfield', (dfo <= T) & in_nb & nonverb_len),
                           ('top2_first', (dfo <= T) & in_nb & nonverb & first_occ),
                           ('any_earlier', (dfo <= T) & any_earlier & nonverb)):
             m = mass(sel)

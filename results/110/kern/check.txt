@@ -1,0 +1,2 @@
+check N=2770 tokens=8 outputs=2201088 mismatches=0 lossy_rel_rms=0.0161
+check N=1024 tokens=8 outputs=860160 mismatches=0 lossy_rel_rms=0.0161

@@ -1,0 +1,70 @@
+== Prices (s = 0.765; K = 46597918 B of S per bit/token)
+award: dS <= -933890 B vs shipped -> at fixed bytes dCE = -0.02004 bits/token (band s 0.71-0.83: -0.01847 .. -0.02159)
+beyond p2l2x20 (-132400 B): -801490 B -> dCE -0.01720 at fixed bytes
+exchange: 1 B of container = 2 B of S = 4.2920e-08 bits/token; 100 KB container = 0.00429 bits/token; -0.0047 bits/token = 109.5 KB of container
+a parameter at c bytes per copy must earn 2c*8/s bits of transformer-alone code:
+  growth (3.24 bits/param)     8.48 bits/param (s 0.765); memorisation buys <= ~2 bits/param (C40 e60: 1.5-2.2)
+  removal (2.94 bits/param)    7.68 bits/param (s 0.765); memorisation buys <= ~2 bits/param (C40 e60: 1.5-2.2)
+  d= 512 N=6.140M  dC/copy  -1155072 B  dS(weights)   -1155072 B  time +0.00 h  break-even dCE +0.0248  award dCE +0.0076
+  d= 768 N=7.713M  dC/copy   -577536 B  dS(weights)    -577536 B  time +0.00 h  break-even dCE +0.0124  award dCE -0.0048
+  d=1280 N=10.858M  dC/copy   +637440 B  dS(weights)    +637440 B  time +3.27 h  break-even dCE -0.0196  award dCE -0.0368
+  d=1536 N=12.431M  dC/copy  +1274880 B  dS(weights)   +1274880 B  time +6.54 h  break-even dCE -0.0393  award dCE -0.0565
+break-even slope beta* (dS/dlnN = 0 at d=1024): growth 0.0808, removal 0.0732 (s 0.765); band s: 0.0674..0.0870
+
+== Local slope evidence beta = -dCE/dlnN (bits/token per e-fold of params)
+  tie e8 raw                                 F bf16, damaged start, equal compute 0.1044  lower bound of its regime (gap grew e8 -> e28)
+  tie e8 x1.19 sharing credit (slot 10 proxy) F bf16, damaged start, equal compute 0.1412  lower bound of its regime (gap grew e8 -> e28)
+  tie e28 raw                                F bf16, damaged start, equal compute 0.1239  lower bound of its regime (gap grew e8 -> e28)
+  tie e28 x1.19 sharing credit (slot 10 proxy) F bf16, damaged start, equal compute 0.1676  lower bound of its regime (gap grew e8 -> e28)
+  beehive vs 1.0, strict w1536               D strict, bundle                     0.1001  upper bound if the other changes helped; 1.0 had 3.81 vs 3.14 bits/param
+  beehive vs 1.0, strict w2048               D strict, bundle                     0.1250  same
+  C40 width fit e8                           C bf16, memorisation                 0.2084  0.54 bits of data per marginal param (in C40 tokens)
+  C40 width fit e12                          C bf16, memorisation                 0.2766  0.71 bits of data per marginal param (in C40 tokens)
+  C40 width fit e16                          C bf16, memorisation                 0.3346  0.86 bits of data per marginal param (in C40 tokens)
+  C40 width fit e24                          C bf16, memorisation                 0.4438  1.14 bits of data per marginal param (in C40 tokens)
+  C40 width fit e32                          C bf16, memorisation                 0.5390  1.38 bits of data per marginal param (in C40 tokens)
+  C40 width fit e48                          C bf16, memorisation                 0.6640  1.71 bits of data per marginal param (in C40 tokens)
+  C40 width fit e60                          C bf16, memorisation                 0.6906  1.77 bits of data per marginal param (in C40 tokens)
+  memorisation floor 1.5 bits/param          theory + C40                         0.0286  what a param buys by memorising alone
+  memorisation floor 2.0 bits/param          theory + C40                         0.0381  what a param buys by memorising alone
+
+== Award-capable slopes (log-linear alpha=0, r=1; optimum on each side reaches dS <= -801490 B beyond p2l2x20)
+  r=1.0: shrinking needs beta <= 0.028; growing needs beta >= 0.185 (growth ignoring time/engine limits, time charged)
+  r=0.6: shrinking needs beta <= 0.048; growing needs beta >= 0.310 (growth ignoring time/engine limits, time charged)
+
+== Deterministic optimum by scenario (alpha = curvature; dS beyond p2l2x20, time charged 85 KB/h for growth)
+  beta 0.040 alpha 0.00: d* =  336 (N 5.06M, 0.54x)  dS* =  -420004 B
+  beta 0.040 alpha 0.34: d* =  472 (N 5.89M, 0.63x)  dS* =  -329177 B
+  beta 0.060 alpha 0.00: d* =  752 (N 7.61M, 0.82x)  dS* =   -58876 B
+  beta 0.060 alpha 0.34: d* =  816 (N 8.01M, 0.86x)  dS* =   -44671 B
+  beta 0.080 alpha 0.00: d* = 1024 (N 9.29M, 1.00x)  dS* =       +0 B
+  beta 0.080 alpha 0.34: d* = 1024 (N 9.29M, 1.00x)  dS* =       +0 B
+  beta 0.100 alpha 0.00: d* = 1024 (N 9.29M, 1.00x)  dS* =       +0 B
+  beta 0.100 alpha 0.34: d* = 1024 (N 9.29M, 1.00x)  dS* =       +0 B
+  beta 0.124 alpha 0.00: d* = 1128 (N 9.92M, 1.07x)  dS* =   -12616 B
+  beta 0.124 alpha 0.34: d* = 1104 (N 9.78M, 1.05x)  dS* =    -9350 B
+  beta 0.150 alpha 0.00: d* = 1464 (N 11.99M, 1.29x)  dS* =  -212527 B
+  beta 0.150 alpha 0.34: d* = 1344 (N 11.25M, 1.21x)  dS* =  -155144 B
+  beta 0.168 alpha 0.00: d* = 1704 (N 13.46M, 1.45x)  dS* =  -476663 B
+  beta 0.168 alpha 0.34: d* = 1504 (N 12.23M, 1.32x)  dS* =  -344507 B
+  beta 0.200 alpha 0.00: d* = 2048 (N 15.58M, 1.68x)  dS* = -1159404 B
+  beta 0.200 alpha 0.34: d* = 1784 (N 13.96M, 1.50x)  dS* =  -827533 B
+  beta 0.250 alpha 0.00: d* = 2048 (N 15.58M, 1.68x)  dS* = -2364739 B
+  beta 0.250 alpha 0.34: d* = 2048 (N 15.58M, 1.68x)  dS* = -1864468 B
+  beta 0.300 alpha 0.00: d* = 2048 (N 15.58M, 1.68x)  dS* = -3570074 B
+  beta 0.300 alpha 0.34: d* = 2048 (N 15.58M, 1.68x)  dS* = -2969749 B
+  QAT retention r (alpha 0): beta 0.124: r=0.2 -983 KB / 0.6 +0 KB; beta 0.168: r=0.2 -625 KB / 0.6 +0 KB
+
+== Monte Carlo (n=4000): beta from the tie (sharing credit 1-1.19, convergence x1-1.3, transfer lognormal sigma 0.35), alpha U(0,0.5), r U(0.8,1.2), s U(0.71,0.83), unit costs +-5 %, d <= 1440 (run time)
+  beta      p5      0.089  p25      0.129  p50      0.165  p75      0.211  p95      0.306
+  d*        p5   1024.000  p25   1120.000  p50   1440.000  p75   1440.000  p95   1440.000
+  dS* B     p5 -2005945.973  p25 -870641.074  p50 -320848.692  p75 -19433.137  p95      0.000
+  dS(512)   p5 586876.873  p25 1389763.701  p50 2200618.767  p75 3186790.474  p95 5264074.413
+  dS(768)   p5 183428.757  p25 532847.563  p50 887814.877  p75 1319618.235  p95 2208189.820
+  dS(1536)  p5 -2332386.940  p25 -984263.524  p50 -324922.196  p75 182723.381  p95 705635.495
+  P(award by resizing) = 0.2740 (shrinking 0.0000, growing 0.2740)   P(gain > 100 KB) = 0.649   P(optimum below 1024) = 0.019
+
+== Pre-registered e16 decision lines (bf16 dCE = arm - control 1.3863909 at e16; r = 1, s = 0.765)
+  p512   break-even +0.0248  award +0.0076  tie-predicted +0.0513  -> kill if dCE(e16) > +0.0248; award-capable if <= +0.0076
+  p768   break-even +0.0124  award -0.0048  tie-predicted +0.0230  -> kill if dCE(e16) > +0.0124; award-capable if <= -0.0048
+  w1536  break-even -0.0393  award -0.0565  tie-predicted -0.0362  -> kill if dCE(e16) > -0.0143; award-capable if <= -0.0205

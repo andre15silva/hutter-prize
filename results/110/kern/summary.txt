@@ -1,0 +1,78 @@
+
+## N=1024 cond=clean rounds=21  shipped P0: up 6629 cyc/layer (29.7 weights/cyc), down 1750 cyc/layer (112.3 stored weights/cyc, 143 active cols)
+cfg	r_up med [min,max]	r_down med [min,max]	r_pair med [min,max]
+P0b	1.018 [0.99,1.02]	0.940 [0.92,0.96]	1.002 [0.98,1.01]
+P2d	1.275 [1.24,1.28]	1.237 [1.19,1.28]	1.266 [1.24,1.28]
+P2L	1.139 [1.14,1.14]	1.357 [1.23,1.39]	1.179 [1.16,1.18]
+PBSt	1.239 [1.24,1.24]	1.333 [1.30,1.36]	1.257 [1.25,1.26]
+PBS2	1.131 [1.13,1.13]	1.362 [1.35,1.40]	1.172 [1.17,1.18]
+P2Lq	1.544 [1.53,1.55]	1.365 [1.34,1.39]	1.503 [1.50,1.51]
+BEST 2-bit: P2d  r_up 1.275  r_down 1.237  r_pair 1.266
+BEST ternary: P2d  r_up 1.275  r_down 1.237  r_pair 1.266
+LOSSY bound P2Lq: r_up 1.544  r_pair 1.503
+
+## N=1024 cond=cot rounds=21  shipped P0: up 7216 cyc/layer (27.2 weights/cyc), down 5206 cyc/layer (37.8 stored weights/cyc, 143 active cols)
+cfg	r_up med [min,max]	r_down med [min,max]	r_pair med [min,max]
+P0b	1.017 [1.00,1.02]	0.930 [0.91,0.96]	0.978 [0.97,0.98]
+P2d	1.373 [1.37,1.38]	1.273 [1.23,1.29]	1.329 [1.31,1.34]
+P2L	1.232 [1.23,1.24]	1.297 [1.26,1.38]	1.260 [1.24,1.29]
+PBSt	1.350 [1.34,1.35]	1.384 [1.29,1.41]	1.363 [1.33,1.38]
+PBS2	1.229 [1.22,1.23]	1.405 [1.33,1.44]	1.296 [1.27,1.31]
+P2Lq	1.660 [1.65,1.67]	1.415 [1.36,1.43]	1.546 [1.52,1.56]
+BEST 2-bit: P2d  r_up 1.373  r_down 1.273  r_pair 1.329
+BEST ternary: PBSt  r_up 1.350  r_down 1.384  r_pair 1.363
+LOSSY bound P2Lq: r_up 1.660  r_pair 1.546
+
+## N=1024 cond=poll rounds=21  shipped P0: up 6911 cyc/layer (28.4 weights/cyc), down 2393 cyc/layer (82.2 stored weights/cyc, 143 active cols)
+cfg	r_up med [min,max]	r_down med [min,max]	r_pair med [min,max]
+P0b	1.031 [1.00,1.05]	0.925 [0.88,1.03]	1.003 [0.97,1.04]
+P2d	1.315 [1.30,1.34]	1.306 [1.23,1.44]	1.311 [1.29,1.36]
+P2L	1.179 [1.17,1.20]	1.515 [1.29,1.64]	1.251 [1.21,1.29]
+PBSt	1.282 [1.27,1.31]	1.523 [1.42,1.63]	1.337 [1.31,1.37]
+PBS2	1.172 [1.16,1.20]	1.506 [1.38,1.57]	1.242 [1.22,1.28]
+P2Lq	1.586 [1.58,1.61]	1.398 [1.30,1.55]	1.536 [1.50,1.59]
+BEST 2-bit: P2d  r_up 1.315  r_down 1.306  r_pair 1.311
+BEST ternary: PBSt  r_up 1.282  r_down 1.523  r_pair 1.337
+LOSSY bound P2Lq: r_up 1.586  r_pair 1.536
+
+## N=2770 cond=clean rounds=21  shipped P0: up 17900 cyc/layer (29.7 weights/cyc), down 4958 cyc/layer (107.3 stored weights/cyc, 388 active cols)
+cfg	r_up med [min,max]	r_down med [min,max]	r_pair med [min,max]
+P0b	1.011 [0.99,1.03]	0.845 [0.83,0.86]	0.970 [0.95,0.99]
+P2d	1.285 [1.28,1.31]	1.276 [1.25,1.30]	1.283 [1.28,1.30]
+P2L	1.177 [1.17,1.20]	1.407 [1.24,1.44]	1.220 [1.19,1.23]
+PBSt	1.289 [1.28,1.32]	1.418 [1.38,1.45]	1.316 [1.31,1.34]
+PBS2	1.176 [1.14,1.20]	1.410 [1.37,1.43]	1.219 [1.19,1.24]
+P2Lq	1.686 [1.68,1.72]	1.429 [1.39,1.47]	1.622 [1.61,1.65]
+BEST 2-bit: P2d  r_up 1.285  r_down 1.276  r_pair 1.283
+BEST ternary: PBSt  r_up 1.289  r_down 1.418  r_pair 1.316
+LOSSY bound P2Lq: r_up 1.686  r_pair 1.622
+
+## N=2770 cond=cot rounds=21  shipped P0: up 19760 cyc/layer (26.9 weights/cyc), down 17398 cyc/layer (30.6 stored weights/cyc, 388 active cols)
+cfg	r_up med [min,max]	r_down med [min,max]	r_pair med [min,max]
+P0b	1.022 [1.00,1.03]	0.845 [0.83,0.85]	0.929 [0.91,0.94]
+P2d	1.411 [1.40,1.42]	1.322 [1.27,1.35]	1.369 [1.34,1.38]
+P2L	1.291 [1.29,1.31]	1.319 [1.28,1.33]	1.305 [1.28,1.31]
+PBSt	1.417 [1.41,1.43]	1.326 [1.29,1.35]	1.375 [1.35,1.39]
+PBS2	1.298 [1.29,1.31]	1.321 [1.32,1.35]	1.310 [1.31,1.32]
+P2Lq	1.840 [1.83,1.85]	1.352 [1.34,1.38]	1.575 [1.57,1.59]
+BEST 2-bit: P2d  r_up 1.411  r_down 1.322  r_pair 1.369
+BEST ternary: PBSt  r_up 1.417  r_down 1.326  r_pair 1.375
+LOSSY bound P2Lq: r_up 1.840  r_pair 1.575
+
+## N=2770 cond=poll rounds=21  shipped P0: up 18786 cyc/layer (28.3 weights/cyc), down 6877 cyc/layer (77.3 stored weights/cyc, 388 active cols)
+cfg	r_up med [min,max]	r_down med [min,max]	r_pair med [min,max]
+P0b	1.013 [1.00,1.04]	0.872 [0.84,0.98]	0.970 [0.96,1.02]
+P2d	1.336 [1.30,1.36]	1.395 [1.35,1.54]	1.352 [1.33,1.41]
+P2L	1.228 [1.22,1.25]	1.598 [1.37,1.78]	1.307 [1.26,1.37]
+PBSt	1.347 [1.34,1.37]	1.613 [1.57,1.81]	1.408 [1.40,1.48]
+PBS2	1.233 [1.23,1.26]	1.601 [1.38,1.83]	1.312 [1.27,1.38]
+P2Lq	1.743 [1.73,1.77]	1.611 [1.37,1.81]	1.707 [1.62,1.78]
+BEST 2-bit: P2d  r_up 1.336  r_down 1.395  r_pair 1.352
+BEST ternary: PBSt  r_up 1.347  r_down 1.613  r_pair 1.408
+LOSSY bound P2Lq: r_up 1.743  r_pair 1.707
+
+## verdict input: r_min over conditions (pair ratio, best kernel per condition)
+N=1024 2-bit: r_min = 1.266 (cond clean, P2d); all: clean:1.266, cot:1.329, poll:1.311
+N=1024 ternary: r_min = 1.266 (cond clean, P2d); all: clean:1.266, cot:1.363, poll:1.337
+N=2770 2-bit: r_min = 1.283 (cond clean, P2d); all: clean:1.283, cot:1.369, poll:1.352
+N=2770 ternary: r_min = 1.316 (cond clean, PBSt); all: clean:1.316, cot:1.375, poll:1.408
